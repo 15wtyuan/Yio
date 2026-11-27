@@ -44,3 +44,8 @@ jobs:
         run: |
           $env:GODOT_BIN = ./tools/install-godot.ps1
           cargo test --locked --workspace
+      - name: Install the development package in an independent game and exercise input
+        shell: pwsh
+        run: |
+          $env:GODOT_BIN = ./tools/install-godot.ps1
+          ./tools/test-consumer.ps1

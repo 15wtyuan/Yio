@@ -4,7 +4,7 @@ Yio 是为 AI 创作流程设计的跨引擎游戏 UI 框架，首个目标引�
 
 ## 开发状态
 
-项目处于重启初期。当前仓库提供 Rust 开发环境、Godot 无窗口冒烟工程，以及 Windows 和 Linux 的持续集成。首个里程碑的目标是在普通 Godot 游戏项目中打通创作、预览、打包和游戏接入。
+在普通 Godot 游戏中可以安装开发包，将 HTML/CSS 构建为页面包，交给共享 Rust 核心布局、Godot 宿主绘制。示例首屏包含可修改的标题和色块。安装和启动步骤见[随包使用说明](crates/cli/templates/使用说明.md)，实际画面见[首屏截图](docs/evidence/first-screen.png)。
 
 ## 参与开发
 

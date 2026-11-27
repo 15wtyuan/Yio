@@ -1,0 +1,13 @@
+[package]
+name = "yio-godot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = { version = "0.5", default-features = false, features = ["api-4-6"] }
+serde_json.workspace = true
+yio-core.workspace = true

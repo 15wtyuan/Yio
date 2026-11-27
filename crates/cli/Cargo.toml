@@ -1,0 +1,12 @@
+[package]
+name = "yio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cssparser = "0.36"
+html5gum = "0.8"
+serde_json.workspace = true
+tempfile = "3"
+yio-core.workspace = true

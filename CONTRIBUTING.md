@@ -19,7 +19,7 @@ cargo test --locked --workspace
 
 ## 提交前验证
 
-从仓库根目录执行以下命令。最后一项启动 Godot，加载测试场景并等待场景脚本执行到第一帧。
+从仓库根目录执行以下命令。工作区测试检查围栏、共享布局和 Godot 首帧。随后在 PowerShell 中运行独立游戏验收。
 
 ```sh
 cargo fmt --all -- --check
@@ -28,7 +28,19 @@ cargo check --locked --workspace --all-targets --no-default-features
 cargo test --locked --workspace
 ```
 
-CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu 和 Windows 上执行这些检查。如需定位运行失败，可直接在 Godot 中打开 [测试工程](tests/environment/project/project.godot)。
+```powershell
+./tools/test-consumer.ps1
+```
+
+验收脚本从当前源码构建 CLI 和原生库，在系统临时目录里的独立游戏安装开发包，从另一个目录启动 Godot。它检查首屏标题、色块尺寸、重新构建、页面包缺失或损坏时的诊断，以及失败构建对上一份可用包的保留。
+
+在有图形桌面的机器上运行以下命令，可生成[首屏实际画面](docs/evidence/first-screen.png)，并核对色块像素。
+
+```powershell
+./tools/test-consumer.ps1 -CaptureDirectory ./target/evidence
+```
+
+CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu 和 Windows 上执行 Rust 和 Godot 无窗口检查。如需定位环境失败，可直接在 Godot 中打开[冒烟工程](tests/environment/project/project.godot)。
 
 ## 提交变更
 

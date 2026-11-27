@@ -1,7 +1,13 @@
 [workspace]
-members = ["tests/environment"]
+members = ["crates/core", "crates/cli", "hosts/godot", "tests/environment"]
 resolver = "3"
 
 [workspace.package]
 edition = "2024"
 license = "MIT"
+version = "0.1.0-alpha.1"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+yio-core = { path = "crates/core" }

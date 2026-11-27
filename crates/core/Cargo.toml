@@ -1,0 +1,9 @@
+[package]
+name = "yio-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+taffy = { version = "0.14", default-features = false, features = ["std", "taffy_tree", "block_layout", "flexbox"] }
