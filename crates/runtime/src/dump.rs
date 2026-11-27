@@ -160,16 +160,26 @@ pub fn dump_scene_json(scene: &Scene) -> String {
                 };
                 let widths: Vec<String> =
                     tl.lines.iter().map(|l| format!("{:.1}", l.width)).collect();
+                let rows: Vec<_> = tl.lines.iter().map(|line| {
+                    let glyphs = line.runs.iter().flat_map(|run| &run.glyphs);
+                    let text: String = glyphs.clone().filter_map(|g| char::from_u32(g.codepoint)).collect();
+                    let fonts: std::collections::BTreeSet<u32> = glyphs.map(|g| g.font_id).collect();
+                    serde_json::json!({"content":text,"fonts":fonts,"y":line.y,"w":line.width,"h":line.height})
+                }).collect();
+                let links: Vec<_> = tl.run_rects.iter().filter_map(|r| {
+                    let mut node = scene.get(r.source)?;
+                    loop {
+                        if let Some(href) = scene.link_hrefs.get(&node.id) {
+                            return Some(serde_json::json!({"id":node.id_attr,"href":href,"x":r.x,"y":r.y,"w":r.w,"h":r.h}));
+                        }
+                        node = scene.get(node.parent?)?;
+                    }
+                }).collect();
+                let images: Vec<_> = tl.images.iter().map(|i| serde_json::json!({"src":i.src,"x":i.x,"y":i.y,"w":i.w,"h":i.h})).collect();
                 format!(
-                    r#","text":{{"font_size":{:.1},"line_height":"{}","line_height_px":{:.1},"lines":{},"line_widths":[{}],"text_w":{:.1},"text_h":{:.1}}}"#,
-                    n.style.font_size,
-                    lh,
-                    lh_px,
-                    tl.lines.len(),
-                    widths.join(","),
-                    tl.text_width,
-                    tl.text_height
-                )
+                    r#","text":{{"font_size":{:.1},"line_height":"{}","line_height_px":{:.1},"lines":{},"line_widths":[{}],"text_w":{:.1},"text_h":{:.1},"rows":{},"links":{},"images":{}}}"#,
+                    n.style.font_size, lh, lh_px, tl.lines.len(), widths.join(","), tl.text_width, tl.text_height,
+                    serde_json::Value::Array(rows),serde_json::Value::Array(links),serde_json::Value::Array(images))
             })
             .unwrap_or_default();
         // 滚动几何块：运行时 scroll 表（无槽 = 非滚动容器，不附）。

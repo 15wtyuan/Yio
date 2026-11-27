@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics','components','paint')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
+param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics','components','paint','type')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 if (!$Godot) { $Godot = & (Join-Path $PSScriptRoot 'install-godot.ps1') -DotNet }
@@ -14,7 +14,7 @@ try {
         if ($LASTEXITCODE) { throw "yio $Arguments failed: $stdout" }
     }
     $case=Join-Path $repo 'tests/consumer/managed'
-    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} 'components'{'ComponentProbe'} 'paint'{'PaintProbe'} default{'GameProbe'}}
+    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} 'components'{'ComponentProbe'} 'paint'{'PaintProbe'} 'type'{'TypeProbe'} default{'GameProbe'}}
     Copy-Item -LiteralPath (Join-Path $case "$script.cs") -Destination $game -Force
     $scene=[IO.File]::ReadAllText((Join-Path $case 'probe.tscn')).Replace('GameProbe.cs',"$script.cs")
     [IO.File]::WriteAllText((Join-Path $game 'probe.tscn'),$scene)
@@ -34,6 +34,11 @@ renderer/rendering_method="gl_compatibility"
     Copy-Item -LiteralPath (Join-Path $case 'main.html') -Destination $ui -Force
     if ($Scenario -eq 'adapt') {Copy-Item -LiteralPath (Join-Path $case 'layout.html') -Destination $ui -Force}
     if ($Scenario -eq 'diagnostics') {Copy-Item -LiteralPath (Join-Path $case 'diag.html') -Destination $ui -Force}
+    if ($Scenario -eq 'type') {
+        Copy-Item -LiteralPath (Join-Path $case 'type.html') -Destination $ui -Force
+        Copy-Item -LiteralPath (Join-Path $repo 'examples/showcase/ui/res/fonts/LXGWWenKai.ttf') -Destination $ui -Force
+        Run @('font','set','Han','LXGWWenKai.ttf','--fallback')
+    }
     if ($Scenario -eq 'paint') { Copy-Item -LiteralPath (Join-Path $case 'paint.html') -Destination $ui -Force }
     if ($Scenario -eq 'components') {
         Copy-Item -LiteralPath (Join-Path $case 'components') -Destination $ui -Recurse -Force
@@ -66,6 +71,10 @@ renderer/rendering_method="gl_compatibility"
     $flags=@()
     $marker='YIO_MANAGED_OK inventory=2 label=Items 2 oldClicks=0 updateStopped=True'
     if ($Scenario -eq 'components'){ $marker='YIO_COMPONENTS_OK' }
+    if ($Scenario -eq 'type') {
+        $marker='YIO_TYPE_OK'
+        $render=@('--rendering-method','gl_compatibility','--max-fps','120')
+    }
     if ($Scenario -eq 'paint') {
         $marker='YIO_PAINT_OK'
         $render=@('--rendering-method','gl_compatibility','--max-fps','120')
@@ -77,12 +86,12 @@ renderer/rendering_method="gl_compatibility"
     if ($CaptureDirectory) { $flags=@('--',[IO.Directory]::CreateDirectory($CaptureDirectory).FullName) }
     $log=(& $Godot @render --log-file (Join-Path $game 'godot-test.log') --path $game --quit-after 900 @flags 2>&1 | Out-String)
     if ($LASTEXITCODE -or !$log.Contains($marker)) { throw $log }
-    if ($Scenario -eq 'paint' -and $CaptureDirectory) {
-        $preview=(& $cli --json --root $game preview paint | ConvertFrom-Json).path
-        $arguments=@((Join-Path $repo 'tests/consumer/paint_reference.py'),$preview,$CaptureDirectory)
+    if ($Scenario -in 'paint','type' -and $CaptureDirectory) {
+        $preview=(& $cli --json --root $game preview $Scenario | ConvertFrom-Json).path
+        $arguments=@((Join-Path $repo "tests/consumer/${Scenario}_reference.py"),$preview,$CaptureDirectory)
         if($Browser){$arguments+=@('--browser',$Browser)}
         & python @arguments
-        if($LASTEXITCODE){throw 'Paint reference differs'}
+        if($LASTEXITCODE){throw "Browser reference differs for $Scenario"}
     }
     if ($Scenario -eq 'components' -and $CaptureDirectory) {
         $out=[IO.Directory]::CreateDirectory($CaptureDirectory).FullName

@@ -757,7 +757,7 @@ fn mime_for(path: &Path) -> String {
 /// 报的「排版失真且无提示」。
 fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
     let mut css = String::new();
-    let mut default_family: Option<String> = None;
+    let mut families = Vec::new();
     for f in fonts {
         let full = ui.join(&f.file);
         if !full.is_file() {
@@ -796,12 +796,17 @@ fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
         css.push_str(&format!(
             "@font-face {{ font-family: '{fam}'; src: url({url}) format('{fmt}'); font-display: block; }}\n"
         ));
-        if f.default && default_family.is_none() {
-            default_family = Some(fam);
+        if f.default {
+            families.insert(0, format!("'{fam}'"));
+        } else if f.fallback {
+            families.push(format!("'{fam}'"));
         }
     }
-    if let Some(fam) = default_family {
-        css.push_str(&format!("body {{ font-family: '{fam}'; }}\n"));
+    if !families.is_empty() {
+        css.push_str(&format!(
+            "body {{ font-family: {}, sans-serif; }}\n",
+            families.join(",")
+        ));
     }
     css
 }

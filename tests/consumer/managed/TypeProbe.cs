@@ -1,0 +1,87 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Yio;
+
+public partial class TypeProbe : Godot.Node
+{
+    GodotStageDriver stage;
+    readonly List<string> events = new();
+    async Task Frames(int n) { for(int i=0;i<n;i++) await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame); }
+    static void Require(bool value, string label) { if (!value) throw new InvalidOperationException(label); }
+    JsonElement Text(string id)
+    {
+        using var dump = JsonDocument.Parse(stage.Host.DumpSceneJson());
+        return dump.RootElement.EnumerateArray().First(n=>n.GetProperty("id").GetString()==id).GetProperty("text").Clone();
+    }
+    async Task Click(Vector2 pt)
+    {
+        Input.ParseInputEvent(new InputEventMouseMotion {Position=pt}); await Frames(2);
+        Input.ParseInputEvent(new InputEventMouseButton {Position=pt,ButtonIndex=MouseButton.Left,Pressed=true}); await Frames(2);
+        Input.ParseInputEvent(new InputEventMouseButton {Position=pt,ButtonIndex=MouseButton.Left,Pressed=false}); await Frames(3);
+    }
+    public override async void _Ready()
+    {
+        try
+        {
+            stage=new GodotStageDriver();
+            AddChild(stage);
+            var page=stage.Instantiate("main","type");
+            var para=page.Get<Yio.Container>("rich");
+            foreach(string id in new[]{"shop","bag"})
+            {
+                var link=para.Get<Yio.Link>(id);
+                link.Clicked+=()=>events.Add(link.Href);
+            }
+            var args=OS.GetCmdlineUserArgs();
+            var records=new List<object>();
+            foreach(int scale in new[]{1,2})
+            {
+                GetWindow().Size=new Vector2I(320,180)*scale;
+                para.Classes.Remove("narrow");
+                para.Get<TextElement>("intro").TextContent="去";
+                await Frames(6);
+                foreach(bool narrow in new[]{false,true})
+                {
+                    if(narrow)
+                    {
+                        para.Get<TextElement>("intro").TextContent="沿着地图寻找目的地，去";
+                        para.Classes.Add("narrow");
+                        await Frames(5);
+                    }
+                    var plain=Text("copy");
+                    var rich=Text("rich");
+                    var links=rich.GetProperty("links").EnumerateArray().ToArray();
+                    Require(plain.GetProperty("rows").EnumerateArray().SelectMany(row=>row.GetProperty("fonts").EnumerateArray()).Select(f=>f.GetUInt32()).Distinct().Count()==2,"glyph fallback");
+                    Require(rich.GetProperty("images").GetArrayLength()==1,"inline image");
+                    Require(narrow ? rich.GetProperty("lines").GetInt32()>1 : links[0].GetProperty("y").GetSingle()==links[^1].GetProperty("y").GetSingle(),"reflow");
+                    var box=para.Geometry.WorldRect;
+                    foreach(string id in new[]{"shop","bag"})
+                    {
+                        var target=links.First(l=>l.GetProperty("id").GetString()==id);
+                        float x=target.GetProperty("x").GetSingle()+target.GetProperty("w").GetSingle()/2;
+                        float y=target.GetProperty("y").GetSingle()+target.GetProperty("h").GetSingle()/2;
+                        int old=events.Count;
+                        await Click(stage.ToViewport(new Vector2(box.X+x,box.Y+y)));
+                        Require(events.Count==old+1 && events[^1]=="open-"+id,"inline link "+id);
+                    }
+                    records.Add(new{scale,narrow,plain,rich,x=box.X,y=box.Y,w=box.Width,h=box.Height});
+                    if(args.Length>0 && scale==1)
+                    {
+                        await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                        using var pixels=GetViewport().GetTexture().GetImage();
+                        pixels.SavePng(Path.Combine(args[0],narrow?"type-godot-narrow.png":"type-godot-wide.png"));
+                    }
+                }
+            }
+            if(args.Length>0)File.WriteAllText(Path.Combine(args[0],"type.json"),JsonSerializer.Serialize(new {records,events}));
+            GD.Print("YIO_TYPE_OK links="+string.Join(",",events));
+            GetTree().Quit();
+        }
+        catch(Exception error){GD.PushError(error.ToString());GetTree().Quit(1);}
+    }
+}
