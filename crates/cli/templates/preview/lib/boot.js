@@ -13,17 +13,7 @@
 // 克隆也会被展开，B 层无需手动触发展开。
 
 import { expandComponents, fetchRegistry } from './expand.js';
-import {
-  wireComboboxes,
-  wireDialogs,
-  wireProgressbars,
-  wireSliders,
-  wireSpinbuttons,
-  wireSwitchesAndRadios,
-  wireTabs,
-  wireTrees,
-  wireTextboxes,
-} from './controls.js';
+import { wireControls } from './controls.js';
 
 export const ready = boot();
 
@@ -35,15 +25,7 @@ async function boot() {
     if (Object.keys(reg).length) expandComponents(reg);
   } catch (error) { console.error("Yio component preview", error); }
   wireNineSlices();
-  wireTabs();
-  wireTrees();
-  wireDialogs();
-  wireProgressbars();
-  wireSliders();
-  wireSwitchesAndRadios();
-  wireComboboxes();
-  wireSpinbuttons();
-  wireTextboxes();
+  wireControls();
 }
 
 function injectBaseCss() {

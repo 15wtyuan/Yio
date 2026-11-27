@@ -42,7 +42,6 @@ pub fn rewrite_part_pseudo(css: &str) -> String {
     out
 }
 
-const PROGRESS: &str = include_str!("../templates/progress.js");
 const EXPAND: &str = include_str!("../templates/components.js");
 
 pub fn render(
@@ -52,15 +51,7 @@ pub fn render(
     registry: &ComponentRegistry,
 ) -> Result<(String, String, String), String> {
     if registry.entries().next().is_none() {
-        return Ok((
-            source.to_owned(),
-            String::new(),
-            if source.contains("progressbar") {
-                format!("<script>(()=>{{{PROGRESS}\nwireProgressbars();}})();</script>")
-            } else {
-                String::new()
-            },
-        ));
+        return Ok((source.to_owned(), String::new(), String::new()));
     }
     let source_dir = root.join(file).parent().unwrap().to_path_buf();
     let prefix = format!("{}/", crate::file_reference(root, &source_dir));
@@ -125,8 +116,6 @@ pub fn render(
     let data = serde_json::to_string(&definitions)
         .unwrap()
         .replace('<', "\\u003c");
-    let body = format!(
-        "<script>(()=>{{{EXPAND}\nexpandComponents({data});{PROGRESS}\nwireProgressbars();}})();</script>"
-    );
+    let body = format!("<script>(()=>{{{EXPAND}\nexpandComponents({data});}})();</script>");
     Ok((source, head, body))
 }

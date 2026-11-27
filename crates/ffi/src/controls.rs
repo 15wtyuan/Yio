@@ -980,27 +980,11 @@ pub extern "C" fn yio_stage_set_number_value(h: *mut StageHandle, node_id: u64, 
             return -1;
         };
         let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
+        let Some(state) = scene.controls.get_mut(id) else {
             return -1;
         };
-        let ControlState::NumberField { min, max, step, .. } = state else {
+        if yio_core::scene::control::set_number_value(state, value).is_none() {
             return -1;
-        };
-        // clamp：min>max 时 swap，保 clamp 闭区间不 panic（同 set_control_value 纵深守卫）。
-        let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
-        let clamped = value.clamp(lo, hi);
-        let quantized = if step > 0.0 {
-            ((clamped - lo) / step).round() * step + lo
-        } else {
-            clamped
-        };
-        let quantized = quantized.clamp(lo, hi);
-        // 写回：原地改 edit.value（get_mut 保 variant，不重建整个 NumberField）。
-        if let Some(ControlState::NumberField { edit, .. }) = scene.controls.get_mut(id) {
-            // 数字文本用 Rust 默认 f32 格式化（如 "8"、"-3.5"）；trimmed 避免尾随 0。
-            edit.value = format_number(quantized);
-        } else {
-            return -1; // 极端竞态：get_mut 返回 None（理论上 cloned 后同槽仍在）
         }
         0
     })

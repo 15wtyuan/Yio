@@ -595,6 +595,38 @@ pub fn sanitize_value(e: &mut EditState, kind: NodeKind) {
 /// 文本值变更不报新值进 EventRecord（文本框的 value 走 Get<T> 直读 ControlState，
 /// 与 Slider 的 x=新值 不同）。对照 EVT_VALUE_CHANGED 现有约定：Slider 用 x 装新 float，
 /// 文本框语义是「值已变」，业务通过 API 读当前值。
+pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
+    let ControlState::NumberField {
+        edit,
+        min,
+        max,
+        step,
+    } = state
+    else {
+        return None;
+    };
+    if !raw.is_finite() {
+        return None;
+    }
+    let (lo, hi) = (min.min(*max), min.max(*max));
+    let anchor = if lo.is_finite() { lo } else { 0.0 };
+    let value = raw.clamp(lo, hi);
+    let value = if *step > 0.0 {
+        (anchor + ((value - anchor) / *step).round() * *step).clamp(lo, hi)
+    } else {
+        value
+    };
+    let new_text = value.to_string();
+    if new_text == edit.value {
+        return Some(false);
+    }
+    edit.value = new_text;
+    edit.cursor = edit.value.len();
+    edit.anchor = edit.cursor;
+    edit.ideal_cursor_valid = false;
+    Some(true)
+}
+
 pub fn emit_value_changed(out: &mut Vec<EventRecord>, node: NodeId) {
     out.push(EventRecord {
         node_id: node.0,

@@ -520,6 +520,24 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<E
         if ke.is_down {
             if let Some(fid) = focused {
                 let kind = scene.get(fid).map(|n| n.kind);
+                if matches!(ke.key_code, KEY_UP | KEY_DOWN) {
+                    if let Some(state @ ControlState::NumberField { .. }) =
+                        scene.controls.get_mut(fid)
+                    {
+                        let ControlState::NumberField { edit, step, .. } = state else {
+                            unreachable!()
+                        };
+                        if !edit.readonly {
+                            let step = if *step > 0.0 { *step } else { 1.0 };
+                            let delta = if ke.key_code == KEY_UP { step } else { -step };
+                            let value = edit.value.parse::<f32>().unwrap_or(0.0) + delta;
+                            if crate::scene::control::set_number_value(state, value) == Some(true) {
+                                crate::scene::control::emit_value_changed(out, fid);
+                            }
+                        }
+                        continue;
+                    }
+                }
                 // NumberField 的 EditState 与 TextField/TextArea 同构，编辑原语（Backspace/Delete/
                 // 方向键/Home/End/ctrl+A/C/X/V）共享：它们只动 EditState 的 value/cursor/anchor。
                 let is_text = matches!(

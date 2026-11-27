@@ -7,7 +7,7 @@
 // role=progressbar → 按 aria-valuenow 驱动 [data-slot=fill] 宽度。口径 = core
 // sync_control_visuals 的 (value-min)/(max-min).clamp(0,1)（ARIA 语义，#97；
 // min 缺省 0 时与 value/max 等价——预览镜像 core）。
-export function wireSliders() {
+function wireSliders() {
   document.querySelectorAll('[role="slider"]').forEach((slider) => {
     const fill = slider.querySelector('[data-slot="fill"]');
     const thumb = slider.querySelector('[data-slot="thumb"]');
@@ -67,7 +67,7 @@ export function wireSliders() {
 }
 
 // role=switch / role=radio → 点击翻转 aria-checked；radio 另清同组（data-name）。
-export function wireSwitchesAndRadios() {
+function wireSwitchesAndRadios() {
   document.querySelectorAll('[role="switch"]').forEach((sw) => {
     sw.addEventListener('click', () => {
       const on = sw.getAttribute('aria-checked') === 'true';
@@ -91,7 +91,7 @@ export function wireSwitchesAndRadios() {
 
 // role=combobox → 点击/回车开合 aria-expanded；选中项文本写入 [data-slot=value]
 // 并收起。整个 combobox 是点击目标（value 槽是透明覆盖）；点 option 是选择。
-export function wireComboboxes() {
+function wireComboboxes() {
   document.querySelectorAll('[role="combobox"]').forEach((cb) => {
     const valueEl = cb.querySelector('[data-slot="value"]');
     const listbox = cb.querySelector('[role="listbox"]');
@@ -137,7 +137,7 @@ export function wireComboboxes() {
 // 调值，blur/Enter 提交（解析、量化、夹取）。缺省 min/max 无界（镜像 core 的
 // f32::MIN/MAX——旧版缺 aria-valuemax 时 max=0，任何交互都被钳死到 0）；缺省
 // step=0 不量化（core 语义），方向键步进用 1 兜底。
-export function wireSpinbuttons() {
+function wireSpinbuttons() {
   document.querySelectorAll('[role="spinbutton"]').forEach((sb) => {
     const bound = (attr, fallback) => {
       const v = parseFloat(sb.getAttribute(attr));
@@ -207,7 +207,7 @@ export function wireSpinbuttons() {
 // role=textbox → contenteditable 使其可编辑；空文案挂 data-empty（placeholder 由
 // preview-base.css 的 [data-empty]::before 呈现——空 textbox 的占位行高必须与 core
 // 一致，否则 rect-diff 假 diff）。
-export function wireTextboxes() {
+function wireTextboxes() {
   document.querySelectorAll('[role="textbox"]').forEach((tb) => {
     tb.setAttribute('contenteditable', 'true');
     const syncEmpty = () => {
@@ -223,28 +223,34 @@ export function wireTextboxes() {
 // inline display 回落作者 CSS（''——不写死 block，作者布局不被覆写），其余
 // 'none' 剪枝。HTML 里非激活 panel 不写 style="display:none"（显隐所有权归控件，
 // 首帧剪枝由本初始化接管）。
-export function wireTabs() {
-  const applyTabState = (activeTab) => {
-    const target = activeTab.getAttribute('aria-controls');
-    document.querySelectorAll('[role="tabpanel"]').forEach((p) => {
-      p.style.display = p.id === target ? '' : 'none';
-    });
-  };
-  document.querySelectorAll('[role="tab"]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const list = tab.closest('[role="tablist"]');
-      if (!list) return;
-      list.querySelectorAll('[role="tab"]').forEach((t) => {
-        t.setAttribute('aria-selected', 'false');
+function wireTabs() {
+  document.querySelectorAll('[role=tablist]').forEach(list => {
+    const tabs = [...list.querySelectorAll('[role=tab]')].filter(t => t.closest('[role=tablist]') === list);
+    function select(active) {
+      for (const tab of tabs) {
+        const selected = tab === active;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(tab.getAttribute('aria-controls'));
+        if (panel) panel.style.display = selected ? '' : 'none';
+      }
+    }
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', e => {
+        const direction = {ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+        if (!direction) return;
+        const enabled = tabs.filter(t => !t.matches('[disabled],[aria-disabled=true]'));
+        const next = enabled[(enabled.indexOf(tab)+direction+enabled.length)%enabled.length];
+        if (!next) return;
+        e.preventDefault();
+        next.focus();
+        if (list.dataset.activation !== 'manual') select(next);
       });
-      tab.setAttribute('aria-selected', 'true');
-      applyTabState(tab);
-    });
+    }
+    const initial=tabs.find(t=>t.getAttribute('aria-selected')==='true') || tabs[0];
+    if (initial) select(initial);
   });
-  const initial =
-    document.querySelector('[role="tab"][aria-selected="true"]') ||
-    document.querySelector('[role="tab"]');
-  if (initial) applyTabState(initial);
 }
 
 // role=tree/treeitem → 树语义（镜像 core scene/control/tree，#8）：单击条目 = 选中 +
@@ -253,7 +259,7 @@ export function wireTabs() {
 // [aria-selected]/[aria-expanded]/[aria-level] 选择器与 core 命中一致。
 // 初始态：aria-expanded="true" 的 branch 展开、其余折叠；初始选中 = 首个
 // aria-selected="true" 条目（作者写）或首个条目（缺省，core ControlInit 同语义）。
-export function wireTrees() {
+function wireTrees() {
   const isItem = (el) => el && el.getAttribute('role') === 'treeitem';
   const directItems = (el) => Array.from(el.children).filter(isItem);
   const itemsInOrder = (root) => {
@@ -304,7 +310,7 @@ export function wireTrees() {
   });
 }
 
-export function wireDialogs() {
+function wireDialogs() {
   document.querySelectorAll('[data-open-dialog]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const dlg = document.getElementById(btn.getAttribute('data-open-dialog'));
@@ -322,4 +328,15 @@ export function wireDialogs() {
 // radio data-name 选择器的最小转义（组名是简单标识符场景）。
 function cssEsc(s) {
   return String(s).replace(/["\\]/g, '\\$&');
+}
+
+function wireControls() {
+  const guard = e => {
+    if (!e.target.closest?.('[disabled],[aria-disabled="true"]')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  for (const event of ['click','pointerdown','keydown','beforeinput']) document.addEventListener(event,guard,true);
+  wireTabs(); wireTrees(); wireDialogs(); wireProgressbars(); wireSliders();
+  wireSwitchesAndRadios(); wireComboboxes(); wireSpinbuttons(); wireTextboxes();
 }
