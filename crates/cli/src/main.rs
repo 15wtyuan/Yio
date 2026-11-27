@@ -18,6 +18,18 @@ use std::{
 use yio_compiler::diag::{BuildFailure, PackDiagnostic};
 use yio_project::{Design, Package, Project, relative, valid_name, write_file};
 
+#[derive(Subcommand)]
+enum PackageEdit {
+    Set {
+        name: String,
+        #[arg(long, required = true)]
+        dir: Vec<PathBuf>,
+    },
+    Remove {
+        name: String,
+    },
+}
+
 const MANUAL: &str = include_str!("../templates/使用说明.md");
 const PREVIEW_STYLE: &str = include_str!("../templates/preview.css");
 const SEED: &[u8] = include_bytes!("../templates/main.html");
@@ -55,6 +67,10 @@ enum Command {
     Font {
         #[command(subcommand)]
         command: resources::FontCommand,
+    },
+    Package {
+        #[command(subcommand)]
+        command: PackageEdit,
     },
     Scaffold,
     Upgrade,
@@ -251,6 +267,53 @@ fn run(cli: Cli) -> Result<Value, Failure> {
                     let manifest = project.manifest()?;
                     let p = manifest.package(&package)?;
                     Ok(json!({"name":p.name,"dirs":p.dirs,"pages":p.pages(&project.ui)?}))
+                }
+                Command::Package { command } => {
+                    project.update(|m| {
+                        match command {
+                            PackageEdit::Set { name, dir } => {
+                                if !valid_name(&name) {
+                                    return Err("invalid package name".into());
+                                }
+                                for path in &dir {
+                                    let actual = project
+                                        .ui
+                                        .join(path)
+                                        .canonicalize()
+                                        .map_err(|e| e.to_string())?;
+                                    if path.is_absolute()
+                                        || !actual.is_dir()
+                                        || !actual.starts_with(
+                                            project.ui.canonicalize().map_err(|e| e.to_string())?,
+                                        )
+                                    {
+                                        return Err(
+                                            "package directories must be inside the UI workspace"
+                                                .into(),
+                                        );
+                                    }
+                                }
+                                if let Some(p) = m.packages.iter_mut().find(|p| p.name == name) {
+                                    p.dirs = dir;
+                                    p.html.clear();
+                                } else {
+                                    let mut p = Package::new(&name, &dir[0]);
+                                    p.dirs = dir;
+                                    m.packages.push(p);
+                                }
+                            }
+                            PackageEdit::Remove { name } => {
+                                let at = m
+                                    .packages
+                                    .iter()
+                                    .position(|p| p.name == name)
+                                    .ok_or_else(|| format!("unknown package {name}"))?;
+                                m.packages.remove(at);
+                            }
+                        }
+                        Ok(())
+                    })?;
+                    Ok(json!({"updated":true}))
                 }
                 Command::New { name } => {
                     if !valid_name(&name) {

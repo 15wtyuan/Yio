@@ -49,3 +49,7 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 ## Godot .NET 验收
 
 完整控件和共享运行时的宿主使用 Godot 4.7.2 .NET 版及 .NET 10 SDK。运行 `./tools/test-managed.ps1` 会下载并核对引擎，在独立游戏安装当前包，从游戏 C# 脚本驱动原生舞台，验证节点、样式、事件、业务回显和页面重开。可传 `-Godot <路径>` 使用已有的同版本 .NET 引擎。
+
+## 桌面打包器
+
+准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`，截图依赖 Pillow。
