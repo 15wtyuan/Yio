@@ -37,6 +37,47 @@ namespace Yio
         public YioHost Host => _host;
         public GodotYioBackend Backend => _host != null ? _backend : null;
 
+        Vector4? _insets;
+        public Rect2 SafeViewportRect { get; private set; }
+        public Vector2 LayoutSize { get; private set; }
+        public Transform2D LayoutTransform { get; private set; } = Transform2D.Identity;
+
+        public Vector2 ToViewport(Vector2 designPoint) => LayoutTransform * designPoint;
+        public Vector2 ToDesign(Vector2 viewportPoint) => LayoutTransform.AffineInverse() * viewportPoint;
+
+        public void SetSafeInsets(Vector4 insets)
+        {
+            if (!insets.IsFinite() || insets.X < 0 || insets.Y < 0 || insets.Z < 0 || insets.W < 0)
+                throw new ArgumentOutOfRangeException(nameof(insets));
+            _insets = insets;
+            RecomputeAdaptation();
+        }
+
+        public void UseDisplaySafeArea()
+        {
+            _insets = null;
+            RecomputeAdaptation();
+        }
+
+        Rect2 ViewportSafeArea(Vector2 size)
+        {
+            var full = new Rect2(Vector2.Zero, size);
+            if (_insets is Vector4 margins)
+            {
+                var origin = new Vector2(margins.X,margins.Y);
+                var available = size - origin - new Vector2(margins.Z,margins.W);
+                return available.X > 0 && available.Y > 0 ? new Rect2(origin,available) : full;
+            }
+            if (!OS.HasFeature("mobile")) return full;
+            var window = GetWindow();
+            var windowRect = new Rect2(window.Position,window.Size);
+            Rect2 safe = DisplayServer.GetDisplaySafeArea();
+            var clipped = safe.Intersection(windowRect);
+            if (!windowRect.HasArea() || !clipped.HasArea()) return full;
+            var ratio = size/windowRect.Size;
+            return new Rect2((clipped.Position-windowRect.Position)*ratio,clipped.Size*ratio);
+        }
+
         public override void _Ready()
         {
             try
@@ -97,6 +138,7 @@ namespace Yio
             // design/match_mode 是正主。1:1 窗口时结果即恒等映射。
             _designW = designW; _designH = designH;
             _modeU32 = Yio.Bindings.YioAdaptMode.FromString(runtime?.match_mode) ?? 0u;
+            GetViewport().SizeChanged += RecomputeAdaptation;
             RecomputeAdaptation();
 
             // 引导序列（引擎无关）：packages → atlas manifests → image sizes。
@@ -164,17 +206,14 @@ namespace Yio
             if (_host == null || _input == null) return;
             float dw = _designW > 0 ? _designW : 1920f;
             float dh = _designH > 0 ? _designH : 1080f;
-            bool headless = DisplayServer.GetName() == "headless";
-            var vpSize = headless
-                ? new Vector2(dw, dh)
-                : GetViewport().GetVisibleRect().Size;
+            var vpSize = GetViewport().GetVisibleRect().Size;
+            if (DisplayServer.GetName() == "headless" && vpSize == new Vector2(64,64))
+                vpSize = new Vector2(dw,dh);
+            if (vpSize.X <= 0 || vpSize.Y <= 0) return;
             float sw = vpSize.X, sh = vpSize.Y;
-            // safe 区桌面恒传全窗：Godot DisplayServer.GetDisplaySafeArea 是显示器全局
-            // 坐标（多显示器下含跨屏原点，直接传会污染 contain 框——实测 off=(1963,0)）。
-            // notch/圆角是移动端议题，届时按窗口位置换算局部 safe（Unity 侧 Screen.safeArea
-            // 语义 = 窗口相对 top-down）。
-            float safeX = 0f, safeY = 0f, safeW = sw, safeH = sh;
-
+            SafeViewportRect = ViewportSafeArea(vpSize);
+            float safeX = SafeViewportRect.Position.X, safeY = SafeViewportRect.Position.Y;
+            float safeW = SafeViewportRect.Size.X, safeH = SafeViewportRect.Size.Y;
             var r = new Yio.Bindings.AdaptResult();
             if (Yio.Bindings.Native.yio_compute_adaptation(
                     dw, dh, sw, sh, safeX, safeY, safeW, safeH, _modeU32, &r) != 0)
@@ -192,21 +231,19 @@ namespace Yio
             var adaptT = new Transform2D(
                 new Vector2(r.scale, 0f), new Vector2(0f, r.scale),
                 new Vector2(r.offset_x, r.offset_y));
+            LayoutTransform = adaptT;
+            LayoutSize = new Vector2(r.root_w,r.root_h);
             RenderingServer.ViewportSetCanvasTransform(GetViewport().GetViewportRid(), _canvas, adaptT);
 
-            // clip shader 的 design 测试空间依赖适配逆映射（全局 uniform——所有材质共享，
-            // canvas 变换后的 FRAGCOORD 须映回 design 才能对 clip 链 inv_frame 测试）。
-            RenderingServer.GlobalShaderParameterSet("yio_adapt_off",
-                new Vector2(r.offset_x, r.offset_y));
-            RenderingServer.GlobalShaderParameterSet("yio_adapt_scale",
-                r.scale > 0f ? r.scale : 1f);
+            _materials.SetAdaptation(adaptT.Origin,r.scale);
 
-            if (!_host.SetRootSize(r.root_w, r.root_h))
+            if (!_host.SetRootSize(r.root_w, r.root_h) || !_host.SetSafeArea(r.scale, r.offset_x, r.offset_y, safeX, safeY, safeW, safeH))
                 GD.PrintErr($"[GodotStageDriver] set_root_size({r.root_w},{r.root_h}) rejected");
         }
 
         public override void _ExitTree()
         {
+            if (_host != null) GetViewport().SizeChanged -= RecomputeAdaptation;
             _host?.Dispose();
             _backend?.Dispose();
             _materials?.Clear();

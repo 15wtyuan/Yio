@@ -41,8 +41,8 @@ namespace Yio
         // 圆角 SDF 归一化到半径空间再 × min(rx,ry) 回像素量纲（1 design px AA 带）——
         // 与 core hit gate / Unity shader 同一几何语义，改须两侧同步。
         const string ClipUniforms = @"
-global uniform vec2 yio_adapt_off = vec2(0.0);   // 适配逆映射（driver 设置；1:1 恒等）
-global uniform float yio_adapt_scale = 1.0;
+uniform vec2 yio_adapt_off = vec2(0.0);   // 适配逆映射（driver 设置；1:1 恒等）
+uniform float yio_adapt_scale = 1.0;
 uniform vec4 clip_frame0[4];   // (A, C, Tx, shapeKind)
 uniform vec4 clip_frame1[4];   // (B, D, Ty, rectKind)
 uniform vec4 clip_rect[4];     // (w, h, poly_count, _)
@@ -364,6 +364,24 @@ void fragment() {
         // 这些材质不在 _cache，但节点既带效果又带祖先裁剪时 clip 链同样要新）。
         readonly Dictionary<Rid, uint> _itemMats = new();
 
+        Vector2 _viewOffset;
+        float _viewScale = 1;
+
+        public void SetAdaptation(Vector2 offset, float scale)
+        {
+            if (offset == _viewOffset && scale == _viewScale) return;
+            _viewOffset = offset;
+            _viewScale = scale;
+            foreach (var mat in _cache.Values) ApplyAdaptation(mat);
+            foreach (var mat in _itemMats.Keys) ApplyAdaptation(mat);
+        }
+
+        void ApplyAdaptation(Rid mat)
+        {
+            RenderingServer.MaterialSetParam(mat, "yio_adapt_off", _viewOffset);
+            RenderingServer.MaterialSetParam(mat, "yio_adapt_scale", _viewScale);
+        }
+
         sealed class ClipArrays
         {
             public Vector4[] F0 = new Vector4[MaxEntries];
@@ -397,6 +415,7 @@ void fragment() {
             if (_cache.TryGetValue(key, out var rid)) return rid;
             rid = RenderingServer.MaterialCreate();
             RenderingServer.MaterialSetShader(rid, GetShader(program).GetRid());
+            ApplyAdaptation(rid);
             if (maskContext > 0 && _clipByCtx.TryGetValue(maskContext, out var c))
                 ApplyClip(rid, c);
             _cache[key] = rid;
@@ -411,6 +430,7 @@ void fragment() {
         {
             Rid rid = RenderingServer.MaterialCreate();
             RenderingServer.MaterialSetShader(rid, GetShader(program).GetRid());
+            ApplyAdaptation(rid);
             if (maskContext > 0 && _clipByCtx.TryGetValue(maskContext, out var c))
                 ApplyClip(rid, c);
             _itemMats[rid] = maskContext;

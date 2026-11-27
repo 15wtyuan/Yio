@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot)
+param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt')][string]$Scenario = 'api',[string]$CaptureDirectory)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 if (!$Godot) { $Godot = & (Join-Path $PSScriptRoot 'install-godot.ps1') -DotNet }
@@ -14,7 +14,10 @@ try {
         if ($LASTEXITCODE) { throw "yio $Arguments failed: $stdout" }
     }
     $case=Join-Path $repo 'tests/consumer/managed'
-    Copy-Item -LiteralPath (Join-Path $case 'GameProbe.cs'),(Join-Path $case 'probe.tscn') -Destination $game -Force
+    $script=if ($Scenario -eq 'adapt') {'AdaptProbe'} else {'GameProbe'}
+    Copy-Item -LiteralPath (Join-Path $case "$script.cs") -Destination $game -Force
+    $scene=[IO.File]::ReadAllText((Join-Path $case 'probe.tscn')).Replace('GameProbe.cs',"$script.cs")
+    [IO.File]::WriteAllText((Join-Path $game 'probe.tscn'),$scene)
     [IO.File]::WriteAllText((Join-Path $game 'project.godot'), @"
 config_version=5
 [application]
@@ -29,6 +32,7 @@ renderer/rendering_method="gl_compatibility"
     Run @('init','--dotnet')
     $ui=Join-Path $game 'ui'
     Copy-Item -LiteralPath (Join-Path $case 'main.html') -Destination $ui -Force
+    if ($Scenario -eq 'adapt') {Copy-Item -LiteralPath (Join-Path $case 'layout.html') -Destination $ui -Force}
     $icons=[IO.Directory]::CreateDirectory((Join-Path $ui 'icons')).FullName
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/moss.png') -Destination (Join-Path $icons 'a.png') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/amber.png') -Destination (Join-Path $icons 'b.png') -Force
@@ -47,9 +51,17 @@ renderer/rendering_method="gl_compatibility"
         & dotnet build YioGame.csproj --nologo -v:q
         if ($LASTEXITCODE) {throw 'Godot C# consumer build failed'}
     } finally { Pop-Location }
-    $log=(& $Godot --headless --log-file (Join-Path $game 'godot-test.log') --path $game --fixed-fps 60 --quit-after 480 2>&1 | Out-String)
-    if ($LASTEXITCODE -or $log -notmatch '(?m)^YIO_MANAGED_OK inventory=2 label=Items 2 oldClicks=0 updateStopped=True') { throw $log }
-    $log.Split([Environment]::NewLine) | Where-Object {$_ -like 'YIO_MANAGED_OK*'}
+    $render=@('--headless','--fixed-fps','60')
+    $flags=@()
+    $marker='YIO_MANAGED_OK inventory=2 label=Items 2 oldClicks=0 updateStopped=True'
+    if ($Scenario -eq 'adapt') {
+        $render=@('--rendering-method','gl_compatibility','--max-fps','120')
+        $marker='YIO_ADAPT_OK'
+    }
+    if ($CaptureDirectory) { $flags=@('--',[IO.Directory]::CreateDirectory($CaptureDirectory).FullName) }
+    $log=(& $Godot @render --log-file (Join-Path $game 'godot-test.log') --path $game --quit-after 900 @flags 2>&1 | Out-String)
+    if ($LASTEXITCODE -or !$log.Contains($marker)) { throw $log }
+    $log.Split([Environment]::NewLine) | Where-Object { $_.StartsWith($marker) }
 } finally {
     if ($temporary -and (Split-Path $game -Parent) -eq ([IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar)) -and (Split-Path $game -Leaf) -like 'yio-managed-*') {
         Remove-Item -LiteralPath $game -Force -Recurse
