@@ -81,5 +81,11 @@ pub fn configure(project: &Project) -> Result<(), String> {
         }
         write_file(&godot, config.as_bytes(), true)?;
     }
+    let name = csproj
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or("invalid managed project filename")?;
+    let solution = include_str!("../templates/game.sln").replace("{ASSEMBLY}", name);
+    write_file(&csproj.with_extension("sln"), solution.as_bytes(), false)?;
     Ok(())
 }

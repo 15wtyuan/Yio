@@ -8,6 +8,18 @@ const FENCE: &[u8] = include_bytes!("../../../docs/design/fence.md");
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
+        "plugin.cfg",
+        include_bytes!("../../../hosts/godot/addon/plugin.cfg"),
+    ),
+    (
+        "editor_plugin.gd",
+        include_bytes!("../../../hosts/godot/addon/editor_plugin.gd"),
+    ),
+    (
+        "exporter.gd",
+        include_bytes!("../../../hosts/godot/addon/exporter.gd"),
+    ),
+    (
         "stage.gd",
         include_bytes!("../../../hosts/godot/addon/stage.gd"),
     ),
@@ -136,6 +148,7 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
             }
             crate::managed::configure(project)?;
         }
+        enable_exporter(&project.game.join("project.godot"))?;
         if installed.is_dir()
             && files
                 .iter()
@@ -181,6 +194,51 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         Ok(())
     };
     work().map_err(|e| format!("{}: {e}", installed.display()))
+}
+
+fn enable_exporter(path: &Path) -> Result<(), String> {
+    const PLUGIN: &str = "\"res://addons/yio/plugin.cfg\"";
+    let original = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let mut lines: Vec<_> = original.lines().map(str::to_owned).collect();
+    if let Some(section) = lines.iter().position(|s| s.trim() == "[editor_plugins]") {
+        let end = lines[section + 1..]
+            .iter()
+            .position(|s| s.trim_start().starts_with('['))
+            .map_or(lines.len(), |i| section + 1 + i);
+        if let Some(i) = (section + 1..end).find(|&i| {
+            lines[i]
+                .split_once('=')
+                .is_some_and(|(key, _)| key.trim() == "enabled")
+        }) {
+            if lines[i].contains(PLUGIN) {
+                return Ok(());
+            }
+            let line = &mut lines[i];
+            let close = line
+                .rfind(')')
+                .ok_or("invalid [editor_plugins] enabled setting in project.godot")?;
+            let comma = if line[..close].trim_end().ends_with('(') {
+                ""
+            } else {
+                ", "
+            };
+            line.insert_str(close, &format!("{comma}{PLUGIN}"));
+        } else {
+            lines.insert(section + 1, format!("enabled=PackedStringArray({PLUGIN})"));
+        }
+    } else {
+        lines.extend([
+            String::new(),
+            "[editor_plugins]".into(),
+            format!("enabled=PackedStringArray({PLUGIN})"),
+        ]);
+    }
+    let newline = if original.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    write_file(path, (lines.join(newline) + newline).as_bytes(), true)
 }
 
 fn copy_tree(source: &Path, target: &Path) -> Result<(), String> {

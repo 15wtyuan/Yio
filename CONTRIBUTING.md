@@ -53,3 +53,9 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 ## 桌面打包器
 
 准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`，截图依赖 Pillow。
+
+## 发行与导出
+
+在干净检出运行 `./tools/release.ps1`。脚本为本机平台生成带版本号的归档和 SHA-256。封包前会打开打包器的版本资源，核对 CLI 与共享库版本，在仓库外安装 Godot 接入包，并逐字节比对分发文档及两份已安装原生库。`python tools/verify-kit.py <解压目录>` 可复查完整性。
+
+使用 `./tools/install-export-templates.ps1 -TemplateDirectory .tools/export-templates` 下载并检查官方 .NET 导出模板。Windows 实机回归用 `python tests/consumer/release.py <本版工具目录> <上一版工具目录> <Godot 控制台程序> .tools/export-templates/4.7.2.stable.mono target/release-evidence`。它在系统临时目录升级带项目规范、UI、图片和业务代码的游戏，使用 Godot Desktop 预设导出，再从另一个目录启动成品并点击。

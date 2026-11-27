@@ -201,6 +201,7 @@ impl Bundle {
         let library = project.game.join("yio_resources");
         let generations = library.join("generations");
         fs::create_dir_all(&generations).map_err(|e| e.to_string())?;
+        write_file(&library.join(".gdignore"), b"", false)?;
         let stage = tempfile::Builder::new()
             .prefix("build-")
             .tempdir_in(&generations)

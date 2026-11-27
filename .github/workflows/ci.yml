@@ -49,3 +49,8 @@ jobs:
         run: |
           $env:GODOT_BIN = ./tools/install-godot.ps1
           ./tools/test-consumer.ps1
+      - name: Check the CLI, native ABI, desktop binary and installed consumer documentation
+        shell: pwsh
+        run: |
+          python -m pip install -r tools/packer/requirements-build.txt
+          ./tools/release.ps1 -Profile debug
