@@ -119,6 +119,7 @@ pub struct ScrollPaneState {
     /// 上次已结算页码（PageChanged 去重）。-1 = 未结算（首帧结算即发初始页事件，
     /// 供指示器 dots 同步初始态）。
     pub settled_page: i32,
+    pub reported_pos: (f32, f32),
 }
 
 impl Default for ScrollPaneState {
@@ -143,6 +144,7 @@ impl Default for ScrollPaneState {
             snap_ref_pos: 0.0,
             scroll_dragging: false,
             settled_page: -1,
+            reported_pos: (0.0, 0.0),
         }
     }
 }
@@ -1042,6 +1044,27 @@ pub fn drain_page_events(scene: &mut Scene, out: &mut Vec<crate::input::EventRec
             y: 0.0,
             dx: 0.0,
             dy: 0.0,
+        });
+    }
+}
+
+pub fn drain_scroll_events(scene: &mut Scene, out: &mut Vec<crate::input::EventRecord>) {
+    for (id, pane) in &mut scene.scroll.0 {
+        let (x, y) = pane.scroll_pos;
+        if (x, y) == pane.reported_pos {
+            continue;
+        }
+        let (old_x, old_y) = std::mem::replace(&mut pane.reported_pos, (x, y));
+        out.push(crate::input::EventRecord {
+            node_id: id.0,
+            event_type: crate::input::EVT_SCROLL_CHANGED,
+            click_count: 0,
+            pad: [0, 0],
+            touch_id: -1,
+            x,
+            y,
+            dx: x - old_x,
+            dy: y - old_y,
         });
     }
 }

@@ -1582,9 +1582,22 @@ namespace Yio
                 }
             }
         }
-        // ScrollChanged source 待补：ScrollPane 物理自维护 tween，无 borrow_scroll_events FFI。
-        // defer——event 签名冻结（PublicApi 编译门已含此字段），add/remove 推后到 source 补齐。
-        public event Action<ScrollChangedEvent> Scrolled;
+        [NonSerialized] Dictionary<Action<ScrollChangedEvent>, EventRegistration> _scrollHandlers;
+        public event Action<ScrollChangedEvent> Scrolled
+        {
+            add
+            {
+                if (value == null) return;
+                _scrollHandlers ??= new();
+                if (_scrollHandlers.Remove(value, out var old)) old.Dispose();
+                _scrollHandlers[value] = On<ScrollChangedEvent>(value);
+            }
+            remove
+            {
+                if (value != null && _scrollHandlers != null && _scrollHandlers.Remove(value, out var handler))
+                    handler.Dispose();
+            }
+        }
         public UITemplate GetTemplate(string name)
         {
             ThrowIfDisposed();

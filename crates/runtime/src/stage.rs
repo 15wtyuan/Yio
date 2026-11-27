@@ -1438,6 +1438,7 @@ impl Stage {
         }
         crate::scroll::advance_all(dt, scene);
         // 吸附页码结算（#59）：静止 snap 容器净页变化 → PageChanged 事件。
+        crate::scroll::drain_scroll_events(scene, &mut out);
         crate::scroll::drain_page_events(scene, &mut out);
         // 3. 键盘事件（keydown/up + Tab 导航 + FocusIn/Out）
         let keys = std::mem::take(&mut self.pending_keys);

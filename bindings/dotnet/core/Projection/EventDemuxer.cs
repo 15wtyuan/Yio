@@ -18,7 +18,6 @@
 // - AnimationStart (18) / AnimationIteration (19) / AnimationEnd (20)：真 core 事件源
 //   （crates/core/src/event.rs）——见下方「@keyframes 动画事件」路由。
 //
-// - ScrollChanged (17)：defer（ScrollPane 物理自维护，无 core event source）。
 //
 // @keyframes 动画事件（双路由 + payload 编码）：
 // - START/END/ITERATION（18/19/20）：node.EventBus 广播（On<AnimationXxxEvent>，class 触发
@@ -288,7 +287,10 @@ namespace Yio
                                 _position = new YioVector2(evt.x, evt.y), _touchId = evt.touchId });
                         break;
 
-                    // ScrollChanged (17)：source 待补。ScrollPane 物理自维护 tween，
+                    case (byte)EventType.ScrollChanged:
+                        DispatchTyped(nodeId, new ScrollChangedEvent { _core=NewCore(nodeId),
+                            _scrollX=evt.x, _scrollY=evt.y, _deltaScrollX=evt.dx, _deltaScrollY=evt.dy });
+                        break;
                     // 无 borrow_scroll_events FFI。后续需加 FFI 或 ScrollPane C# 回调
                     // 主动调 EventBus.Dispatch。
                     //

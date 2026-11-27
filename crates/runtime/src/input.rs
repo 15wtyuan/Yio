@@ -162,6 +162,7 @@ pub const EVT_EXPAND_CHANGED: u8 = 30;
 /// 仅静止期（非拖拽、非 tween）结算净变化——拖拽穿越页界不逐页发，落定发一次；
 /// 首帧结算发初始页（圆点指示器初始态同步）。程序翻页（ScrollToPage）同样落定后发。
 pub const EVT_PAGE_CHANGED: u8 = 31;
+pub const EVT_SCROLL_CHANGED: u8 = 17;
 
 const CLICK_THRESHOLD_MOUSE: f32 = 10.0; // per-axis click 容忍（鼠标）
 const CLICK_THRESHOLD_TOUCH: f32 = 50.0; // per-axis click 容忍（触摸）
@@ -1465,9 +1466,9 @@ impl PointerState {
                             }
                         }
                     }
-                    // monitor 的 Up 直派（去重：monitor != hit）
+                    // A captured ancestor already receives the hit descendant’s bubbled Up.
                     for m in &slot.touch_monitors {
-                        if Some(*m) != hit {
+                        if !is_in_subtree(scene, hit, *m) {
                             out.push(EventRecord {
                                 node_id: m.0,
                                 event_type: EVT_UP,

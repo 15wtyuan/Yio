@@ -17,10 +17,6 @@
 //     echo（自动重复）不重发字符——对齐 Unity「长按字母只重发 keydown 不重复插字」。
 //   - 滚轮：Godot 每 notch 一事件（WheelUp/Down/Left/Right）→ dy/dx = ±1 格
 //     （Unity 契约「dy 单位 = 格，core 每 100 design px/格」），帧内累积合并。
-//   - 触摸/IME composition：Godot runtime IME 组字串无公开 API——composition 通道暂不
-//     接（系统 IME 对非 IME-aware 窗口走兼容路径，上屏字符经 Unicode 进 textinput）；
-//     触摸（ScreenTouch/Drag）后续批（移动端输入 #70 邻域）。
-
 using System.Collections.Generic;
 using Godot;
 using Yio.Bindings;
@@ -34,6 +30,7 @@ namespace Yio
         readonly List<uint> _text = new();
         Vector2 _mousePos;                 // 指针位置（design 坐标——入缓冲时已映射）
         float _wheelX, _wheelY;
+        readonly Dictionary<int, Vector2> touches = new();
 
         // screen→design 适配映射三元组（单源 = Rust yio_compute_adaptation，driver 每次适配
         // 重算后注入）。默认恒等（窗口=设计分辨率 1:1）。Godot viewport 坐标 top-left
@@ -51,6 +48,20 @@ namespace Yio
         /// <summary>Driver._Input 转发入口（帧内可多次，CollectInput 消费清空）。</summary>
         public void OnInputEvent(InputEvent e)
         {
+            if (e.Device == InputEvent.DeviceIdEmulation) return;
+            if (e is InputEventScreenTouch touch)
+            {
+                if (!touch.Pressed && !touches.ContainsKey(touch.Index)) return;
+                Touch(touch.Index, touch.Position, touch.Canceled ? (byte)3 : touch.Pressed ? (byte)0 : (byte)1);
+                if (!touch.Pressed || touch.Canceled) touches.Remove(touch.Index);
+                return;
+            }
+            if (e is InputEventScreenDrag drag)
+            {
+                if (touches.ContainsKey(drag.Index)) Touch(drag.Index, drag.Position, 2);
+                return;
+            }
+            if (touches.Count != 0 && e is InputEventMouse) return;
             if (e is InputEventMouseButton mb)
             {
                 var d = ScreenToDesign(mb.Position);
@@ -72,10 +83,10 @@ namespace Yio
                             x = _mousePos.X, y = _mousePos.Y,
                         });
                         break;
-                    case MouseButton.WheelUp: _wheelY += 1f; break;
-                    case MouseButton.WheelDown: _wheelY -= 1f; break;
-                    case MouseButton.WheelLeft: _wheelX -= 1f; break;
-                    case MouseButton.WheelRight: _wheelX += 1f; break;
+                    case MouseButton.WheelUp when mb.Pressed: _wheelY += mb.Factor; break;
+                    case MouseButton.WheelDown when mb.Pressed: _wheelY -= mb.Factor; break;
+                    case MouseButton.WheelLeft when mb.Pressed: _wheelX += mb.Factor; break;
+                    case MouseButton.WheelRight when mb.Pressed: _wheelX -= mb.Factor; break;
                 }
             }
             else if (e is InputEventMouseMotion mm)
@@ -90,7 +101,7 @@ namespace Yio
                     _keys.Add(new KeyEvent
                     {
                         key_code = code,
-                        modifiers = CurrentModifiers(),
+                        modifiers = (byte)((k.ShiftPressed ? 1 : 0) | (k.CtrlPressed ? 2 : 0) | (k.AltPressed ? 4 : 0)),
                         // echo = OS 自动重复（Unity 需 KeyRepeatState 合成——Godot 系统自带，
                         // 仅 keydown 通道重复，字符通道不重复——对齐 Unity 语义）。
                         is_down = k.Pressed,
@@ -98,9 +109,23 @@ namespace Yio
                     });
                 }
                 // 字符通道：keydown 的可打印字符（非 echo——长按不重复插字）。
-                if (k.Pressed && !k.Echo && k.Unicode != 0)
+                if (k.Pressed && !k.Echo && k.Unicode >= 32 && !k.CtrlPressed && !k.MetaPressed)
                     _text.Add((uint)k.Unicode);
             }
+        }
+
+        void Touch(int index, Vector2 position, byte kind)
+        {
+            var point = ScreenToDesign(position);
+            touches[index] = point;
+            _pointerEdge.Add(new PointerEvent {kind=kind, touch_id=index, x=point.X, y=point.Y});
+        }
+
+        public void CancelTouches()
+        {
+            foreach (var pair in touches)
+                _pointerEdge.Add(new PointerEvent {kind=3, touch_id=pair.Key, x=pair.Value.X, y=pair.Value.Y});
+            touches.Clear();
         }
 
         /// <summary>帧消费（backend.CollectInput 调；Unity 版 Collect/CollectKeys/CollectText/
@@ -118,7 +143,7 @@ namespace Yio
                     Native.yio_stage_set_input(h, p, (nuint)arr.Length);
                 _pointerEdge.Clear();
             }
-            else
+            else if (touches.Count == 0)
             {
                 var ev = new PointerEvent
                 {

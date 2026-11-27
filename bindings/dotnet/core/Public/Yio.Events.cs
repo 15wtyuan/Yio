@@ -351,7 +351,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        // 无 YioEvent 源（ScrollPane 物理自维护 tween）——待接 ScrollPane 回调。
         internal static byte EventType => (byte)YioEventType.ScrollChanged;
         public float ScrollX { get { return _scrollX; } }
         public float ScrollY { get { return _scrollY; } }

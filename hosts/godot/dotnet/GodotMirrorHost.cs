@@ -257,6 +257,7 @@ namespace Yio
         {
             var seg = blob.ReadMesh(i);
             int vc = seg.Verts.Length;
+            if (vc == 0 || seg.Idx.Length == 0) { _mesh.ClearSurfaces(); return; }
             var verts = new Vector2[vc];
             var uvs = new Vector2[vc];
             var colors = new Color[vc];

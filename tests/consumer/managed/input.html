@@ -1,0 +1,15 @@
+<style>
+.box {display:flex;flex-direction:column;width:320px;height:180px;background-color:#162c29;color:#e5d9b2;font-size:14px}
+.controls {display:flex;gap:4px}
+.act {width:48px;height:22px;background-color:#835645;cursor:pointer}
+.edit {width:100px;height:26px;background-color:#456052}
+.multi {width:180px;height:38px;background-color:#334b46}
+.banner {display:flex;flex-direction:row;width:140px;height:48px;overflow-x:scroll;scroll-snap-type:x mandatory}
+.slide {display:flex;align-items:center;justify-content:center;flex-shrink:0;width:140px;height:48px;scroll-snap-align:start;background-color:#63764e}
+.b {background-color:#80563b}
+.c {background-color:#395e77}
+.dot {height:20px;width:100px;color:#ebc07b}
+</style>
+<div class="box"><div class="controls"><button id="act" class="act">Hold</button><div role="textbox" id="name" class="edit"></div></div>
+<div role="textbox" aria-multiline="true" id="memo" class="multi"></div>
+<div class="banner" id="banner"><div class="slide">Map</div><div class="slide b">Bag</div><div class="slide c">Mail</div></div><span class="dot" id="dot">0</span></div>
