@@ -1,7 +1,9 @@
+mod components;
 mod css;
 mod html;
 mod install;
 mod managed;
+mod preview_comp_style;
 mod resources;
 mod verify;
 
@@ -367,7 +369,17 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
                     "<script defer src=\"{name}.preview.js\"></script>\n"
                 ));
             }
-            let preview = html::preview_document(source, &head);
+            let (source, component_css, body) =
+                components::render(source, &source_rel, &project.ui, &registry)?;
+            head.push_str(&component_css);
+            let mut preview = html::preview_document(&source, &head);
+            if !body.is_empty() {
+                let end = preview
+                    .to_ascii_lowercase()
+                    .rfind("</body>")
+                    .unwrap_or(preview.len());
+                preview.insert_str(end, &body);
+            }
             write_file(&path, preview.as_bytes(), true)?;
             path
         }

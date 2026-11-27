@@ -13,3 +13,4 @@ tempfile = "3"
 yio-core.workspace = true
 yio-project.workspace = true
 yio-compiler = { path = "../compiler" }
+yio-fence = { path = "../fence" }

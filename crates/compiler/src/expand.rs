@@ -251,7 +251,64 @@ pub fn scan_component_registry(
     }
     // 组件文件里的 <link rel="stylesheet"> 同页面待遇：按 workspace 相对路径读取。
     let load_css = |css_rel: &str| crate::read_css(workspace_root, css_rel);
-    ComponentRegistry::from_sources_with_css(&sources, &load_css)
+    let (registry, diagnostics) = ComponentRegistry::from_sources_with_css(&sources, &load_css)?;
+    let mut complete = HashSet::new();
+    let mut path = Vec::new();
+    let texts: HashMap<_, _> = sources
+        .iter()
+        .map(|(name, src, _)| (name.as_str(), src.as_str()))
+        .collect();
+    for (name, _, _) in &sources {
+        detect_cycle(name, &registry, &texts, &mut complete, &mut path)?;
+    }
+    Ok((registry, diagnostics))
+}
+
+fn detect_cycle<'a>(
+    name: &'a str,
+    registry: &'a ComponentRegistry,
+    texts: &HashMap<&str, &str>,
+    complete: &mut HashSet<String>,
+    path: &mut Vec<&'a str>,
+) -> Result<(), BuildFailure> {
+    if complete.contains(name) {
+        return Ok(());
+    }
+    let def = &registry.defs[name];
+    path.push(name);
+    for node in &def.parsed.tree.nodes {
+        let IrNodeKind::Element(el) = &node.kind else {
+            continue;
+        };
+        if !registry.defs.contains_key(&el.tag) {
+            continue;
+        }
+        if path.contains(&el.tag.as_str()) {
+            let map = yio_fence::diagnostic::LineMap::new(texts[name]);
+            let (line, column) = map.locate(node.span.start);
+            let cycle = format!("{} -> {}", path.join(" -> "), el.tag);
+            let mut diagnostic = crate::diag::PackDiagnostic::synthetic_error(
+                "ComponentCycle",
+                name,
+                &def.html_rel,
+                format!("recursive component reference: {cycle}"),
+            );
+            diagnostic.line = line;
+            diagnostic.column = column;
+            diagnostic.help = Some(
+                "Replace this nested custom tag or remove the cycle from the component templates."
+                    .into(),
+            );
+            return Err(BuildFailure::validation(
+                diagnostic.render(),
+                vec![diagnostic],
+            ));
+        }
+        detect_cycle(&el.tag, registry, texts, complete, path)?;
+    }
+    path.pop();
+    complete.insert(name.to_owned());
+    Ok(())
 }
 
 /// bridge_with_components 的产出。
@@ -809,6 +866,30 @@ mod tests {
 
     /// 组件 `<style>` 纯类规则墙外死代码（跨文件证据版）：规则写进组件、元素在
     /// 页面 host 外 → FenceComponentRuleOutOfScope warning。
+    #[test]
+    fn registry_reports_the_closing_edge_of_a_component_cycle() {
+        let dir = tempfile::tempdir().unwrap();
+        let components = dir.path().join("components");
+        std::fs::create_dir(&components).unwrap();
+        std::fs::write(
+            components.join("a-card.html"),
+            "<div><b-icon></b-icon></div>",
+        )
+        .unwrap();
+        std::fs::write(
+            components.join("b-icon.html"),
+            "<div>\n  <a-card></a-card>\n</div>",
+        )
+        .unwrap();
+        let packages = [yio_project::Package::new("main", Path::new("."))];
+        let failure = scan_component_registry(dir.path(), &packages)
+            .err()
+            .unwrap();
+        let d = &failure.diagnostics[0];
+        assert_eq!((&*d.code, d.line, d.column), ("ComponentCycle", 2, 3));
+        assert!(d.file.ends_with("b-icon.html") && d.help.is_some());
+    }
+
     #[test]
     fn component_dead_rule_warns_via_page_evidence() {
         let reg = registry_with(

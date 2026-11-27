@@ -1,0 +1,7 @@
+<style>
+.card {display:flex;flex-direction:column;width:120px;padding:4px;background-color:#253b31}
+.title {color:#d9e4c0;font-size:14px}
+</style>
+<div class="card"><span id="part-title" part="title" class="title">Title</span>
+<slot name="icon"><img src="../icons/b.png" style="width:12px;height:12px"></slot>
+<slot><span class="fallback">Default</span></slot><small-badge></small-badge></div>

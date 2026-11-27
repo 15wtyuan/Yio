@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
+param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics','components')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 if (!$Godot) { $Godot = & (Join-Path $PSScriptRoot 'install-godot.ps1') -DotNet }
@@ -14,7 +14,7 @@ try {
         if ($LASTEXITCODE) { throw "yio $Arguments failed: $stdout" }
     }
     $case=Join-Path $repo 'tests/consumer/managed'
-    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} default{'GameProbe'}}
+    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} 'components'{'ComponentProbe'} default{'GameProbe'}}
     Copy-Item -LiteralPath (Join-Path $case "$script.cs") -Destination $game -Force
     $scene=[IO.File]::ReadAllText((Join-Path $case 'probe.tscn')).Replace('GameProbe.cs',"$script.cs")
     [IO.File]::WriteAllText((Join-Path $game 'probe.tscn'),$scene)
@@ -34,6 +34,10 @@ renderer/rendering_method="gl_compatibility"
     Copy-Item -LiteralPath (Join-Path $case 'main.html') -Destination $ui -Force
     if ($Scenario -eq 'adapt') {Copy-Item -LiteralPath (Join-Path $case 'layout.html') -Destination $ui -Force}
     if ($Scenario -eq 'diagnostics') {Copy-Item -LiteralPath (Join-Path $case 'diag.html') -Destination $ui -Force}
+    if ($Scenario -eq 'components') {
+        Copy-Item -LiteralPath (Join-Path $case 'components') -Destination $ui -Recurse -Force
+        Copy-Item -LiteralPath (Join-Path $case 'cards.html') -Destination $ui -Force
+    }
     $icons=[IO.Directory]::CreateDirectory((Join-Path $ui 'icons')).FullName
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/moss.png') -Destination (Join-Path $icons 'a.png') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/amber.png') -Destination (Join-Path $icons 'b.png') -Force
@@ -59,6 +63,7 @@ renderer/rendering_method="gl_compatibility"
     $render=@('--headless','--fixed-fps','60')
     $flags=@()
     $marker='YIO_MANAGED_OK inventory=2 label=Items 2 oldClicks=0 updateStopped=True'
+    if ($Scenario -eq 'components'){ $marker='YIO_COMPONENTS_OK' }
     if ($Scenario -eq 'adapt') {
         $render=@('--rendering-method','gl_compatibility','--max-fps','120')
         $marker='YIO_ADAPT_OK'
@@ -66,6 +71,16 @@ renderer/rendering_method="gl_compatibility"
     if ($CaptureDirectory) { $flags=@('--',[IO.Directory]::CreateDirectory($CaptureDirectory).FullName) }
     $log=(& $Godot @render --log-file (Join-Path $game 'godot-test.log') --path $game --quit-after 900 @flags 2>&1 | Out-String)
     if ($LASTEXITCODE -or !$log.Contains($marker)) { throw $log }
+    if ($Scenario -eq 'components' -and $CaptureDirectory) {
+        $out=[IO.Directory]::CreateDirectory($CaptureDirectory).FullName
+        $preview=(& $cli --json --root $game preview cards | ConvertFrom-Json).path
+        $arguments=@((Join-Path $repo 'tests/consumer/component_browser.py'),$preview,(Join-Path $out 'cards-browser.png'))
+        if($Browser){$arguments+=@('--browser',$Browser)}
+        & python @arguments
+        if($LASTEXITCODE){throw 'Browser component verification failed'}
+        & $cli --root $game verify --godot $Godot --page main/cards --render --size 320x180 --out $out
+        if($LASTEXITCODE){throw 'Godot component render verification failed'}
+    }
     $log.Split([Environment]::NewLine) | Where-Object { $_.StartsWith($marker) }
 } finally {
     if ($temporary -and (Split-Path $game -Parent) -eq ([IO.Path]::GetTempPath().TrimEnd([IO.Path]::DirectorySeparatorChar)) -and (Split-Path $game -Leaf) -like 'yio-managed-*') {
