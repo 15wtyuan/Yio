@@ -1,6 +1,7 @@
 mod css;
 mod html;
 mod install;
+mod managed;
 mod resources;
 
 use clap::{Parser, Subcommand};
@@ -39,6 +40,8 @@ enum Command {
         ui: Option<PathBuf>,
         #[arg(long)]
         session: Option<PathBuf>,
+        #[arg(long)]
+        dotnet: bool,
     },
     Atlas {
         #[command(subcommand)]
@@ -160,13 +163,18 @@ fn run(cli: Cli) -> Result<Value, Failure> {
                 json!({"cli":VERSION, "host":host, "page_format":yio_core::PAGE_FORMAT, "message":format!("yio {VERSION}")}),
             )
         }
-        Command::Init { game, ui, session } => {
+        Command::Init {
+            game,
+            ui,
+            session,
+            dotnet,
+        } => {
             let project = Project::initialize(
                 game.as_deref().unwrap_or(&root),
                 ui.as_deref(),
                 session.as_deref(),
             )?;
-            install::install(&project, false)?;
+            install::install(&project, false, dotnet)?;
             install::scaffold(&project)?;
             Ok(
                 json!({"path":project.game.join("addons/yio"), "workspace":project, "version":VERSION}),
@@ -178,7 +186,7 @@ fn run(cli: Cli) -> Result<Value, Failure> {
         _ => {
             let project = Project::locate(&root)?;
             if matches!(command, Command::Upgrade) {
-                install::install(&project, true)?;
+                install::install(&project, true, false)?;
                 install::scaffold(&project)?;
                 return Ok(json!({"path":project.game.join("addons/yio"), "version":VERSION}));
             }

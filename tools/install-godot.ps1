@@ -1,4 +1,5 @@
 #requires -Version 7.0
+param([switch]$DotNet)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $version = (Get-Content -LiteralPath (Join-Path $repoRoot '.godot-version') -Raw).Trim()
@@ -15,6 +16,12 @@ if ($IsWindows) {
     $executable = "${stem}_linux.x86_64"
 } else {
     throw 'Install the pinned Godot release for your OS and set GODOT_BIN to its executable.'
+}
+
+if ($DotNet) {
+    $platform = if ($IsWindows) { 'win64' } else { 'linux_x86_64' }
+    $archive = "${stem}_mono_${platform}.zip"
+    $executable = if ($IsWindows) { "${stem}_mono_win64_console.exe" } else { "${stem}_mono_linux.x86_64" }
 }
 
 $cache = [IO.Directory]::CreateDirectory((Join-Path $repoRoot '.tools/godot')).FullName
@@ -41,6 +48,7 @@ try {
 
     $unpacked = Join-Path $staging.FullName 'unpacked'
     Expand-Archive -LiteralPath $zip -DestinationPath $unpacked
+    if ($DotNet) { $unpacked = Join-Path $unpacked ([IO.Path]::GetFileNameWithoutExtension($archive)) }
     $candidate = Join-Path $unpacked $executable
     if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
         throw "Expected $executable in $archive"

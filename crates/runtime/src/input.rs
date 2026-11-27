@@ -326,6 +326,20 @@ fn ancestor_chain(scene: &Scene, target: Option<NodeId>) -> Vec<NodeId> {
     chain
 }
 
+fn accepts_pointer(scene: &Scene, target: NodeId) -> bool {
+    let mut cursor = Some(target);
+    while let Some(id) = cursor {
+        let Some(node) = scene.get(id) else {
+            return false;
+        };
+        if node.interaction.flags.contains(NodeFlags::DISABLED) {
+            return false;
+        }
+        cursor = node.parent;
+    }
+    true
+}
+
 /// `target` 是否在 `ancestor` 的子树内（含 target==ancestor）。沿 parent 链上行，
 /// 命中 ancestor 返 true。target=None → false。供 outside-click close 判定点击是否
 /// 落在某 open Dropdown 的 combobox 子树内（combobox 本身 + value 文本 / role=listbox 后代）。
@@ -1011,6 +1025,12 @@ impl PointerState {
             slot.last_pos = (ev.x, ev.y);
             let hit = hit_test(scene, slot.last_pos);
             slot.last_hit = hit;
+            // The painted glyph can be the hit target of a disabled composite control.
+            let hit = if matches!(ev.kind, PointerKind::Down | PointerKind::Up) {
+                hit.filter(|&id| accepts_pointer(scene, id))
+            } else {
+                hit
+            };
             let touch_id = ev.touch_id;
             match ev.kind {
                 PointerKind::Move => {
@@ -1259,7 +1279,7 @@ impl PointerState {
                     slot.click_cancelled = false;
                     // outside-click close：命中不在任何 open Dropdown 的 select 子树内 → 收起。
                     // 须在 hit/down_targets 计算后、控件 on_pointer_down 前跑（确保状态一致）。
-                    close_outside_dropdowns(scene, hit);
+                    close_outside_dropdowns(scene, slot.last_hit);
                     slot.down_time = time_s;
                     slot.longpress_fired = false;
                     slot.longpress_cancelled = false;
@@ -1423,9 +1443,7 @@ impl PointerState {
                                     dy: 0.0,
                                 });
                                 if let Some(target) = Self::click_test(slot, scene, hit) {
-                                    if scene.get(target).is_some_and(|node| {
-                                        !node.interaction.flags.contains(NodeFlags::DISABLED)
-                                    }) {
+                                    if accepts_pointer(scene, target) {
                                         let count = Self::bump_click_count(slot, ev.button, time_s);
                                         out.push(EventRecord {
                                             node_id: target.0,

@@ -45,3 +45,7 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 ## 提交变更
 
 一个 PR 说明一个改动的动机，以及复现或验证它的方法。修改可观察行为时，请附上能复现该行为的输入和结果。升级 Godot 测试版本时，同步更新 [.godot-version](.godot-version) 和[官方安装包的校验值](tools/godot.sha256)。
+
+## Godot .NET 验收
+
+完整控件和共享运行时的宿主使用 Godot 4.7.2 .NET 版及 .NET 10 SDK。运行 `./tools/test-managed.ps1` 会下载并核对引擎，在独立游戏安装当前包，从游戏 C# 脚本驱动原生舞台，验证节点、样式、事件、业务回显和页面重开。可传 `-Godot <路径>` 使用已有的同版本 .NET 引擎。

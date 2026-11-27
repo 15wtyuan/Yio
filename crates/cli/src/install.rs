@@ -65,7 +65,7 @@ pub fn scaffold(project: &Project) -> Result<(), String> {
     )
 }
 
-pub fn install(project: &Project, upgrade: bool) -> Result<(), String> {
+pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result<(), String> {
     let _guard = project.lock()?;
     let addons = project.game.join("addons");
     let installed = addons.join("yio");
@@ -111,20 +111,44 @@ pub fn install(project: &Project, upgrade: bool) -> Result<(), String> {
                 library.display()
             )
         })?;
-        let meta = serde_json::to_vec_pretty(&json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim()})).unwrap();
+        let had_managed = installed.join("dotnet/Yio.props").is_file();
+        let managed = enable_managed || had_managed;
+        let meta = serde_json::to_vec_pretty(&json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed})).unwrap();
         let libpath = format!("bin/{libname}");
-        let files = || {
-            ADDON_FILES.iter().copied().chain([
-                ("package.json", meta.as_slice()),
-                (libpath.as_str(), binary.as_slice()),
-            ])
-        };
+        let native_name = format!(
+            "{}yio_ffi_c{}",
+            env::consts::DLL_PREFIX,
+            env::consts::DLL_SUFFIX
+        );
+        let native_path = format!("bin/{native_name}");
+        let mut files: Vec<(&str, &[u8])> = ADDON_FILES.to_vec();
+        files.extend([
+            ("package.json", meta.as_slice()),
+            (libpath.as_str(), binary.as_slice()),
+        ]);
+        let native;
+        if managed {
+            native = fs::read(library.with_file_name(&native_name))
+                .map_err(|e| format!("missing {native_name} in development package: {e}"))?;
+            files.push((&native_path, &native));
+            for (name, bytes) in crate::managed::sources() {
+                files.push((name, bytes));
+            }
+            crate::managed::configure(project)?;
+        }
         if installed.is_dir()
-            && files().all(|(name, bytes)| fs::read(installed.join(name)).is_ok_and(|b| b == bytes))
+            && files
+                .iter()
+                .copied()
+                .all(|(name, bytes)| fs::read(installed.join(name)).is_ok_and(|b| b == bytes))
         {
             return Ok(());
         }
-        if installed.is_dir() && !upgrade && installed.join("package.json").exists() {
+        if installed.is_dir()
+            && !upgrade
+            && (!enable_managed || had_managed)
+            && installed.join("package.json").exists()
+        {
             return Err(
                 "installed host files differ from the development package; run yio upgrade".into(),
             );
@@ -133,7 +157,7 @@ pub fn install(project: &Project, upgrade: bool) -> Result<(), String> {
         if installed.is_dir() {
             copy_tree(&installed, staging.path())?;
         }
-        for (name, bytes) in files() {
+        for (name, bytes) in files {
             write_file(&staging.path().join(name), bytes, true)?;
         }
         if installed.is_dir() {

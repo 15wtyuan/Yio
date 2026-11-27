@@ -1,0 +1,96 @@
+using Godot;
+using System;
+using System.Threading.Tasks;
+using Yio;
+
+public partial class GameProbe : Godot.Node
+{
+    GodotStageDriver driver;
+    int inventory;
+    int retiredClicks;
+    int updateCount;
+
+    public override async void _Ready()
+    {
+        try
+        {
+            driver = new GodotStageDriver();
+            AddChild(driver);
+            Require(driver.Host != null, "stage boot");
+            var context = driver.Host.Context;
+            using var skin = context.StyleSheet.Add(".selected { background-color:var(--accent,#315b50) }");
+            var page = driver.Instantiate("main","main");
+            var button = page.Get<Yio.Button>("collect");
+            var label = page.Get<TextElement>("count");
+            var icon = page.Get<Yio.Image>("item");
+            var extra = context.Create<Yio.Container>();
+            page.AddChild(extra);
+            var child = extra.AddChild(context.Create<TextNode>());
+            var second = extra.InsertChild(context.Create<TextNode>(),0);
+            extra.SetChildIndex(child,0);
+            Require(ReferenceEquals(child,extra.GetChildAt(0)), "child reorder");
+            extra.RemoveChild(second);
+            second.Dispose();
+            extra.Dispose();
+
+            void Collect() { inventory++; label.TextContent = "Items " + inventory; }
+            void Retired() { retiredClicks++; }
+            button.Clicked += Retired;
+            button.Clicked -= Retired;
+            button.Clicked += Collect;
+            button.Classes.Add("selected");
+            page.Style.SetVar("--accent","#39734d");
+            Require(ReferenceEquals(button,page.Get<Yio.Button>("collect")), "semantic type after skin");
+            icon.Src = "icons/b.png";
+            Require(icon.Src == "icons/b.png", "sprite key");
+            page.OnUpdate(_ => updateCount++);
+            await Frames(14);
+            int firstUpdates = updateCount;
+            Require(firstUpdates > 0, "frame callbacks");
+            await Tap(button);
+            Require(inventory == 1 && label.TextContent == "Items 1" && retiredClicks == 0, "game data feedback");
+            button.Disabled = true;
+            await Tap(button);
+            Require(button.Disabled && inventory == 1, $"disabled input: disabled={button.Disabled} inventory={inventory}");
+            page.Dispose();
+            int closedUpdates = updateCount;
+            page = driver.Instantiate("main","main");
+            button = page.Get<Yio.Button>("collect");
+            label = page.Get<TextElement>("count");
+            button.Clicked += Collect;
+            await Frames(5);
+            await Tap(button);
+            Require(inventory == 2 && retiredClicks == 0 && updateCount == closedUpdates && label.TextContent == "Items 2", "reopen lifetime");
+            GD.Print($"YIO_MANAGED_OK inventory={inventory} label={label.TextContent} oldClicks={retiredClicks} updateStopped={updateCount==closedUpdates}");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PushError(error.ToString());
+            GetTree().Quit(1);
+        }
+    }
+
+    async Task Frames(int count)
+    {
+        for (int i=0;i<count;i++) await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+    }
+
+    async Task Tap(Yio.Button button)
+    {
+        var r = button.Geometry.WorldRect;
+        Require(r.Width>0 && r.Height>0, "button layout");
+        var pos = new Vector2(r.X+r.Width/2,r.Y+r.Height/2);
+        Input.ParseInputEvent(new InputEventMouseMotion {Position=pos});
+        await Frames(3);
+        Input.ParseInputEvent(new InputEventMouseButton {Position=pos,ButtonIndex=MouseButton.Left,Pressed=true});
+        await Frames(3);
+        Input.ParseInputEvent(new InputEventMouseButton {Position=pos,ButtonIndex=MouseButton.Left,Pressed=false});
+        await Frames(4);
+    }
+
+    static void Require(bool value,string name)
+    {
+        if (!value) throw new InvalidOperationException(name);
+    }
+}
