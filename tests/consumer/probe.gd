@@ -11,18 +11,43 @@ func run() -> void:
 	root.content_scale_size = Vector2i(760, 400)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	var inventory := args[0] == "inventory"
 	await tree.process_frame
-	var stage := tree.current_scene
+	var game := tree.current_scene
+	var stage: Control = game.get_node("Stage") if inventory else game
 	var result := {}
 	var sample: Vector2
-	var title: Dictionary = stage.element("title")
-	var swatch: Dictionary = stage.element("swatch")
-	if title.is_empty() or swatch.is_empty():
-		tree.quit(2)
-		return
-	result = {"path": stage.page_path, "viewport": str(root.get_visible_rect()), "stage": str(stage.size), "title": title.text, "swatch": swatch.background.to_html(false),
-		"width": swatch.rect.size.x, "height": swatch.rect.size.y}
-	sample = swatch.rect.get_center()
+	if inventory:
+		var states := [state(game, stage)]
+		for id in ["flint", "journal"]:
+			var button: Dictionary = stage.element(id)
+			if button.is_empty():
+				tree.quit(2)
+				return
+			var point: Vector2 = button.rect.get_center()
+			var motion := InputEventMouseMotion.new()
+			motion.position = point
+			root.push_input(motion, true)
+			for pressed in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.position = point
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.pressed = pressed
+				click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+				root.push_input(click, true)
+			await tree.process_frame
+			states.append(state(game, stage))
+		result.states = states
+		sample = stage.element("journal").rect.position + Vector2(4, 4)
+	else:
+		var title: Dictionary = stage.element("title")
+		var swatch: Dictionary = stage.element("swatch")
+		if title.is_empty() or swatch.is_empty():
+			tree.quit(2)
+			return
+		result = {"path": stage.page_path, "viewport": str(root.get_visible_rect()), "stage": str(stage.size), "title": title.text, "swatch": swatch.background.to_html(false),
+			"width": swatch.rect.size.x, "height": swatch.rect.size.y}
+		sample = swatch.rect.get_center()
 	if args.size() > 1:
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
@@ -32,3 +57,11 @@ func run() -> void:
 		result.pixel = image.get_pixelv(Vector2i(sample)).to_html(false)
 	print("YIO_RESULT " + JSON.stringify(result))
 	tree.quit()
+
+func state(game: Node, stage: Control) -> Dictionary:
+	var button: Dictionary = stage.element(game.selected_id)
+	var colors := {}
+	for id in ["compass", "journal", "flint"]:
+		colors[id] = stage.element(id).background.to_html(false)
+	return {"id": game.selected_id, "button": button.text, "name": stage.element("detail-name").text,
+		"description": stage.element("detail-description").text, "colors": colors}

@@ -4,7 +4,30 @@ Yio 是为 AI 创作流程设计的跨引擎游戏 UI 框架，首个目标引�
 
 ## 开发状态
 
-在普通 Godot 游戏中可以安装开发包，将 HTML/CSS 构建为页面包，交给共享 Rust 核心布局、Godot 宿主绘制。示例首屏包含可修改的标题和色块。安装和启动步骤见[随包使用说明](crates/cli/templates/使用说明.md)，实际画面见[首屏截图](docs/evidence/first-screen.png)。
+在普通 Godot 游戏里已经可以安装开发包，检查 HTML/CSS、在浏览器预览、构建页面，并用游戏脚本响应点击。首批示例包括一个可改标题和颜色的首屏，以及一个有三件物品、选中态和详情区的[背包](examples/inventory)。首版围栏和宿主接口见[随包使用说明](crates/cli/templates/使用说明.md)。
+
+## 运行背包
+
+在已按[贡献指南](CONTRIBUTING.md)配置的开发环境中，从仓库根目录执行以下 PowerShell 命令。`$game` 取一个新的游戏目录。
+
+```powershell
+$package = ./tools/package-dev.ps1
+$game = Join-Path ([IO.Path]::GetTempPath()) ("yio-inventory-" + [guid]::NewGuid().ToString("N"))
+Copy-Item -LiteralPath ./examples/inventory -Destination $game -Recurse
+$yio = Join-Path $package $(if ($IsWindows) { "yio.exe" } else { "yio" })
+& $yio init $game
+& $yio preview $game inventory
+& $yio build $game inventory
+$godot = ./tools/install-godot.ps1
+& $godot --path $game
+```
+
+在浏览器打开 preview 输出的文件。依次点击「营地火种」和「野外手记」，两端的选中项、名称和描述都会跟着切换。浏览器使用游戏工作区的模拟脚本，Godot 使用游戏脚本里的物品数据。下面是同一次操作的 760 × 400 实际画面，两端使用各自的默认字体。
+
+| | 浏览器预览 | Godot 游戏 |
+| --- | --- | --- |
+| 改版前 | [绿色选中态](docs/evidence/inventory-browser-before.png) | [绿色选中态](docs/evidence/inventory-godot-before.png) |
+| 改版后 | [琥珀色选中态](docs/evidence/inventory-browser-after.png) | [琥珀色选中态](docs/evidence/inventory-godot-after.png) |
 
 ## 参与开发
 

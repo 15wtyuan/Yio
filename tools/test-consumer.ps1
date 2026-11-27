@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([string]$PackageDirectory, [string]$CaptureDirectory)
+param([string]$PackageDirectory, [string]$CaptureDirectory, [string]$Browser)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $engine = if ($env:GODOT_BIN) { (Get-Command $env:GODOT_BIN).Source } else { (Get-Command godot).Source }
@@ -41,6 +41,27 @@ function Assert-Equal($Actual, $Expected) {
     if ($null -eq $Actual -or $Actual -cne $Expected) { throw "Expected '$Expected', got '$Actual'" }
 }
 
+function Assert-Inventory($Result, [string]$SelectedColor, [string]$Journal = '野外手记') {
+    $rows = @(
+        @('compass', '黄铜罗盘', '在林线以下辨认方向。'),
+        @('flint', '营地火种', '在潮湿的山谷里生起篝火。'),
+        @('journal', $Journal, '记下沿路遇到的植物与地形。')
+    )
+    Assert-Equal $Result.states.Count 3
+    for ($i = 0; $i -lt $rows.Count; $i++) {
+        $id, $name, $description = $rows[$i]
+        $state = $Result.states[$i]
+        Assert-Equal $state.id $id
+        Assert-Equal $state.button $name
+        Assert-Equal $state.name $name
+        Assert-Equal $state.description $description
+        foreach ($key in 'compass','flint','journal') {
+            $expected = if ($key -eq $id) { $SelectedColor } else { '304539' }
+            Assert-Equal $state.colors[$key] $expected
+        }
+    }
+}
+
 Push-Location -LiteralPath $scratch.FullName
 try {
     if (-not $PackageDirectory) {
@@ -48,8 +69,7 @@ try {
     }
     $cliName = if ($IsWindows) { 'yio.exe' } else { 'yio' }
     $cli = Join-Path $PackageDirectory $cliName
-    $null = [IO.Directory]::CreateDirectory($game)
-    Copy-Item -LiteralPath (Join-Path $repo 'tests/environment/project/project.godot') -Destination $game
+    Copy-Item -LiteralPath (Join-Path $repo 'examples/inventory') -Destination $game -Recurse
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/probe.gd') -Destination $game
     [IO.File]::AppendAllText((Join-Path $game 'project.godot'), [Environment]::NewLine + @'
 [autoload]
@@ -85,6 +105,28 @@ YioConsumerProbe="*res://probe.gd"
     [IO.File]::WriteAllText($package, '{"format":1,"elements":[],"rules":[]}')
     Invoke-Game 'main' '' 'page needs one root div'
 
+    $inventory = Join-Path $game 'ui/inventory.html'
+    $after = [IO.File]::ReadAllText($inventory)
+    $before = $after.Replace('background-color: #e8bc78; color: #19271e', 'background-color: #496453; color: #f1efdc')
+    foreach ($revision in 'before','after') {
+        $content = if ($revision -eq 'before') { $before } else { $after }
+        $selectedColor = if ($revision -eq 'before') { '496453' } else { 'e8bc78' }
+        [IO.File]::WriteAllText($inventory, $content)
+        $preview = Invoke-Checked $cli @('preview', $game, 'inventory')
+        $null = Invoke-Checked $cli @('build', $game, 'inventory')
+        $capture = if ($CaptureDirectory) { "inventory-godot-$revision" }
+        $result = Invoke-Game 'inventory' $capture
+        Assert-Inventory $result $selectedColor
+        if ($CaptureDirectory) {
+            Assert-Equal $result.pixel $selectedColor
+            $browserArgs = @((Join-Path $repo 'tests/consumer/browser.py'), $preview, (Join-Path $CaptureDirectory "inventory-browser-$revision.png"))
+            if ($Browser) { $browserArgs += @('--browser', $Browser) }
+            Assert-Inventory (Read-Result (Invoke-Checked 'python' $browserArgs)) $selectedColor
+        }
+    }
+    $gameScript = Join-Path $game 'inventory.gd'
+    [IO.File]::WriteAllText($gameScript, [IO.File]::ReadAllText($gameScript).Replace('野外手记', '任务手记'))
+    Assert-Inventory (Invoke-Game 'inventory') 'e8bc78' '任务手记'
     'YIO_CONSUMER_OK'
 } finally {
     Pop-Location

@@ -466,7 +466,7 @@ dependencies = [
 
 [[package]]
 name = "yio"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "cssparser",
  "html5gum",
@@ -477,7 +477,7 @@ dependencies = [
 
 [[package]]
 name = "yio-core"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "serde",
  "taffy",
@@ -489,7 +489,7 @@ version = "0.0.0"
 
 [[package]]
 name = "yio-godot"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "godot",
  "serde_json",

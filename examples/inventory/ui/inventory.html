@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>山径行囊</title>
+  <style>
+    .pack { display: flex; flex-direction: column; padding: 32px; gap: 20px; background-color: #182923; color: #f1efdc; }
+    .header { display: flex; gap: 16px; height: 52px; }
+    .heading { font-size: 36px; flex-grow: 1; }
+    .count { font-size: 16px; color: #c1cbae; }
+    .rule { height: 2px; background-color: #647960; }
+    .columns { display: flex; gap: 24px; flex-grow: 1; }
+    .items { display: flex; flex-direction: column; gap: 10px; width: 206px; }
+    .caption { height: 24px; font-size: 16px; color: #c1cbae; }
+    .item { height: 48px; font-size: 19px; background-color: #304539; color: #f1efdc; }
+    .item.selected { background-color: #e8bc78; color: #19271e; }
+    .detail { display: flex; flex-direction: column; flex-grow: 1; gap: 16px; padding: 24px; background-color: #23392f; }
+    .accent { width: 36px; height: 4px; background-color: #e8bc78; }
+    .name { font-size: 30px; }
+    .description { font-size: 18px; color: #d3d9c9; }
+  </style>
+</head>
+<body>
+  <div class="pack">
+    <div class="header">
+      <span class="heading">山径行囊</span>
+      <span class="count">3 件随身物品</span>
+    </div>
+    <div class="rule"></div>
+    <div class="columns">
+      <div class="items">
+        <span class="caption">物品列表</span>
+        <button class="item" id="compass"></button>
+        <button class="item" id="journal"></button>
+        <button class="item" id="flint"></button>
+      </div>
+      <div class="detail">
+        <span class="caption">物品详情</span>
+        <div class="accent"></div>
+        <span class="name" id="detail-name"></span>
+        <span class="description" id="detail-description"></span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

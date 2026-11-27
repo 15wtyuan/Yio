@@ -32,12 +32,12 @@ cargo test --locked --workspace
 ./tools/test-consumer.ps1
 ```
 
-验收脚本从当前源码构建 CLI 和原生库，在系统临时目录里的独立游戏安装开发包，从另一个目录启动 Godot。它检查首屏标题、色块尺寸、重新构建、页面包缺失或损坏时的诊断，以及失败构建对上一份可用包的保留。
+验收脚本从当前源码构建 CLI 和原生库，在系统临时目录里的独立游戏安装开发包，从另一个目录启动 Godot。它检查首屏标题、色块尺寸、重新构建、页面包缺失或损坏时的诊断，以及失败构建对上一份可用包的保留。随后通过 Godot 视口投递两次鼠标点击，核对背包改版前后的物品、详情和选中颜色。最后单独修改游戏数据再次核对结果。
 
-在有图形桌面的机器上运行以下命令，可生成[首屏实际画面](docs/evidence/first-screen.png)，并核对色块像素。
+需要核对最终画面时，在有图形桌面的机器上安装 Python Playwright（`python -m pip install playwright`）。下面用本机 Chromium 系浏览器生成[首屏](docs/evidence/first-screen.png)和四张背包对照图，并断言 Godot 画面采样像素与 CSS 色值一致。也可用 `python -m playwright install chromium` 准备浏览器，省略 `-Browser`。
 
 ```powershell
-./tools/test-consumer.ps1 -CaptureDirectory ./target/evidence
+./tools/test-consumer.ps1 -CaptureDirectory ./target/evidence -Browser "/path/to/chrome"
 ```
 
 CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu 和 Windows 上执行 Rust 和 Godot 无窗口检查。如需定位环境失败，可直接在 Godot 中打开[冒烟工程](tests/environment/project/project.godot)。

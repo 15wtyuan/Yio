@@ -1,0 +1,15 @@
+config_version=5
+
+[application]
+
+config/name="山径行囊"
+run/main_scene="res://main.tscn"
+
+[display]
+
+window/size/viewport_width=760
+window/size/viewport_height=400
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
