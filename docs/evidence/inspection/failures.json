@@ -1,0 +1,25 @@
+{
+  "bad-atlas": [
+    {
+      "file": "atlas/icons.png",
+      "layer": "resource",
+      "message": "Game cannot decode the published resource"
+    }
+  ],
+  "wrong-lines": [
+    {
+      "browser": 1,
+      "game": 2,
+      "id": "copy",
+      "layer": "text"
+    }
+  ],
+  "missing-handler": [
+    {
+      "actual": "0",
+      "expected": "1",
+      "id": "coins",
+      "layer": "business"
+    }
+  ]
+}

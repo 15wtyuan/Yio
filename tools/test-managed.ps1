@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt')][string]$Scenario = 'api',[string]$CaptureDirectory)
+param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 if (!$Godot) { $Godot = & (Join-Path $PSScriptRoot 'install-godot.ps1') -DotNet }
@@ -14,7 +14,7 @@ try {
         if ($LASTEXITCODE) { throw "yio $Arguments failed: $stdout" }
     }
     $case=Join-Path $repo 'tests/consumer/managed'
-    $script=if ($Scenario -eq 'adapt') {'AdaptProbe'} else {'GameProbe'}
+    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} default{'GameProbe'}}
     Copy-Item -LiteralPath (Join-Path $case "$script.cs") -Destination $game -Force
     $scene=[IO.File]::ReadAllText((Join-Path $case 'probe.tscn')).Replace('GameProbe.cs',"$script.cs")
     [IO.File]::WriteAllText((Join-Path $game 'probe.tscn'),$scene)
@@ -33,6 +33,7 @@ renderer/rendering_method="gl_compatibility"
     $ui=Join-Path $game 'ui'
     Copy-Item -LiteralPath (Join-Path $case 'main.html') -Destination $ui -Force
     if ($Scenario -eq 'adapt') {Copy-Item -LiteralPath (Join-Path $case 'layout.html') -Destination $ui -Force}
+    if ($Scenario -eq 'diagnostics') {Copy-Item -LiteralPath (Join-Path $case 'diag.html') -Destination $ui -Force}
     $icons=[IO.Directory]::CreateDirectory((Join-Path $ui 'icons')).FullName
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/moss.png') -Destination (Join-Path $icons 'a.png') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/amber.png') -Destination (Join-Path $icons 'b.png') -Force
@@ -51,6 +52,10 @@ renderer/rendering_method="gl_compatibility"
         & dotnet build YioGame.csproj --nologo -v:q
         if ($LASTEXITCODE) {throw 'Godot C# consumer build failed'}
     } finally { Pop-Location }
+    if ($Scenario -eq 'diagnostics') {
+        & (Join-Path $repo 'tests/consumer/diagnostics.ps1') -Cli $cli -Game $game -Godot $Godot -Evidence $CaptureDirectory -Browser $Browser
+        return
+    }
     $render=@('--headless','--fixed-fps','60')
     $flags=@()
     $marker='YIO_MANAGED_OK inventory=2 label=Items 2 oldClicks=0 updateStopped=True'

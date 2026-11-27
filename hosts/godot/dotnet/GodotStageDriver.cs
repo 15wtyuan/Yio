@@ -37,6 +37,7 @@ namespace Yio
         public YioHost Host => _host;
         public GodotYioBackend Backend => _host != null ? _backend : null;
 
+        public System.Collections.Generic.Dictionary<string,Func<string>> DiagnosticReadouts { get; } = new();
         Vector4? _insets;
         public Rect2 SafeViewportRect { get; private set; }
         public Vector2 LayoutSize { get; private set; }
@@ -157,6 +158,7 @@ namespace Yio
             // manifest 字体注册（family/file/default/fallback + 回退链）。
             boot.RegisterFonts(runtime);
 
+            YioInspection.Start(this);
             try { _host.EnsureSceneRoot(); }
             catch (Exception e) { GD.PrintErr($"[GodotStageDriver] {e.Message}"); }
         }

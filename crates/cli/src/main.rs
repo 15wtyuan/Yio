@@ -3,6 +3,7 @@ mod html;
 mod install;
 mod managed;
 mod resources;
+mod verify;
 
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
@@ -33,6 +34,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     Help,
+    Verify(verify::Options),
     Version,
     Init {
         game: Option<PathBuf>,
@@ -194,6 +196,7 @@ fn run(cli: Cli) -> Result<Value, Failure> {
             match command {
                 Command::Atlas { command } => resources::atlas(&project, command),
                 Command::Font { command } => resources::font(&project, command),
+                Command::Verify(options) => verify::run(&project, options),
                 Command::Scaffold => {
                     install::scaffold(&project)?;
                     Ok(json!({"path":project.session.join(".yio/使用说明.md")}))
@@ -348,7 +351,12 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
             let path = dir.join(format!("{name}.html"));
             let source_dir = source_path.parent().ok_or("page has no source directory")?;
             let base = file_reference(source_dir, &dir);
-            let mut head = format!("\n<base href=\"{base}/\">\n<style>{PREVIEW_STYLE}</style>\n");
+            let style = if html::compile(source).is_ok() {
+                PREVIEW_STYLE
+            } else {
+                include_str!("../templates/fence-preview.css")
+            };
+            let mut head = format!("\n<base href=\"{base}/\">\n<style>{style}</style>\n");
             let fonts = resources::browser_fonts(&project, source_dir, &manifest.fonts);
             if !fonts.is_empty() {
                 head.push_str(&format!("<style>{fonts}</style>"));

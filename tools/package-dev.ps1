@@ -18,7 +18,7 @@ try {
     $native = ($artifacts | Where-Object { $_.target.name -in 'yio_godot','yio_ffi_c' }).filenames |
         Where-Object { [IO.Path]::GetExtension($_) -in '.dll', '.so' }
     if (-not $cli -or @($native).Count -ne 2) { throw 'Missing CLI or Godot library in Cargo build output' }
-    Copy-Item -LiteralPath (@($cli) + @($native) + @((Join-Path $repo 'crates/cli/templates/使用说明.md'),(Join-Path $repo 'docs/design/fence.md'),(Join-Path $repo 'LICENSE'))) -Destination $output -Force
+    Copy-Item -LiteralPath (@($cli) + @($native) + @((Join-Path $repo 'crates/cli/templates/使用说明.md'),(Join-Path $repo 'docs/design/fence.md'),(Join-Path $repo 'tools/browser-report.py'),(Join-Path $repo 'LICENSE'))) -Destination $output -Force
 } finally {
     Pop-Location
 }

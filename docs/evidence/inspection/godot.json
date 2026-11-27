@@ -1,0 +1,265 @@
+{
+  "events": [
+    {
+      "id": "buy",
+      "type": "click",
+      "x": 56,
+      "y": 27
+    }
+  ],
+  "geometry": {
+    "buy": {
+      "h": 30,
+      "w": 80,
+      "x": 16,
+      "y": 12
+    },
+    "copy": {
+      "h": 60,
+      "w": 100,
+      "x": 16,
+      "y": 56
+    },
+    "marker": {
+      "h": 12,
+      "w": 32,
+      "x": 16,
+      "y": 130
+    },
+    "screen": {
+      "h": 180,
+      "w": 320,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "image": "godot.png",
+  "issues": [],
+  "mode": "rendered",
+  "nodes": [
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "",
+      "kind": "Container",
+      "layout": {
+        "h": 180,
+        "w": 320,
+        "x": 0,
+        "y": 0
+      },
+      "node_id": 4294967297,
+      "parent": -1,
+      "tag": "div",
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "screen",
+      "kind": "Container",
+      "layout": {
+        "h": 180,
+        "w": 320,
+        "x": 0,
+        "y": 0
+      },
+      "node_id": 4294967298,
+      "parent": 4294967297,
+      "tag": "div",
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "buy",
+      "kind": "Button",
+      "layout": {
+        "h": 30,
+        "w": 80,
+        "x": 16,
+        "y": 12
+      },
+      "node_id": 4294967299,
+      "parent": 4294967298,
+      "tag": "button",
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        16,
+        12
+      ]
+    },
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "",
+      "kind": "TextNode",
+      "layout": {
+        "h": 20,
+        "w": 30,
+        "x": 41,
+        "y": 17
+      },
+      "node_id": 4294967300,
+      "parent": 4294967299,
+      "tag": "span",
+      "text": {
+        "font_size": 16.0,
+        "line_height": "normal",
+        "line_height_px": 0.0,
+        "line_widths": [
+          30.6
+        ],
+        "lines": 1,
+        "text_h": 21.0,
+        "text_w": 30.6
+      },
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        41,
+        17
+      ]
+    },
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "copy",
+      "kind": "Container",
+      "layout": {
+        "h": 60,
+        "w": 100,
+        "x": 16,
+        "y": 56
+      },
+      "node_id": 4294967301,
+      "parent": 4294967298,
+      "tag": "div",
+      "text": {
+        "font_size": 16.0,
+        "line_height": "1.25x",
+        "line_height_px": 20.0,
+        "line_widths": [
+          81.3,
+          76.2
+        ],
+        "lines": 2,
+        "text_h": 40.0,
+        "text_w": 81.3
+      },
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        16,
+        56
+      ]
+    },
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "",
+      "kind": "TextNode",
+      "layout": {
+        "h": 0,
+        "w": 0,
+        "x": 0,
+        "y": 0
+      },
+      "node_id": 4294967302,
+      "parent": 4294967301,
+      "tag": "span",
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "anim_op": null,
+      "anim_tr": false,
+      "classes": "",
+      "id": "marker",
+      "kind": "Container",
+      "layout": {
+        "h": 12,
+        "w": 32,
+        "x": 16,
+        "y": 130
+      },
+      "node_id": 4294967303,
+      "parent": 4294967298,
+      "tag": "div",
+      "visible": true,
+      "world_matrix": [
+        1,
+        0,
+        0,
+        1,
+        16,
+        130
+      ]
+    }
+  ],
+  "ok": true,
+  "readouts": {
+    "coins": "1"
+  },
+  "resources": [
+    {
+      "bytes": 12950,
+      "file": "ui/main.pkg.bin",
+      "ok": true
+    },
+    {
+      "bytes": 178,
+      "file": "atlas/icons.atlas.json",
+      "ok": true
+    },
+    {
+      "bytes": 352,
+      "file": "atlas/icons.png",
+      "ok": true
+    },
+    {
+      "bytes": 757076,
+      "file": "fonts/font-0.bytes",
+      "ok": true
+    }
+  ]
+}

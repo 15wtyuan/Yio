@@ -8,7 +8,10 @@ fn add_sources(root: &Path, directory: &Path, prefix: &str, rows: &mut Vec<Strin
         let path = entry.unwrap().path();
         if path.is_dir() {
             add_sources(root, &path, prefix, rows);
-        } else if path.extension().is_some_and(|ext| ext == "cs") {
+        } else if path
+            .extension()
+            .is_some_and(|ext| ext == "cs" || ext == "tscn")
+        {
             let rel = path
                 .strip_prefix(root)
                 .unwrap()
