@@ -40,7 +40,11 @@ namespace Yio
         //（frame0.w：1 circle SDF / 2 polygon crossing）双独立；链上全部 entry 过才保留。
         // 圆角 SDF 归一化到半径空间再 × min(rx,ry) 回像素量纲（1 design px AA 带）——
         // 与 core hit gate / Unity shader 同一几何语义，改须两侧同步。
+        // Fragment COLOR already includes the default texture sample in Godot canvas shaders.
+        // Preserve the original vertex tint for the SDF and CSS source-over programs.
         const string ClipUniforms = @"
+varying vec4 yio_vertex_color;
+void vertex() { yio_vertex_color = COLOR; }
 uniform vec2 yio_adapt_off = vec2(0.0);   // 适配逆映射（driver 设置；1:1 恒等）
 uniform float yio_adapt_scale = 1.0;
 uniform vec4 clip_frame0[4];   // (A, C, Tx, shapeKind)
@@ -131,7 +135,7 @@ uniform vec4 cf_m2 = vec4(0.0, 0.0, 1.0, 0.0);
 shader_type canvas_item;
 " + ClipUniforms + @"
 void fragment() {
-    COLOR = COLOR * texture(TEXTURE, UV);
+    COLOR = yio_vertex_color * texture(TEXTURE, UV);
 " + ClipApply + @"
 }
 ";
@@ -152,7 +156,7 @@ uniform float glow_power = 0.0;
 uniform vec4 glow_color = vec4(0.0);
 uniform float blur_width = 0.0;
 void fragment() {
-    vec4 vcol = COLOR;
+    vec4 vcol = yio_vertex_color;
     float d = texture(TEXTURE, UV).r;
     vec2 uv_dx = dFdx(UV);
     vec2 uv_dy = dFdy(UV);
@@ -223,7 +227,7 @@ void fragment() {
 shader_type canvas_item;
 " + ClipUniforms + @"
 void fragment() {
-    vec4 vcol = COLOR;
+    vec4 vcol = yio_vertex_color;
     vec4 tex = texture(TEXTURE, UV);
     float bg_a = tex.a + vcol.a * (1.0 - tex.a);
     vec3 bg_rgb = (tex.rgb * tex.a + vcol.rgb * vcol.a * (1.0 - tex.a)) / max(bg_a, 1e-6);
@@ -236,7 +240,7 @@ void fragment() {
 shader_type canvas_item;
 " + ClipUniforms + CfUniforms + @"
 void fragment() {
-    COLOR = COLOR * texture(TEXTURE, UV);
+    COLOR = yio_vertex_color * texture(TEXTURE, UV);
 " + CfApply + ClipApply + @"
 }
 ";
@@ -245,7 +249,7 @@ void fragment() {
 shader_type canvas_item;
 " + ClipUniforms + CfUniforms + @"
 void fragment() {
-    vec4 vcol = COLOR;
+    vec4 vcol = yio_vertex_color;
     vec4 tex = texture(TEXTURE, UV);
     float bg_a = tex.a + vcol.a * (1.0 - tex.a);
     vec3 bg_rgb = (tex.rgb * tex.a + vcol.rgb * vcol.a * (1.0 - tex.a)) / max(bg_a, 1e-6);
@@ -334,7 +338,7 @@ vec4 grad_sample(vec2 p) {
 shader_type canvas_item;
 " + ClipUniforms + GradCommon + @"
 void fragment() {
-    vec4 vcol = COLOR;
+    vec4 vcol = yio_vertex_color;
     vec4 gv = grad_sample(UV);
     float g_a = gv.a + vcol.a * (1.0 - gv.a);
     vec3 g_rgb = (gv.rgb * gv.a + vcol.rgb * vcol.a * (1.0 - gv.a)) / max(g_a, 1e-6);
@@ -346,7 +350,7 @@ void fragment() {
 shader_type canvas_item;
 " + ClipUniforms + GradCommon + CfUniforms + @"
 void fragment() {
-    vec4 vcol = COLOR;
+    vec4 vcol = yio_vertex_color;
     vec4 gv = grad_sample(UV);
     float g_a = gv.a + vcol.a * (1.0 - gv.a);
     vec3 g_rgb = (gv.rgb * gv.a + vcol.rgb * vcol.a * (1.0 - gv.a)) / max(g_a, 1e-6);

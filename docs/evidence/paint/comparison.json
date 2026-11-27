@@ -1,0 +1,26 @@
+[
+  {
+    "scale": 1,
+    "fractionOver12PerChannel": {
+      "image": 0.0,
+      "nineSlice": 0.0988,
+      "gradient": 0.0066,
+      "shadowBorderLayers": 0.0117,
+      "filter": 0.0,
+      "nestedClip": 0.0328
+    },
+    "samplePoints": 10
+  },
+  {
+    "scale": 2,
+    "fractionOver12PerChannel": {
+      "image": 0.0,
+      "nineSlice": 0.1351,
+      "gradient": 0.0036,
+      "shadowBorderLayers": 0.0055,
+      "filter": 0.0,
+      "nestedClip": 0.0276
+    },
+    "samplePoints": 10
+  }
+]

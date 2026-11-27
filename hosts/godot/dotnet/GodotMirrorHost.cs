@@ -31,6 +31,7 @@ namespace Yio
 
         /// <summary>跨 Stage 排序基址（多 Stage 时由驱动下发；单 Stage 恒 0）。</summary>
         internal int SortBase = 0;
+        internal long MeshUploads;
 
         public GodotMirrorHost(GodotMaterialCache materials, GodotSpriteResolver sprites)
         {
@@ -171,6 +172,8 @@ namespace Yio
         // —— per-item 效果材质（program 3-7 / program 1 带效果；Unity MPB 的对仗）——
 
         Rid _itemMat;
+        int _itemProgram;
+        uint _itemClip;
 
         /// <summary>program 3-7 恒 per-item（core 产 program 即带参数）；1 仅效果非零时。</summary>
         static bool NeedsItemMaterial(FrameBlob blob, int i, byte prog)
@@ -185,8 +188,11 @@ namespace Yio
 
         void EnsureItemMaterial(int program, uint ctx)
         {
-            if (_itemMat.IsValid) return;
+            if (_itemMat.IsValid && _itemProgram == program && _itemClip == ctx) return;
+            if (_itemMat.IsValid) _host.Materials.ReleaseItemMaterial(_itemMat);
             _itemMat = _host.Materials.CreateItemMaterial(program, ctx);
+            _itemProgram = program;
+            _itemClip = ctx;
         }
 
         /// <summary>per-item uniform 写入（每帧重写——与 Unity MPB 每帧 SetPropertyBlock 同节奏）。</summary>
@@ -247,7 +253,8 @@ namespace Yio
         }
 
         /// <summary>重建 mesh（仅 FULL 行调用）。UV 命中 sprite 时重映射进图集子区。</summary>
-        public void UploadMesh(FrameBlob blob, int i)        {
+        public void UploadMesh(FrameBlob blob, int i)
+        {
             var seg = blob.ReadMesh(i);
             int vc = seg.Verts.Length;
             var verts = new Vector2[vc];
@@ -278,6 +285,7 @@ namespace Yio
             arr[(int)Mesh.ArrayType.Index] = idx;
             _mesh.ClearSurfaces();
             _mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
+            _host.MeshUploads++;
         }
 
         /// <summary>#66 剔除补偿：Godot canvas 无 bounds 剔除，空实现（契约允许）。</summary>

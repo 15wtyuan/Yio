@@ -1024,7 +1024,11 @@ mod shell {
 /// 演示填充 / 结构性 polyfill——「单真相语义」的框架真相副本，经路由
 /// `/yio-preview/lib/*` 供给（与运行二进制天然同版本），工作区不拷贝。
 mod simlib {
-    pub const BOOT_JS: &str = include_str!("../templates/preview/lib/boot.js");
+    pub const BOOT_JS: &str = concat!(
+        include_str!("../templates/nine-slice.js"),
+        "\n",
+        include_str!("../templates/preview/lib/boot.js")
+    );
     pub const EXPAND_JS: &str = concat!(
         include_str!("../templates/preview/lib/expand-loader.js"),
         "\n",

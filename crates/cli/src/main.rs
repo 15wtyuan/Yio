@@ -403,8 +403,11 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
                     "<script defer src=\"{name}.preview.js\"></script>\n"
                 ));
             }
-            let (source, component_css, body) =
+            let (source, component_css, mut body) =
                 components::render(source, &source_rel, &project.ui, &registry)?;
+            body.push_str("<script>");
+            body.push_str(include_str!("../templates/nine-slice.js"));
+            body.push_str("\nwireNineSlices();</script>");
             head.push_str(&component_css);
             let mut preview = html::preview_document(&source, &head);
             if !body.is_empty() {

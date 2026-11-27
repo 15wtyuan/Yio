@@ -34,6 +34,7 @@ async function boot() {
     const reg = await fetchRegistry();
     if (Object.keys(reg).length) expandComponents(reg);
   } catch (error) { console.error("Yio component preview", error); }
+  wireNineSlices();
   wireTabs();
   wireTrees();
   wireDialogs();

@@ -62,10 +62,9 @@ pub fn pack_atlas(atlas: &AtlasCfg, images: &[SourceImage]) -> Result<PackedAtla
             }
         };
 
-        // blit 到页（跳过 padding 边）。
         let x0 = alloc.rectangle.min.x + pad;
         let y0 = alloc.rectangle.min.y + pad;
-        blit(&mut pages[page_idx], &img.rgba, x0 as u32, y0 as u32);
+        blit(&mut pages[page_idx], &img.rgba, x0, y0, pad.min(1));
 
         let pw = max as f32;
         let ph = max as f32;
@@ -114,10 +113,13 @@ fn new_page(pages: &mut Vec<image::RgbaImage>, allocators: &mut Vec<AtlasAllocat
     allocators.push(AtlasAllocator::new(size2(max as i32, max as i32)));
 }
 
-fn blit(page: &mut image::RgbaImage, src: &image::RgbaImage, x0: u32, y0: u32) {
-    for y in 0..src.height() {
-        for x in 0..src.width() {
-            page.put_pixel(x0 + x, y0 + y, *src.get_pixel(x, y));
+// Linear filtering samples half a texel outside each sprite at its edges.
+fn blit(page: &mut image::RgbaImage, src: &image::RgbaImage, x0: i32, y0: i32, edge: i32) {
+    let (w, h) = (src.width() as i32, src.height() as i32);
+    for y in -edge..h + edge {
+        for x in -edge..w + edge {
+            let pixel = src.get_pixel(x.clamp(0, w - 1) as u32, y.clamp(0, h - 1) as u32);
+            page.put_pixel((x0 + x) as u32, (y0 + y) as u32, *pixel);
         }
     }
 }
