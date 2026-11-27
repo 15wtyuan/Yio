@@ -42,6 +42,7 @@ namespace Yio
         // 页纹理缓存：(atlasIdx, page) → entry；null = 加载失败已缓存。
         readonly Dictionary<(int, int), PageEntry> _pageCache = new();
         // 字体图集页：path → 全区域 lookup（RegisterFontAtlasPage 注入，优先于 sprite 表）。
+        internal readonly Dictionary<string, Texture2D> SceneTextures = new();
         readonly Dictionary<string, GodotSpriteLookup> _fontPages = new();
         // 页文件名表：(atlasIdx, page) → png 文件名（懒加载用）。
         List<List<string>> _atlasPages;
@@ -93,6 +94,9 @@ namespace Yio
         public GodotSpriteLookup GetSprite(string path)
         {
             if (string.IsNullOrEmpty(path)) return default;
+            if (SceneTextures.TryGetValue(path, out var texture))
+                return new GodotSpriteLookup { Found = true, Tex = texture.GetRid(), UvRect = new Vector4(0,0,1,1),
+                    OrigW = texture.GetWidth(), OrigH = texture.GetHeight() };
             if (_fontPages.TryGetValue(path, out var fp)) return fp;
             if (_sprites != null && _sprites.TryGetValue(path, out var s))
             {
@@ -191,6 +195,7 @@ namespace Yio
             // 字体页归 backend 拥有（FontAtlasSync sink 建），此处只清表。
             _fontPages.Clear();
             _sprites?.Clear();
+            SceneTextures.Clear();
         }
     }
 }

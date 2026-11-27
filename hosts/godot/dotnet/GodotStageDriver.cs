@@ -160,6 +160,7 @@ namespace Yio
             // manifest 字体注册（family/file/default/fallback + 回退链）。
             boot.RegisterFonts(runtime);
 
+            RegisterLayer();
             YioInspection.Start(this);
             try { _host.EnsureSceneRoot(); }
             catch (Exception e) { GD.PrintErr($"[GodotStageDriver] {e.Message}"); }
@@ -167,14 +168,18 @@ namespace Yio
 
         public override void _Process(double delta)
         {
-            _host?.Step((float)delta);
-            if (_host != null) _textInput?.Frame();
+            if (_host == null) return;
+            SetInputOwner(IsInputOwner());
+            UpdateWorldBindings();
+            _host.Step((float)delta);
+            if (_ownsInput) _textInput?.Frame();
         }
 
         /// <summary>引擎事件 → collector 缓冲（CollectInput 帧消费；窗口 top-left y-down
         /// 与 design 同构，坐标零映射直入）。</summary>
         public override void _Input(InputEvent @event)
         {
+            if (_input == null || !IsInputOwner()) return;
             if (@event is InputEventKey {Pressed:true, Unicode:>=32}) _textInput?.SetPreedit("");
             _input?.OnInputEvent(@event);
         }
@@ -184,7 +189,7 @@ namespace Yio
         public override void _Notification(int what)
         {
             // 窗口 resize → 适配重算（fit 模式画布一维随窗口流动；letterbox 黑边重居中）。
-            if (what == NotificationOsImeUpdate) SetImePreedit(DisplayServer.ImeGetText());
+            if (what == NotificationOsImeUpdate && _ownsInput) SetImePreedit(DisplayServer.ImeGetText());
             if (what == NotificationWMWindowFocusOut) { _input?.CancelTouches(); _textInput?.Release(); }
             if (what == NotificationWMSizeChanged)
                 RecomputeAdaptation();
@@ -253,6 +258,8 @@ namespace Yio
 
         public override void _ExitTree()
         {
+            UnregisterLayer();
+            while (_worldBindings.Count > 0) _worldBindings[^1].Dispose();
             if (_host != null) GetViewport().SizeChanged -= RecomputeAdaptation;
             _textInput?.Release();
             _host?.Dispose();

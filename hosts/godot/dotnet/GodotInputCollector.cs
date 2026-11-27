@@ -121,6 +121,16 @@ namespace Yio
             _pointerEdge.Add(new PointerEvent {kind=kind, touch_id=index, x=point.X, y=point.Y});
         }
 
+        internal bool Active = true;
+        internal void Deactivate()
+        {
+            _pointerEdge.Clear();
+            _keys.Clear();
+            _text.Clear();
+            _wheelX = _wheelY = 0;
+            CancelTouches();
+            _pointerEdge.Add(new PointerEvent {kind=3, touch_id=-1, x=_mousePos.X, y=_mousePos.Y});
+        }
         public void CancelTouches()
         {
             foreach (var pair in touches)
@@ -143,7 +153,7 @@ namespace Yio
                     Native.yio_stage_set_input(h, p, (nuint)arr.Length);
                 _pointerEdge.Clear();
             }
-            else if (touches.Count == 0)
+            else if (Active && touches.Count == 0)
             {
                 var ev = new PointerEvent
                 {

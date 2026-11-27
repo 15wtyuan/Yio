@@ -96,6 +96,9 @@ namespace Yio
         }
 
         /// <summary>当前镜像渲染对象数（CI smoke 树级/投影不分叉断言用——两引擎同量级）。</summary>
+        internal void SetMount(uint slot, Rid canvas) => _pool.SetMountContainer(slot, canvas);
+        internal void ClearMount(uint slot) => _pool.ClearMountContainer(slot, _canvas, _mirror);
+
         public int MirrorCount => _pool.Count;
         public long MeshUploads => _mirror.MeshUploads;
         public int VisibleMeshBatches => System.Linq.Enumerable.Count(_pool.Objs, o => ((IMirrorObject)o).VisuallyActive);
