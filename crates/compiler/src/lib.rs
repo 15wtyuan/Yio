@@ -19,6 +19,29 @@ pub(crate) fn read_css(root: &Path, relative: &str) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
+pub fn missing_simulation(
+    root: &Path,
+    file: &str,
+    source: &str,
+    name: &str,
+) -> Option<PackDiagnostic> {
+    if !source.contains("data-fill") {
+        return None;
+    }
+    let dir = root.join(file).parent()?.to_owned();
+    if [
+        format!("{name}.preview.js"),
+        format!("preview/pages/{name}.js"),
+        "preview/main.js".to_owned(),
+    ]
+    .iter()
+    .any(|s| dir.join(s).is_file())
+    {
+        return None;
+    }
+    Some(PackDiagnostic::synthetic_warning(diag::code::PREVIEW_DATA_FILL_WITHOUT_SIM,name,file,format!("This page declares data-fill. Add {name}.preview.js or preview/pages/{name}.js to show sample rows in the browser.")))
+}
+
 pub struct CompiledPage {
     pub bytes: Vec<u8>,
     pub diagnostics: Vec<PackDiagnostic>,
@@ -46,9 +69,11 @@ pub fn compile_page(
         name: name.to_owned(),
     };
     let output = pack_components_with_css(&[page], registry, &|css| read_css(root, css))?;
+    let mut diagnostics = output.warnings;
+    diagnostics.extend(missing_simulation(root, file, source, name));
     Ok(CompiledPage {
         bytes: output.bytes,
-        diagnostics: output.warnings,
+        diagnostics,
     })
 }
 #[cfg(test)]

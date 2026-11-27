@@ -125,6 +125,7 @@ pub fn analyze(project: &Project) -> Result<Bundle, BuildFailure> {
             let html_rel = path.to_string_lossy().replace('\\', "/");
             let src = String::from_utf8(read_input(&root, &path)?)
                 .map_err(|e| format!("{html_rel}: {e}"))?;
+            diagnostics.extend(crate::missing_simulation(&root, &html_rel, &src, &name));
             sources.push(Component {
                 name,
                 src: src.trim_start_matches('\u{feff}').to_owned(),

@@ -5,6 +5,7 @@ mod install;
 mod managed;
 mod preview_comp_style;
 mod resources;
+mod server;
 mod verify;
 
 use clap::{Parser, Subcommand};
@@ -82,6 +83,16 @@ enum Command {
     Preview {
         #[arg(num_args=0..=2)]
         args: Vec<PathBuf>,
+        #[arg(long,conflicts_with_all=["stop","worker"])]
+        serve: bool,
+        #[arg(long, conflicts_with = "worker")]
+        stop: bool,
+        #[arg(long, hide = true)]
+        worker: bool,
+        #[arg(long)]
+        port: Option<u16>,
+        #[arg(long, default_value_t = 14400)]
+        idle_timeout: u64,
     },
 }
 
@@ -186,7 +197,30 @@ fn run(cli: Cli) -> Result<Value, Failure> {
         }
         Command::Check { args } => page_command("check", root, args),
         Command::Build { args } => page_command("build", root, args),
-        Command::Preview { args } => page_command("preview", root, args),
+        Command::Preview {
+            args,
+            serve,
+            stop,
+            worker,
+            port,
+            idle_timeout,
+        } => {
+            if !serve && !stop && !worker {
+                return page_command("preview", root, args);
+            }
+            if args.len() > 1 {
+                return Err("preview server accepts one workspace directory".into());
+            }
+            let project = Project::locate(args.first().unwrap_or(&root))?;
+            install::check_version(&project)?;
+            if stop {
+                Ok(server::stop(&project)?)
+            } else if worker {
+                Ok(server::worker(&project, port, idle_timeout)?)
+            } else {
+                Ok(server::start(&project, port, idle_timeout)?)
+            }
+        }
         _ => {
             let project = Project::locate(&root)?;
             if matches!(command, Command::Upgrade) {
