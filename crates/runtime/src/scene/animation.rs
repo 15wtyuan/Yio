@@ -736,15 +736,16 @@ pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<EventRecord>) {
         }
         // KEY/HOOK 跨越检测（delay 期 progress 冻结，不发）。
         if p.elapsed >= p.spec.delay {
+            let next_iteration = frame.iteration_boundary.is_some() && !completion;
             let seed = if first_advance || was_in_delay {
                 apply_direction(p.spec.direction, 0, 0.0)
-            } else if frame.iteration_boundary.is_some() {
+            } else if next_iteration {
                 apply_direction(p.spec.direction, p.iteration, 0.0)
             } else {
                 prev_sample
             };
             let cur = p.last_progress;
-            if frame.iteration_boundary.is_some() {
+            if next_iteration {
                 p.fired_keys.clear();
                 p.fired_hooks.clear();
             }

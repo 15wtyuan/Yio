@@ -1,0 +1,13 @@
+<style>
+.stage {display:flex;flex-direction:column;width:320px;height:180px;background-color:#172b2b}
+.bar {width:40px;height:16px;background-color:#438270;transition:width .3s linear,background-color .3s linear}
+.bar.open {width:180px;background-color:#ecc06a}
+.bar.half {width:100px}
+.group {display:flex;width:200px;height:24px;opacity:.5}
+.layer {width:30px;height:20px;background-color:#ffffff;opacity:.5}
+.track {width:30px;height:12px;background-color:#ad6c50}
+.track.intro {animation:arrive .25s .12s linear both}
+@keyframes arrive { from {opacity:0;transform:translateX(0)} to {opacity:1;transform:translateX(60px)} }
+@keyframes pulse { from {opacity:.2} 50% {opacity:.6} to {opacity:1} }
+</style>
+<div class="stage"><div id="bar" class="bar"></div><div class="group"><div class="layer"></div></div><div id="track" class="track"></div></div>

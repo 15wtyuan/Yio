@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Linq;
 using Yio.Bindings;
 
 #pragma warning disable CS0169, CS0067, CS0649
@@ -4315,12 +4316,7 @@ namespace Yio
         public void Start()
         {
             _node.ThrowIfDisposed();
-            if (_onComplete != null)
-            {
-                if (_spec.tag == 0)
-                    _spec.tag = _node._ctx.AllocTweenTag();
-                _node._ctx.RegisterTweenComplete(_spec.tag, _onComplete);
-            }
+            if (_onComplete != null && _spec.tag == 0) _spec.tag = _node._ctx.AllocTweenTag();
             if (_spec.ease_kind == (uint)EaseKind.CubicBezier)
             {
                 float x1, x2;
@@ -4347,6 +4343,7 @@ namespace Yio
                     Native.yio_stage_tween_shadow(h, _node._id, &spec,
                         sPtr, (uint)_shadowStart.Length, ePtr, (uint)_shadowEnd.Length);
                 }
+                _node._ctx.TrackTween(_node._id, _spec.prop, _spec.tag, _onComplete);
                 return;
             }
             if ((_spec.prop == (uint)TweenChannel.Width || _spec.prop == (uint)TweenChannel.Height)
@@ -4361,6 +4358,7 @@ namespace Yio
                 YioTweenSpec spec = _spec;
                 Native.yio_stage_tween_spec(h, _node._id, &spec, sp, ep);
             }
+            _node._ctx.TrackTween(_node._id, _spec.prop, _spec.tag, _onComplete);
         }
 
         /// 每层 9 float：[ox, oy, spread, blur, r, g, b, a, inset?]（core FFI 载荷契约）。
@@ -4422,7 +4420,7 @@ namespace Yio
 
         // #9 tween builder OnComplete 路由表：tag → 回调（TweenComplete 事件 touch_id 槽
         // 装 tag；完成即注销——一次性语义）。tag 0 保留 = 无回调（旧 transition 路径）。
-        internal readonly Dictionary<uint, Action<Node>> _tweenCompleteCallbacks = new Dictionary<uint, Action<Node>>();
+        readonly Dictionary<(ulong node, uint channel), (uint tag, Action<Node> callback)> tweenCallbacks = new();
         internal uint _nextTweenTag = 1;
 
         // PlayerKey → AnimationHandle 实例注册表（demux 句柄路由查用）。
@@ -4680,15 +4678,27 @@ namespace Yio
         /// <summary>分配 tween tag（OnComplete 未显式 Tag 时自动取；单调递增，0 保留）。</summary>
         internal uint AllocTweenTag() => _nextTweenTag++;
         /// <summary>注册 tween 完成回调（builder OnComplete → Start 时调；同 tag 后注册者胜）。</summary>
-        internal void RegisterTweenComplete(uint tag, Action<Node> cb) => _tweenCompleteCallbacks[tag] = cb;
-        /// <summary>Demuxer TweenComplete 分支调：命中即触发并注销（一次性）。未注册 no-op。</summary>
+        internal void TrackTween(ulong node, uint channel, uint tag, Action<Node> callback)
+        {
+            if (callback == null) tweenCallbacks.Remove((node,channel));
+            else tweenCallbacks[(node,channel)] = (tag,callback);
+        }
         internal void FireTweenComplete(uint tag, ulong nodeId)
         {
-            if (tag != 0 && _tweenCompleteCallbacks.TryGetValue(tag, out var cb))
-            {
-                _tweenCompleteCallbacks.Remove(tag);
-                cb(_registry.GetOrCreate(nodeId));
-            }
+            if (tag == 0) return;
+            var entry = tweenCallbacks.FirstOrDefault(p => p.Key.node == nodeId && p.Value.tag == tag);
+            if (entry.Value.callback == null) return;
+            tweenCallbacks.Remove(entry.Key);
+            entry.Value.callback(_registry.GetOrCreate(nodeId));
+        }
+        internal void ReleaseAnimations(ulong node)
+        {
+            if (_animations.Count != 0)
+                foreach (var handle in _animations.Values.Where(a => a._node._id == node).ToArray())
+                    handle.Invalidate();
+            if (tweenCallbacks.Count != 0)
+                foreach(var key in tweenCallbacks.Keys.Where(k => k.node == node).ToArray())
+                    tweenCallbacks.Remove(key);
         }
 
         /// <summary>

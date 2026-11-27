@@ -2313,7 +2313,7 @@ fn apply_animation_longhand(
     use crate::style::resolved::{
         AnimationDirection, AnimationFillMode, AnimationPlayState, AnimationSpec,
     };
-    if value.is_empty() || value.contains(',') {
+    if value.is_empty() || split_top_level_commas(value).len() != 1 {
         return false;
     }
     if prop == "animation-name" && value.eq_ignore_ascii_case("none") {

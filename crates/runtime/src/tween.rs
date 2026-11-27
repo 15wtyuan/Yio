@@ -542,6 +542,7 @@ impl TweenManager {
         if spec.prop == TweenProp::BoxShadow && spec.shadow.is_none() {
             return;
         }
+        self.kill(node, spec.prop);
         if let Some(mut t) = self.pool.pop() {
             t.recycle(node, spec);
             self.active.push(t);
