@@ -1,0 +1,564 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>Yio 港湾展示 · 标本馆</title>
+  <link rel="stylesheet" href="lab.dynamic.css">
+  <style>
+  .root {display:flex;flex-direction:column; width:100vw; height:100vh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background-color:#0e1620; }
+  .body {display:flex;flex-direction:column; flex-grow:1; padding:40px 64px; gap:32px; overflow-y:auto; }
+  .page-title { color:#e0e6ec; font-size:32px; font-weight:700; }
+  .page-desc { color:#9aa0b4; font-size:15px; }
+  .section {display:flex;flex-direction:column; background-color:#152433; border-radius:12px; padding:28px; gap:16px; }
+  .section-title { color:#8ec5d8; font-size:20px; font-weight:700; }
+  .specimen {display:flex;flex-direction:column; background-color:#0e1620; border-radius:8px; padding:16px; gap:12px; }
+  /* fx-demo 固定宽：留出多余空间让 justify-content / align-items 的分布效果肉眼可见
+     （content-sized 容器无富余空间，justify 无区别——标本馆 v1 看不懂的根因）。 */
+  .fx-demo {display:flex; flex-direction:row; gap:8px; background-color:#1a2f45; padding:10px; border-radius:6px; width:280px; }
+  /* fx-item：自然 span+padding（无显式 display/尺寸）。A 修复后 span 走 rich_text_block，
+     text+padding 作为整体正确测量（≈浏览器 inline span），不再是 flex 容器丢测量的变形方块。 */
+  .fx-item { background-color:#2a5a75; color:#e0e6ec; padding:12px 18px; border-radius:4px; font-size:16px; }
+  .fx-col { display:flex; flex-direction:column; gap:6px; }
+  .fx-label { color:#9aa0b4; font-size:12px; }
+  .section-desc { color:#9aa0b4; font-size:13px; }
+  .box-pad { background-color:#2a5a75; padding:20px; }
+  .box-pad-inner { background-color:#d4a44e; padding:12px; color:#0e1620; font-size:13px; }
+  .box-margin { background-color:#1a2f45; padding:4px; }
+  .box-margin-inner { background-color:#5fb4d4; margin:16px; color:#0e1620; padding:8px; font-size:13px; }
+  .brd { width:80px; height:80px; background-color:#1a2f45; }
+  .brd-1 { border-radius:8px; border-color:#5fb4d4; }
+  .brd-2 { border-radius:16px 4px; border-color:#d4a44e; }
+  .brd-3 { border-radius:50%; border-color:#c2605a; }
+  .bg-cover { width:120px; height:80px; background-image:url("../res/icons/lab.png"); background-size:cover; background-repeat:no-repeat; border-radius:6px; }
+  .bg-contain { width:120px; height:80px; background-image:url("../res/icons/lab.png"); background-size:contain; background-repeat:no-repeat; background-color:#1a2f45; border-radius:6px; }
+  .bg-grad { width:120px; height:80px; background-image:linear-gradient(to right,#5fb4d4,#d4a44e); border-radius:6px; }
+  .txt div { color:#dfe4ec; }
+  .txt-serif { font-family:"DejaVuSans",serif; font-size:18px; }
+  .txt-mono { font-family:"JetBrainsMono",monospace; font-size:16px; }
+  .txt-pixel { font-family:"PressStart2P",monospace; font-size:12px; }
+  .fx-glow { color:#e0e6ec; font-size:28px; font-effect:glow(4 #5fb4d4); }
+  .fx-stroke { color:#152433; font-size:28px; -webkit-text-stroke:1px #d4a44e; }
+  .fx-shadow { color:#e0e6ec; font-size:24px; text-shadow:2px 2px 4px #000000; }
+  .fx-grad { font-size:28px; font-weight:700; background-image:linear-gradient(to right,#5fb4d4,#d4a44e); -webkit-background-clip:text; background-clip:text; color:#00000000; background-size:100%; animation:shimmer 3s linear infinite; }
+  @keyframes shimmer { 0% { opacity:1; } 50% { opacity:0.45; } 100% { opacity:1; } }
+  .vf { width:60px; height:60px; background-color:#5fb4d4; border-radius:6px; }
+  .zi-stage { position:relative; width:170px; height:130px; }
+  .zi-chip { position:absolute; width:96px; height:64px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:700; color:#e8edf4; font-size:15px; }
+  .zi-a { left:0; top:0; background-color:#2a5a75; }
+  .zi-b { left:28px; top:32px; background-color:#5fb4d4; color:#10202c; }
+  .zi-c { left:56px; top:64px; background-color:#d4a44e; color:#2c2410; }
+  /* 节 15：不定态进度条——track/fill 各需一条命中打包期 HTML 的规则（fence 门），
+     态规则 [aria-indeterminate="true"] 是运行时合成属性叠加（不参与打包期命中）。 */
+  [role="progressbar"] { width:200px; height:10px; background-color:rgba(26,47,69,0.85); border-radius:4px; overflow:hidden; }
+  [role="progressbar"] [data-slot="fill"] { background-color:#5fb4d4; height:100%; width:100%; }
+  [aria-indeterminate="true"] [data-slot="fill"] { animation:ind-slide 1.2s infinite linear; }
+  /* #77：百分比形（相对 fill 自身宽 = track 宽 200px，与旧 px workaround 视觉等价） */
+  @keyframes ind-slide { from { transform:translateX(-100%); } to { transform:translateX(100%); } }
+  /* 节 16：缓动全集 + transform-origin + per-stop timing（#9/#21/#77 验收） */
+  /* 轨道不裁剪：过冲类曲线「冲出右缘再回来」是一等判据，裁了就看不见 */
+  .eg-track { width:240px; height:14px; background-color:rgba(26,47,69,0.85); border-radius:4px; position:relative; }
+  .eg-dot { position:absolute; left:0; top:1px; width:12px; height:12px; border-radius:6px; background-color:#5fb4d4; animation:eg-slide 1.6s infinite both; }
+  .eg-bounce { animation-timing-function:ease-out-bounce; }
+  .eg-elastic { animation-timing-function:ease-out-elastic; }
+  .eg-bezier { animation-timing-function:cubic-bezier(.175,.885,.32,1.275); }
+  .eg-steps { animation-timing-function:step-end; }
+  @keyframes eg-slide { from { transform:translateX(0); } to { transform:translateX(228px); } }
+  /* shorthand 位声明缓动（防逗号分割回归：bezier 参数逗号曾被切成多声明）+ step-start 对照 */
+  .eg-shorthand { animation:eg-slide 1.6s ease-in-out-elastic infinite both; }
+  .eg-shorthand-bezier { animation:eg-slide 1.6s cubic-bezier(.175,.885,.32,1.275) infinite both; }
+  .eg-stepstart { animation-timing-function:step-start; }
+  /* runtime tween 演示（C# TweenBuilder 驱动，ShowcaseRunner 接线——HTML 只摆台） */
+  .tw-track { width:240px; height:34px; background-color:rgba(26,47,69,0.85); border-radius:4px; position:relative; overflow:hidden; }
+  .tw-block { position:absolute; left:4px; top:4px; width:56px; height:26px; border-radius:3px; background-color:#c2605a; }
+  /* 混合百分比 translate（x 百分比相对自身宽 + y px 双轴，#77 混合形） */
+  .mixp-track { width:240px; height:20px; background-color:rgba(26,47,69,0.85); border-radius:4px; position:relative; overflow:hidden; }
+  .mixp-bar { position:absolute; left:60px; top:3px; width:120px; height:14px; border-radius:3px; background-color:#8ec5d8; animation:mixp-slide 1.8s infinite both linear; }
+  @keyframes mixp-slide { from { transform:translate(150%, 0px); } to { transform:translate(-100%, 0px); } }
+  .og-stage { width:110px; height:110px; position:relative; }
+  .og-bar { position:absolute; left:43px; top:0; width:24px; height:110px; border-radius:4px; background-color:#2a5a75; }
+  .og-bar-center { transform-origin:center center; animation:og-spin 2.4s infinite linear; background-color:#5fb4d4; }
+  .og-bar-corner { transform-origin:left top; animation:og-spin 2.4s infinite linear; background-color:#d4a44e; }
+  @keyframes og-spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+  .pt-bar { width:200px; height:12px; border-radius:4px; background-color:#c2605a; animation:pt-mix 1.8s infinite both; }
+  /* per-stop timing：0%→50% 线性、50%→100% ease-out-elastic（同一动画两段异缓动） */
+  @keyframes pt-mix { 0% { transform:translateX(0); animation-timing-function:linear; } 50% { transform:translateX(120px); animation-timing-function:ease-out-elastic; } 100% { transform:translateX(0); } }
+  .eg-label { color:#9aa0b4; font-size:12px; }
+  .eg-row { display:flex; flex-direction:row; align-items:center; gap:8px; }
+  .eg-name { color:#e0e6ec; font-size:12px; width:110px; }
+  .vf-rot { transform:rotate(15deg); }
+  .vf-scale { transform:scale(1.2); }
+  .vf-trans { transform:translate(10px,10px); }
+  .vf-gray { filter:grayscale(1); background-color:#d4a44e; }
+  .vf-bright { filter:brightness(1.4); background-color:#d4a44e; }
+  .vf-hue { filter:hue-rotate(120deg); background-color:#c2605a; }
+  .ov-box { width:264px; height:64px; background-color:#1a2f45; border-radius:6px; padding:8px; }
+  .ov-scroll { overflow-y:scroll; }
+  .ov-auto { overflow-y:auto; }
+  .ov-hidden { overflow:hidden; }
+  /* box-shadow 标本矩阵 */
+  .bs { width:90px; height:60px; background-color:#1a2f45; border-radius:8px; }
+  .bs-outer-hard { box-shadow:0 4px 0 #000a; }                                  /* blur=0 硬边（program=0 实心）*/
+  .bs-outer-sm   { box-shadow:0 4px 6px #000a; }                                /* 小 blur（SDF program=5）*/
+  .bs-outer-lg   { box-shadow:0 12px 48px #000c; }                             /* 大 blur 48px（SDF 高斯尾）*/
+  .bs-inset-hard { box-shadow:inset 0 0 0 2px #5fb4d4; }                       /* inset 硬边内描边（front-layer program=0）*/
+  .bs-inset-blur { box-shadow:inset 0 4px 12px #000a; }                        /* inset blur（front-layer program=5）*/
+  .bs-multi      { box-shadow:0 0 0 2px #5fb4d4, 0 8px 24px #000a; }           /* 多层 outer（CSS 先列在上）*/
+  .bs-mixed      { box-shadow:inset 0 0 0 1px #5fb4d4, 0 6px 16px #000a; }     /* inset+outer 混（back+front 同节点）*/
+  .bs-spread-neg { box-shadow:0 8px 16px -4px #000a; }                         /* 负 spread（收紧 shadow 形状）*/
+  .bs-spread-pos { box-shadow:0 0 0 8px rgba(95,180,212,0.3); }                /* 正 spread 外扩 */
+  .bs-offset     { box-shadow:8px 8px 12px #000a; }                            /* 右下偏移 */
+  .bs-radius     { border-radius:24px; box-shadow:0 8px 20px #000a; }          /* 大圆角 + shadow */
+  /* I1：blur shadow 在圆角 overflow 容器内（SHADOW_BLUR ∩ CLIPPED_ROUNDED 合成——final-review 修复路径）*/
+  .bs-i1-clip    { width:204px; height:48px; background-color:#1a2f45; border-radius:16px; overflow:hidden; padding:8px; }
+  .bs-i1-inner   { width:120px; height:40px; background-color:#2a5a75; border-radius:8px; box-shadow:0 10px 24px #000c; }
+  /* 渐变标本矩阵（linear 多 stop / 任意角度 / radial 全形——v34 program=6 per-fragment shader）。
+     注意：无 border-radius——渐变与圆角目前互斥（use_gradient 门），带圆角会静默丢渐变。 */
+  .grad { width:120px; height:80px; }
+  .grad-l2   { background-image:linear-gradient(to right,#5fb4d4,#d4a44e); }                    /* 2 色基线（回归锚点）*/
+  .grad-l3   { background-image:linear-gradient(to right,#5fb4d4,#8ec5d8,#d4a44e); }             /* 3 stop（中间默认中点）*/
+  .grad-l5   { background-image:linear-gradient(to right,#0e1620,#2a5a75,#5fb4d4,#8ec5d8,#d4a44e); } /* 5 stop 色带 */
+  .grad-pos  { background-image:linear-gradient(to right,#5fb4d4 20%,#d4a44e 60%); }             /* 显式位置：20%-60% 过渡带 */
+  .grad-0    { background-image:linear-gradient(0deg,#5fb4d4,#d4a44e); }                         /* 0deg = to top */
+  .grad-45   { background-image:linear-gradient(45deg,#5fb4d4,#d4a44e); }                        /* 对角 45°（BL→TR）*/
+  .grad-137  { background-image:linear-gradient(137deg,#5fb4d4,#d4a44e); }                       /* 任意角 */
+  .grad-270  { background-image:linear-gradient(270deg,#5fb4d4,#d4a44e); }                       /* 270deg = to left */
+  .grad-def  { background-image:linear-gradient(#5fb4d4,#d4a44e); }                              /* 缺省方向 to bottom */
+  .grad-rad-def { background-image:radial-gradient(#5fb4d4,#0e1620); }                           /* 默认 ellipse farthest-corner 50% 50% */
+  .grad-rad-cs  { background-image:radial-gradient(circle closest-side,#5fb4d4,#0e1620); }       /* circle + closest-side */
+  .grad-rad-fs  { background-image:radial-gradient(ellipse farthest-side,#5fb4d4,#0e1620); }     /* ellipse + farthest-side */
+  .grad-rad-el  { background-image:radial-gradient(120px 60px at 30% 30%,#5fb4d4,#0e1620); }     /* 显式椭圆 + at 百分比 */
+  .grad-rad-px  { background-image:radial-gradient(circle 60px at 80px 20px,#5fb4d4,#0e1620); }  /* 正圆半径 + at px 定位 */
+  .grad-alpha   { background-image:linear-gradient(to bottom,rgba(95,180,212,1),transparent); }  /* rgba→transparent（premultiplied 无灰边）*/
+  .grad-under   { background-color:#3a2a1a; background-image:radial-gradient(circle at 50% 100%,rgba(212,164,78,0.9),rgba(212,164,78,0)); } /* bg-color 垫底合成 */
+  .grad-txt3 { font-size:28px; font-weight:700; background-image:linear-gradient(137deg,#5fb4d4,#8ec5d8,#d4a44e); -webkit-background-clip:text; background-clip:text; color:#00000000; } /* 多 stop 任意角渐变字 */
+  /* §18 换行控制全集（#73）：固定窄盒 + 亮边框，断行/溢出/行首字符一眼可辨。 */
+  .ws-box { width:210px; background-color:#1a2f45; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:6px; }
+  .ws-label { color:#9aa0b4; font-size:12px; }
+  .ws-case { border-color:#3a5a78; border-style:solid; border-width:1px; padding:8px; font-size:14px; color:#e0e6ec; }
+  .ws-nowrap { white-space:nowrap; }
+  .ws-pre { white-space:pre; }
+  .ws-pre-wrap { white-space:pre-wrap; }
+  .ws-pre-line { white-space:pre-line; }
+  .wb-keep-all { word-break:keep-all; }
+  .wb-break-all { word-break:break-all; }
+  .ow-break-word { overflow-wrap:break-word; }
+  .tw-off { white-space:pre-wrap; text-wrap:nowrap; }
+  /* §19 链接（#74）：浅底 rich 面板让 UA 默认蓝（#0000EE）+ 下划线与深色正文一眼区分；
+     a:hover 演示作者 CSS 覆盖 hover 态（UA 默认可覆盖的同一条通道）。 */
+  .link-rich { background-color:#dfe4ec; color:#1a2430; font-size:15px; border-radius:6px; padding:14px 18px; max-width:520px; }
+  .link-rich a:hover { color:#ff5f5f; }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <page-top id="page-top"><span slot="title" class="pt-title" style="color:#e0e6ec;font-size:20px;font-weight:700">CSS 标本馆</span></page-top>
+    <div class="body">
+      <div class="page-title">CSS 全属性标本馆</div>
+      <div class="page-desc">围栏 §5.1 全白名单逐组 specimen · 小枚举全值，大枚举代表值 + 矩阵</div>
+
+      <div class="section">
+        <div class="section-title">1 · flex 全参数</div>
+        <div class="section-desc">容器固定 300px 宽、方块固定 52×52 —— 留出多余空间，让主轴对齐 justify / 交叉轴对齐 align / 拉伸 grow 的效果一目了然。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;flex-wrap:wrap">
+          <div class="fx-col"><span class="fx-label">默认 flex-start</span><div class="fx-demo"><span class="fx-item">A</span><span class="fx-item">B</span><span class="fx-item">C</span></div></div>
+          <div class="fx-col"><span class="fx-label">justify flex-end</span><div class="fx-demo" style="justify-content:flex-end"><span class="fx-item">A</span><span class="fx-item">B</span></div></div>
+          <div class="fx-col"><span class="fx-label">justify center</span><div class="fx-demo" style="justify-content:center"><span class="fx-item">A</span><span class="fx-item">B</span></div></div>
+          <div class="fx-col"><span class="fx-label">justify space-between</span><div class="fx-demo" style="justify-content:space-between"><span class="fx-item">A</span><span class="fx-item">B</span><span class="fx-item">C</span></div></div>
+          <div class="fx-col"><span class="fx-label">align-items center（交叉轴）</span><div class="fx-demo" style="height:84px;align-items:center"><span class="fx-item">A</span><span class="fx-item">B</span></div></div>
+          <div class="fx-col"><span class="fx-label">flex-grow（A 拉伸填满）</span><div class="fx-demo"><span class="fx-item" style="flex-grow:1">A</span><span class="fx-item">B</span></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">2 · 尺寸单位</div>
+        <div class="section-desc">px 绝对像素；% 相对父容器宽；aspect-ratio 由一轴按比例算另一轴。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;align-items:flex-start;flex-wrap:wrap">
+          <div class="fx-col"><span class="fx-label">width:240px height:60px（px 绝对）</span><div style="width:240px;height:60px;background-color:#2a5a75;border-radius:4px"></div></div>
+          <div class="fx-col"><span class="fx-label">width:50%（父 360 的一半 = 180）</span><div style="width:360px;height:60px;background-color:#1a2f45;border-radius:4px;padding:4px"><div style="width:50%;height:52px;background-color:#2a5a75;border-radius:4px"></div></div></div>
+          <div class="fx-col"><span class="fx-label">width:180px aspect-ratio:16/9（高 = 101）</span><div style="width:180px;aspect-ratio:16/9;background-color:#d4a44e;border-radius:4px"></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">3 · 盒模型（padding / margin）</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px">
+          <div style="display:flex;flex-direction:column;gap:4px"><span style="color:#9aa0b4;font-size:12px">padding 20px</span><div class="box-pad"><div class="box-pad-inner">content</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:4px"><span style="color:#9aa0b4;font-size:12px">margin 16px</span><div class="box-margin"><div class="box-margin-inner">content</div></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">4 · 边框（color / radius）</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;align-items:center">
+          <div class="brd brd-1"></div>
+          <div class="brd brd-2"></div>
+          <div class="brd brd-3"></div>
+          <span style="color:#9aa0b4;font-size:12px">border-image-slice 九宫格见运行时资源</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">5 · 背景（color / image / size / clip）</div>
+        <div class="section-desc">纯色、背景图（cover 填满裁切 / contain 完整留白）、线性渐变（带圆角）、渐变字（background-clip:text）。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;align-items:flex-start;flex-wrap:wrap">
+          <div class="fx-col"><span class="fx-label">纯色</span><div style="width:120px;height:80px;background-color:#2a5a75;border-radius:6px"></div></div>
+          <div class="fx-col"><span class="fx-label">背景图 cover（填满裁切）</span><div class="bg-cover"></div></div>
+          <div class="fx-col"><span class="fx-label">背景图 contain（完整留白）</span><div class="bg-contain"></div></div>
+          <div class="fx-col"><span class="fx-label">linear-gradient + 圆角</span><div class="bg-grad"></div></div>
+          <div class="fx-col"><span class="fx-label">渐变字 background-clip:text</span><div class="fx-grad">渐变字</div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">6 · 文本排版（font / line-height / letter-spacing / white-space）</div>
+        <div class="specimen txt" style="gap:10px">
+          <div class="txt-serif">Serif 字体 · 中英文混排排版 The quick brown fox.</div>
+          <div class="txt-mono">Monospace 等宽 · code style</div>
+          <div class="txt-pixel">PIXEL 像素字体</div>
+          <div style="color:#dfe4ec;font-size:15px;letter-spacing:2px">字间距 2px · letter-spacing</div>
+          <div style="color:#dfe4ec;font-size:15px;white-space:nowrap;overflow:hidden">不换行长文本 white-space:nowrap · 截断演示截断演示截断演示截断演示</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">7 · 文本特效（text-shadow / stroke / font-effect / 渐变字）</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;flex-wrap:wrap;align-items:center">
+          <span class="fx-glow">发光</span>
+          <span class="fx-stroke">描边</span>
+          <span class="fx-shadow">投影</span>
+          <div class="fx-grad">流光渐变</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">8 · 视觉变换（transform / opacity / filter / box-shadow）</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;align-items:center;flex-wrap:wrap">
+          <div class="vf vf-rot"></div>
+          <div class="vf vf-scale"></div>
+          <div class="vf vf-trans"></div>
+          <div class="vf vf-gray"></div>
+          <div class="vf vf-bright"></div>
+          <div class="vf vf-hue"></div>
+          <div class="vf" style="opacity:0.4"></div>
+          <div class="vf" style="box-shadow:0 6px 16px #000a"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">9 · 溢出（overflow-x/y scroll/auto/hidden）</div>
+        <div class="section-desc">每个盒 280×80，内装 8 行内容（超出盒高）。scroll：常显滚动条，可滚；auto：溢出才显示滚动条（此处同样溢出，可滚）；hidden：直接裁掉，滚轮无效。把滚轮放在三个盒上分别试——前两个能滚动，第三个纹丝不动。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;align-items:flex-start">
+          <div class="fx-col"><span class="fx-label">overflow-y:scroll</span><div class="ov-box ov-scroll" style="color:#9aa0b4;font-size:12px"><div>行 1 · 溢出内容（超出盒高）</div><div>行 2 · 溢出内容（超出盒高）</div><div>行 3 · 溢出内容（超出盒高）</div><div>行 4 · 溢出内容（超出盒高）</div><div>行 5 · 溢出内容（超出盒高）</div><div>行 6 · 溢出内容（超出盒高）</div><div>行 7 · 溢出内容（超出盒高）</div><div>行 8 · 溢出内容（超出盒高）</div></div></div>
+          <div class="fx-col"><span class="fx-label">overflow-y:auto</span><div class="ov-box ov-auto" style="color:#9aa0b4;font-size:12px"><div>行 1 · 溢出内容（超出盒高）</div><div>行 2 · 溢出内容（超出盒高）</div><div>行 3 · 溢出内容（超出盒高）</div><div>行 4 · 溢出内容（超出盒高）</div><div>行 5 · 溢出内容（超出盒高）</div><div>行 6 · 溢出内容（超出盒高）</div><div>行 7 · 溢出内容（超出盒高）</div><div>行 8 · 溢出内容（超出盒高）</div></div></div>
+          <div class="fx-col"><span class="fx-label">overflow-y:hidden</span><div class="ov-box ov-hidden" style="color:#9aa0b4;font-size:12px"><div>行 1 · 溢出内容（超出盒高）</div><div>行 2 · 溢出内容（超出盒高）</div><div>行 3 · 溢出内容（超出盒高）</div><div>行 4 · 溢出内容（超出盒高）</div><div>行 5 · 溢出内容（超出盒高）</div><div>行 6 · 溢出内容（超出盒高）</div><div>行 7 · 溢出内容（超出盒高）</div><div>行 8 · 溢出内容（超出盒高）</div></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">10 · custom-element + slot 投影</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px">
+          <item-card><img slot="icon" src="../res/icons/item-gem.png" alt="item" style="width:64px;height:64px;align-self:center"><span slot="ic-name" class="ic-name" style="color:#e0e6ec;font-size:16px;font-weight:700;align-self:center">宝石残片</span><span slot="ic-desc" class="ic-desc" style="color:#9aa0b4;font-size:13px;align-self:center">投影：icon/名/描述全覆盖</span></item-card>
+          <item-card></item-card>
+          <span style="color:#6c7080;font-size:13px;align-self:center">components/item-card.html 注册组件：左 = slot 投影全覆盖，右 = 全 fallback；打包期展开（spec §2）</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">11 · box-shadow 全语义（多层 / inset / blur / spread / offset / clip）</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;flex-wrap:wrap;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">outer 硬边 blur=0</span><div class="bs bs-outer-hard"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">outer blur 6px</span><div class="bs bs-outer-sm"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">outer blur 48px</span><div class="bs bs-outer-lg"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">inset 硬边内描边</span><div class="bs bs-inset-hard"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">inset blur</span><div class="bs bs-inset-blur"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">多层 outer</span><div class="bs bs-multi"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">inset+outer 混</span><div class="bs bs-mixed"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">负 spread</span><div class="bs bs-spread-neg"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">正 spread 外扩</span><div class="bs bs-spread-pos"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">offset 右下</span><div class="bs bs-offset"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">大圆角+shadow</span><div class="bs bs-radius"></div></div>
+        </div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">I1: blur shadow 在圆角 overflow 容器（SHADOW_BLUR ∩ CLIPPED_ROUNDED 合成）</span>
+            <div class="bs-i1-clip"><div class="bs-i1-inner"></div></div>
+          </div>
+          <span style="color:#6c7080;font-size:13px;max-width:320px">内层卡片 blur shadow 须被外层圆角 overflow 正确裁剪，且 blur 仍渲染——不被 CLIPPED_ROUNDED keyword 吞（final-review 修复的 I1 路径）。</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">12 · 渐变（linear 多 stop / 任意角度 / radial 全形）</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;flex-wrap:wrap;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">2 色基线（回归）</span><div class="grad grad-l2"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">3 stop</span><div class="grad grad-l3"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">5 stop 色带</span><div class="grad grad-l5"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">显式位置 20%→60%</span><div class="grad grad-pos"></div></div>
+        </div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;flex-wrap:wrap;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">0deg (to top)</span><div class="grad grad-0"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">45deg 对角</span><div class="grad grad-45"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">137deg 任意角</span><div class="grad grad-137"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">270deg (to left)</span><div class="grad grad-270"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">缺省 to bottom</span><div class="grad grad-def"></div></div>
+        </div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;flex-wrap:wrap;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">radial 默认</span><div class="grad grad-rad-def"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">circle closest-side</span><div class="grad grad-rad-cs"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">ellipse farthest-side</span><div class="grad grad-rad-fs"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">椭圆 120×60 at 30% 30%</span><div class="grad grad-rad-el"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">circle 60px at 80px 20px</span><div class="grad grad-rad-px"></div></div>
+        </div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:20px;flex-wrap:wrap;align-items:center">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">rgba→transparent（premultiplied）</span><div class="grad grad-alpha"></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">bg-color 垫底合成</span><div class="grad grad-under"></div></div>
+          <span class="grad-txt3">多stop渐变字</span>
+          <span style="color:#6c7080;font-size:13px;max-width:320px">radial 过渡半径应与浏览器一致（closest/farthest/side/corner 语义）；transparent 渐变中段无灰边（premultiplied 插值）；垫底格的暗棕底色须从渐变透明区透出。</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">14 · 层叠（z-index）</div>
+        <div class="section-desc">同级兄弟按 z 升序绘制，等 z 保持 DOM 序（后者盖上）；子树整体移动，不改 flex 排列（那是 order）。左：纯 DOM 序，C 盖 B 盖 A。中：A 写 z-index:3 后翻转，A 盖一切。右：点按钮经 NodeStyle.ZIndex 把 B 抬到 4（运行时便签层，回落 CSS 用 unset）。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">DOM 序（C 顶层）</span><div class="zi-stage"><div class="zi-chip zi-a">A</div><div class="zi-chip zi-b">B</div><div class="zi-chip zi-c">C</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">A z-index:3（A 顶层）</span><div class="zi-stage"><div class="zi-chip zi-a" style="z-index:3">A·z3</div><div class="zi-chip zi-b">B</div><div class="zi-chip zi-c">C</div></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><span style="color:#9aa0b4;font-size:12px">运行时 ZIndex（按钮切换 B）</span><button id="zi-btn" style="align-self:flex-start;background-color:#1a2f45;border-width:0 0 0 2px;border-style:solid;border-color:#2a5a75;color:#8ec5d8;padding:6px 14px;border-radius:4px;font-size:13px">置顶 B</button><div class="zi-stage" id="zi-stage"><div class="zi-chip zi-a">A</div><div class="zi-chip zi-b" id="zi-b">B</div><div class="zi-chip zi-c">C</div></div></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">15 · 交互输入（long-press / cancel-click / pointer capture / 不定态进度条）</div>
+        <div class="section-desc">验收标准逐项：① 左蓝块——短按（不足 0.6 秒）读数变「click」；长按约 0.6 秒变「长按触发」，且松开后读数不得再变（长按的松手被 CancelClick 砍掉，若松手后又变「click」即失败）。② 中紫块——按住不放拖出块外：下方坐标读数应持续跟随鼠标变动（SetPointerCapture 把 Move 路由锁到本节点）；松手读数变「up」。③ 右进度条——蓝色 fill 应持续从左向右循环滑动（加载动画样式；静止不动或不循环即失败）。对照：character 页进度条为确定态（宽度 = 数值比例，不滑动）。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">长按 + CancelClick</span>
+            <div id="lp-target" style="width:120px;height:64px;background-color:#1a2f45;border-radius:8px;border-width:0 0 0 3px;border-style:solid;border-color:#2a5a75"></div>
+            <span id="lp-read" style="color:#e0e6ec;font-size:13px;min-width:220px">—</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">pointer capture（按住拖出仍跟随）</span>
+            <div id="cap-target" style="width:120px;height:64px;background-color:#1a2f45;border-radius:8px;border-width:0 0 0 3px;border-style:solid;border-color:#8a4ab0"></div>
+            <span id="cap-read" style="color:#e0e6ec;font-size:13px;min-width:220px">—</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">不定态进度条（无 aria-valuenow）</span>
+            <div role="progressbar"><div data-slot="fill"></div></div>
+            <span style="color:#6c7080;font-size:12px;max-width:240px">fill 平移动画（控件让位宽度给 CSS）；determinate 对照见 character 页。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">16 · 缓动全集 / transform-origin / per-stop timing（#9 动画终态基建）</div>
+        <div class="section-desc">判据只认肉眼看得见的信号：① 缓动画廊八行，圆点全部 1.6 秒循环左→右，行间差异一眼可判——linear 匀速（对照基准）；ease-out-bounce 到右端弹跳回落数次；ease-out-elastic 到右端弹簧式振几下；cubic-bezier 末段冲出轨道右缘再贴回；step-end 全程钉在左端、循环末尾瞬移右端；step-start 相反（起点即瞬移右端、保持到底）；shorthand·elastic / shorthand·bezier 两行须与各自的 elastic / bezier 行完全同步（同起同落同弹——不同步即 shorthand 位声明丢失）。② origin 对照——蓝条绕几何中心旋转（扫出圆环），金条左上角钉死不动、整条像圆规甩转。③ per-stop timing——红条去程匀速、回程末端冲过左端界再弹回（同一条动画两段节奏肉眼不同）。④ 混合百分比——浅蓝条从轨道右端外滑入、匀速横穿、滑出左端外完全消失，循环；条不动或穿得不对称（半宽量级不对）即失败。⑤ runtime TweenBuilder——点「播放 tween」：红块 0.5 秒右滑贴轨道右段、再 0.5 秒原路滑回，跑满读数变「tween 完成」；只滑一趟不回、读数停在「播放中」即失败；可重复点击重放。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span class="eg-label">缓动画廊（yio 超集 + bezier + steps）</span>
+            <div class="eg-row"><span class="eg-name">linear</span><div class="eg-track"><div class="eg-dot"></div></div></div>
+            <div class="eg-row"><span class="eg-name">ease-out-bounce</span><div class="eg-track"><div class="eg-dot eg-bounce"></div></div></div>
+            <div class="eg-row"><span class="eg-name">ease-out-elastic</span><div class="eg-track"><div class="eg-dot eg-elastic"></div></div></div>
+            <div class="eg-row"><span class="eg-name">cubic-bezier(.7,0,.3,1)</span><div class="eg-track"><div class="eg-dot eg-bezier"></div></div></div>
+            <div class="eg-row"><span class="eg-name">step-end</span><div class="eg-track"><div class="eg-dot eg-steps"></div></div></div>
+            <div class="eg-row"><span class="eg-name">step-start</span><div class="eg-track"><div class="eg-dot eg-stepstart"></div></div></div>
+            <div class="eg-row"><span class="eg-name">shorthand·elastic</span><div class="eg-track"><div class="eg-dot eg-shorthand"></div></div></div>
+            <div class="eg-row"><span class="eg-name">shorthand·bezier</span><div class="eg-track"><div class="eg-dot eg-shorthand-bezier"></div></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span class="eg-label">transform-origin：中轴 vs 左上角</span>
+            <div style="display:flex;flex-direction:row;gap:16px">
+              <div class="og-stage"><div class="og-bar og-bar-center"></div></div>
+              <div class="og-stage"><div class="og-bar og-bar-corner"></div></div>
+            </div>
+            <span class="eg-label">左=origin center（默认）·右=origin left top</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span class="eg-label">per-stop timing（去程 linear / 回程 elastic）</span>
+            <div style="width:240px;height:20px;position:relative"><div class="pt-bar"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span class="eg-label">混合百分比 translate（x % + y px）</span>
+            <div class="mixp-track"><div class="mixp-bar"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span class="eg-label">runtime TweenBuilder（按钮触发，C# API）</span>
+            <div class="tw-track"><div class="tw-block" id="tw-target"></div></div>
+            <button id="tw-btn" style="align-self:flex-start;background-color:#1a2f45;border-width:0 0 0 2px;border-style:solid;border-color:#c2605a;color:#e0e6ec;padding:6px 14px;border-radius:4px;font-size:13px">播放 tween</button>
+            <span id="tw-read" style="color:#e0e6ec;font-size:13px;min-width:220px">—（点击按钮开始）</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">17 · 动态内容范式（模板实例化 + Query 注入 + 运行时切类 / #88）</div>
+        <div class="section-desc">验收判据：① 点「实例化 3 节点」——右列出现 3 张卡（名字 / 等级角标各不相同，数据由 C# 经 Query 注入实例，非 HTML 写死）。② 点「切换选中」——第 2 张卡整卡变绿（背景 + 描边），读数打出 computed 背景色值翻转；再点复原回原色。dyn-selected 类声明在 lab.dynamic.css（&lt;link&gt; 引入——动态样式的声明位，围栏可校验 / 预览可见）。③ 鼠标悬停任一卡——描边变金色（:hover 对运行时实例化的节点生效）。④ 卡列表奇偶行底色交替（:nth-child 对运行时追加的节点生效）。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button id="dyn-btn" style="align-self:flex-start;background-color:#1a2f45;border-width:0 0 0 2px;border-style:solid;border-color:#2a5a75;color:#e0e6ec;padding:6px 14px;border-radius:4px;font-size:13px">实例化 3 节点</button>
+            <button id="dyn-sel-btn" style="align-self:flex-start;background-color:#1a2f45;border-width:0 0 0 2px;border-style:solid;border-color:#46a060;color:#e0e6ec;padding:6px 14px;border-radius:4px;font-size:13px">切换选中（第 2 张）</button>
+            <span id="dyn-read" style="color:#e0e6ec;font-size:13px;min-width:260px">—（先实例化）</span>
+          </div>
+          <div id="dyn-list" style="display:flex;flex-direction:column;gap:10px;min-width:300px">
+            <template id="dyn-card">
+              <div role="listitem" class="dyn-card"><span id="dyn-name" style="color:#e0e6ec;font-size:15px;font-weight:700">名字</span><span id="dyn-count" style="color:#8ec5d8;font-size:13px">LV.0</span></div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">18 · 换行控制全集（white-space 五值 / word-break / overflow-wrap / text-wrap / kinsoku 禁则 · #73）</div>
+        <div class="section-desc">判据（对照盒右缘边框线，一眼可辨）：① nowrap——整段单行、文字冲出盒右缘（折成多行即失败）。② pre——文本保持源码换行结构且长行不折（溢出右缘）；pre-wrap——同源文本但长行折回盒内（溢出即失败）；pre-line——换行保留、第二行行首无缩进空格（源码缩进被折叠；显示缩进即失败）。③ 禁则——「kinsoku 禁则」盒内任何一行的行首不得出现句号/逗号/闭括号（盒宽已调到朴素断行必出孤悬句读；行首见标点即失败）。④ keep-all——中文无空格串单行溢出（折行即失败，CJK 词内不断）；break-all——长英文串折成多行填满盒内（单行溢出即失败）；同串在「对照 normal」盒单行溢出。⑤ break-word——同串 normal 对照溢出、break-word 盒折行入盒。⑥ text-wrap:nowrap——双空格保留（词间空隙明显宽于单空格）、源换行仍断行、长行不折（溢出）。</div>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;flex-wrap:wrap;align-items:flex-start">
+          <div class="ws-box">
+            <span class="ws-label">normal（对照：自动换行）</span>
+            <div class="ws-case">星辰坠入海面，浪花吞没了光。远处的灯塔亮起，指引归途的方向。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">nowrap（单行溢出）</span>
+            <div class="ws-case ws-nowrap">星辰坠入海面，浪花吞没了光。远处的灯塔亮起，指引归途的方向。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">pre（源换行保留 + 不折行）</span>
+            <div class="ws-case ws-pre">第一行短句。
+第二行是较长的文字用来展示不折行的溢出效果。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">pre-wrap（源换行保留 + 折行）</span>
+            <div class="ws-case ws-pre-wrap">第一行短句。
+第二行是较长的文字应被折回盒内而不溢出。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">pre-line（折叠空格 + 保留换行）</span>
+            <div class="ws-case ws-pre-line">首行文本。
+        第二行源码带缩进应折叠。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">kinsoku 禁则（行首无句读）</span>
+            <div class="ws-case">潮水漫过礁石，带走喧嚣。所有漂泊的船，终将靠岸。夜色深处，灯火次第亮起，像散落的星。风停了，浪也静了，海面如镜。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">keep-all（CJK 词内不断）</span>
+            <div class="ws-case wb-keep-all">剑气纵横三万里，一剑光寒十九洲。</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">break-all（任意字符可断）</span>
+            <div class="ws-case wb-break-all">extraordinarilylongunbreakableword</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">对照 normal（长词溢出）</span>
+            <div class="ws-case">extraordinarilylongunbreakableword</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">overflow-wrap:break-word</span>
+            <div class="ws-case ow-break-word">extraordinarilylongunbreakableword</div>
+          </div>
+          <div class="ws-box">
+            <span class="ws-label">text-wrap:nowrap + pre-wrap</span>
+            <div class="ws-case tw-off">双空格  保留。源换行仍断行，
+这一长段不会被自动折行应溢出盒外。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">19 · 链接（&lt;a&gt; rich 内链接 · #74）</div>
+        <div class="section-desc">验收：① 点击「商店」——读数变为 open-shop（href 原样回传）；点击「背包」——读数变为 open-bag；点击「任务日志」——读数变为 open-quest（嵌 span 内的文字同样命中链接）；点击「自定义链接」——读数变为 open-custom。② 链接文字呈蓝色下划线（UA 默认样式，浅底面板上与深色正文一眼区分）。③ 鼠标悬停任一链接——文字变红（a:hover 生效），移开复原蓝色。④ 点击链接外的普通文字——读数保持「未点击」或上次值不变（命中未落到 a 节点）。⑤ 「自定义链接」呈绿色且**无下划线**（作者 color 声明覆盖 UA 蓝、text-decoration:none 覆盖 UA 下划线——同一条级联通道）。⑥ 「下划线 span」普通文字带下划线（text-decoration 不限 &lt;a&gt;，rich 流内任意 inline 声明均可）。</div>
+        <div class="specimen" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+          <div class="link-rich">查看<a id="link-shop" href="open-shop">商店</a>或<a id="link-bag" href="open-bag">背包</a>，也可翻看<a id="link-quest" href="open-quest"><span>任务日志</span></a>。这句普通文字可点击，但读数不应变化。还可打开<a id="link-custom" href="open-custom" style="color:#2e8b57;text-decoration:none">自定义链接</a>，或看<span style="text-decoration:underline">下划线 span</span>。</div>
+          <span id="link-readout" style="color:#e0e6ec;font-size:13px;min-width:220px">未点击</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">20 · 光标 affordance（cursor · #93）</div>
+        <div class="section-desc">验收（Godot 游戏窗口）：① 悬停「可点按钮」——系统指针变手形，移出盒外复原系统箭头（UA 默认：pressable 控件悬停给手型）；悬停按钮**文字**同样手型（命中细化到文字子节点后上溯宿主控件）。② 悬停「禁用按钮」——保持系统箭头不变形（含其文字区）。③ 悬停「地图节点」——手型（div + cursor:pointer：作者声明把非控件可点区标为手型；与「普通 div」盒对照——普通 div 保持箭头，手型只能来自作者声明，与①的手型同为一只属预期）。④ 悬停「压制按钮」——保持系统箭头（button + cursor:default：作者声明压过 UA 手型）。⑤ 悬停「自绘区」——指针消失（cursor:none），移出复原。预览侧浏览器原生渲染 cursor，天然正确。</div>
+        <style>
+          .cur-box { width:150px; height:64px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+        </style>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;flex-wrap:wrap">
+          <button class="cur-box" style="background-color:#2b4a6b;color:#dfe8f2">可点按钮</button>
+          <button class="cur-box" style="background-color:#3a3f4a;color:#8a92a0" disabled>禁用按钮</button>
+          <div class="cur-box" style="background-color:#5a4a2b;color:#f2e8df;cursor:pointer">地图节点</div>
+          <div class="cur-box" style="background-color:#33383f;color:#aeb6c2">普通 div</div>
+          <button class="cur-box" style="background-color:#2b4a6b;color:#dfe8f2;cursor:default">压制按钮</button>
+          <div class="cur-box" style="background-color:#4a2b5a;color:#e8dff2;cursor:none">自绘区</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">21 · 拖拽使能（draggable · #75）</div>
+        <div class="section-desc">验收（长按拖动，肉眼判据）：① 按住「声明式拖块」（HTML draggable="true"）拖动——块本身跟随指针移动（运行时把 DragMove 增量施加到 user transform），读数累计 DragStart 次数与总位移，持续跟随变动。② 按住「运行时开关拖块」拖动——初始纹丝不动（draggable 未开）；点「开启拖拽」按钮后再拖——开始跟随且读数翻动（Node.Draggable 运行时开关生效）。③ 「不可拖对照」块按住拖动——始终不动、读数不翻（未使能节点不参与 drag 仲裁）。</div>
+        <style>
+          .drag-box { width:120px; height:64px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; }
+        </style>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:24px;flex-wrap:wrap;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">声明式（draggable="true"）</span>
+            <div draggable="true" id="drag-a" class="drag-box" style="background-color:#1a2f45;color:#dfe8f2;border-width:0 0 0 3px;border-style:solid;border-color:#2a5a75">拖我</div>
+            <span id="drag-a-read" style="color:#e0e6ec;font-size:13px;min-width:220px">—</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">运行时开关（Node.Draggable）</span>
+            <div style="display:flex;flex-direction:row;gap:6px;align-items:center">
+              <div id="drag-b" class="drag-box" style="background-color:#3a2f1a;color:#f2e8df;border-width:0 0 0 3px;border-style:solid;border-color:#8a6a2b">先开开关</div>
+              <button id="drag-b-btn" style="padding:8px 14px;background-color:#2b4a6b;color:#dfe8f2;border-radius:6px">开启拖拽</button>
+            </div>
+            <span id="drag-b-read" style="color:#e0e6ec;font-size:13px;min-width:220px">—</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">不可拖对照（未使能）</span>
+            <div id="drag-c" class="drag-box" style="background-color:#33383f;color:#aeb6c2">纹丝不动</div>
+            <span id="drag-c-read" style="color:#e0e6ec;font-size:13px;min-width:220px">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">22 · TabList 手动激活（data-activation="manual" · #13）</div>
+        <div class="section-desc">验收（键盘操作，肉眼判据）：点击上方 tablist 任一 tab 聚焦后——① 按方向键：焦点框（蓝色高亮）移到相邻 tab，「焦点」读数立即跟随，但「选中」读数**保持不变**（manual 模式方向键只移焦点不选中）。② 按 Enter（或 Space）：「选中」读数才变为焦点所在 tab（SelectionChanged 只在提交时发）。③ 下方自动激活对照组（缺省行为）：按方向键——焦点与选中同步移动（焦点到哪选中到哪）。④ 手动组点鼠标某个 tab——直接选中该 tab（鼠标语义不受激活模型影响）。</div>
+        <style>
+          .mtab-row { display:flex; flex-direction:row; gap:8px; padding:6px; background-color:#101c28; border-radius:8px; }
+          .mtab { padding:10px 22px; border-radius:6px; font-size:14px; color:#9aa0b4; background-color:#00000000; border-width:2; border-style:solid; border-color:#00000000; }
+          .mtab[aria-selected="true"] { background-color:#2b4a6b; color:#ffffff; }
+          .mtab:focus { border-color:#5fb4d4; }
+        </style>
+        <div class="specimen" style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">手动激活（方向键移焦点 · Enter 提交）</span>
+            <div class="mtab-row" role="tablist" data-activation="manual" id="mtab-manual">
+              <button class="mtab" role="tab" aria-selected="true" id="mt-m1">甲</button>
+              <button class="mtab" role="tab" aria-selected="false" id="mt-m2">乙</button>
+              <button class="mtab" role="tab" aria-selected="false" id="mt-m3">丙</button>
+            </div>
+            <span id="mtab-manual-read" style="color:#e0e6ec;font-size:13px">焦点 — / 选中 —</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span style="color:#9aa0b4;font-size:12px">自动激活对照（缺省 · 焦点即选中）</span>
+            <div class="mtab-row" role="tablist" id="mtab-auto">
+              <button class="mtab" role="tab" aria-selected="true" id="mt-a1">A</button>
+              <button class="mtab" role="tab" aria-selected="false" id="mt-a2">B</button>
+              <button class="mtab" role="tab" aria-selected="false" id="mt-a3">C</button>
+            </div>
+            <span id="mtab-auto-read" style="color:#e0e6ec;font-size:13px">焦点 — / 选中 —</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">23 · 按住自动重复（key repeat · #76）</div>
+        <div class="section-desc">验收（键盘操作，肉眼判据）：① 点击文本框获得焦点（光标闪烁）——框内预置 12 个字符。② 按住 Backspace 不放——字符**连续**快速删除直到清空（只删一个字符即失败；约半秒后开始、此后高速连删，与 OS 长按删字同感）。③ 重新点「填入文字」按钮补回文字，按住左方向键不放——删除计数读数连续增长（方向键同样自动重复；每次 ValueChanged 事件 +1）。</div>
+        <style>
+          .kr-box { background-color:rgba(26,47,69,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:10px 14px; border-radius:6px; caret-color:#5fb4d4; min-width:280px; }
+        </style>
+        <div class="specimen" style="display:flex;flex-direction:row;gap:16px;flex-wrap:wrap;align-items:center">
+          <div role="textbox" id="kr-input" class="kr-box">abcdefghijk l</div>
+          <button id="kr-fill" style="padding:8px 14px;background-color:#2b4a6b;color:#dfe8f2;border-radius:6px">填入文字</button>
+          <span id="kr-count" style="color:#e0e6ec;font-size:13px">删除计数 0</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>

@@ -382,7 +382,6 @@ pub fn solve(
                     // Look up real intrinsic dims via the node's image src (side table).
                     // 借引用查 image_sizes——src 仅用于查表，无需每帧每图节点克隆 String。
                     let src = scene.image_srcs.get(&id).map(String::as_str).unwrap_or("");
-                    let s = &node.style.taffy_style;
                     let (iw, ih) = image_sizes
                         .get(src)
                         .filter(|(w, h)| *w != 0 && *h != 0)
@@ -391,8 +390,9 @@ pub fn solve(
                     Some(MeasureContext::Image {
                         iw,
                         ih,
-                        w_dim: s.size.width,
-                        h_dim: s.size.height,
+                        // 视口单位和动画覆盖值在本次求解中已解析为像素。
+                        w_dim: style.size.width,
+                        h_dim: style.size.height,
                     })
                 }
                 _ => None,
@@ -1855,6 +1855,15 @@ mod tests {
     /// 变（分辨率适配 set_root_size / resize）→ 下次 solve 跟随。分辨率适配的重排语言。
     #[test]
     fn viewport_width_resolves_against_root_size() {
+        verify_viewport_size(NodeKind::Container);
+    }
+
+    #[test]
+    fn viewport_sized_image_follows_resize() {
+        verify_viewport_size(NodeKind::Image);
+    }
+
+    fn verify_viewport_size(kind: NodeKind) {
         use crate::style::mapping::apply_decl;
         let mut st = ResolvedStyle::default();
         assert!(apply_decl(&mut st, "width", "50vw"));
@@ -1874,7 +1883,7 @@ mod tests {
             ),
             (
                 Some(0),
-                NodeKind::Container,
+                kind,
                 st,
                 Vec::new(),
                 None,

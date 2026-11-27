@@ -257,7 +257,11 @@ fn plan_one(scene: &mut Scene, ul: NodeId) -> Option<PendingOps> {
     // spacer 高需 heights.sum，故一并在此算出，避免后续跨可变借再 clone heights。
     let (visible, spacer_head_h, spacer_tail_h, measured) =
         match ancestor_scroll_viewport(scene, ul) {
-            None if scene.world_transforms.get(ul.index()).is_none() => {
+            None if scene.world_transforms.get(ul.index()).is_none()
+                || scene
+                    .get(ul)
+                    .is_some_and(|n| n.layout_rect == crate::scene::node::Rect::default()) =>
+            {
                 // Synchronous bind can run repeatedly before the first CSS/layout pass.
                 // Wait for that pass before committing to a full non-virtualized pool.
                 let count = scene.lists.get(ul)?.item_count.min(INITIAL_SLOTS);

@@ -55,7 +55,11 @@ renderer/rendering_method="gl_compatibility"
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/moss.png') -Destination (Join-Path $icons 'a.png') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/amber.png') -Destination (Join-Path $icons 'b.png') -Force
     Copy-Item -LiteralPath (Join-Path $repo 'crates/runtime/tests/fixtures/DejaVuSans.ttf') -Destination $ui -Force
-    if ($Scenario -eq 'paint') { Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/assets/frame.png') -Destination $icons -Force }
+    if ($Scenario -eq 'paint') {
+        foreach ($name in 'frame.png','compass.png') {
+            Copy-Item -LiteralPath (Join-Path $repo "tests/consumer/assets/$name") -Destination $icons -Force
+        }
+    }
     Run @('atlas','set','icons','--dir','icons','--size','64')
     Run @('font','set','Interface','DejaVuSans.ttf','--default')
     Run @('design','320','180','letterbox')

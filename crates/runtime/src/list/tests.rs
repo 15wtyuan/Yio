@@ -817,6 +817,20 @@ fn no_pane_degenerates_to_full_render_with_warning() {
         .unwrap()
         .world_transforms
         .resize(ul.index() + 1, crate::transform::IDENTITY);
+    // A slot index can already occur in the transform array after replacing a page.
+    // The new list has not been laid out yet, so the eager bind still stays bounded.
+    let early = crate::list::plan_visible(s.scene.as_mut().unwrap());
+    assert!(early
+        .iter()
+        .all(|op| op.new_visible.len() <= super::INITIAL_SLOTS));
+    s.scene.as_mut().unwrap().get_mut(ul).unwrap().layout_rect.w = 100.;
+    s.scene
+        .as_mut()
+        .unwrap()
+        .lists
+        .get_mut(ul)
+        .unwrap()
+        .plans_seen = 0;
     let ops = crate::list::plan_visible(s.scene.as_mut().unwrap());
     crate::list::execute_visible(s.scene.as_mut().unwrap(), ops);
     {

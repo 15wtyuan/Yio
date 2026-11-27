@@ -10,7 +10,7 @@ def compare(reference, output, browser_path):
     regions = {"image": (10,12,48,50), "nineSlice": (62,12,144,50),
                "gradient": (154,12,298,50), "shadowBorderLayers": (4,65,132,148),
                "filter": (147,72,187,112), "nestedClip": (203,66,298,136)}
-    anchors = [(8,8),(22,30),(63,13),(81,13),(90,27),(53,100),(164,91),
+    anchors = [(8,8),(18,20),(40,20),(18,42),(40,42),(63,13),(81,13),(90,27),(53,100),(164,91),
                (220,90),(257,106),(296,103)]
     result = []
     with sync_playwright() as play:
@@ -25,6 +25,8 @@ def compare(reference, output, browser_path):
             page.close()
             actual = Image.open(output / f"paint-godot-{scale}x.png").convert("RGB")
             expected = Image.open(name).convert("RGB")
+            corners = [actual.getpixel((x*scale,y*scale)) for x,y in anchors[1:5]]
+            assert len(set(corners)) == 4, ("directional sprite", corners)
             diff = ImageChops.difference(expected, actual)
             assert all(max(diff.getpixel((x*scale,y*scale))) <= 8 for x,y in anchors), (
                 scale, [(x,y,diff.getpixel((x*scale,y*scale))) for x,y in anchors])

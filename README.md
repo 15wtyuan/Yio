@@ -2,9 +2,11 @@
 
 Yio 是为 AI 创作流程设计的跨引擎游戏 UI 框架，首个目标引擎是 Godot。设计师在游戏项目的工作区与 AI 对话，用浏览器确认界面与交互。AI 使用约定范围内的 HTML/CSS 描述界面，再把确认过的交互接到游戏数据和事件上。
 
-## 开发状态
+## M1 · 0.1.0
 
-在普通 Godot 游戏里已经可以安装开发包，检查 HTML/CSS、在浏览器预览、构建页面，并用游戏脚本响应点击。首批示例包括一个可改标题和颜色的首屏，以及一个有三件物品、选中态和详情区的[背包](examples/inventory)。首版围栏和宿主接口见[随包使用说明](crates/cli/templates/使用说明.md)。
+首个 Godot 版本包含浏览器预览工作台、CLI、桌面打包器和游戏运行时。小型[背包示例](examples/inventory)可用标准版 Godot 运行。完整[港湾展示游戏](examples/showcase)使用 Godot 4.7.2 .NET，包含 22 个页面和 6 个组件。可以从首页打开背包选物品、在商店消费，也可以打开世界空间和 500 条血条的压力场景。
+
+[展示游戏运行方法](examples/showcase/README.md) · [M1 逐页操作、画面对照和性能记录](docs/evidence/M1.md) · [随包使用说明](crates/cli/templates/使用说明.md)
 
 ## 运行背包
 

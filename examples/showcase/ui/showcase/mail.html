@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>Yio 港湾展示 · 邮件</title>
+  <style>
+  .root {display:flex;flex-direction:column; width:100vw; height:100vh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background-color:#0e1620; }
+  .body {display:flex; flex-grow:1; flex-direction:row; gap:24px; padding:24px; overflow:hidden; }
+  .col-list {display:flex;flex-direction:column; width:560px; gap:12px; overflow-y:auto; }
+  .col-title { color:#e0e6ec; font-size:22px; font-weight:700; margin-bottom:4px; }
+  .mail-item {display:flex; flex-direction:row; gap:14px; align-items:center; padding:16px; background-color:rgba(21,36,51,0.72); border-radius:10px; transition:background-color .15s; }
+  .mail-item:hover { background-color:rgba(26,47,69,0.85); }
+  .mail-dot { width:10px; height:10px; border-radius:5px; background-color:#d4a44e; }
+  .mail-dot.read { background-color:#3a5060; }
+  .mail-body {display:flex;flex-direction:column; flex-grow:1; gap:4px; }
+  .mail-from { color:#e0e6ec; font-size:16px; font-weight:700; }
+  .mail-sub { color:#9aa0b4; font-size:14px; }
+  .col-read {display:flex;flex-direction:column; flex-grow:1; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:40px; gap:18px; overflow-y:auto; }
+  .read-title { color:#e0e6ec; font-size:28px; font-weight:700; }
+  .read-meta { color:#6c7080; font-size:14px; }
+  .read-body {display:flex;flex-direction:column; color:#dfe4ec; font-size:16px; line-height:1.9; gap:14px; }
+  .loot { color:#d4a44e; font-weight:700; }
+  .sys { color:#5fb4d4; font-weight:700; }
+  .enemy { color:#c2605a; font-weight:700; }
+  /* TextArea（多行 textbox）：无 UA 样式表，CSS 须提供 background/border + caret-color（围栏 CSS 契约）
+     #116 content-box 适配：去掉 width:100%（父为 flex column，交叉轴 stretch 撑满同宽），
+     height 声明 = 原外框 96 − 纵向 padding 20 = 76。 */
+  [role="textbox"][aria-multiline="true"] { height:76px; resize:none; font-family:inherit; background-color:rgba(14,22,32,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:10px 14px; border-radius:6px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); }
+  .reply-row {display:flex; flex-direction:row; gap:12px; align-items:flex-end; }
+  .reply-btn { padding:10px 20px; border-radius:8px; background-color:#d4a44e; color:#0e1620; font-size:14px; font-weight:700; white-space:nowrap; }
+  @keyframes breathe { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .mail-dot { animation:breathe 1.6s infinite; }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <page-top id="page-top"><span slot="title" class="pt-title" style="color:#e0e6ec;font-size:20px;font-weight:700">邮件</span></page-top>
+    <div class="body">
+      <div class="col-list">
+        <div class="col-title">收件箱 · ListView</div>
+        <div role="list" id="mail-list" data-fill="6" style="display:flex;flex-direction:column;gap:12px">
+          <template>
+            <div role="listitem" class="mail-item">
+              <div class="mail-dot"></div>
+              <div class="mail-body"><span class="mail-from">系统奖励</span><span class="mail-sub">每日登录奖励已发放</span></div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <div class="col-read">
+        <div class="read-title"><span id="mail-subject">赛季结算奖励</span></div>
+        <div class="read-meta">来自：竞技场 · 2 小时前</div>
+        <div class="read-body">
+          <div>勇士你好，</div>
+          <div>本赛季已结束，你的最终排名为 <span class="loot">127</span>。</div>
+          <div>奖励清单：<span class="loot">金币 ×5000</span>、<span class="loot">传说宝箱 ×1</span>、<span class="sys">称号「不屈」</span>。</div>
+          <div style="display:flex;flex-wrap:wrap"><span style="font-weight:700">注意：</span>奖励将于 <span>7 天内</span>发放，请及时领取。<button style="color:#5fb4d4;">点此领取全部奖励</button></div>
+          <div style="display:flex;flex-wrap:wrap">击败 <span class="enemy">暗影领主</span> 可额外获得赛季专属外观。详细规则见 <button style="color:#5fb4d4;">赛季手册</button>。</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;border-width:1px 0 0 0;border-style:solid;border-color:#1a2f45;padding-top:18px">
+          <span style="color:#e0e6ec;font-size:15px;font-weight:700">回复（textarea · 多行编辑）</span>
+          <div role="textbox" id="mail-reply" aria-multiline="true" aria-placeholder="写下你的回复..." data-maxlength="200"></div>
+          <div class="reply-row"><button id="mail-send" class="reply-btn">发送回复</button><span id="mail-status" style="color:#8ec5d8;font-size:13px">等待回复</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

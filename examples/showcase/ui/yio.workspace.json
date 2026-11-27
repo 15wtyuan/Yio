@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "design": {
+    "w": 1920.0,
+    "h": 1080.0
+  },
+  "match_mode": "fit-width",
+  "packages": [
+    {
+      "name": "showcase",
+      "dirs": [
+        "showcase"
+      ],
+      "html": []
+    }
+  ],
+  "atlases": [
+    {
+      "name": "icons",
+      "standalone": false,
+      "dirs": [
+        "res/icons"
+      ],
+      "max_size": 1024,
+      "padding": 4
+    },
+    {
+      "name": "evict-a",
+      "standalone": false,
+      "dirs": [
+        "res/evict-a"
+      ],
+      "max_size": 1024,
+      "padding": 4
+    },
+    {
+      "name": "evict-b",
+      "standalone": false,
+      "dirs": [
+        "res/evict-b"
+      ],
+      "max_size": 1024,
+      "padding": 4
+    },
+    {
+      "name": "evict-c",
+      "standalone": false,
+      "dirs": [
+        "res/evict-c"
+      ],
+      "max_size": 1024,
+      "padding": 4
+    }
+  ],
+  "fonts": [
+    {
+      "family": "LXGWWenKai",
+      "file": "res/fonts/LXGWWenKai.ttf",
+      "default": true,
+      "fallback": false
+    },
+    {
+      "family": "wqy-microhei",
+      "file": "res/fonts/wqy-microhei.ttc",
+      "default": false,
+      "fallback": true
+    },
+    {
+      "family": "PressStart2P",
+      "file": "res/fonts/PressStart2P.ttf",
+      "default": false,
+      "fallback": false
+    },
+    {
+      "family": "DejaVuSans",
+      "file": "res/fonts/DejaVuSans.ttf",
+      "default": false,
+      "fallback": false
+    },
+    {
+      "family": "JetBrainsMono",
+      "file": "res/fonts/JetBrainsMono.ttf",
+      "default": false,
+      "fallback": false
+    }
+  ]
+}

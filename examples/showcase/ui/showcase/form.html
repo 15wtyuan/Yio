@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>Yio 港湾展示 · 角色创建</title>
+  <style>
+  .root {display:flex;flex-direction:column; width:100vw; height:100vh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background-color:#0e1620; }
+  .body {display:flex;flex-direction:column; flex-grow:1; padding:40px 64px; gap:28px; overflow-y:auto; }
+  .page-title { color:#e0e6ec; font-size:32px; font-weight:700; }
+  .page-desc { color:#9aa0b4; font-size:15px; }
+  .group {display:flex;flex-direction:column; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:28px; gap:18px; }
+  .group-title { color:#8ec5d8; font-size:18px; font-weight:700; }
+  .field {display:flex; flex-direction:column; gap:8px; }
+  .field-label { color:#9aa0b4; font-size:14px; }
+  /* 文本控件无 UA 样式表：必须由 CSS 提供 background/border，否则渲染空白（围栏 CSS 契约校验）。
+     caret-color = 光标色；selection-background = 选区高亮（围栏无 ::selection 伪元素，用私有属性平铺）。
+     role 驱动：[role=textbox] 覆盖单行/多行文本输入，[role=combobox] 覆盖下拉。 */
+  [role="textbox"], [role="combobox"] { background-color:rgba(26,47,69,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:10px 14px; border-radius:6px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); transition:border-color .15s; }
+  [role="textbox"]:focus, [role="combobox"]:focus { border-color:#5fb4d4; }
+  /* readonly 态：灰底暗字（CSS 用 class 表达静态区分；aria-readonly 运行时尚未合成，class 最稳） */
+  [role="textbox"].is-readonly { background-color:rgba(40,52,68,0.6); color:#6a7280; border-color:#3a4252; }
+  /* textarea（多行 textbox）：用 aria-multiline 区分 */
+  [role="textbox"][aria-multiline="true"] { width:100%; height:100px; resize:none; font-family:inherit; }
+  /* password 掩码：-webkit-text-security（Chrome 同名属性，浏览器 preview 同步掩码）；
+     core 显示层逐字符替换（disc ●），value 原文不变——C# ValueChanged 拿到的是明文。 */
+  #char-pass { -webkit-text-security:disc; }
+  .radio-group {display:flex; flex-direction:row; gap:24px; }
+  .radio-opt {display:flex; flex-direction:row; align-items:center; gap:8px; color:#9aa0b4; font-size:15px; }
+  /* Toggle/Switch + Radio：控件本身是框，选中态用 [aria-checked="true"] 属性选择器（运行时由 ControlState 合成） */
+  [role="switch"], [role="radio"] { width:18px; height:18px; background-color:rgba(26,47,69,0.85); border-width:2px; border-style:solid; border-color:#2a5a75; border-radius:4px; justify-content:center; align-items:center; }
+  [role="radio"] { border-radius:9px; }
+  [role="switch"][aria-checked="true"], [role="radio"][aria-checked="true"] { background-color:#5fb4d4; border-color:#5fb4d4; }
+  /* Slider：控件本身是轨道（spec §2.2 无 track 中间层）；fill/thumb 是作者写的 data-slot 子节点，
+     均绝对定位锚到 slider 左上，core sync 按 value 驱动 fill 宽度（%）与 thumb 位移。 */
+  [role="slider"] { position:relative; flex-grow:1; height:6px; background-color:rgba(26,47,69,0.85); border-radius:3px; border-width:0; padding:0; }
+  [role="slider"] [data-slot="fill"] { position:absolute; left:0; top:0; height:100%; background-color:#5fb4d4; border-radius:3px; }
+  [role="slider"] [data-slot="thumb"] { position:absolute; left:0; top:0; width:16px; height:16px; background-color:#d4a44e; border-radius:8px; }
+  .slider-field {display:flex; flex-direction:row; align-items:center; gap:16px; }
+  .slider-val { color:#d4a44e; font-size:16px; font-weight:700; min-width:40px; }
+  /* Dropdown (combobox)：作者写 data-slot=value（显示选中项文本）+ role=listbox（弹出列表）> role=option。
+     core sync 切换 listbox display + 往 value slot 内 TextNode 写选中项文本。 */
+  [role="combobox"] { position:relative; }
+  [role="combobox"] [data-slot="value"] { color:#e0e6ec; font-size:15px; }
+  [role="combobox"] [role="listbox"] { display:none; position:absolute; left:0; top:100%; right:0; background-color:rgba(15,24,36,0.96); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; border-radius:4px; padding:4px 0; }
+  [role="combobox"] [role="option"] { display:block; padding:6px 14px; color:#e0e6ec; font-size:15px; }
+  .actions {display:flex; flex-direction:row; gap:16px; justify-content:flex-end; }
+  .btn { padding:12px 32px; border-radius:10px; font-size:16px; font-weight:700; transition:filter .15s; }
+  .btn-create { background-color:#d4a44e; color:#0e1620; }
+  .btn-reset { background-color:rgba(26,47,69,0.85); color:#9aa0b4; }
+  .btn:hover { filter:brightness(1.12); }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <page-top id="page-top"><span slot="title" class="pt-title" style="color:#e0e6ec;font-size:20px;font-weight:700">角色创建</span></page-top>
+    <div class="body">
+      <div class="page-title">创建新角色</div>
+      <div class="page-desc">表单控件编排 · 用 div + p 分组（替代 fieldset/legend）</div>
+      <div class="group">
+        <div class="group-title">基本信息</div>
+        <div class="field"><span class="field-label">角色名（text · 回车提交）</span><div role="textbox" id="char-name" aria-placeholder="输入角色名后回车" data-maxlength="12"></div></div>
+        <div class="field"><span class="field-label">通行密语（password · 掩码显示）</span><div role="textbox" id="char-pass" aria-placeholder="6-16 位" data-maxlength="16"></div></div>
+        <div class="field"><span class="field-label">搜索已有角色（search）</span><div role="textbox" id="char-search" aria-placeholder="输入关键词搜索"></div></div>
+        <div class="field"><span class="field-label">角色编号（readonly · 只读锁定）</span><div role="textbox" id="char-id" class="is-readonly" aria-readonly="true"></div></div>
+        <div class="field"><span class="field-label">提交反馈</span><div id="name-feedback" style="color:#8ec5d8;font-size:14px;min-height:18px">（输入角色名后回车，此处显示提交结果）</div></div>
+      </div>
+      <div class="group">
+        <div class="group-title">职业与出身</div>
+        <div class="field"><span class="field-label">职业</span>
+          <div role="combobox" id="char-class">
+            <div data-slot="value">游侠</div>
+            <div role="listbox">
+              <div role="option">游侠</div>
+              <div role="option">法师</div>
+              <div role="option">战士</div>
+              <div role="option">刺客</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-title">性别与阵营</div>
+        <div class="radio-group">
+          <div class="radio-opt"><div role="radio" id="g-m" aria-checked="true" data-name="gender"></div><span>男</span></div>
+          <div class="radio-opt"><div role="radio" id="g-f" aria-checked="false" data-name="gender"></div><span>女</span></div>
+          <div class="radio-opt"><div role="radio" id="a-light" aria-checked="true" data-name="faction"></div><span>光明阵营</span></div>
+          <div class="radio-opt"><div role="radio" id="a-dark" aria-checked="false" data-name="faction"></div><span>暗影阵营</span></div>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-title">初始属性分配</div>
+        <div class="field"><span class="field-label">力量</span>
+          <div class="slider-field"><div role="slider" id="attr-str" aria-valuenow="10" aria-valuemin="0" aria-valuemax="20" data-step="1"><div data-slot="fill"></div><div data-slot="thumb"></div></div><span class="slider-val" id="attr-str-val">10</span></div>
+        </div>
+        <div class="field"><span class="field-label">敏捷</span>
+          <div class="slider-field"><div role="slider" id="attr-agi" aria-valuenow="12" aria-valuemin="0" aria-valuemax="20" data-step="1"><div data-slot="fill"></div><div data-slot="thumb"></div></div><span class="slider-val" id="attr-agi-val">12</span></div>
+        </div>
+        <div class="field"><span class="field-label">智力</span>
+          <div class="slider-field"><div role="slider" id="attr-int" aria-valuenow="8" aria-valuemin="0" aria-valuemax="20" data-step="1"><div data-slot="fill"></div><div data-slot="thumb"></div></div><span class="slider-val" id="attr-int-val">8</span></div>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-title">背景故事</div>
+        <div class="field"><span class="field-label">简介（textarea）</span><div role="textbox" id="char-bio" aria-multiline="true" aria-placeholder="一段角色背景故事..." data-maxlength="200"></div></div>
+      </div>
+      <div class="group">
+        <div class="group-title">服务器（popup 视口翻转）</div>
+        <div class="field"><span class="field-label">大区</span>
+          <div role="combobox" id="srv-region">
+            <div data-slot="value">华东一区</div>
+            <div role="listbox">
+              <div role="option">华东一区</div>
+              <div role="option">华东二区</div>
+              <div role="option">华南一区</div>
+              <div role="option">华北一区</div>
+              <div role="option">西南一区</div>
+            </div>
+          </div>
+        </div>
+        <span style="color:#6c7080;font-size:12px">本组贴近页面底部：popup 下方放不下时自动上翻（视口感知定位），上方也放不下时收缩可滚。</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-reset">重置</button>
+        <button class="btn btn-create">创建角色</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

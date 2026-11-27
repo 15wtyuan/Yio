@@ -22,7 +22,7 @@ public partial class ExportProbe : Godot.Node
             var count=page.Get<TextElement>("count");
             var icon=page.Get<Yio.Image>("item");
             int collected=0;
-            button.Clicked+=()=>{count.TextContent="Items "+(++collected);icon.Src="icons/b.png";};
+            button.Clicked+=()=>{button.Classes.Add("chosen");count.TextContent="Items "+(++collected);icon.Src="icons/b.png";};
             await Frames(10);
             var r=button.Geometry.WorldRect;
             var point=stage.ToViewport(new Vector2(r.X+r.Width/2,r.Y+r.Height/2));

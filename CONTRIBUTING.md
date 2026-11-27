@@ -59,3 +59,17 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 在干净检出运行 `./tools/release.ps1`。脚本为本机平台生成带版本号的归档和 SHA-256。封包前会打开打包器的版本资源，核对 CLI 与共享库版本，在仓库外安装 Godot 接入包，并逐字节比对分发文档及两份已安装原生库。`python tools/verify-kit.py <解压目录>` 可复查完整性。
 
 使用 `./tools/install-export-templates.ps1 -TemplateDirectory .tools/export-templates` 下载并检查官方 .NET 导出模板。Windows 实机回归用 `python tests/consumer/release.py <本版工具目录> <上一版工具目录> <Godot 控制台程序> .tools/export-templates/4.7.2.stable.mono target/release-evidence`。它在系统临时目录升级带项目规范、UI、图片和业务代码的游戏，使用 Godot Desktop 预设导出，再从另一个目录启动成品并点击。
+
+## M1 展示验收
+
+从仓库根目录安装 Pillow、Playwright，并准备可以启动的 Chromium。将 `$kit` 设为解压的本机发行包目录，`$browser` 设为 Chrome 或 Chromium 的绝对路径。下列命令在独立游戏目录安装，跑完 22 个页面，保存两端画面，再从另一个目录启动桌面导出物并重复游戏断言。
+
+```powershell
+$godot = ./tools/install-godot.ps1 -DotNet
+./tools/install-export-templates.ps1 -TemplateDirectory .tools/export-templates
+python tests/consumer/showcase.py $kit $godot target/showcase-evidence --browser $browser --templates .tools/export-templates/4.7.2.stable.mono --export target/export/showcase
+```
+
+给上一节的升级回归增加 `--designer-browser $browser` 会同时核对改版前后的浏览器选中态、成品中的选中色和业务回显。分项测试入口、逐页结果和已知差异见 [M1 验收记录](docs/evidence/M1.md)。
+
+单独做首次无窗口编辑器导入时可用 `godot --headless --path GAME --import --frame-delay 1000`。本机的空缓存工程直接执行 `--import` 在扫描完成后退出异常；增加帧间隔后退出码为 0。导出命令直接运行也已验证。相同的 GDExtension 编辑器退出竞争见 [Godot #111048](https://github.com/godotengine/godot/issues/111048)。

@@ -39,6 +39,25 @@ public partial class TypeProbe : Godot.Node
             }
             var args=OS.GetCmdlineUserArgs();
             var records=new List<object>();
+            await Frames(6);
+            var atlas = stage.Backend.Sprites.GetSprite(FontAtlasPath.Format(0));
+            Require(atlas.Found, "initial font page");
+            var label = page.Get<Yio.Node>("copy").Geometry.WorldRect;
+            var sample = new Rect2I((int)label.X, (int)label.Y, (int)label.Width, (int)label.Height);
+            async Task<byte[]> StaticLabel()
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                using var frame = GetViewport().GetTexture().GetImage();
+                using var region = frame.GetRegion(sample);
+                return region.GetData();
+            }
+            var firstLabel = await StaticLabel();
+            para.Get<TextElement>("intro").TextContent="枫溪雪鹭";
+            await Frames(6);
+            Require(stage.Backend.Sprites.GetSprite(FontAtlasPath.Format(0)).Tex == atlas.Tex,
+                    "adding glyphs replaced the font texture retained by static meshes");
+            var secondLabel = await StaticLabel();
+            Require(firstLabel.SequenceEqual(secondLabel), "static glyph pixels changed");
             foreach(int scale in new[]{1,2})
             {
                 GetWindow().Size=new Vector2I(320,180)*scale;

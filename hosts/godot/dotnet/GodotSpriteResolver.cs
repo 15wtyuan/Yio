@@ -5,8 +5,6 @@
 // 缓存。字体图集页独立字典（core 自产 SDF atlas，经 RegisterFontAtlasPage 注入），
 // 结构上不参与逐出（与 Unity 版同语义）。
 //
-// #62 页纹理逐出（expireAfterAccess）Godot 首版未接：Sweep no-op、StampPage no-op
-// （showcase 页数固定，页常驻可接受）；接逐出时补 last-used 表 + FreeRid。
 
 using System;
 using System.Collections.Generic;
@@ -23,7 +21,7 @@ namespace Yio
         public int OrigW;
         public int OrigH;
         public bool Found;
-        /// <summary>页键（atlasIdx, page）；null = 字体页/miss——逐出面（未接）用。</summary>
+        /// <summary>参与闲置回收的图集页键。</summary>
         public (int AtlasIdx, int Page)? PageKey;
     }
 
@@ -84,18 +82,22 @@ namespace Yio
                     if (e.uv == null || e.uv.Length < 4 || e.orig == null || e.orig.Length < 2)
                         continue;
                     _sprites[kv.Key] = (ai, e.page,
-                        new Vector4(e.uv[0], e.uv[1], e.uv[2], e.uv[3]),
+                        SpriteUvRange(e.uv[0], e.uv[1], e.uv[2], e.uv[3]),
                         e.orig[0], e.orig[1]);
                 }
             }
         }
+
+        // 绘制协议的图片顶边是 v=1。Godot 纹理与 PNG 清单从顶边 v=0 起算。
+        static Vector4 SpriteUvRange(float left, float top, float right, float bottom)
+            => new(left, bottom, right, top);
 
         /// <summary>查 sprite（font 页优先）。miss 返 Found=false（调用方 fallback 白纹理）。</summary>
         public GodotSpriteLookup GetSprite(string path)
         {
             if (string.IsNullOrEmpty(path)) return default;
             if (SceneTextures.TryGetValue(path, out var texture))
-                return new GodotSpriteLookup { Found = true, Tex = texture.GetRid(), UvRect = new Vector4(0,0,1,1),
+                return new GodotSpriteLookup { Found = true, Tex = texture.GetRid(), UvRect = SpriteUvRange(0,0,1,1),
                     OrigW = texture.GetWidth(), OrigH = texture.GetHeight() };
             if (_fontPages.TryGetValue(path, out var fp)) return fp;
             if (_sprites != null && _sprites.TryGetValue(path, out var s))

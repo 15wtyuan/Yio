@@ -9,7 +9,7 @@
       "filter": 0.0,
       "nestedClip": 0.0328
     },
-    "samplePoints": 10
+    "samplePoints": 13
   },
   {
     "scale": 2,
@@ -21,6 +21,6 @@
       "filter": 0.0,
       "nestedClip": 0.0276
     },
-    "samplePoints": 10
+    "samplePoints": 13
   }
 ]

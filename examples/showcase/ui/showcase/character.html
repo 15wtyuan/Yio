@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>Yio 港湾展示 · 角色</title>
+  <style>
+  .root {display:flex;flex-direction:column; width:100vw; height:100vh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background-color:#0e1620; }
+  .body {display:flex; flex-grow:1; flex-direction:row; gap:24px; padding:24px; overflow:hidden; }
+  .col-stage {display:flex;flex-direction:column; width:720px; gap:16px; }
+  .native-slot { width:720px; height:62.96vh; background-color:#0a121b; border-radius:10px; border-width:2px; border-style:solid; border-color:#2a5a75; }
+  .stage-info {display:flex; flex-direction:row; justify-content:space-between; }
+  .stage-name { color:#e0e6ec; font-size:28px; font-weight:700; }
+  .stage-lv { color:#d4a44e; font-size:18px; font-weight:700; }
+  .stat-bars {display:flex;flex-direction:column; gap:10px; padding:0 4px; }
+  .stat-row {display:flex; flex-direction:row; align-items:center; gap:12px; }
+  .stat-label { color:#9aa0b4; font-size:14px; min-width:52px; }
+  .stat-val { color:#e0e6ec; font-size:14px; min-width:90px; text-align:right; }
+  .col-side {display:flex;flex-direction:column; flex-grow:1; gap:20px; overflow-y:auto; }
+  .panel {display:flex;flex-direction:column; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:24px; gap:14px; }
+  .panel-title { color:#8ec5d8; font-size:16px; font-weight:700; }
+  .equip-grid {display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; }
+  .equip {display:flex;flex-direction:column; width:72px; height:72px; background-color:rgba(26,47,69,0.85); border-radius:10px; justify-content:center; align-items:center; transition:filter .15s; }
+  .equip:hover { filter:brightness(1.3); }
+  .equip img { width:44px; height:44px; }
+  .skill {display:flex; flex-direction:row; align-items:center; gap:14px; padding:10px 0; border-width:0 0 1px 0; border-style:solid; border-color:#1a2f45; transition:background-color .15s; }
+  .skill:hover { background-color:rgba(26,47,69,0.85); }
+  .skill-no { color:#6c7080; font-size:14px; min-width:24px; }
+  .skill-icon { width:40px; height:40px; }
+  .skill-name { color:#e0e6ec; font-size:15px; flex-grow:1; }
+  .skill-lv { color:#d4a44e; font-size:14px; font-weight:700; }
+  @keyframes charge { from{filter:brightness(.7)} to{filter:brightness(1)} }
+  /* ProgressBar：控件本身是轨道（spec §2.2），作者写 data-slot=fill 子节点（width:% 由 value 驱动） */
+  [role="progressbar"] { animation:charge 2s infinite alternate; background-color:rgba(26,47,69,0.85); border-radius:4px; overflow:hidden; }
+  [role="progressbar"] [data-slot="fill"] { background-color:#5fb4d4; height:100%; }
+  </style>
+</head>
+<body>
+  <div class="root">
+    <page-top id="page-top"><span slot="title" class="pt-title" style="color:#e0e6ec;font-size:20px;font-weight:700">角色</span></page-top>
+    <div class="body">
+      <div class="col-stage">
+        <img class="native-slot" id="native-slot" src="../res/icons/character.png" style="width:720px;height:680px">
+        <div class="stage-info">
+          <span class="stage-name">暗影游侠 · <span>影刃</span></span>
+          <span class="stage-lv">Lv.58</span>
+          <button id="btn-train" style="background-color:#d4a44e;color:#0e1620;font-size:14px;font-weight:700;padding:6px 16px;border-radius:8px">训练 +EXP</button>
+          <button id="btn-rage" style="background-color:#5fb4d4;color:#0e1620;font-size:14px;font-weight:700;padding:6px 16px;border-radius:8px">归零起点</button>
+        </div>
+        <div class="stat-bars">
+          <stat-bar id="min-bar"><span slot="label" class="sb-label" style="color:#9aa0b4;font-size:14px;min-width:52px">总经验</span><div slot="bar" role="progressbar" aria-valuenow="600" aria-valuemax="1000" style="flex-grow:1;height:16px"><div data-slot="fill"></div></div><span slot="val" class="sb-val" style="color:#e0e6ec;font-size:14px;min-width:90px;text-align:right">600/1000</span></stat-bar>
+          <stat-bar id="min-bar2"><span slot="label" class="sb-label" style="color:#9aa0b4;font-size:14px;min-width:52px">本级</span><div slot="bar" role="progressbar" id="stat-min" aria-valuenow="600" aria-valuemin="500" aria-valuemax="1000" style="flex-grow:1;height:16px"><div data-slot="fill"></div></div><span slot="val" class="sb-val" id="stat-min-val" style="color:#e0e6ec;font-size:14px;min-width:90px;text-align:right">600/1000 起点500</span></stat-bar>
+          <stat-bar><span slot="label" class="sb-label" style="color:#9aa0b4;font-size:14px;min-width:52px">HP</span><div slot="bar" role="progressbar" aria-valuenow="780" aria-valuemin="0" aria-valuemax="1000" style="flex-grow:1;height:16px"><div data-slot="fill"></div></div><span slot="val" class="sb-val" style="color:#e0e6ec;font-size:14px;min-width:90px;text-align:right">780/1000</span></stat-bar>
+          <stat-bar><span slot="label" class="sb-label" style="color:#9aa0b4;font-size:14px;min-width:52px">MP</span><div slot="bar" role="progressbar" aria-valuenow="340" aria-valuemin="0" aria-valuemax="600" style="flex-grow:1;height:16px"><div data-slot="fill"></div></div><span slot="val" class="sb-val" style="color:#e0e6ec;font-size:14px;min-width:90px;text-align:right">340/600</span></stat-bar>
+          <stat-bar id="exp-bar"><span slot="label" class="sb-label" style="color:#9aa0b4;font-size:14px;min-width:52px">EXP</span><div slot="bar" role="progressbar" id="stat-exp" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;height:16px"><div data-slot="fill"></div></div><span slot="val" class="sb-val" id="stat-exp-val" style="color:#e0e6ec;font-size:14px;min-width:90px;text-align:right">62%</span></stat-bar>
+        </div>
+      </div>
+      <div class="col-side">
+        <div class="panel">
+          <span class="panel-title">装备槽</span>
+          <div class="equip-grid">
+            <div class="equip"><img src="../res/icons/helm.png" alt="helm"></div>
+            <div class="equip"><img src="../res/icons/shield.png" alt="armor"></div>
+            <div class="equip"><img src="../res/icons/weapon.png" alt="weapon"></div>
+            <div class="equip"><img src="../res/icons/ring.png" alt="ring"></div>
+            <div class="equip"><img src="../res/icons/glove.png" alt="glove"></div>
+            <div class="equip"><img src="../res/icons/boots.png" alt="boots"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <span class="panel-title">技能（ol 有序列表）</span>
+          <div role="list" style="display:flex;flex-direction:column;gap:4px">
+            <div role="listitem" class="skill"><span class="skill-no">1</span><img class="skill-icon" src="../res/icons/weapon.png" alt="skill"><span class="skill-name">影袭</span><span class="skill-lv">Lv.9</span></div>
+            <div role="listitem" class="skill"><span class="skill-no">2</span><img class="skill-icon" src="../res/icons/skill-spin.png" alt="skill"><span class="skill-name">旋风斩</span><span class="skill-lv">Lv.7</span></div>
+            <div role="listitem" class="skill"><span class="skill-no">3</span><img class="skill-icon" src="../res/icons/skill-eye.png" alt="skill"><span class="skill-name">鹰眼</span><span class="skill-lv">Lv.5</span></div>
+            <div role="listitem" class="skill"><span class="skill-no">4</span><img class="skill-icon" src="../res/icons/skill-step.png" alt="skill"><span class="skill-name">瞬步</span><span class="skill-lv">Lv.8</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

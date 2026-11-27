@@ -1,0 +1,17 @@
+config_version=5
+
+[application]
+config/name="Yio Showcase"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.7", "C#")
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=540
+
+[dotnet]
+project/assembly_name="YioGame"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.035, 0.065, 0.10, 1)

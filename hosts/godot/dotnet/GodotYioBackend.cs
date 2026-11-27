@@ -1,9 +1,3 @@
-// GodotYioBackend：Godot 引擎后端（对仗 UnityYioBackend）。
-//
-// YioHost 契约驱动：每帧 CollectInput（首版空实现——输入采集是独立批）→ SyncFrame
-// （borrow_frame 已由 YioHost 完成）：blob 复制 → 字体 atlas 脏页上传 → MirrorPool.Sync
-// （渲染树镜像，策略在中性层）。NativeHost（#117 3D/粒子绑定）Godot 首版空缺。
-
 using System;
 using System.Buffers;
 using System.Runtime.InteropServices;
@@ -86,11 +80,22 @@ namespace Yio
                 () => Native.yio_stage_font_atlas_clear_dirty(h),
                 (page, w, ph, buf, len) =>
                 {
-                    var img = Godot.Image.CreateFromData((int)w, (int)ph, false, Godot.Image.Format.R8,
+                    using var img = Godot.Image.CreateFromData((int)w, (int)ph, false, Godot.Image.Format.R8,
                         new ReadOnlySpan<byte>(buf, 0, len).ToArray());
-                    var tex = ImageTexture.CreateFromImage(img);
-                    _fontPages[page] = tex;
-                    Sprites.RegisterFontAtlasPage(FontAtlasPath.Format(page), tex);
+                    if (_fontPages.TryGetValue(page, out var texture))
+                    {
+                        // 增量帧中的静态文字仍持有原 RID，新增字形必须更新同一纹理。
+                        if (texture.GetWidth() == (int)w && texture.GetHeight() == (int)ph)
+                            texture.Update(img);
+                        else
+                            texture.SetImage(img);
+                    }
+                    else
+                    {
+                        texture = ImageTexture.CreateFromImage(img);
+                        _fontPages.Add(page, texture);
+                        Sprites.RegisterFontAtlasPage(FontAtlasPath.Format(page), texture);
+                    }
                 },
                 msg => GD.PrintErr($"[GodotYioBackend] {msg}"));
         }
@@ -99,6 +104,9 @@ namespace Yio
         internal void SetMount(uint slot, Rid canvas) => _pool.SetMountContainer(slot, canvas);
         internal void ClearMount(uint slot) => _pool.ClearMountContainer(slot, _canvas, _mirror);
 
+        public int ResidentAtlasPages => Sprites.PagesAlive;
+        public int AtlasEvictions => Sprites.PagesEvictedTotal;
+        public float AtlasIdleSeconds { get => Sprites.PageEvictionGraceSeconds; set => Sprites.PageEvictionGraceSeconds=value; }
         public int MirrorCount => _pool.Count;
         public long MeshUploads => _mirror.MeshUploads;
         public int VisibleMeshBatches => System.Linq.Enumerable.Count(_pool.Objs, o => ((IMirrorObject)o).VisuallyActive);

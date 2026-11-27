@@ -15,6 +15,7 @@ from xml.sax.saxutils import escape
 parser=argparse.ArgumentParser()
 for name in ("kit","previous","godot","templates","evidence"):
     parser.add_argument(name,type=lambda p:Path(p).resolve())
+parser.add_argument("--designer-browser")
 parser.add_argument("--work",type=lambda p:Path(p).resolve())
 arg=parser.parse_args()
 windows=os.name=="nt"
@@ -57,8 +58,35 @@ shutil.copy(repo/"tests/consumer/managed/ExportProbe.cs",game/"ExportProbe.cs")
 cli(old,"atlas","set","icons","--dir","icons","--size","64")
 cli(old,"font","set","Interface","main.ttf","--default")
 cli(old,"design","320","180","letterbox");cli(old,"build")
+if arg.designer_browser:
+    from playwright.sync_api import sync_playwright
+    source=ui/"main.html"
+    source.write_text(source.read_text(encoding="utf-8").replace("</style>",
+        ".action.chosen{background-color:#477a62;border-width:2px;border-style:solid;border-color:#284b3a}</style>"),encoding="utf-8")
+    (ui/"main.preview.js").write_text("""document.addEventListener('DOMContentLoaded',()=>{
+      const button=document.querySelector('#collect');
+      let owned=0;
+      button.onclick=()=>{button.classList.add('chosen');document.querySelector('#count').textContent='Items '+(++owned);
+        document.querySelector('#item').src='icons/b.png';};
+    });""",encoding="utf-8")
+    (game/"ART.md").write_text("Harbor inventory uses green panels and amber for collected items.\n",encoding="utf-8")
+    with sync_playwright() as runner:
+        browser=runner.chromium.launch(executable_path=arg.designer_browser)
+        try:
+            for revision,expected in [("initial","rgb(71, 122, 98)"),("revised","rgb(212, 164, 78)")]:
+                if revision=="revised":
+                    source.write_text(source.read_text(encoding="utf-8").replace("#477a62","#d4a44e").replace("#284b3a","#ffe0a4"),encoding="utf-8")
+                preview=cli(old,"preview","main")["path"]
+                view=browser.new_page(viewport={"width":320,"height":180})
+                view.goto(Path(preview).as_uri());button=view.locator("#collect");button.click()
+                assert button.evaluate("e=>getComputedStyle(e).backgroundColor")==expected
+                assert view.locator("#count").inner_text()=="Items 1"
+                view.screenshot(path=out/("designer-"+revision+".png"));view.close()
+        finally:browser.close()
+    cli(old,"check");cli(old,"build")
 preserved=[ui/"main.html",ui/"main.ttf",ui/"yio.workspace.json",icons/"a.png",icons/"b.png",
            game/"ExportProbe.cs",game/"ART.md",game/"probe.tscn"]
+if arg.designer_browser:preserved.append(ui/"main.preview.js")
 prior=digest(preserved)
 old_version=cli(old,"version")["cli"];new_version=cli(new,"version")["cli"]
 assert old_version!=new_version
@@ -90,6 +118,8 @@ texture_format/s3tc_bptc=true
 application/modify_resources=false
 ''')
 cmd(["dotnet","build","YioGame.csproj","--nologo","-v:q"])
+# Give Godot's editor documentation thread time to finish on a cold extension scan.
+cmd([arg.godot,"--headless","--path",game,"--import","--frame-delay","1000","--log-file",scratch/"import.log"])
 gamebin=dest/("Harbor.exe" if windows else "Harbor.x86_64")
 cmd([arg.godot,"--headless","--path",game,"--log-file",scratch/"export.log","--export-debug","Desktop",gamebin])
 assert gamebin.is_file() and (dest/("yio_ffi_c.dll" if windows else "libyio_ffi_c.so")).is_file()
@@ -125,6 +155,11 @@ report=json.loads((run/"export.json").read_bytes())
 assert report["native"]==new_version
 assert report["fontHash"]==prior["ui"+os.sep+"main.ttf"]
 for p in run.glob("export-*.png"):shutil.copy(p,out/p.name)
+if arg.designer_browser:
+    from PIL import Image
+    with Image.open(run/"export-after.png") as frame:
+        assert frame.convert("RGB").getpixel((20,22))==(212,164,78)
+    report["designerRevision"]={"initial":"#477a62","revised":"#d4a44e","gameLabel":"Items 1"}
 report.update(previous=old_version,version=new_version,preservedFiles=len(prior),
               missingRuntimeDiagnostic="yio_ffi_c" in missing,input="Windows mouse messages" if windows else "Godot input events")
 (out/"release.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
