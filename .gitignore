@@ -1,0 +1,5 @@
+/target/
+/.tools/
+.godot/
+.DS_Store
+Thumbs.db

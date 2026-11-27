@@ -1,0 +1,17 @@
+name: 提出需求
+description: 描述项目场景与希望实现的能力
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: 使用场景
+      description: 你想完成什么？目前卡在哪里？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 预期结果
+      description: 怎样操作、看到什么结果，可以确认这项需求完成？
+    validations:
+      required: true
