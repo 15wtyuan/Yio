@@ -1,0 +1,52 @@
+param([string]$Cli, [string]$Scratch)
+$ErrorActionPreference = 'Stop'
+$game = [IO.Directory]::CreateDirectory((Join-Path $Scratch 'workspace-game')).FullName
+$session = Join-Path $Scratch 'designer'
+$ui = Join-Path $Scratch 'ui sources'
+[IO.File]::WriteAllText((Join-Path $game 'project.godot'), "config_version=5")
+$branding = Join-Path $game 'ART.md'
+[IO.File]::WriteAllText($branding, '游戏自己的规范')
+function Run-Yio([string[]]$Arguments, [int]$Expected = 0) {
+    $stderr = Join-Path $Scratch 'workspace-stderr.txt'
+    $out = & $Cli --json @Arguments 2>$stderr
+    if ($LASTEXITCODE -ne $Expected) { throw "yio $Arguments returned $LASTEXITCODE. $out $([IO.File]::ReadAllText($stderr))" }
+    $out | ConvertFrom-Json
+}
+$null = Run-Yio @('init', $game, '--session', $session, '--ui', $ui)
+$meta = Run-Yio @('version', '--root', $game)
+if (-not $meta.cli -or $meta.host -ne $meta.cli) { throw 'Version agreement failed' }
+$null = Run-Yio @('new', 'shop', '--root', $session)
+$nested = [IO.Directory]::CreateDirectory((Join-Path $session 'tasks')).FullName
+foreach ($root in $game,$session,$ui,$nested) {
+    Push-Location -LiteralPath $root
+    try {
+        $list = Run-Yio @('list')
+        if ($list.packages.Count -ne 2) { throw "Package discovery failed at $root" }
+        $details = Run-Yio @('show', 'shop')
+        if (-not $details.pages.main) { throw 'Package page was omitted' }
+        $null = Run-Yio @('check', 'shop/main')
+    } finally { Pop-Location }
+}
+$design = Run-Yio @('design', '1280', '720', 'fit-width', '--root', $game)
+if ($design.design.w -ne 1280 -or $design.match_mode -ne 'fit-width') { throw 'Design settings lost' }
+$source = Join-Path $ui 'main.html'
+$edit = [IO.File]::ReadAllText($source).Replace('Yio 首屏', '自定义标题')
+[IO.File]::WriteAllText($source, $edit)
+$null = Run-Yio @('init', $game)
+$null = Run-Yio @('scaffold', '--root', $nested)
+$saved = Join-Path $game 'addons/yio/team.cfg'
+[IO.File]::WriteAllText($saved, 'game settings')
+$metaPath = Join-Path $game 'addons/yio/package.json'
+$document = [IO.File]::ReadAllText($metaPath) | ConvertFrom-Json
+$document.version = '0.0.0-test'
+[IO.File]::WriteAllText($metaPath, ($document | ConvertTo-Json))
+$drift = Run-Yio @('list', '--root', $game) 2
+if ($drift.error -notmatch 'upgrade') { throw 'Missing version guidance' }
+$null = Run-Yio @('upgrade', '--root', $nested)
+if ([IO.File]::ReadAllText($source) -cne $edit -or [IO.File]::ReadAllText($saved) -cne 'game settings' -or [IO.File]::ReadAllText($branding) -cne '游戏自己的规范') { throw 'An update replaced a game file' }
+if (-not (Test-Path -LiteralPath (Join-Path $session '.yio/使用说明.md'))) { throw 'Missing session instructions' }
+$page = Run-Yio @('build', 'shop/main', '--root', $session)
+if (-not (Test-Path -LiteralPath $page.path)) { throw 'Missing package page' }
+[IO.File]::WriteAllText($source, $edit.Replace('160px','banana'))
+$bad = Run-Yio @('check','--root',$ui) 1
+if ($bad.error -notmatch 'main.html') { throw 'Missing validation source' }

@@ -1,10 +1,8 @@
-use super::MANUAL;
-use std::{
-    env, fs,
-    io::{self, Write},
-    path::Path,
-};
-use tempfile::{NamedTempFile, tempdir_in};
+use crate::{MANUAL, SEED, VERSION};
+use serde_json::json;
+use std::{env, fs, path::Path};
+use tempfile::tempdir_in;
+use yio_project::{Project, read_json, write_file};
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
@@ -22,70 +20,153 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
     ("使用说明.md", MANUAL.as_bytes()),
 ];
 
-pub fn init(game: &Path) -> Result<(), String> {
-    let library_name = format!(
-        "{}yio_godot{}",
-        env::consts::DLL_PREFIX,
-        env::consts::DLL_SUFFIX
-    );
-    let library = env::current_exe()
-        .map_err(|e| e.to_string())?
-        .with_file_name(&library_name);
-    let binary = fs::read(&library).map_err(|e| {
-        format!(
-            "{}: {e}; keep the development package together",
-            library.display()
-        )
-    })?;
-    let addons = game.join("addons");
-    let installed = addons.join("yio");
-    let library_path = format!("bin/{library_name}");
-    let files = || {
-        ADDON_FILES
-            .iter()
-            .copied()
-            .chain([(library_path.as_str(), binary.as_slice())])
-    };
-    let install = || -> io::Result<()> {
-        fs::create_dir_all(&addons)?;
-        if !installed.exists() {
-            let staging = tempdir_in(&addons)?;
-            fs::create_dir(staging.path().join("bin"))?;
-            for (name, bytes) in files() {
-                fs::write(staging.path().join(name), bytes)?;
-            }
-            if let Err(e) = fs::rename(staging.path(), &installed)
-                && !installed.exists()
-            {
-                return Err(e);
-            }
-        }
-        for (name, bytes) in files() {
-            let path = installed.join(name);
-            if fs::read(&path)? != bytes {
-                return Err(io::Error::other(format!(
-                    "{} differs from this Yio package; check the installed version",
-                    path.display()
-                )));
-            }
-        }
-        let ui = game.join("ui");
-        fs::create_dir_all(&ui)?;
-        create_source(
-            &ui.join("main.html"),
-            include_bytes!("../templates/main.html"),
-        )?;
-        create_source(&ui.join(".gdignore"), b"")
-    };
-    install().map_err(|e| format!("{}: {e}", game.display()))
+pub fn version(project: &Project) -> Result<Option<String>, String> {
+    let path = project.game.join("addons/yio/package.json");
+    if !path.is_file() {
+        return Ok(None);
+    }
+    let meta: serde_json::Value = read_json(&path)?;
+    meta.get("version")
+        .and_then(|v| v.as_str())
+        .map(|v| Some(v.to_owned()))
+        .ok_or_else(|| format!("{}: missing Yio version", path.display()))
 }
 
-fn create_source(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = NamedTempFile::new_in(path.parent().expect("UI source directory"))?;
-    file.write_all(bytes)?;
-    match file.persist_noclobber(path) {
-        Ok(_) => Ok(()),
-        Err(e) if e.error.kind() == io::ErrorKind::AlreadyExists && path.is_file() => Ok(()),
-        Err(e) => Err(e.error),
+pub fn check_version(project: &Project) -> Result<(), String> {
+    if let Some(installed) = version(project)?
+        && installed != VERSION
+    {
+        return Err(format!(
+            "Yio host {installed}, CLI {VERSION}; run yio upgrade --root \"{}\"",
+            project.game.display()
+        ));
     }
+    Ok(())
+}
+
+pub fn scaffold(project: &Project) -> Result<(), String> {
+    let _guard = project.lock()?;
+    write_file(&project.ui.join("main.html"), SEED, false)?;
+    if project.ui != project.game {
+        write_file(&project.ui.join(".gdignore"), b"", false)?;
+    }
+    write_file(
+        &project.session.join(".yio/使用说明.md"),
+        MANUAL.as_bytes(),
+        true,
+    )
+}
+
+pub fn install(project: &Project, upgrade: bool) -> Result<(), String> {
+    let _guard = project.lock()?;
+    let addons = project.game.join("addons");
+    let installed = addons.join("yio");
+    let state = project.game.join(".yio");
+    let backup = state.join("previous-addon");
+    let journal = state.join("installing-host");
+    let work = || -> Result<(), String> {
+        fs::create_dir_all(&addons).map_err(|e| e.to_string())?;
+        if backup.is_dir() {
+            if !journal.is_file() || !backup.join("yio.gdextension").is_file() {
+                return Err(format!("unexpected backup directory {}", backup.display()));
+            }
+            if installed.join("yio.gdextension").is_file() {
+                fs::remove_dir_all(&backup)
+            } else {
+                fs::rename(&backup, &installed)
+            }
+            .map_err(|e| e.to_string())?;
+        }
+        if journal.is_file() {
+            fs::remove_file(&journal).map_err(|e| e.to_string())?;
+        }
+        if installed.exists() && !installed.join("yio.gdextension").is_file() {
+            return Err(format!(
+                "{} already exists and does not contain the Yio host",
+                installed.display()
+            ));
+        }
+        if !upgrade {
+            check_version(project)?;
+        }
+        let libname = format!(
+            "{}yio_godot{}",
+            env::consts::DLL_PREFIX,
+            env::consts::DLL_SUFFIX
+        );
+        let library = env::current_exe()
+            .map_err(|e| e.to_string())?
+            .with_file_name(&libname);
+        let binary = fs::read(&library).map_err(|e| {
+            format!(
+                "{}: {e}; keep the development package together",
+                library.display()
+            )
+        })?;
+        let meta = serde_json::to_vec_pretty(&json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim()})).unwrap();
+        let libpath = format!("bin/{libname}");
+        let files = || {
+            ADDON_FILES.iter().copied().chain([
+                ("package.json", meta.as_slice()),
+                (libpath.as_str(), binary.as_slice()),
+            ])
+        };
+        if installed.is_dir()
+            && files().all(|(name, bytes)| fs::read(installed.join(name)).is_ok_and(|b| b == bytes))
+        {
+            return Ok(());
+        }
+        if installed.is_dir() && !upgrade && installed.join("package.json").exists() {
+            return Err(
+                "installed host files differ from the development package; run yio upgrade".into(),
+            );
+        }
+        let staging = tempdir_in(&state).map_err(|e| e.to_string())?;
+        if installed.is_dir() {
+            copy_tree(&installed, staging.path())?;
+        }
+        for (name, bytes) in files() {
+            write_file(&staging.path().join(name), bytes, true)?;
+        }
+        if installed.is_dir() {
+            write_file(&journal, VERSION.as_bytes(), false)?;
+            fs::rename(&installed, &backup)
+                .map_err(|e| format!("close the running game and retry: {e}"))?;
+        }
+        if let Err(e) = fs::rename(staging.path(), &installed) {
+            if backup.is_dir() {
+                fs::rename(&backup, &installed)
+                    .map_err(|err| format!("{e}; restore failed: {err}"))?;
+            }
+            return Err(e.to_string());
+        }
+        if backup.is_dir() {
+            fs::remove_dir_all(&backup).map_err(|e| e.to_string())?;
+        }
+        if journal.is_file() {
+            fs::remove_file(&journal).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    };
+    work().map_err(|e| format!("{}: {e}", installed.display()))
+}
+
+fn copy_tree(source: &Path, target: &Path) -> Result<(), String> {
+    for entry in source.read_dir().map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let output = target.join(entry.file_name());
+        let ty = entry.file_type().map_err(|e| e.to_string())?;
+        if ty.is_dir() {
+            fs::create_dir(&output).map_err(|e| e.to_string())?;
+            copy_tree(&entry.path(), &output)?;
+        } else if ty.is_file() {
+            fs::copy(entry.path(), output).map_err(|e| e.to_string())?;
+        } else {
+            return Err(format!(
+                "cannot preserve special file {}",
+                entry.path().display()
+            ));
+        }
+    }
+    Ok(())
 }

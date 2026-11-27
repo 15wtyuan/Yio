@@ -27,6 +27,11 @@ func load_page(path: String) -> bool:
 	if file == null:
 		return _fail(path, error_string(FileAccess.get_open_error()))
 	var document: RefCounted = ClassDB.instantiate(&"YioDocument")
+	var metadata := "res://addons/yio/package.json"
+	if FileAccess.file_exists(metadata):
+		var installed = JSON.parse_string(FileAccess.get_file_as_string(metadata))
+		if not installed is Dictionary or not document.has_method("runtime_version") or installed.get("version") != document.runtime_version():
+			return _fail(metadata, "Yio runtime version mismatch; close the game and run yio upgrade")
 	var reason: String = document.open_package(file.get_as_text())
 	if not reason.is_empty():
 		return _fail(path, reason)

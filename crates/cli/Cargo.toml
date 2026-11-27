@@ -5,8 +5,10 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+clap = { version = "4.5", features = ["derive"] }
 cssparser = "0.36"
 html5gum = "0.8"
 serde_json.workspace = true
 tempfile = "3"
 yio-core.workspace = true
+yio-project.workspace = true

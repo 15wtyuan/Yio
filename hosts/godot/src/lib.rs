@@ -19,6 +19,11 @@ fn godot_color([r, g, b, a]: Rgba) -> Color {
 #[godot_api]
 impl YioDocument {
     #[func]
+    fn runtime_version(&self) -> GString {
+        env!("CARGO_PKG_VERSION").into()
+    }
+
+    #[func]
     fn open_package(&mut self, json: GString) -> GString {
         let result = serde_json::from_str::<Page>(&json.to_string())
             .map_err(|e| e.to_string())

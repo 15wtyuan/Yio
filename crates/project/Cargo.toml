@@ -1,0 +1,12 @@
+[package]
+name = "yio-project"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dunce = "1"
+pathdiff = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"

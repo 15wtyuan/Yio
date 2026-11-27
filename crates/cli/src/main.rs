@@ -2,97 +2,305 @@ mod css;
 mod html;
 mod install;
 
-use std::{env, fs, io::Write, path::Path, process::ExitCode};
-use tempfile::NamedTempFile;
+use clap::{Parser, Subcommand};
+use serde_json::{Value, json};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+use yio_project::{Design, Package, Project, relative, valid_name, write_file};
 
 const MANUAL: &str = include_str!("../templates/使用说明.md");
 const PREVIEW_STYLE: &str = include_str!("../templates/preview.css");
+const SEED: &[u8] = include_bytes!("../templates/main.html");
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[derive(Parser)]
+#[command(name="yio", version=VERSION, disable_help_subcommand=true)]
+struct Cli {
+    #[arg(long, global = true)]
+    json: bool,
+    #[arg(long, global = true, value_name = "DIRECTORY")]
+    root: Option<PathBuf>,
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    Help,
+    Version,
+    Init {
+        game: Option<PathBuf>,
+        #[arg(long)]
+        ui: Option<PathBuf>,
+        #[arg(long)]
+        session: Option<PathBuf>,
+    },
+    Scaffold,
+    Upgrade,
+    New {
+        name: String,
+    },
+    List,
+    Show {
+        package: String,
+    },
+    Design {
+        #[arg(requires = "height")]
+        width: Option<f32>,
+        #[arg(requires = "width")]
+        height: Option<f32>,
+        mode: Option<String>,
+    },
+    Check {
+        #[arg(num_args=0..=2)]
+        args: Vec<PathBuf>,
+    },
+    Build {
+        #[arg(num_args=0..=2)]
+        args: Vec<PathBuf>,
+    },
+    Preview {
+        #[arg(num_args=0..=2)]
+        args: Vec<PathBuf>,
+    },
+}
+
+struct Failure {
+    code: u8,
+    message: String,
+}
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self { code: 2, message }
+    }
+}
+impl From<&str> for Failure {
+    fn from(message: &str) -> Self {
+        message.to_owned().into()
+    }
+}
+impl Failure {
+    fn content(message: String) -> Self {
+        Self { code: 1, message }
+    }
+}
 
 fn main() -> ExitCode {
-    match run() {
-        Ok(()) => ExitCode::SUCCESS,
+    let cli = Cli::parse();
+    let json_output = cli.json;
+    let result = run(cli);
+    match result {
+        Ok(value) => {
+            if json_output {
+                println!("{value}");
+            } else if let Some(s) = value
+                .get("path")
+                .or_else(|| value.get("message"))
+                .and_then(Value::as_str)
+            {
+                println!("{s}");
+            } else {
+                println!("{}", serde_json::to_string_pretty(&value).unwrap());
+            }
+            ExitCode::SUCCESS
+        }
         Err(error) => {
-            eprintln!("yio: {error}");
-            ExitCode::FAILURE
+            if json_output {
+                println!(
+                    "{}",
+                    json!({"ok":false, "error":error.message,"exit":error.code})
+                );
+            }
+            eprintln!("yio: {}", error.message);
+            ExitCode::from(error.code)
         }
     }
 }
 
-fn run() -> Result<(), String> {
-    let args: Vec<_> = env::args_os().skip(1).collect();
-    let command = args.first().and_then(|arg| arg.to_str()).unwrap_or("help");
-    if matches!(command, "help" | "--help" | "-h") {
-        println!("{MANUAL}");
-        return Ok(());
+fn run(cli: Cli) -> Result<Value, Failure> {
+    let root = cli.root.unwrap_or_else(|| PathBuf::from("."));
+    let command = cli.command.unwrap_or(Command::Help);
+    match command {
+        Command::Help => Ok(json!({"message":MANUAL})),
+        Command::Version => {
+            let project = Project::locate(&root).ok();
+            let host = match project {
+                Some(p) => install::version(&p)?,
+                None => None,
+            };
+            Ok(
+                json!({"cli":VERSION, "host":host, "page_format":yio_core::PAGE_FORMAT, "message":format!("yio {VERSION}")}),
+            )
+        }
+        Command::Init { game, ui, session } => {
+            let project = Project::initialize(
+                game.as_deref().unwrap_or(&root),
+                ui.as_deref(),
+                session.as_deref(),
+            )?;
+            install::install(&project, false)?;
+            install::scaffold(&project)?;
+            Ok(
+                json!({"path":project.game.join("addons/yio"), "workspace":project, "version":VERSION}),
+            )
+        }
+        Command::Check { args } => page_command("check", root, args),
+        Command::Build { args } => page_command("build", root, args),
+        Command::Preview { args } => page_command("preview", root, args),
+        _ => {
+            let project = Project::locate(&root)?;
+            if matches!(command, Command::Upgrade) {
+                install::install(&project, true)?;
+                install::scaffold(&project)?;
+                return Ok(json!({"path":project.game.join("addons/yio"), "version":VERSION}));
+            }
+            install::check_version(&project)?;
+            match command {
+                Command::Scaffold => {
+                    install::scaffold(&project)?;
+                    Ok(json!({"path":project.session.join(".yio/使用说明.md")}))
+                }
+                Command::List => {
+                    let manifest = project.manifest()?;
+                    let mut packages = vec![];
+                    for p in &manifest.packages {
+                        packages.push(json!({"name":p.name, "pages":p.pages(&project.ui)?.len()}));
+                    }
+                    Ok(
+                        json!({"workspace":project,"packages":packages,"design":manifest.design,"match_mode":manifest.match_mode}),
+                    )
+                }
+                Command::Show { package } => {
+                    let manifest = project.manifest()?;
+                    let p = manifest.package(&package)?;
+                    Ok(json!({"name":p.name,"dirs":p.dirs,"pages":p.pages(&project.ui)?}))
+                }
+                Command::New { name } => {
+                    if !valid_name(&name) {
+                        return Err("invalid package name".into());
+                    }
+                    project.update(|manifest| {
+                        if manifest.package(&name).is_ok() {
+                            return Err(format!("package '{name}' already exists"));
+                        }
+                        let p = Package::new(&name, Path::new(&name));
+                        let dir = project.ui.join(&name);
+                        if dir.is_dir() && !p.pages(&project.ui)?.is_empty() {
+                            return Err(format!(
+                                "{} already contains pages; add it to the manifest to reuse them",
+                                dir.display()
+                            ));
+                        }
+                        write_file(&dir.join("main.html"), SEED, false)?;
+                        manifest.packages.push(p);
+                        Ok(())
+                    })?;
+                    Ok(json!({"name":name, "path":project.ui.join(&name).join("main.html")}))
+                }
+                Command::Design {
+                    width,
+                    height,
+                    mode,
+                } => {
+                    let m = match (width, height) {
+                        (Some(w), Some(h)) => project.update(|m| {
+                            m.design = Some(Design { w, h });
+                            if mode.is_some() {
+                                m.match_mode = mode;
+                            }
+                            Ok(())
+                        })?,
+                        _ => project.manifest()?,
+                    };
+                    Ok(json!({"design":m.design,"match_mode":m.match_mode}))
+                }
+                _ => unreachable!(),
+            }
+        }
     }
-    if matches!(command, "version" | "--version") {
-        println!("yio {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
-    }
-    if !matches!(command, "init" | "build" | "check" | "preview")
-        || !(2..=if command == "init" { 2 } else { 3 }).contains(&args.len())
-    {
-        return Err("usage: yio init GAME | yio check|preview|build GAME [PAGE]".into());
-    }
-    let game = std::path::absolute(&args[1]).map_err(|e| format!("{:?}: {e}", args[1]))?;
-    if !game.join("project.godot").is_file() {
-        return Err(format!("missing {}", game.join("project.godot").display()));
-    }
-    if command == "init" {
-        install::init(&game)?;
-        println!("{}", game.join("addons/yio").display());
-        return Ok(());
-    }
-    let page = match args.get(2) {
-        Some(arg) => arg.to_str().ok_or("page name must be ASCII")?,
-        None => "main",
+}
+
+fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value, Failure> {
+    let (start, page) = match args.as_slice() {
+        [] => (root.as_path(), None),
+        [one] if one.is_dir() => (one.as_path(), None),
+        [one] => (root.as_path(), Some(one.as_path())),
+        [dir, page] => (dir.as_path(), Some(page.as_path())),
+        _ => unreachable!(),
     };
-    if page.is_empty()
-        || !page
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
-    {
-        return Err("page name may contain ASCII letters, digits, '-' and '_'".into());
+    let project = Project::locate(start)?;
+    install::check_version(&project)?;
+    let page = page
+        .map(|p| p.to_str().ok_or("page name must be ASCII"))
+        .transpose()?
+        .unwrap_or("main");
+    let (pkg, name) = page.split_once('/').unwrap_or(("main", page));
+    if !valid_name(pkg) || !valid_name(name) {
+        return Err("expected [package/]page with ASCII letters, numbers, '-' or '_'".into());
     }
-    let input = game.join("ui").join(format!("{page}.html"));
-    let source = fs::read_to_string(&input).map_err(|e| format!("{}: {e}", input.display()))?;
+    let manifest = project.manifest()?;
+    let pages = manifest.package(pkg)?.pages(&project.ui)?;
+    let source_path = project.ui.join(
+        pages
+            .get(name)
+            .ok_or_else(|| format!("unknown page '{page}' in {}", project.ui.display()))?,
+    );
+    let source =
+        fs::read_to_string(&source_path).map_err(|e| format!("{}: {e}", source_path.display()))?;
     let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
-    let document = html::compile(source).map_err(|e| format!("{}: {e}", input.display()))?;
-    let path = match command {
-        "check" => input,
+    let document = html::compile(source)
+        .map_err(|e| Failure::content(format!("{}: {e}", source_path.display())))?;
+    let subdir = if pkg == "main" { "" } else { pkg };
+    let path = match action {
+        "check" => source_path,
         "build" => {
-            let bytes = serde_json::to_vec(&document.page).map_err(|e| e.to_string())?;
-            let path = game.join("yio").join(format!("{page}.json"));
-            publish(&path, &bytes)?;
+            let path = project
+                .game
+                .join("yio")
+                .join(subdir)
+                .join(format!("{name}.json"));
+            write_file(
+                &path,
+                &serde_json::to_vec(&document.page).map_err(|e| e.to_string())?,
+                true,
+            )?;
             path
         }
         "preview" => {
-            let path = game.join(".yio-preview").join(format!("{page}.html"));
+            let dir = project.game.join(".yio-preview").join(subdir);
+            let path = dir.join(format!("{name}.html"));
             let mut head = format!("\n<style>{PREVIEW_STYLE}</style>\n");
-            if game.join("ui").join(format!("{page}.preview.js")).is_file() {
-                head.push_str(&format!(
-                    "<script defer src=\"../ui/{page}.preview.js\"></script>\n"
-                ));
+            let script = source_path.with_file_name(format!("{name}.preview.js"));
+            if script.is_file() {
+                let url = file_reference(&script, &dir);
+                head.push_str(&format!("<script defer src=\"{url}\"></script>\n"));
             }
             let mut preview = source.to_owned();
             preview.insert_str(document.head_end, &head);
-            publish(&path, preview.as_bytes())?;
+            write_file(&path, preview.as_bytes(), true)?;
             path
         }
         _ => unreachable!(),
     };
-    println!("{}", path.display());
-    Ok(())
+    Ok(json!({"path":path,"page":name,"package":pkg}))
 }
 
-fn publish(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let write = || -> std::io::Result<()> {
-        let parent = path.parent().expect("a game-relative file");
-        fs::create_dir_all(parent)?;
-        let mut temp = NamedTempFile::new_in(parent)?;
-        temp.write_all(bytes)?;
-        temp.persist(path)?;
-        Ok(())
-    };
-    write().map_err(|e| format!("{}: {e}", path.display()))
+fn file_reference(target: &Path, base: &Path) -> String {
+    let path = relative(target, base);
+    let mut output = String::new();
+    if path.is_absolute() {
+        output.push_str("file:///");
+    }
+    for b in path.to_string_lossy().replace('\\', "/").bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~/:".contains(&b) {
+            output.push(b as char);
+        } else {
+            use std::fmt::Write;
+            write!(output, "%{b:02X}").unwrap();
+        }
+    }
+    output
 }
