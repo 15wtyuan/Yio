@@ -811,6 +811,12 @@ fn no_pane_degenerates_to_full_render_with_warning() {
     let (mut s, ul, _li) = stage_with_ul_li();
     crate::list::enter_data_driven(&mut s, ul, 0).unwrap();
     crate::list::set_item_count(&mut s, ul, 100);
+    // The pre-layout bind is bounded until the pane can be discovered.
+    s.scene
+        .as_mut()
+        .unwrap()
+        .world_transforms
+        .resize(ul.index() + 1, crate::transform::IDENTITY);
     let ops = crate::list::plan_visible(s.scene.as_mut().unwrap());
     crate::list::execute_visible(s.scene.as_mut().unwrap(), ops);
     {

@@ -257,3 +257,40 @@ pub extern "C" fn yio_list_scroll_to(
         }
     })
 }
+
+/// Set the class applied to visible rows during removal. Empty disables exit animation.
+#[no_mangle]
+pub extern "C" fn yio_list_set_exit_class(
+    h: *mut StageHandle,
+    node: u64,
+    name: *const u8,
+    len: usize,
+) -> i32 {
+    ffi_guard(-1, || {
+        if h.is_null() || (len != 0 && name.is_null()) {
+            return -1;
+        }
+        let Some(scene) = (unsafe { &mut *h }).stage.scene.as_mut() else {
+            return -1;
+        };
+        let id = NodeId(node);
+        if scene
+            .get(id)
+            .is_none_or(|n| n.kind != yio_core::scene::NodeKind::ListView)
+        {
+            return -1;
+        }
+        if len == 0 {
+            scene.exit_classes.remove(&id);
+            return 0;
+        }
+        let Ok(name) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(name, len) }) else {
+            return -1;
+        };
+        if name.chars().any(char::is_whitespace) {
+            return -1;
+        }
+        scene.exit_classes.insert(id, name.to_owned());
+        0
+    })
+}

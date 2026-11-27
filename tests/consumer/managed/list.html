@@ -1,0 +1,14 @@
+<style>
+.panel{width:320px;height:180px;background-color:#172824;display:flex;flex-direction:column}
+.title{font-size:18px;color:#e5d4a9;height:27px;flex-shrink:0}
+.pane{width:240px;height:120px;overflow-y:scroll;flex-shrink:0}
+.rows{display:flex;flex-direction:column;width:100%}
+.row{height:20px;flex-shrink:0;background-color:#385d50;color:#fff}
+.accent{height:32px;background-color:#527a66}
+.row.leaving{background-color:#ea9861;animation:retire .4s linear both}
+@keyframes retire{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(60px)}}
+</style>
+<div class="panel"><span class="title">Mail archive</span><div id="pane" class="pane"><div role="list" id="rows" class="rows">
+<template id="short"><div role="listitem" class="row"><span>Mail</span></div></template>
+<template id="tall"><div role="listitem" class="row accent"><span>Priority</span></div></template>
+</div></div><span id="selection" class="title">Inbox</span></div>

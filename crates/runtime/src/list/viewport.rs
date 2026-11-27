@@ -6,15 +6,21 @@ use crate::scene::node::{NodeId, Scene};
 /// Some((sy, vh))：pane 视口（vh 可能 0 = 首帧未测，走冷启动）。None = 无任何
 /// ScrollPane → plan_one 退化全量渲染 + 一次性警告（不再返回 (0,0) 假视口静默截断）。
 pub(super) fn ancestor_scroll_viewport(scene: &Scene, node: NodeId) -> Option<(f32, f32)> {
-    if let Some(st) = scene.scroll.get(node) {
-        return Some((st.scroll_pos.1, st.viewport_size.1));
-    }
-    let mut cur = scene.get(node).and_then(|n| n.parent);
-    while let Some(pid) = cur {
-        if let Some(st) = scene.scroll.get(pid) {
+    use crate::style::resolved::OverflowMode;
+    let mut cur = Some(node);
+    while let Some(id) = cur {
+        if let Some(st) = scene.scroll.get(id) {
             return Some((st.scroll_pos.1, st.viewport_size.1));
         }
-        cur = scene.get(pid).and_then(|n| n.parent);
+        let parent = scene.get(id)?;
+        if matches!(
+            parent.style.overflow_y,
+            OverflowMode::Auto | OverflowMode::Scroll
+        ) {
+            // ItemCount can be set before the first layout has registered the scroll pane.
+            return Some((0., 0.));
+        }
+        cur = parent.parent;
     }
     None
 }

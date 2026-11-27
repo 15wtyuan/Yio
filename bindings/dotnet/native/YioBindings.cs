@@ -1577,6 +1577,12 @@ namespace Yio.Bindings
         internal static extern int yio_list_scroll_to(StageHandle* h, ulong node, int index, byte behavior);
 
         /// <summary>
+        ///  Set the class applied to visible rows during removal. Empty disables exit animation.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_list_set_exit_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_list_set_exit_class(StageHandle* h, ulong node, byte* name, nuint len);
+
+        /// <summary>
         ///  driver 启动时把所有 atlas.json 合并出的图尺寸批量灌入（一次调用，非逐条）。
         ///  paths_ptr: count 个 C 字符串指针；ws/hs: count 个 u32。任一为 null 或 count=0 → no-op。
         ///  首帧 solve 前调（启动加载阶段）。FFI 入口不 panic。

@@ -3681,8 +3681,24 @@ namespace Yio
             EvaluateAndPushTemplates(lo, _itemCount - lo);
         }
 
-        public string ItemExitClass { get { throw NE(); } set { throw NE(); } }
-        static NotImplementedException NE() => new NotImplementedException();
+        string _exitClass;
+        /// <summary>CSS class applied to each visible removed row until its exit effect finishes.</summary>
+        public string ItemExitClass
+        {
+            get { ThrowIfDisposed(); return _exitClass; }
+            set
+            {
+                ThrowIfDisposed();
+                byte[] bytes = Encoding.UTF8.GetBytes(value ?? "");
+                fixed (byte* name = bytes)
+                {
+                    if (Native.yio_list_set_exit_class((StageHandle*)_ctx._stage.ToPointer(),
+                        _id, name, (nuint)bytes.Length) != 0)
+                        throw new UIContractException("ItemExitClass must be a single CSS class name.");
+                }
+                _exitClass = value;
+            }
+        }
     }
 
     // AnimationHandle 句柄非长期对象，生命周期 = 那次播放；播放结束句柄失效、hook 自动释放。

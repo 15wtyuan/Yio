@@ -104,7 +104,7 @@ fn hit_subtree(scene: &Scene, id: NodeId, point: (f32, f32)) -> Option<NodeId> {
     // include = world_transforms 缺席守卫（bounds guard 的子树粒度版：结构变更帧
     // 新增节点本帧 transforms 未算 / 首帧空 → 整子树不进画序，1 帧延迟语义）。
     let order = crate::scene::stacking::paint_order(scene, id, &|n| {
-        scene.world_transforms.get(n.index()).is_some()
+        !scene.exiting_rows.contains_key(&n) && scene.world_transforms.get(n.index()).is_some()
     });
     // clipper 祖先门求值缓存：同一次命中查询内，同一点对同一 clipper 只算一次
     //（多后代共享祖先 gate；逆逆变换不便宜）。

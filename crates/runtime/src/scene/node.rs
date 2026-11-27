@@ -779,6 +779,8 @@ pub struct Scene {
     /// 每节点 ListView 虚拟化状态（enter_data_driven 填，update_visible 更新）。运行时态，不进 pkg。
     /// side table 模式（同 scroll/anim），不塞进 Node。
     pub lists: crate::list::ListTable,
+    pub exit_classes: std::collections::HashMap<NodeId, String>,
+    pub exiting_rows: std::collections::HashMap<NodeId, crate::list::ExitingRow>,
     /// enter 前 ListView 模板配置缓冲（ItemTemplate/TemplateSelector 先于 ItemCount 到达时）。
     /// enter_data_driven 消费；remove_node(ul) 联动清。运行时态，不进 pkg。
     pub pending_lists: std::collections::HashMap<NodeId, crate::list::PendingListCfg>,
@@ -1228,7 +1230,11 @@ impl Scene {
     pub fn parked_keepalive_nodes(&self) -> Vec<(NodeId, u32)> {
         let mut out: Vec<(NodeId, u32)> = Vec::new();
         for ls in self.lists.0.values() {
-            for slot in ls.slots.iter().filter(|s| s.parked) {
+            for slot in ls
+                .slots
+                .iter()
+                .filter(|s| s.parked && !self.exiting_rows.contains_key(&s.node))
+            {
                 let mut stack = vec![slot.node];
                 while let Some(nid) = stack.pop() {
                     let Some(n) = self.get(nid) else {

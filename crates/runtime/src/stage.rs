@@ -1456,6 +1456,7 @@ impl Stage {
         crate::list::execute_visible(scene, list_ops);
         // 4. 伪类重匹配（提到 solve 前：改 taffy_style/transform/colors，本帧全部消费）
         rematch_pseudo_classes(scene, self.root_size, self.safe_insets);
+        crate::list::advance_exits(scene, dt);
         // 4.5 transition drain：rematch 检测可动画通道变化时推入 scene.pending_transitions。
         //     每个请求 kill 旧 (node,prop) tween（override 保留 mid-flight 末值，见 tween.rs kill）
         //     + 提交新 tween（start = mid-flight override → 无闪烁）。切页 kill 语义。

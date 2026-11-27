@@ -752,6 +752,8 @@ pub fn remove_node(scene: &mut Scene, tweens: &mut TweenManager, id: NodeId) {
         .map(|ls| ls.blueprints.iter().map(|b| b.root).collect())
         .unwrap_or_default();
     scene.pending_lists.remove(&id);
+    scene.exit_classes.remove(&id);
+    scene.exiting_rows.remove(&id);
     scene.free_node_slot(id);
     tweens.kill_node(id);
     // pending_transitions 不清：每帧首由 Stage drain/clear（stage.rs），瞬态，非持久泄漏；

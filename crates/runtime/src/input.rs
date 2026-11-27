@@ -333,7 +333,9 @@ fn accepts_pointer(scene: &Scene, target: NodeId) -> bool {
         let Some(node) = scene.get(id) else {
             return false;
         };
-        if node.interaction.flags.contains(NodeFlags::DISABLED) {
+        if node.interaction.flags.contains(NodeFlags::DISABLED)
+            || scene.exiting_rows.contains_key(&node.id)
+        {
             return false;
         }
         cursor = node.parent;

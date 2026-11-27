@@ -41,12 +41,17 @@ fn execute_one(scene: &mut Scene, op: PendingOps) {
             ls.slots
                 .iter()
                 .position(|s| {
-                    s.parked && s.template_idx as u32 == bp_idx && s.item_index == *item_index
+                    s.parked
+                        && !scene.exiting_rows.contains_key(&s.node)
+                        && s.template_idx as u32 == bp_idx
+                        && s.item_index == *item_index
                 })
                 .or_else(|| {
-                    ls.slots
-                        .iter()
-                        .position(|s| s.parked && s.template_idx as u32 == bp_idx)
+                    ls.slots.iter().position(|s| {
+                        s.parked
+                            && !scene.exiting_rows.contains_key(&s.node)
+                            && s.template_idx as u32 == bp_idx
+                    })
                 })
         });
         let node = match parked_pos {

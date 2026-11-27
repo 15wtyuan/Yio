@@ -257,6 +257,12 @@ fn plan_one(scene: &mut Scene, ul: NodeId) -> Option<PendingOps> {
     // spacer 高需 heights.sum，故一并在此算出，避免后续跨可变借再 clone heights。
     let (visible, spacer_head_h, spacer_tail_h, measured) =
         match ancestor_scroll_viewport(scene, ul) {
+            None if scene.world_transforms.get(ul.index()).is_none() => {
+                // Synchronous bind can run repeatedly before the first CSS/layout pass.
+                // Wait for that pass before committing to a full non-virtualized pool.
+                let count = scene.lists.get(ul)?.item_count.min(INITIAL_SLOTS);
+                (0..count, 0., 0., None)
+            }
             None => {
                 // 无滚动容器：退化全量渲染（原 m1-listview spec 语义——宁可全渲染，不可静默
                 // 截断）。旧行为返 (0,0) 假视口 → viewport≤0 恒走冷启动 → 超初始 slot 数的

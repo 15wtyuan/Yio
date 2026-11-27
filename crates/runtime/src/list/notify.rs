@@ -64,12 +64,28 @@ pub fn notify_removed(
             .lists
             .get(ul)
             .ok_or("notify_removed: ListView not in data-driven mode")?;
-        let end = at + count;
+        let end = at
+            .checked_add(count)
+            .ok_or("notify_removed: range overflow")?;
         if at >= ls.item_count || end > ls.item_count {
             return Err("notify_removed: range out of bounds".into());
         }
         end
     };
+    if let Some(class) = scene.exit_classes.get(&ul).cloned() {
+        let visible: Vec<_> = scene
+            .lists
+            .get(ul)
+            .unwrap()
+            .slots
+            .iter()
+            .filter(|s| !s.parked && (at..end).contains(&s.item_index))
+            .map(|s| s.node)
+            .collect();
+        for row in visible {
+            super::exit::begin_exit(scene, row, &class);
+        }
+    }
     // Phase A：可变借 ls —— drain heights + 算回收 / 移位分区（记 NodeId）。
     // 用 HashSet/HashMap 而非 Vec 线性查：slots 是只增的高水位池，Phase B 的成员判定
     // 必须 O(1)，否则每次 notify_removed 都是 O(高水位²)。
@@ -113,12 +129,17 @@ pub fn notify_removed(
             }
         }
         // 移位 slot 现指向新 item_index → 重新 bind（业务数据跟到新序号）。
+        ls.pending_binds
+            .retain(|(node, _)| !to_recycle.contains(node));
         ls.pending_binds.extend(shift_binds);
         ls.dirty = true;
     }
     // Phase C：不再 detach——离开可见区的 slot 就地 park（留挂 ul + display:none 便签），
     // NodeId/parent/reuse_key 全保留，下次进可见区只翻 display + 换绑。
     for node in &to_recycle {
+        if scene.exiting_rows.contains_key(node) {
+            continue;
+        }
         let _ = crate::scene::dynamic::set_inline_override(scene, *node, "display:none");
     }
     // park/shift 后 active slot 的物理顺序须仍按 item_index 升序（ul.children 即视觉顺序）。
@@ -198,7 +219,7 @@ pub fn refresh_items(
     start: usize,
     count: usize,
 ) -> Result<(), String> {
-    let end = start + count;
+    let end = start.saturating_add(count);
     // 先快照匹配的 (node, idx)，再 push——避免 iter(ls.slots) 与 push(ls.pending_binds) 同借冲突。
     let to_requeue: Vec<(NodeId, usize)> = {
         let ls = scene

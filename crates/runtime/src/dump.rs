@@ -202,8 +202,15 @@ pub fn dump_scene_json(scene: &Scene) -> String {
                 )
             })
             .unwrap_or_default();
+        let list_seg = scene.lists.get(n.id).map(|list| {
+            let active: Vec<_> = list.slots.iter().filter(|s| !s.parked)
+                .map(|s| [s.item_index as u64, s.node.0, s.template_idx as u64]).collect();
+            let exiting: Vec<_> = list.slots.iter().filter(|s| scene.exiting_rows.contains_key(&s.node))
+                .map(|s| s.node.0).collect();
+            format!(",\"list\":{}", serde_json::json!({"count":list.item_count, "slots":list.slots.len(), "active":active, "exiting":exiting}))
+        }).unwrap_or_default();
         s.push_str(&format!(
-            r#"{{"node_id":{},"parent":{},"tag":"{}","id":"{}","classes":"{}","kind":"{}","layout":{{"x":{},"y":{},"w":{},"h":{}}},"world_matrix":[{},{},{},{},{},{}],"anim_tr":{},"anim_op":{},"visible":{}{text}{scroll}}}"#,
+            r#"{{"node_id":{},"parent":{},"tag":"{}","id":"{}","classes":"{}","kind":"{}","layout":{{"x":{},"y":{},"w":{},"h":{}}},"world_matrix":[{},{},{},{},{},{}],"anim_tr":{},"anim_op":{},"visible":{}{text}{scroll}{list_seg}}}"#,
             n.id.0, n.parent.map(|p| p.0.to_string()).unwrap_or("-1".into()),
             // CustomElement：tag 用 custom_tag 字面值（rect-diff 与浏览器侧 hyphen 原文配对），无字面值退逆映射。
             match n.kind {
