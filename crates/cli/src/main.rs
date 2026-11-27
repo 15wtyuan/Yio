@@ -9,6 +9,7 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
 };
+use yio_compiler::diag::{BuildFailure, PackDiagnostic};
 use yio_project::{Design, Package, Project, relative, valid_name, write_file};
 
 const MANUAL: &str = include_str!("../templates/使用说明.md");
@@ -71,10 +72,15 @@ enum Command {
 struct Failure {
     code: u8,
     message: String,
+    diagnostics: Vec<PackDiagnostic>,
 }
 impl From<String> for Failure {
     fn from(message: String) -> Self {
-        Self { code: 2, message }
+        Self {
+            code: 2,
+            message,
+            diagnostics: Vec::new(),
+        }
     }
 }
 impl From<&str> for Failure {
@@ -82,9 +88,13 @@ impl From<&str> for Failure {
         message.to_owned().into()
     }
 }
-impl Failure {
-    fn content(message: String) -> Self {
-        Self { code: 1, message }
+impl From<BuildFailure> for Failure {
+    fn from(failure: BuildFailure) -> Self {
+        Self {
+            code: failure.exit_code,
+            message: failure.message,
+            diagnostics: failure.diagnostics,
+        }
     }
 }
 
@@ -111,10 +121,16 @@ fn main() -> ExitCode {
             if json_output {
                 println!(
                     "{}",
-                    json!({"ok":false, "error":error.message,"exit":error.code})
+                    json!({"ok":false, "error":error.message,"exit":error.code,"diagnostics":error.diagnostics})
                 );
             }
-            eprintln!("yio: {}", error.message);
+            if error.diagnostics.is_empty() {
+                eprintln!("yio: {}", error.message);
+            } else {
+                for d in error.diagnostics {
+                    eprintln!("{}", d.render());
+                }
+            }
             ExitCode::from(error.code)
         }
     }
@@ -251,8 +267,13 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
     let source =
         fs::read_to_string(&source_path).map_err(|e| format!("{}: {e}", source_path.display()))?;
     let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
-    let document = html::compile(source)
-        .map_err(|e| Failure::content(format!("{}: {e}", source_path.display())))?;
+    let source_rel = relative(&source_path, &project.ui)
+        .to_string_lossy()
+        .replace('\\', "/");
+    let compiled = yio_compiler::compile(&project.ui, source, &source_rel, name)?;
+    for diagnostic in &compiled.diagnostics {
+        eprintln!("{}", diagnostic.render());
+    }
     let subdir = if pkg == "main" { "" } else { pkg };
     let path = match action {
         "check" => source_path,
@@ -262,9 +283,17 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
                 .join("yio")
                 .join(subdir)
                 .join(format!("{name}.json"));
+            let binary = format!("{name}.pkg.bin");
+            let mut descriptor = match html::compile(source) {
+                Ok(page) => serde_json::to_value(page).map_err(|e| e.to_string())?,
+                Err(_) => json!({"format":2}),
+            };
+            descriptor["binary"] = json!(binary);
+            descriptor["template"] = json!(name);
+            write_file(&path.with_file_name(binary), &compiled.bytes, true)?;
             write_file(
                 &path,
-                &serde_json::to_vec(&document.page).map_err(|e| e.to_string())?,
+                &serde_json::to_vec(&descriptor).map_err(|e| e.to_string())?,
                 true,
             )?;
             path
@@ -272,20 +301,22 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
         "preview" => {
             let dir = project.game.join(".yio-preview").join(subdir);
             let path = dir.join(format!("{name}.html"));
-            let mut head = format!("\n<style>{PREVIEW_STYLE}</style>\n");
+            let source_dir = source_path.parent().ok_or("page has no source directory")?;
+            let base = file_reference(source_dir, &dir);
+            let mut head = format!("\n<base href=\"{base}/\">\n<style>{PREVIEW_STYLE}</style>\n");
             let script = source_path.with_file_name(format!("{name}.preview.js"));
             if script.is_file() {
-                let url = file_reference(&script, &dir);
-                head.push_str(&format!("<script defer src=\"{url}\"></script>\n"));
+                head.push_str(&format!(
+                    "<script defer src=\"{name}.preview.js\"></script>\n"
+                ));
             }
-            let mut preview = source.to_owned();
-            preview.insert_str(document.head_end, &head);
+            let preview = html::preview_document(source, &head);
             write_file(&path, preview.as_bytes(), true)?;
             path
         }
         _ => unreachable!(),
     };
-    Ok(json!({"path":path,"page":name,"package":pkg}))
+    Ok(json!({"path":path,"page":name,"package":pkg,"diagnostics":compiled.diagnostics}))
 }
 
 fn file_reference(target: &Path, base: &Path) -> String {

@@ -4,6 +4,8 @@ use std::{env, fs, path::Path};
 use tempfile::tempdir_in;
 use yio_project::{Project, read_json, write_file};
 
+const FENCE: &[u8] = include_bytes!("../../../docs/design/fence.md");
+
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
         "stage.gd",
@@ -18,6 +20,7 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/yio.gdextension"),
     ),
     ("使用说明.md", MANUAL.as_bytes()),
+    ("fence.md", FENCE),
 ];
 
 pub fn version(project: &Project) -> Result<Option<String>, String> {
@@ -50,6 +53,7 @@ pub fn scaffold(project: &Project) -> Result<(), String> {
     if project.ui != project.game {
         write_file(&project.ui.join(".gdignore"), b"", false)?;
     }
+    write_file(&project.session.join(".yio/fence.md"), FENCE, true)?;
     write_file(
         &project.session.join(".yio/使用说明.md"),
         MANUAL.as_bytes(),

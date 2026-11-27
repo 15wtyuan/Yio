@@ -1,0 +1,17 @@
+[package]
+name = "yio-runtime"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+[dependencies]
+taffy = { version = "0.14", features = ["serde"] }
+bitflags = { version = "2", features = ["serde"] }
+ttf-parser = "0.20"
+ab_glyph_rasterizer = "0.1"
+etagere = "0.3"
+unicode-linebreak = "0.1"
+serde.workspace = true
+serde_json.workspace = true
+bincode = "1"
+slotmap = "1.1"

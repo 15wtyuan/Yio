@@ -1,0 +1,14 @@
+[package]
+name = "yio-compiler"
+version.workspace = true
+license.workspace = true
+edition = "2021"
+
+[dependencies]
+yio_core = { package = "yio-runtime", path = "../runtime" }
+yio-fence = { path = "../fence" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+taffy = "0.14"

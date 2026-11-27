@@ -2,11 +2,6 @@ use crate::css;
 use html5gum::{DefaultEmitter, StartTag, Token, Tokenizer};
 use yio_core::{Element, PAGE_FORMAT, Page, Tag};
 
-pub struct Document {
-    pub page: Page,
-    pub head_end: usize,
-}
-
 struct OpenTag {
     name: String,
     element: Option<usize>,
@@ -20,7 +15,7 @@ struct Reader {
     seen_body: bool,
 }
 
-pub fn compile(source: &str) -> Result<Document, String> {
+pub fn compile(source: &str) -> Result<Page, String> {
     let mut reader = Reader {
         page: Page {
             format: PAGE_FORMAT,
@@ -69,14 +64,11 @@ pub fn compile(source: &str) -> Result<Document, String> {
     if let Some(open) = reader.stack.last() {
         return Err(format!("missing </{}>", open.name));
     }
-    let head_end = reader
+    reader
         .head_end
         .ok_or("expected an HTML document with a head and body")?;
     reader.page.prepare()?;
-    Ok(Document {
-        page: reader.page,
-        head_end,
-    })
+    Ok(reader.page)
 }
 
 fn location(source: &str, offset: usize) -> (usize, usize) {
@@ -90,6 +82,29 @@ fn location(source: &str, offset: usize) -> (usize, usize) {
         .count()
         + 1;
     (line, column)
+}
+
+pub fn preview_document(source: &str, head: &str) -> String {
+    let mut emitter = DefaultEmitter::<usize>::new_with_span();
+    emitter.naively_switch_states(true);
+    let mut html_start = 0;
+    for token in Tokenizer::new_with_emitter(source, emitter).flatten() {
+        if let Token::StartTag(tag) = token {
+            match tag.name.as_slice() {
+                b"html" => html_start = tag.span.end,
+                b"head" => {
+                    let mut document = source.to_owned();
+                    document.insert_str(tag.span.end, head);
+                    return document;
+                }
+                b"body" => break,
+                _ => {}
+            }
+        }
+    }
+    let mut document = source.to_owned();
+    document.insert_str(html_start, &format!("<head>{head}</head>"));
+    document
 }
 
 impl Reader {
@@ -216,7 +231,7 @@ mod tests {
         </style></head><body><div style="display:flex; padding:8px">
             <button class="item" id="item">Fish &amp; chips</button>
         </div></body></html>"##;
-        let page = compile(html).unwrap().page;
+        let page = compile(html).unwrap();
         let bytes = serde_json::to_vec(&page).unwrap();
         let mut scene = Document::new(serde_json::from_slice(&bytes).unwrap()).unwrap();
         let (item, style) = scene.elements().nth(1).unwrap();

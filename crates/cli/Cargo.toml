@@ -12,3 +12,4 @@ serde_json.workspace = true
 tempfile = "3"
 yio-core.workspace = true
 yio-project.workspace = true
+yio-compiler = { path = "../compiler" }

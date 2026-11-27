@@ -27,6 +27,25 @@ foreach ($root in $game,$session,$ui,$nested) {
         $null = Run-Yio @('check', 'shop/main')
     } finally { Pop-Location }
 }
+$fencePage = Join-Path $ui 'shop/progress.html'
+$sheet = Join-Path $ui 'shop/skin.css'
+[IO.File]::WriteAllText($fencePage, '<link rel="stylesheet" href="skin.css"><style>.meter { display:flex; } [data-slot=fill] {height:100%;background-color:#abcdef;}</style><div role="progressbar" class="meter" aria-valuenow="30" style="width:64px"><div data-slot="fill" style="height:100%;background-color:#abcdef"></div></div>')
+[IO.File]::WriteAllText($sheet, "/* 游戏皮肤
+   色板 */
+.meter {
+  width: banana;
+}")
+$bad = Run-Yio @('check', 'shop/progress', '--root', $session) 1
+$d = @($bad.diagnostics | Where-Object code -eq 'FenceBadCssValue')[0]
+if ($d.file -ne 'shop/skin.css' -or $d.line -ne 4 -or $d.column -ne 3 -or $d.severity -ne 'error' -or !$d.help) { throw "Incomplete CSS diagnostic: $($bad | ConvertTo-Json -Depth 5)" }
+if (Test-Path -LiteralPath (Join-Path $game 'yio')) { throw 'Check wrote build output' }
+[IO.File]::WriteAllText($sheet, '.meter {width:120px;}')
+$null = Run-Yio @('check', 'shop/progress', '--root', $session)
+$null = Run-Yio @('build', 'shop/progress', '--root', $session)
+if (!(Test-Path -LiteralPath (Join-Path $game 'yio/shop/progress.pkg.bin'))) { throw 'Missing compiled control template' }
+$preview = Run-Yio @('preview', 'shop/progress', '--root', $session)
+if (![IO.File]::ReadAllText($preview.path).Contains('<base href=')) { throw 'Missing authoring stylesheet base' }
+if (!(Test-Path -LiteralPath (Join-Path $session '.yio/fence.md'))) { throw 'Missing consumer fence reference' }
 $design = Run-Yio @('design', '1280', '720', 'fit-width', '--root', $game)
 if ($design.design.w -ne 1280 -or $design.match_mode -ne 'fit-width') { throw 'Design settings lost' }
 $source = Join-Path $ui 'main.html'
