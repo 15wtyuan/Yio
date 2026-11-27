@@ -1,11 +1,23 @@
+pub mod atlas;
 pub mod bridge;
+pub mod build;
+pub mod bundle;
 pub mod diag;
-use diag::{BuildFailure, PackDiagnostic, Severity};
+pub mod expand;
+
+use build::{pack_components_with_css, Component};
+use diag::{BuildFailure, PackDiagnostic};
+use expand::ComponentRegistry;
 use std::{fs, path::Path};
-use yio_core::{
-    asset::{write_package, PackageInput},
-    style::dynamic::DynamicRuleTable,
-};
+
+pub(crate) fn read_css(root: &Path, relative: &str) -> Option<String> {
+    let root = root.canonicalize().ok()?;
+    let path = root.join(relative).canonicalize().ok()?;
+    if !path.starts_with(root) {
+        return None;
+    }
+    fs::read_to_string(path).ok()
+}
 
 pub struct CompiledPage {
     pub bytes: Vec<u8>,
@@ -18,53 +30,27 @@ pub fn compile(
     file: &str,
     name: &str,
 ) -> Result<CompiledPage, BuildFailure> {
-    let root = root
-        .canonicalize()
-        .map_err(|e| BuildFailure::config(format!("{}: {e}", root.display())))?;
-    let parsed = yio_fence::parse_template_with_css(source, file, &|relative| {
-        let path = root.join(relative).canonicalize().ok()?;
-        if !path.starts_with(&root) {
-            return None;
-        }
-        fs::read_to_string(path).ok()
-    });
-    let mut diagnostics: Vec<_> = parsed
-        .diagnostics
-        .iter()
-        .map(|d| PackDiagnostic::from_fence(d, name, file))
-        .collect();
-    for d in &mut diagnostics {
-        if d.severity == Severity::Error && d.help.is_none() {
-            d.help = Some(match d.code.as_str() {
-                "DuplicateId" => "Give each element in the page a unique id.",
-                "FenceUnknownTag" => "Use a registered HTML tag or register a project component.",
-                "FenceUnknownAttr" | "FenceBadAttrValue" => "Check the attributes allowed for this tag and role in fence.md.",
-                "FenceUnknownCssProp" | "FenceBadCssValue" => "Replace the declaration with a property and value listed in fence.md.",
-                _ => "Correct the indicated structure using the matching tag or role in fence.md.",
-            }.into());
-        }
-    }
-    if diagnostics.iter().any(|d| d.severity == Severity::Error) {
-        let first = diagnostics
-            .iter()
-            .find(|d| d.severity == Severity::Error)
-            .unwrap();
-        return Err(BuildFailure::validation(first.render(), diagnostics));
-    }
-    let nodes = bridge::bridge(&parsed).map_err(|message| {
-        let d = PackDiagnostic::synthetic_error(diag::code::PACK_ERROR, name, file, &message);
-        BuildFailure::validation(d.render(), vec![d])
-    })?;
-    let keyframes = bridge::translate_keyframes(&parsed.keyframes);
-    let rules = DynamicRuleTable {
-        rules: parsed.dynamic_rules,
-    };
-    let bytes = write_package(&PackageInput {
-        components: vec![(name, &nodes, &rules, &keyframes)],
-    });
-    Ok(CompiledPage { bytes, diagnostics })
+    compile_page(root, source, file, name, &ComponentRegistry::empty())
 }
 
+pub fn compile_page(
+    root: &Path,
+    source: &str,
+    file: &str,
+    name: &str,
+    registry: &ComponentRegistry,
+) -> Result<CompiledPage, BuildFailure> {
+    let page = Component {
+        src: source.to_owned(),
+        html_rel: file.to_owned(),
+        name: name.to_owned(),
+    };
+    let output = pack_components_with_css(&[page], registry, &|css| read_css(root, css))?;
+    Ok(CompiledPage {
+        bytes: output.bytes,
+        diagnostics: output.warnings,
+    })
+}
 #[cfg(test)]
 mod tests {
     use super::*;

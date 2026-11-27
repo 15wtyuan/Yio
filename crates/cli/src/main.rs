@@ -1,6 +1,7 @@
 mod css;
 mod html;
 mod install;
+mod resources;
 
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
@@ -38,6 +39,14 @@ enum Command {
         ui: Option<PathBuf>,
         #[arg(long)]
         session: Option<PathBuf>,
+    },
+    Atlas {
+        #[command(subcommand)]
+        command: resources::AtlasCommand,
+    },
+    Font {
+        #[command(subcommand)]
+        command: resources::FontCommand,
     },
     Scaffold,
     Upgrade,
@@ -175,6 +184,8 @@ fn run(cli: Cli) -> Result<Value, Failure> {
             }
             install::check_version(&project)?;
             match command {
+                Command::Atlas { command } => resources::atlas(&project, command),
+                Command::Font { command } => resources::font(&project, command),
                 Command::Scaffold => {
                     install::scaffold(&project)?;
                     Ok(json!({"path":project.session.join(".yio/使用说明.md")}))
@@ -249,6 +260,28 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
     };
     let project = Project::locate(start)?;
     install::check_version(&project)?;
+    let _guard = if action == "build" {
+        Some(project.lock()?)
+    } else {
+        None
+    };
+    if page.is_none() && action != "preview" {
+        let bundle = yio_compiler::bundle::analyze(&project)?;
+        for diagnostic in &bundle.diagnostics {
+            eprintln!("{}", diagnostic.render());
+        }
+        let path = if action == "build" {
+            bundle.publish(&project, |page| match html::compile(&page.src) {
+                Ok(legacy) => serde_json::to_value(legacy).map_err(|e| e.to_string()),
+                Err(_) => Ok(json!({"format":2,"template":page.name})),
+            })?
+        } else {
+            project.ui.join(yio_project::MANIFEST)
+        };
+        return Ok(
+            json!({"path":path,"catalog":bundle.catalog(),"diagnostics":bundle.diagnostics}),
+        );
+    }
     let page = page
         .map(|p| p.to_str().ok_or("page name must be ASCII"))
         .transpose()?
@@ -270,7 +303,11 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
     let source_rel = relative(&source_path, &project.ui)
         .to_string_lossy()
         .replace('\\', "/");
-    let compiled = yio_compiler::compile(&project.ui, source, &source_rel, name)?;
+    let (registry, mut registry_diagnostics) =
+        yio_compiler::expand::scan_component_registry(&project.ui, &manifest.packages)?;
+    let mut compiled =
+        yio_compiler::compile_page(&project.ui, source, &source_rel, name, &registry)?;
+    compiled.diagnostics.append(&mut registry_diagnostics);
     for diagnostic in &compiled.diagnostics {
         eprintln!("{}", diagnostic.render());
     }
@@ -304,6 +341,10 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
             let source_dir = source_path.parent().ok_or("page has no source directory")?;
             let base = file_reference(source_dir, &dir);
             let mut head = format!("\n<base href=\"{base}/\">\n<style>{PREVIEW_STYLE}</style>\n");
+            let fonts = resources::browser_fonts(&project, source_dir, &manifest.fonts);
+            if !fonts.is_empty() {
+                head.push_str(&format!("<style>{fonts}</style>"));
+            }
             let script = source_path.with_file_name(format!("{name}.preview.js"));
             if script.is_file() {
                 head.push_str(&format!(

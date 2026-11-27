@@ -6,6 +6,8 @@ signal load_failed(resource_path: String, reason: String)
 @export_file("*.json") var page_path := "res://yio/main.json"
 
 const EXTENSION := "res://addons/yio/yio.gdextension"
+var assets = preload("res://addons/yio/assets.gd").new()
+var _font: Font
 var _document: RefCounted
 var _elements: Array[Dictionary] = []
 var _boxes := PackedVector4Array()
@@ -32,7 +34,25 @@ func load_page(path: String) -> bool:
 		var installed = JSON.parse_string(FileAccess.get_file_as_string(metadata))
 		if not installed is Dictionary or not document.has_method("runtime_version") or installed.get("version") != document.runtime_version():
 			return _fail(metadata, "Yio runtime version mismatch; close the game and run yio upgrade")
-	var reason: String = document.open_package(file.get_as_text())
+	var content := file.get_as_text()
+	var descriptor = JSON.parse_string(content)
+	if descriptor is Dictionary and descriptor.get("format") == 3 and descriptor.has("previous") and not FileAccess.file_exists(assets.ACTIVE):
+		content = JSON.stringify(descriptor.previous)
+	elif descriptor is Dictionary and descriptor.get("format") == 3:
+		var error: String = assets.open()
+		if not error.is_empty():
+			return _fail(path, error)
+		var package: String = descriptor.package
+		var template: String = descriptor.template
+		if not template in assets.manifest.get("pages", {}).get(package, []):
+			return _fail(path, "template missing from active generation")
+		var folder := "" if package == "main" else package
+		var location: String = assets.root.path_join("pages").path_join(folder).path_join(template + ".json")
+		content = FileAccess.get_file_as_string(location)
+		_font = assets.font()
+	else:
+		_font = null
+	var reason: String = document.open_package(content)
 	if not reason.is_empty():
 		return _fail(path, reason)
 	_document = document
@@ -75,7 +95,7 @@ func _sync_layout() -> void:
 	if not _dirty or _document == null:
 		return
 	_elements = _document.elements()
-	var font := get_theme_default_font()
+	var font := _font if _font != null else get_theme_default_font()
 	var measured := PackedVector2Array()
 	for item in _elements:
 		var extent := Vector2.ZERO
@@ -92,7 +112,7 @@ func _rect(i: int) -> Rect2:
 
 func _draw() -> void:
 	_sync_layout()
-	var font := get_theme_default_font()
+	var font := _font if _font != null else get_theme_default_font()
 	for i in _boxes.size():
 		var rect := _rect(i)
 		var item := _elements[i]

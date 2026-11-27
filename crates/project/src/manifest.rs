@@ -75,6 +75,36 @@ impl Package {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Atlas {
+    pub name: String,
+    /// 每图独立成页不拼合（超大图用）。
+    #[serde(default)]
+    pub standalone: bool,
+    pub dirs: Vec<String>,
+    #[serde(default = "default_max_size")]
+    pub max_size: u32,
+    #[serde(default = "default_padding")]
+    pub padding: u32,
+}
+
+fn default_max_size() -> u32 {
+    2048
+}
+fn default_padding() -> u32 {
+    4
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Font {
+    pub family: String,
+    pub file: String,
+    #[serde(default)]
+    pub default: bool,
+    #[serde(default)]
+    pub fallback: bool,
+}
+
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Manifest {
     pub version: u32,
@@ -83,6 +113,10 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub match_mode: Option<String>,
     pub packages: Vec<Package>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub atlases: Vec<Atlas>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fonts: Vec<Font>,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -93,6 +127,8 @@ impl Default for Manifest {
             version: 1,
             design: None,
             match_mode: None,
+            atlases: vec![],
+            fonts: vec![],
             packages: vec![Package::new("main", Path::new("."))],
             extra: Map::new(),
         }
@@ -113,6 +149,42 @@ impl Manifest {
             && !matches!(mode.as_str(), "letterbox" | "fit-width" | "fit-height")
         {
             return Err(format!("unknown adaptation mode '{mode}'"));
+        }
+        let inside = |s: &str| {
+            !s.is_empty()
+                && Path::new(s)
+                    .components()
+                    .all(|c| matches!(c, Component::CurDir | Component::Normal(_)))
+        };
+        let mut atlases = HashSet::new();
+        for atlas in &self.atlases {
+            if !valid_name(&atlas.name)
+                || !atlases.insert(&atlas.name)
+                || !(1..=8192).contains(&atlas.max_size)
+                || atlas.padding > atlas.max_size / 2
+                || atlas.dirs.is_empty()
+                || !atlas.dirs.iter().all(|s| inside(s))
+            {
+                return Err(format!(
+                    "invalid atlas '{}' (name, directories, page size or padding)",
+                    atlas.name
+                ));
+            }
+        }
+        let mut families = HashSet::new();
+        for font in &self.fonts {
+            if font.family.trim().is_empty()
+                || !families.insert(&font.family)
+                || !inside(&font.file)
+            {
+                return Err(format!(
+                    "invalid or duplicated font '{}' ({})",
+                    font.family, font.file
+                ));
+            }
+        }
+        if self.fonts.iter().filter(|f| f.default).count() > 1 {
+            return Err("only one font can be the default".into());
         }
         let mut names = HashSet::new();
         for p in &self.packages {

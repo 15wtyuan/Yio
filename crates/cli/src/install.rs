@@ -21,6 +21,10 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
     ),
     ("使用说明.md", MANUAL.as_bytes()),
     ("fence.md", FENCE),
+    (
+        "assets.gd",
+        include_bytes!("../../../hosts/godot/addon/assets.gd"),
+    ),
 ];
 
 pub fn version(project: &Project) -> Result<Option<String>, String> {

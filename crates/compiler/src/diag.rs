@@ -102,7 +102,10 @@ impl PackDiagnostic {
                 .notes
                 .iter()
                 .find(|n| n.kind == yio_fence::diagnostic::NoteKind::Help)
-                .map(|n| n.text.clone()),
+                .map(|n| n.text.clone()).or_else(|| (d.severity == yio_fence::diagnostic::Severity::Error).then(|| match d.code {
+                yio_fence::diagnostic::DiagnosticCode::FenceBadCssValue | yio_fence::diagnostic::DiagnosticCode::FenceUnknownCssProp => "Replace the indicated declaration with a property and value in fence.md.".to_owned(),
+                _ => "Use the indicated element, role and required children in fence.md.".to_owned(),
+            })),
         }
     }
 

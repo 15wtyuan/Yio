@@ -70,6 +70,7 @@ try {
     $cliName = if ($IsWindows) { 'yio.exe' } else { 'yio' }
     $cli = Join-Path $PackageDirectory $cliName
     & (Join-Path $repo 'tests/consumer/workspace.ps1') -Cli $cli -Scratch $scratch.FullName
+    & (Join-Path $repo 'tests/consumer/resources.ps1') -Cli $cli -Scratch $scratch.FullName -Godot $engine -CaptureDirectory $CaptureDirectory
     Copy-Item -LiteralPath (Join-Path $repo 'examples/inventory') -Destination $game -Recurse
     Copy-Item -LiteralPath (Join-Path $repo 'tests/consumer/probe.gd') -Destination $game
     [IO.File]::AppendAllText((Join-Path $game 'project.godot'), [Environment]::NewLine + @'

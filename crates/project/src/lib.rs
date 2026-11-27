@@ -1,5 +1,5 @@
 mod manifest;
-pub use manifest::{Design, Manifest, Package, valid_name};
+pub use manifest::{Atlas, Design, Font, Manifest, Package, valid_name};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     fs::{self, File},
