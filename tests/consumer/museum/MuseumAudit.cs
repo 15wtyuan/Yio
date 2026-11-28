@@ -65,6 +65,7 @@ public partial class Museum
             File.WriteAllText(Path.Combine(directory, "S02.json"), JsonSerializer.Serialize(checks));
             await ClickNode("open-P04");
             await AuditBorderImage(directory);
+            await AuditInputs(directory);
             GD.Print("MUSEUM_AUDIT_OK");
             GetTree().Quit();
         }

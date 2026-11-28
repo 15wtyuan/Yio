@@ -153,7 +153,7 @@ namespace Yio
         public override void _Input(InputEvent @event)
         {
             if (_input == null || !IsInputOwner()) return;
-            if (@event is InputEventKey {Pressed:true, Unicode:>=32}) _textInput?.SetPreedit("");
+            if (_textInput?.HandleInput(@event) == true) return;
             _input?.OnInputEvent(@event);
         }
 

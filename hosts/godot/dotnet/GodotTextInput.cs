@@ -14,15 +14,30 @@ namespace Yio
         Vector2I? imePosition;
         int cursor = -1;
         bool hidMouse;
+        bool keyboardOpen;
+        bool touchPressed;
         public GodotTextInput(GodotStageDriver driver) { this.driver = driver; }
+
+        public bool HandleInput(InputEvent e)
+        {
+            if (e is InputEventScreenTouch { Pressed: true }) touchPressed = true;
+            if (e is not InputEventKey key || !key.Pressed) return false;
+            if (preedit.Length != 0 && key.Keycode is Key.Enter or Key.KpEnter)
+                return true;
+            if (key.Unicode >= 32) SetPreedit("");
+            return false;
+        }
 
         public void Frame()
         {
             var focused = driver.Host.Context.FocusedNode;
-            ulong next = focused is TextField or TextArea or NumberField ? focused._id : 0;
+            bool writable = focused is TextField { ReadOnly: false } or TextArea { ReadOnly: false }
+                or NumberField { ReadOnly: false };
+            ulong next = writable ? focused._id : 0;
             var h = (StageHandle*)driver.Host.StagePtr;
             var window = driver.GetWindow();
-            if (next != editing)
+            bool focusChanged = next != editing;
+            if (focusChanged)
             {
                 SetPreedit("");
                 editing = next;
@@ -30,6 +45,14 @@ namespace Yio
                 if (DisplayServer.HasFeature(DisplayServer.Feature.Ime))
                     DisplayServer.WindowSetImeActive(editing != 0, window.GetWindowId());
             }
+            if (DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard))
+            {
+                if (editing == 0)
+                    HideKeyboard();
+                else if (focusChanged || (touchPressed && DisplayServer.VirtualKeyboardGetHeight() == 0))
+                    ShowKeyboard(focused, h);
+            }
+            touchPressed = false;
             if (editing != 0 && DisplayServer.HasFeature(DisplayServer.Feature.Ime))
             {
                 CursorRectRepr rect;
@@ -59,6 +82,35 @@ namespace Yio
             }
         }
 
+        void ShowKeyboard(Yio.Node focused, StageHandle* stage)
+        {
+            string text = TextControlFFI.GetControlText(stage, editing);
+            TextSelection selection = TextControlFFI.GetSelection(stage, editing);
+            byte[] utf8 = Encoding.UTF8.GetBytes(text);
+            int start = Encoding.UTF8.GetCharCount(utf8, 0, Math.Clamp(selection.Start, 0, utf8.Length));
+            int end = Encoding.UTF8.GetCharCount(utf8, 0, Math.Clamp(selection.End, 0, utf8.Length));
+            var type = focused switch
+            {
+                TextArea => DisplayServer.VirtualKeyboardType.Multiline,
+                NumberField => DisplayServer.VirtualKeyboardType.NumberDecimal,
+                _ => DisplayServer.VirtualKeyboardType.Default
+            };
+            int limit = TextControlFFI.GetControlMaxLength(stage, editing);
+            var box = focused.Geometry.WorldRect;
+            var transform = driver.GetViewport().GetScreenTransform() * driver.LayoutTransform;
+            var rect = transform * new Rect2(box.X, box.Y, box.Width, box.Height);
+            DisplayServer.VirtualKeyboardShow(text, rect, type, limit > 0 ? limit : -1,
+                Math.Min(start, end), Math.Max(start, end));
+            keyboardOpen = true;
+        }
+
+        void HideKeyboard()
+        {
+            if (!keyboardOpen) return;
+            DisplayServer.VirtualKeyboardHide();
+            keyboardOpen = false;
+        }
+
         public void SetPreedit(string value, int caret = 0)
         {
             if (editing == 0 || (preedit == value && preeditCaret == caret)) return;
@@ -77,6 +129,8 @@ namespace Yio
 
         public void Release()
         {
+            HideKeyboard();
+            touchPressed = false;
             SetPreedit("");
             if (editing != 0 && DisplayServer.HasFeature(DisplayServer.Feature.Ime))
                 DisplayServer.WindowSetImeActive(false, driver.GetWindow().GetWindowId());

@@ -85,7 +85,7 @@ fn list_with_listitem_passes() {
 #[test]
 fn controls_without_required_children_not_checked() {
     let msgs = struct_errors(
-        r#"<div role="textbox"></div><div role="spinbutton"></div><div role="switch"></div><div role="radio"></div>"#,
+        r#"<input type="text"><div role="spinbutton"></div><div role="switch"></div><div role="radio"></div>"#,
     );
     assert!(msgs.is_empty(), "{msgs:?}");
 }

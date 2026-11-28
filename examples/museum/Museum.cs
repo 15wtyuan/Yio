@@ -39,6 +39,14 @@ public partial class Museum : Godot.Node
                 button.Clicked += () => Open(id.Substring(5));
             else if (id == "reset")
                 button.Clicked += () => Open(name);
+            else if (id == "inspect-input")
+                button.Clicked += () => {
+                    int length = page.Get<TextField>("limited").Value.Length;
+                    int breaks = page.Get<TextArea>("sample").Value.Split('\n').Length - 1;
+                    string locked = page.Get<TextField>("locked").Value;
+                    page.Get<TextElement>("input-reading").TextContent =
+                        $"单行长度 {length}　手动换行 {breaks}　只读值 {locked}";
+                };
             else if (id == "variant")
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle("variant");
             else if (id.StartsWith("toggle-", StringComparison.Ordinal))

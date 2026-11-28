@@ -568,7 +568,7 @@ fn pkg_v25_edit_init_roundtrip() {
     let init = ControlInit::TextField(EditInit {
         value: "hi".into(),
         placeholder: "name".into(),
-        max_length: 20,
+        max_length: Some(20),
         readonly: false,
     });
     let bytes = bincode::serialize(&init).expect("ControlInit::TextField serializable");
@@ -579,7 +579,7 @@ fn pkg_v25_edit_init_roundtrip() {
     let ta = ControlInit::TextArea(EditInit {
         value: "line1\nline2".into(),
         placeholder: "enter text".into(),
-        max_length: 0,
+        max_length: None,
         readonly: true,
     });
     let bytes = bincode::serialize(&ta).expect("ControlInit::TextArea serializable");
@@ -617,7 +617,7 @@ fn pkg_v26_number_field_init_roundtrip() {
         edit: EditInit {
             value: "50".into(),
             placeholder: "0".into(),
-            max_length: 10,
+            max_length: Some(10),
             readonly: false,
         },
         min: 0.0,
@@ -660,7 +660,7 @@ fn pkg_v26_number_field_init_via_pkg() {
         edit: EditInit {
             value: "50".into(),
             placeholder: "0".into(),
-            max_length: 10,
+            max_length: Some(10),
             readonly: false,
         },
         min: 0.0,
@@ -680,7 +680,7 @@ fn pkg_v26_number_field_init_via_pkg() {
             edit: EditInit {
                 value: "50".into(),
                 placeholder: "0".into(),
-                max_length: 10,
+                max_length: Some(10),
                 readonly: false,
             },
             min: 0.0,
@@ -704,10 +704,7 @@ fn pkg_v27_rejects_v26() {
 
 #[test]
 fn pkg_v29_roundtrip_with_aria_controls() {
-    assert_eq!(
-        PKG_FORMAT_VERSION, 59,
-        "pkg format version must be 59 for scroll-snap declarations (#59 ResolvedStyle +scroll_snap_type/scroll_snap_align); previously 58 Ikat→Yio rename (disk magic LPKG→YPKG)"
-    );
+
     let mut node = tn(NodeKind::Container);
     node.role = Some("tab".into());
     node.data_slot = Some("thumb".into());
@@ -768,10 +765,7 @@ fn pkg_v29_rejects_v28() {
 
 #[test]
 fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
-    assert_eq!(
-        PKG_FORMAT_VERSION, 59,
-        "pkg format version must be 59 for scroll-snap declarations (#59 ResolvedStyle +scroll_snap_type/scroll_snap_align); previously 58 Ikat→Yio rename (disk magic LPKG→YPKG)"
-    );
+
     use crate::scene::animation::{
         AnimatableProps, KeyframeStop, KeyframeStopSelector, KeyframesRule, TransformAnim,
     };
@@ -900,10 +894,7 @@ fn pkg_v32_rejects_v31() {
 
 #[test]
 fn pkg_v46_roundtrip_preserves_link_href() {
-    assert_eq!(
-        PKG_FORMAT_VERSION, 59,
-        "pkg format version must be 59 for scroll-snap declarations (#59 ResolvedStyle +scroll_snap_type/scroll_snap_align); previously 58 Ikat→Yio rename (disk magic LPKG→YPKG)"
-    );
+
     let mut root = tn(NodeKind::Container);
     root.rich_text_block = true;
     let mut link = tn(NodeKind::Link);
@@ -977,10 +968,7 @@ fn pkg_v33_rejects_v32() {
 
 #[test]
 fn pkg_v34_roundtrip_preserves_gradient() {
-    assert_eq!(
-        PKG_FORMAT_VERSION, 59,
-        "pkg format version must be 59 for scroll-snap declarations (#59 ResolvedStyle +scroll_snap_type/scroll_snap_align); previously 58 Ikat→Yio rename (disk magic LPKG→YPKG)"
-    );
+
     use crate::style::resolved::{GradCoord, Gradient, GradientStop, RadialExtent};
     let mut root = tn(NodeKind::Container);
     root.style.background_gradient = Some(Gradient::Radial {

@@ -2,7 +2,7 @@
 .sheet {display:flex;width:320px;height:180px;background-color:#172c2a;color:#f1e8ca;font-size:12px}
 .col {display:flex;flex-direction:column;width:154px;gap:2px}
 .row,[role=tablist] {display:flex;gap:3px}
-button,[role=tab],[role=textbox],[role=spinbutton],[role=switch],[role=radio],[role=combobox],[role=option],.branch {height:17px;background-color:#456550;color:#f1e8ca}
+button,[role=tab],input,textarea,[role=spinbutton],[role=switch],[role=radio],[role=combobox],[role=option],.branch {height:17px;background-color:#456550;color:#f1e8ca}
 button,[role=tab],[role=radio] {width:48px}
 [role=slider],[role=progressbar] {display:flex;position:relative;width:100px;height:10px;background-color:#263c36}
 [data-slot=fill] {height:100%;background-color:#b78342}
@@ -16,7 +16,7 @@ button,[role=tab],[role=radio] {width:48px}
 [aria-checked=true],[aria-selected=true] {background-color:#946536}
 </style>
 <div class="sheet"><div class="col">
-<button id="action">Use</button><div role="textbox" id="field"></div><div role="textbox" aria-multiline="true" id="memo"></div>
+<button id="action">Use</button><input type="text" id="field"><textarea id="memo"></textarea>
 <div role="spinbutton" id="count" aria-valuemin="0" aria-valuemax="10" aria-valuenow="2" data-step="1"></div>
 <div role="slider" id="volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" data-step="5"><div data-slot="fill"></div><div id="thumb" data-slot="thumb"></div></div>
 <div role="progressbar" id="progress" aria-valuenow="25" aria-valuemax="100"><div id="fill" data-slot="fill"></div></div>

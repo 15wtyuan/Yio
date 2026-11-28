@@ -78,7 +78,9 @@ I01	keep	keyword:cursor	auto default none pointer
 I01	keep	event	Click FocusIn FocusOut KeyDown KeyUp RollOver RollOut
 I01	keep	api-type	Button
 I02	add	tag	input textarea
-I02	keep	role	textbox
+I02	remove	role	textbox
+I02	add	attr	input:type input:value input:placeholder input:readonly input:maxlength input:disabled textarea:placeholder textarea:readonly textarea:maxlength textarea:disabled
+I02	add	attr-value	input:type=text
 I02	keep	control-attr	aria-placeholder aria-readonly data-maxlength
 I02	keep	global	type
 I02	keep	css	caret-color selection-background selection-color placeholder-color -webkit-text-security resize

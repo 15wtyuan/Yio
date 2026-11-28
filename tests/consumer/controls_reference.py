@@ -27,7 +27,7 @@ with sync_playwright() as play:
     for id in ("sound","r2","t2","branch-row","combo","option2"):page.click("#"+id)
     state=page.evaluate("""() => {
       const e=id=>document.getElementById(id), n=id=>Number(e(id).getAttribute('aria-valuenow'));
-      return {clicks,disabled:e('action').disabled,field:e('field').innerText,memo:e('memo').innerText,
+      return {clicks,disabled:e('action').disabled,field:e('field').value,memo:e('memo').value,
         number:n('count'),slider:n('volume'),progress:n('progress'),fill:e('fill').offsetWidth,
         sound:e('sound').getAttribute('aria-checked')==='true',
         radio:e('r2').getAttribute('aria-checked')==='true'&&e('r1').getAttribute('aria-checked')==='false',

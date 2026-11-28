@@ -971,7 +971,7 @@ fn instantiate_fills_textfield_edit_state_from_init() {
             crate::asset::EditInit {
                 value: "hi".into(),
                 placeholder: "p".into(),
-                max_length: 10,
+                max_length: Some(10),
                 readonly: false,
             },
         )),
@@ -982,7 +982,7 @@ fn instantiate_fills_textfield_edit_state_from_init() {
             assert_eq!(e.value, "hi", "value 原样透传");
             assert_eq!(e.cursor, 2, "cursor 初始为 value.len()（光标在末尾）");
             assert_eq!(e.anchor, 2, "anchor 初始同 cursor（无选区）");
-            assert_eq!(e.max_length, 10);
+            assert_eq!(e.max_length, Some(10));
             assert!(!e.readonly);
             assert!(e.cursor_visible, "cursor 初始可见");
             assert_eq!(e.cursor_timer, 0.0);

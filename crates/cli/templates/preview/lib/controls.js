@@ -186,18 +186,6 @@ function wireSpinbuttons() {
   });
 }
 
-function wireTextboxes() {
-  document.querySelectorAll('[role="textbox"]').forEach((tb) => {
-    tb.setAttribute('contenteditable', 'true');
-    const syncEmpty = () => {
-      if (tb.textContent.trim() === '') tb.setAttribute('data-empty', 'true');
-      else tb.removeAttribute('data-empty');
-    };
-    tb.addEventListener('input', syncEmpty);
-    syncEmpty();
-  });
-}
-
 function wireTabs() {
   document.querySelectorAll('[role=tablist]').forEach(list => {
     const tabs = [...list.querySelectorAll('[role=tab]')].filter(t => t.closest('[role=tablist]') === list);
@@ -302,5 +290,5 @@ function wireControls() {
   };
   for (const event of ['click','pointerdown','keydown','beforeinput']) document.addEventListener(event,guard,true);
   wireTabs(); wireTrees(); wireDialogs(); wireProgressbars(); wireSliders();
-  wireSwitchesAndRadios(); wireComboboxes(); wireSpinbuttons(); wireTextboxes();
+  wireSwitchesAndRadios(); wireComboboxes(); wireSpinbuttons();
 }

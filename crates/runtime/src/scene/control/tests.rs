@@ -1429,7 +1429,7 @@ fn make_scene_with_textfield(text: &str) -> (Scene, NodeId) {
             crate::asset::EditInit {
                 value: text.to_string(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1480,7 +1480,7 @@ fn make_scene_with_textarea(text: &str) -> (Scene, NodeId) {
             crate::asset::EditInit {
                 value: text.to_string(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1705,7 +1705,7 @@ fn occupies_gesture_text_mouse_only() {
             crate::asset::EditInit {
                 value: String::new(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1835,7 +1835,7 @@ fn textfield_click_noop_without_layout_cache() {
             crate::asset::EditInit {
                 value: "hello".into(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1897,7 +1897,7 @@ fn make_scene_with_textfield_inset(text: &str) -> (Scene, NodeId) {
             crate::asset::EditInit {
                 value: text.to_string(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -2095,6 +2095,22 @@ fn utf8_boundary_clamp() {
     e.cursor = 3;
     move_cursor(&mut e, NodeKind::TextField, true, false);
     assert_eq!(e.cursor, 6);
+}
+
+#[test]
+fn edits_limit_the_replacement_to_whole_utf16_scalars() {
+    let mut e = EditState::from_init("".into(), "".into(), 2, false);
+    assert!(insert_text(&mut e, NodeKind::TextField, "😀X"));
+    assert_eq!(e.value, "😀");
+    assert!(!insert_text(&mut e, NodeKind::TextField, "x"));
+    e.anchor = 0;
+    assert!(insert_text(&mut e, NodeKind::TextField, "A😀"));
+    assert_eq!(e.value, "A");
+    e.max_length = Some(0);
+    e.anchor = 0;
+    assert!(!insert_text(&mut e, NodeKind::TextField, "新"));
+    assert_eq!(e.value, "A");
+    assert!(delete_selection(&mut e));
 }
 
 #[test]
@@ -2336,7 +2352,7 @@ fn rejected_preedit_leaves_selection_available_for_correction() {
     let mut edit = EditState::from_init("1好".into(), String::new(), 2, false);
     edit.cursor = 1;
     edit.anchor = 4;
-    set_composition(&mut edit, "你好", 1);
+    set_composition(&mut edit, "😀", 1);
     assert!(!commit_composition(&mut edit, NodeKind::TextField));
     assert_eq!((&*edit.value, edit.cursor, edit.anchor), ("1好", 1, 4));
     assert!(edit.composition.is_none());

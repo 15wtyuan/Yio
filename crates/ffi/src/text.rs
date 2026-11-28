@@ -362,7 +362,7 @@ pub extern "C" fn yio_stage_set_control_maxlength(
         if let Some(ControlState::TextField(e) | ControlState::TextArea(e)) =
             scene.controls.get_mut(id)
         {
-            e.max_length = max_length;
+            e.max_length = (max_length != 0).then_some(max_length);
         } else {
             return -1;
         }
@@ -387,7 +387,7 @@ pub extern "C" fn yio_stage_get_control_maxlength(
         };
         match scene.controls.get(NodeId(node_id)) {
             Some(ControlState::TextField(e) | ControlState::TextArea(e)) => {
-                unsafe { *out = e.max_length };
+                unsafe { *out = e.max_length.unwrap_or(0) };
                 0
             }
             _ => -1,

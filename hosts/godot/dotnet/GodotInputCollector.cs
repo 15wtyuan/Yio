@@ -83,6 +83,8 @@ namespace Yio
                 }
                 // 系统重复会产生按键事件，文本通道只提交首次按下的字符。
                 bool printable = k.Unicode is >= 0x20 and < 0x7f or >= 0xa0;
+                // Android's multiline keyboard sends a text newline with no physical Enter key.
+                printable |= k.Unicode == '\n' && code == YioKeyCode.None;
                 if (k.Pressed && printable && !k.Echo && !k.CtrlPressed && !k.MetaPressed)
                     _text.Add((uint)k.Unicode);
             }

@@ -341,7 +341,7 @@ mod tests {
     #[test]
     fn no_required_children_controls_not_checked() {
         let diags = struct_diags(
-            r#"<div role="textbox"></div><div role="spinbutton"></div><div role="switch"></div><div role="radio"></div>"#,
+            r#"<input type="text"><div role="spinbutton"></div><div role="switch"></div><div role="radio"></div>"#,
         );
         assert!(diags.is_empty(), "{diags:?}");
     }

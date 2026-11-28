@@ -315,6 +315,24 @@ fn nth_child_matches(scene: &Scene, node_id: NodeId, expr: &NthChildExpr) -> boo
 /// 控件状态决定 ARIA 属性的当前值，其余受支持的属性来自节点类型或角色信息。
 fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
     let name = a.name.as_str();
+    if matches!(
+        scene.get(id).map(|n| n.kind),
+        Some(NodeKind::TextField | NodeKind::TextArea)
+    ) {
+        let actual = scene.roles.get(id).and_then(|r| r.attr(name));
+        if matches!(
+            name,
+            "type" | "value" | "placeholder" | "maxlength" | "readonly"
+        ) {
+            return match a.op {
+                AttrOp::Exists => actual.is_some(),
+                AttrOp::Eq if name == "type" => actual
+                    .zip(a.value.as_deref())
+                    .is_some_and(|(actual, expected)| actual.eq_ignore_ascii_case(expected)),
+                AttrOp::Eq => actual.is_some() && actual == a.value.as_deref(),
+            };
+        }
+    }
     if let Some(rest) = name.strip_prefix("aria-") {
         return match a.op {
             AttrOp::Eq => synth_aria_value(scene, id, rest).as_deref() == a.value.as_deref(),
@@ -1925,7 +1943,15 @@ mod tests {
     #[test]
     fn attr_selector_type_matches_nodekind_precisely() {
         let sel = hand_selector(r#"[type="text"]"#);
-        let (s_text, text) = single_node_scene(test_node(NodeKind::TextField));
+        let (mut s_text, text) = single_node_scene(test_node(NodeKind::TextField));
+        assert!(!compound_matches_node(&sel.compound[0], text, &s_text));
+        s_text.roles.insert(
+            text,
+            crate::scene::node::RoleInfo {
+                attrs: vec![("type".into(), "text".into())],
+                ..Default::default()
+            },
+        );
         let (s_num, num) = single_node_scene(test_node(NodeKind::NumberField));
         assert!(compound_matches_node(&sel.compound[0], text, &s_text));
         assert!(!compound_matches_node(&sel.compound[0], num, &s_num));

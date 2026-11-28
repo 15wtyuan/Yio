@@ -950,7 +950,7 @@ mod simlib {
         include_str!("../templates/progress.js"),
         "\n",
         include_str!("../templates/preview/lib/controls.js"),
-        "\nexport { wireControls, wireTabs, wireTrees, wireDialogs, wireProgressbars, wireSliders, wireSwitchesAndRadios, wireComboboxes, wireSpinbuttons, wireTextboxes };"
+        "\nexport { wireControls, wireTabs, wireTrees, wireDialogs, wireProgressbars, wireSliders, wireSwitchesAndRadios, wireComboboxes, wireSpinbuttons };"
     );
     pub const FILL_JS: &str = include_str!("../templates/preview/lib/fill.js");
     pub const BASE_CSS: &str = include_str!("../templates/fence-preview.css");

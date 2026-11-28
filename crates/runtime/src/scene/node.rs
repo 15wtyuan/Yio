@@ -367,7 +367,7 @@ pub struct EditState {
     pub cursor: usize,
     pub anchor: usize, // 选区固定端。可移动端为 cursor。
     pub composition: Option<Composition>,
-    pub max_length: usize, // 最大字符数，0 表示不限制。
+    pub max_length: Option<usize>, // HTML maxlength 以 UTF-16 码元计数。
     pub readonly: bool,
     pub cursor_visible: bool,
     pub cursor_timer: f32,
@@ -383,6 +383,15 @@ impl EditState {
         value: String,
         placeholder: String,
         max_length: usize,
+        readonly: bool,
+    ) -> Self {
+        Self::with_limit(value, placeholder, (max_length != 0).then_some(max_length), readonly)
+    }
+
+    pub(crate) fn with_limit(
+        value: String,
+        placeholder: String,
+        max_length: Option<usize>,
         readonly: bool,
     ) -> Self {
         let cursor = value.len();

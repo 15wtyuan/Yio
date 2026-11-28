@@ -905,7 +905,7 @@ fn ffi_set_control_maxlength() {
     let sh = unsafe { &*h };
     let scene = sh.stage.scene.as_ref().expect("scene built");
     match scene.controls.get(NodeId(tf)) {
-        Some(ControlState::TextField(e)) => assert_eq!(e.max_length, 5),
+        Some(ControlState::TextField(e)) => assert_eq!(e.max_length, Some(5)),
         _ => panic!("not a textfield"),
     }
     yio_stage_free(h);

@@ -13,5 +13,6 @@ button {
   text-decoration: none;
 }
 input::placeholder, textarea::placeholder { color: #6c7080; opacity: 1; }
-/* controls.js 维护 data-empty，让空文本框也占一行。 */
-[role="textbox"][data-empty]::before { content: attr(aria-placeholder); color: #6c7080; opacity: 1; }
+
+input, textarea { appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+textarea { resize: none; }

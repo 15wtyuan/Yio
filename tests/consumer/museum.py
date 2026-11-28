@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from museum_input import browser_inputs, compare_inputs
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -100,6 +101,8 @@ def browser_measurements(base, browser_exe, evidence):
         page.locator("#open-home").click()
         page.locator("#open-S02").wait_for()
         border = browser_border_image(page, evidence)
+        inputs = next(p for p in package["pages"] if p["name"] == "I02")
+        browser_inputs(page, base + inputs["url"], evidence)
         version = browser.version
         browser.close()
         if errors:
@@ -120,7 +123,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="yio-m2-museum-") as temp:
         game = Path(temp) / "museum"
         shutil.copytree(REPO / "examples/museum", game)
-        shutil.copyfile(REPO / "tests/consumer/museum/MuseumAudit.cs", game / "MuseumAudit.cs")
+        for probe in (REPO / "tests/consumer/museum").glob("*.cs"):
+            shutil.copyfile(probe, game / probe.name)
 
         def yio(*cmd):
             return json.loads(run([cli, "--root", game, "--json", *cmd], game))
@@ -165,6 +169,7 @@ def main():
         report["godot"]["observed"] = native_border
         report["chromium"]["observed"] = web_border
         (args.evidence / "P04.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        compare_inputs(args.evidence, report)
         print(args.evidence)
 
 

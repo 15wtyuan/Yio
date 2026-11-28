@@ -66,10 +66,14 @@ pub fn filter_number_field_text(text: &str) -> String {
 }
 
 pub(super) fn sanitize(kind: NodeKind, text: &str) -> Cow<'_, str> {
+    if kind == NodeKind::TextArea && text.contains('\r') {
+        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+        return Cow::Owned(sanitize(kind, &normalized).into_owned());
+    }
     let allowed = |c: char| match kind {
         NodeKind::NumberField => is_number_input_char(c),
         NodeKind::TextArea if c == '\n' => true,
-        _ => c >= ' ' && c != '\u{7f}',
+        _ => c == '\t' || (c >= ' ' && c != '\u{7f}'),
     };
     match text.chars().all(allowed) {
         true => Cow::Borrowed(text),
@@ -96,10 +100,19 @@ impl EditState {
         if self.readonly || (range.is_empty() && text.is_empty()) {
             return false;
         }
-        if !text.is_empty() && self.max_length != 0 {
-            let retained =
-                self.value[..range.start].chars().count() + self.value[range.end..].chars().count();
-            if retained + text.chars().count() > self.max_length {
+        let mut text = text;
+        if let Some(limit) = self.max_length.filter(|_| !text.is_empty()) {
+            let retained = self.value[..range.start].encode_utf16().count()
+                + self.value[range.end..].encode_utf16().count();
+            let mut remaining = limit.saturating_sub(retained);
+            for (offset, ch) in text.char_indices() {
+                if ch.len_utf16() > remaining {
+                    text = &text[..offset];
+                    break;
+                }
+                remaining -= ch.len_utf16();
+            }
+            if text.is_empty() {
                 return false;
             }
         }

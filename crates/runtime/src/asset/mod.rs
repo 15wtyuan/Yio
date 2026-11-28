@@ -14,7 +14,7 @@ use decode::{string_at, Reader};
 pub use encode::{try_write_package, write_package, write_package_with_scopes};
 
 pub const PKG_MAGIC: u32 = u32::from_le_bytes(*b"YPKG");
-pub const PKG_FORMAT_VERSION: u32 = 60;
+pub const PKG_FORMAT_VERSION: u32 = 61;
 pub(crate) const MIN_VERSION: u32 = PKG_FORMAT_VERSION;
 pub(crate) const MAX_VERSION: u32 = PKG_FORMAT_VERSION;
 const NULL_IDX: u16 = 0xFFFF;
@@ -41,7 +41,7 @@ pub struct ComponentTemplate {
 pub struct EditInit {
     pub value: String,
     pub placeholder: String,
-    pub max_length: usize, // 0 表示不限长度。
+    pub max_length: Option<usize>,
     pub readonly: bool,
 }
 

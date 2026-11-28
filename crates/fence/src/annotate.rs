@@ -10,11 +10,7 @@ pub fn annotate(tree: &mut IrTree) {
                 .iter()
                 .find(|a| a.name == "role")
                 .map(|a| a.value.as_str());
-            let aria_multiline = el
-                .attributes
-                .iter()
-                .any(|a| a.name == "aria-multiline" && a.value == "true");
-            el.semantic = resolve_semantic(&el.tag, explicit_role, aria_multiline);
+            el.semantic = resolve_semantic(&el.tag, explicit_role);
         }
     }
 }
@@ -65,8 +61,8 @@ mod tests {
     }
 
     #[test]
-    fn div_role_textbox_aria_multiline_is_textarea() {
-        let mut tree = build_tree("div", &[("role", "textbox"), ("aria-multiline", "true")]);
+    fn native_textarea_is_multiline() {
+        let mut tree = build_tree("textarea", &[]);
         annotate(&mut tree);
         assert_eq!(
             semantic_at(&tree, IrNodeId(0)),

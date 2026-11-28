@@ -12,7 +12,6 @@ const CONTROL_ROLES: &[&str] = &[
     "switch",
     "radio",
     "progressbar",
-    "textbox",
 ];
 
 fn node_role(el: &IrElement) -> Option<&str> {
@@ -23,7 +22,7 @@ fn node_role(el: &IrElement) -> Option<&str> {
 }
 
 fn is_control(el: &IrElement) -> bool {
-    node_role(el).is_some_and(|r| CONTROL_ROLES.contains(&r))
+    matches!(el.tag.as_str(), "input" | "textarea") || node_role(el).is_some_and(|r| CONTROL_ROLES.contains(&r))
 }
 
 fn any_rule_matches(rules: &[DynamicRule], tree: &IrTree, node_idx: usize) -> bool {
@@ -221,7 +220,7 @@ fn kind_name_for(el: &IrElement) -> &'static str {
         Some("switch") => "toggle (switch)",
         Some("radio") => "radio button",
         Some("progressbar") => "progress bar",
-        Some("textbox") => "text field",
+        _ if matches!(el.tag.as_str(), "input" | "textarea") => "text field",
         _ => "control",
     }
 }
@@ -251,9 +250,8 @@ fn fix_hint_for(el: &IrElement) -> String {
              `[aria-checked]` attribute selector to style checked/unchecked states — there is \
              no separate check-mark child element."
         ),
-        Some("textbox") => format!(
-            "Provide CSS for <{tag}> (background/border and caret-color so the text field is \
-             visible). Add `aria-multiline=\"true\"` for a multi-line text area."
+        _ if matches!(tag, "input" | "textarea") => format!(
+            "Style <{tag}> with a background or border and a visible caret-color."
         ),
         Some("spinbutton") => format!(
             "Provide CSS for <{tag}> (background/border and caret-color so the number field is \
@@ -580,7 +578,7 @@ mod tests {
 
     #[test]
     fn role_textbox_without_css_errors() {
-        let diags = check(r#"<div role="textbox"></div>"#);
+        let diags = check(r#"<input type="text">"#);
         assert_eq!(diags.len(), 1);
         assert!(
             diags[0].message.contains("caret-color"),

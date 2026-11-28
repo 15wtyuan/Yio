@@ -60,9 +60,9 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `<link rel="stylesheet">` 的 href | 相对所在 HTML 文件 |
 | CSS 内 `url()`（如 background-image） | 内联 `<style>` 相对所在 HTML 文件；外部 CSS 相对**该 CSS 文件**（打包期改写成等价的 HTML 相对路径后统一归一） |
 
-### 2.2 运行时标签（7 个）
+### 2.2 运行时标签
 
-下表是完整的运行时标签注册表。控件与列表没有专属标签——作者在 `<div>` 上写 WAI-ARIA `role` 表达（spec §2.2），如 `<div role="slider">`、`<div role="list">`。列含义：
+下表是完整的运行时标签注册表。文本输入使用原生标签；复合控件和列表在 `<div>` 上写 WAI-ARIA `role` 表达（spec §2.2），如 `<div role="slider">`、`<div role="list">`。列含义：
 
 - **SemanticKind**：打包期标注的稳定语义类型（base 标签按 tag、控件/列表按 `role`）。
 - **Display**：不写 CSS `display` 时的默认显示值。**注意：Yio 运行时不实现 CSS inline flow**——`Inline` 标签运行时被当作 block-level flex（撑满父宽、竖向堆叠），与浏览器的横向 inline 行为不同。为防止 AI 先验错误，inline 布局 box（button/img）**必须放进 flex 容器**，不能裸放在 block 容器里，否则打包报错（见阶段 6.5）。文本级 `span`/`slot` 豁免（其行内混排走 rich-text 模型；但阶段 6.4 的混排检查仍把 slot 按 block 级对待——两次保守判定同因：rich-text 标志打包期烘焙）。
@@ -71,6 +71,8 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 
 | 标签 | SemanticKind | Display | Category | ContentModel | Void |
 |---|---|---|---|---|---|
+| `input` | TextField | Inline | Void | None | 是 |
+| `textarea` | TextArea | Inline | Phrasing | Text | |
 | `div` | Container | Block | Block | Flow | |
 | `span` | TextElement | Inline | Phrasing | Phrasing | |
 | `button` | Button | Inline | Phrasing | Flow | |
@@ -94,7 +96,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 
 ### 2.3 控件与列表：role 驱动
 
-控件与列表没有专属标签。作者在 `<div>`（或其他 base 标签）上写 WAI-ARIA `role` 表达，打包期 `resolve_semantic` 把 `role` 映射到对应 `SemanticKind`：
+复合控件和列表在 `<div>`（或其他 base 标签）上写 WAI-ARIA `role` 表达，打包期 `resolve_semantic` 把 `role` 映射到对应 `SemanticKind`：
 
 | role | SemanticKind | 必需子结构（打包期校验，阶段 6.8） |
 |---|---|---|
@@ -106,7 +108,6 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `switch` | Toggle | — |
 | `radio` | RadioButton | — |
 | `progressbar` | ProgressBar | `data-slot=fill` 子 |
-| `textbox` | TextField（默认）/ TextArea（`aria-multiline=true`） | — |
 | `list` | ListView | `role=listitem` 子（或 `template > role=listitem` 蓝图） |
 | `listitem` | ListItem | — |
 | `tablist` | TabList | `role=tab` 子（panel 靠 `aria-controls` 关联，非 role）。可选 `data-activation="manual"`（值域 `manual` \| `automatic`，缺省 automatic；写坏值报 `FenceBadAttrValue`——语义消费的 data-* 在消费位校验）：manual = 方向键只移焦点、Enter/Space 才提交选中；automatic = 方向键即时选中且焦点跟随 |
@@ -120,7 +121,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 
 - **progressbar**：`aria-valuenow`/`aria-valuemin`/`aria-valuemax`（缺省 min=0/max=100）。填充比例按 ARIA 语义 `(value-min)/(max-min)`（min=0 时与 value/max 等价）；运行时合成 `aria-valuemin` 镜像（改 min 后属性选择器同拍生效）。
 - **spinbutton**（NumberField）：`aria-valuenow`/`aria-valuemin`/`aria-valuemax` + `data-step`。
-- **textbox/textarea/spinbutton** 共用编辑初始值：`aria-placeholder`（占位文本）、`data-maxlength`、`aria-readonly`；textbox/textarea 的初始**值**来自元素文本内容（ARIA 无 textbox-value 属性）。
+- 原生输入框使用 `placeholder`、`maxlength` 和布尔属性 `readonly`。单行框读取 `value`，多行框读取标签内容。最大长度按 UTF-16 码元计算，0 表示不能输入。spinbutton 的编辑设置使用 `aria-placeholder`、`data-maxlength` 和 `aria-readonly`。
 - **radio** 分组用 `data-name`：ARIA 无「radio 组名」属性（标准靠 radiogroup 容器/相邻性表达），用 `data-*` 私有承载；同 `data-name` 自动互斥。
 
 Dropdown 选中值显示：**必需** `data-slot=value` 直接子（内嵌 TextNode）——框架把当前选中项文本写进去；漏写 = `FenceMissingControlChild` 打包期报错（不再静默）。Dropdown 无内置箭头（作者自画）。
@@ -168,8 +169,8 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `div role=spinbutton` | NumberField |
 | `div role=switch` | Toggle |
 | `div role=radio` | RadioButton |
-| `div role=textbox` | TextField |
-| `div role=textbox aria-multiline=true` | TextArea |
+| `input type="text"` | TextField |
+| `textarea` | TextArea |
 | `div role=combobox` | Dropdown |
 | `div role=option` | OptionItem |
 | `div role=progressbar` | ProgressBar |
@@ -207,7 +208,7 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `tabindex` | 焦点顺序 |
 | `draggable` | 拖拽使能（值域 `true` \| `false`，缺省 `false`；浏览器枚举值 `auto` 的原生拖拽语义在自绘引擎无对应物，报 `FenceBadAttrValue`）。`true` = 节点成为 drag_target 候选，pointer-down 后按位移阈值启动 DragStart/DragMove/DragEnd 事件链 |
 | `type` | 通用类型提示（`input[type]` 结构分派已退役，现作普通全局属性透传） |
-| `role` | WAI-ARIA 角色（白名单校验：注册表 12 role + `textbox` + `tabpanel` + `dialog`，未知值报 `FenceUnknownRole`——拼错的 role 静默回退成基础标签类型会跳过全部控件校验，故拒绝） |
+| `role` | WAI-ARIA 角色（白名单校验：注册表 12 role + `tabpanel` + `dialog`，未知值报 `FenceUnknownRole`——拼错的 role 静默回退成基础标签类型会跳过全部控件校验，故拒绝） |
 | `aria-*` | WAI-ARIA 状态/属性（打包期校验 IdRef 关系） |
 | `data-*` | 自定义数据属性（透传，不做结构验证） |
 | `--*` | `--` 前缀属性（透传，可被 `[attr]` 选择器匹配；**不是** var() 解析来源——var 来源三模型见 §5.4：样式表规则 / 行内 `style` / 运行时 SetVar） |
@@ -221,6 +222,8 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 
 | 元素 | 内容属性 |
 |---|---|
+| `input` | `value`, `placeholder`, `readonly`, `maxlength`, `disabled` |
+| `textarea` | `placeholder`, `readonly`, `maxlength`, `disabled` |
 | `img` | `src`, `alt`, `width`, `height` |
 | `button` | `disabled`（布尔属性 presence = true；映射运行时 disabled 态——点击抑制 / `:disabled` 伪类 / 指针不给手型，与运行时 disabled API 同一语义） |
 | `slot` | `name` |
@@ -530,13 +533,13 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 ### 阶段 6.7：控件 CSS 命中校验
 
-**根因**：Yio 控件（role 驱动：`progressbar`/`slider`/`switch`/`radio`/`textbox`/`spinbutton`/`combobox`）**不带 UA 默认样式**——core 刻意保持纯净，不开「框架自带样式源」先例。写了控件却没匹配的 CSS 规则 = 运行时渲染空白。浏览器会套自己的 UA 样式表，预览看着正常，打包进 Yio 却空——作者无法从预览察觉。本检查在打包期拦下，明确告诉作者差异。
+**根因**：Yio 控件（role 驱动：`progressbar`/`slider`/`switch`/`radio`/`spinbutton`/`combobox`）**不带 UA 默认样式**——core 刻意保持纯净，不开「框架自带样式源」先例。写了控件却没匹配的 CSS 规则 = 运行时渲染空白。浏览器会套自己的 UA 样式表，预览看着正常，打包进 Yio 却空——作者无法从预览察觉。本检查在打包期拦下，明确告诉作者差异。
 
 **规则**：受校验控件（`role` 在控件 role 白名单）若**无任何 `<style>` 规则的选择器命中它本身** → `FenceControlWithoutCss` error，打包失败。**必需子节点（§6.8 契约表）的每个实例同样须被命中**，任一无命中 → `FenceControlChildWithoutCss` error——本体命中只证明作者在样式控件，不证明子部件被样式（thumb 无 background = 可拖不可见的隐形滑块头）；`option`/`listitem` 多实例逐个查（存在一个被命中的不算过），template 蓝图内的 listitem 同样查。tag / class / id / 后代 / 属性选择器落地在该节点都算命中；伪类（`:hover` 等）不门控（带状态规则同样表明作者在样式控件）。**只有完全无命中才报错**。
 
 **选择器匹配**：复用 stage 4.5 解析出的 `dynamic_rules`，按 tag/class/id/attr 字面对照 IrElement 判定（fence-local，不依赖运行时 Node）。Descendant 沿祖先链逐层尝试；Child（`>`，#114）限直接父——直父不命中即整链不命中（与 core `match_element_with_state` 同款语义）。`+` `~` 仍拒。
 
-**教学文案**：指出控件无内置默认样式，再按 role 给出修复指引（`data-slot` 子节点型：progressbar/slider 引导为控件本身 + `data-slot=fill`/`thumb` 子配 CSS；switch/radio 引导 `[aria-checked]` 属性选择器；combobox 引导控件本身 + `role=listbox`/`role=option` 子；textbox/spinbutton 引导 background/border + caret-color）。
+**教学文案**：指出控件无内置默认样式，再按 role 给出修复指引（`data-slot` 子节点型：progressbar/slider 引导为控件本身 + `data-slot=fill`/`thumb` 子配 CSS；switch/radio 引导 `[aria-checked]` 属性选择器；combobox 引导控件本身 + `role=listbox`/`role=option` 子；input/textarea/spinbutton 引导 background/border + caret-color）。
 
 ### 阶段 6.7b：控件结构 CSS 契约校验
 
@@ -562,7 +565,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 - `tablist` → 直接子含 `role=tab`（panel 靠 `aria-controls` 跨树关联，不在此校验）
 - `tree` → 直接子含 `role=treeitem`（嵌套条目直接嵌在 treeitem 内，无 group 包装层）
 
-`textbox`/`spinbutton`/`switch`/`radio`/`option`/`listitem`/`tab`/`tabpanel` 无必需子角色（不校验）。
+`input`/`textarea`/`spinbutton`/`switch`/`radio`/`option`/`listitem`/`tab`/`tabpanel` 无必需子角色（不校验）。
 
 **tabpanel 不得手写内联 `display:none`**：TabList 运行时切面板 = 激活面板 unset inline display 回落作者样式（显隐所有权归控件，激活态布局归作者）——作者内联 `display:none` 烙进打包期 base_style 后 unset 清不掉，激活面板永久不可见（静默坏，无运行时症状）。非激活面板的初始隐藏由控件运行时首帧负责，作者不可（也无需）手写；手写即 `FenceTabpanelHiddenByAuthor` error。
 
@@ -603,11 +606,11 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 | `FenceLinkInvalidChild` | `<a>` 的子元素不是文本/嵌 `span`（`img-in-a`、`a-in-a` 等）（#74）。详见 §2.2 `<a>` 规则 |
 | `FenceBorderWithoutStyle` | **warning**：`border-width` 已声明但 `border-style` 缺省（CSS initial=none，浏览器不画边框，Yio 会画）；预览 ≠ 运行时 |
 | `FenceBgImageWithoutSize` | **warning**：`background-image` 已声明但 `background-size` 缺省（CSS 默认 auto=原始尺寸，Yio 默认 stretch=拉伸填满）；预览 ≠ 运行时 |
-| `FenceControlWithoutCss` | role 驱动控件（`progressbar`/`slider`/`switch`/`radio`/`textbox`/`spinbutton`/`combobox`）无任何 `<style>` 规则命中。控件不带 UA 默认样式，无 CSS = 运行时空白；须为控件及其 `data-slot` 子节点提供 CSS（详见阶段 6.7） |
+| `FenceControlWithoutCss` | role 驱动控件（`progressbar`/`slider`/`switch`/`radio`/`spinbutton`/`combobox`）无任何 `<style>` 规则命中。控件不带 UA 默认样式，无 CSS = 运行时空白；须为控件及其 `data-slot` 子节点提供 CSS（详见阶段 6.7） |
 | `FenceControlChildWithoutCss` | 控件的必需子节点（`data-slot=fill`/`thumb`/`value`、`role=listbox`/`option`/`listitem`/`tab`）无任何规则命中——本体命中不证明子部件被样式（隐形滑块头/隐形列表行）。每个实例都查（详见阶段 6.7） |
 | `FenceControlStructureCss` | 控件结构 CSS 契约缺失（当前契约：`combobox` 本体缺 `position:relative`，或其子树内 `role=listbox` 弹层缺 `position:absolute`）。视觉规则命中 ≠ 结构声明齐全，缺锚点/脱流到 PlayMode 才显形；详见阶段 6.7b |
 | `FenceMissingControlChild` | role 驱动控件缺必需子角色/slot（`combobox` 缺 `role=listbox`、`listbox` 缺 `role=option`、`slider` 缺 `data-slot=thumb`、`progressbar` 缺 `data-slot=fill`、`list` 缺 `role=listitem`、`tablist` 缺 `role=tab`、`tree` 缺 `role=treeitem`）。控件结构由作者写，漏写 = 运行时半残控件；详见阶段 6.8 |
-| `FenceUnknownRole` | `role` 属性值不在 role 注册表（`ROLE_TO_SEMANTIC` + `textbox`/`tabpanel`/`dialog` 例外）。拼错防护：未知 role 若静默回退成基础标签类型，元素会跳过全部控件校验（必需子结构、CSS 命中、结构 CSS），构建绿灯但运行时空白——「不静默降级」原则拒绝此类 |
+| `FenceUnknownRole` | `role` 属性值不在 role 注册表（`ROLE_TO_SEMANTIC` + `tabpanel`/`dialog` 例外）。拼错防护：未知 role 若静默回退成基础标签类型，元素会跳过全部控件校验（必需子结构、CSS 命中、结构 CSS），构建绿灯但运行时空白——「不静默降级」原则拒绝此类 |
 | `FenceStylesheetNotFound` | `<link rel="stylesheet">` 的外部 CSS 读取失败（href 相对所在 HTML 文件解析，报错带完整路径；静默丢样式是最难排查的降级形态） |
 | `FenceDisplayInline` | **warning**：显式 `display: inline` 声明。围栏没有 inline flow——inline 运行时映射为 flex 容器，与浏览器 inline（收缩宽 + 横排流）语义不同，显式声明多半是先验误用 |
 | `FenceLayoutTransitionEndpoint` | **error**：layout 动画端点域不一致或含 auto（#10）。transition width/height 的静态可见端点（inline + 结构匹配 class 规则，伪类变体算结构命中；`.a.b` 这类运行时 add_class 组合不在此列）域不齐（px vs % vs vw）或含 `auto`——运行时行为是离散跳变而浏览器平滑过渡，先验分歧打包期硬拒。运行时组合端点由 core `EVT_TRANSITION_SNAP` 警告事件兜底 |

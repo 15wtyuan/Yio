@@ -1154,7 +1154,7 @@ mod tests {
             Some(ControlInit::TextField(EditInit {
                 value: String::new(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             })),
         );
@@ -1198,7 +1198,7 @@ mod tests {
             Some(ControlInit::TextField(EditInit {
                 value: "sample".into(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             })),
         );
@@ -1243,7 +1243,7 @@ mod tests {
                 crate::asset::EditInit {
                     value: "hello".into(),
                     placeholder: String::new(),
-                    max_length: 0,
+                    max_length: None,
                     readonly: false,
                 },
             )),
@@ -1274,7 +1274,7 @@ mod tests {
                 crate::asset::EditInit {
                     value: String::new(),
                     placeholder: "enter text".into(),
-                    max_length: 0,
+                    max_length: None,
                     readonly: false,
                 },
             )),
@@ -1306,7 +1306,7 @@ mod tests {
                 crate::asset::ControlInit::TextArea(crate::asset::EditInit {
                     value: "multi\nline".into(),
                     placeholder: String::new(),
-                    max_length: 0,
+                    max_length: None,
                     readonly: false,
                 }),
                 "TextArea",
@@ -1317,7 +1317,7 @@ mod tests {
                     edit: crate::asset::EditInit {
                         value: "42".into(),
                         placeholder: String::new(),
-                        max_length: 0,
+                        max_length: None,
                         readonly: false,
                     },
                     min: 0.0,

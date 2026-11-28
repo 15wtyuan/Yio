@@ -25,6 +25,9 @@ pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
     let mut nodes = Vec::new();
     for (index, node) in parsed.tree.nodes.iter().enumerate() {
         let parent = node.parent.and_then(|p| indices[p.0]);
+        if node.parent.is_some_and(|p| textarea_element(&parsed.tree.nodes[p.0].kind)) {
+            continue;
+        }
         if let Some(template) = lower_node(parsed, index, parent)? {
             indices[index] = Some(nodes.len());
             nodes.push(template);
@@ -34,6 +37,10 @@ pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
         return Err("组件无可实例化节点".into());
     }
     Ok(nodes)
+}
+
+pub(crate) fn textarea_element(kind: &IrNodeKind) -> bool {
+    matches!(kind, IrNodeKind::Element(el) if el.tag == "textarea")
 }
 
 pub(crate) fn lower_node(
@@ -72,12 +79,13 @@ pub(crate) fn lower_node(
                 id_attr: attr(el, "id"),
                 classes: extract_classes(el),
                 role: attr(el, "role"),
+                custom_tag: attr(el, "role").map(|_| el.tag.clone()),
                 data_slot: attr(el, "data-slot"),
                 attrs: extract_attrs(el),
                 tabindex: attr(el, "tabindex").and_then(|s| s.parse().ok()),
                 disabled: attr(el, "disabled").is_some(),
                 draggable: attr(el, "draggable").as_deref() == Some("true"),
-                rich_text_block: parsed.rich_text_blocks.contains(&index),
+                rich_text_block: el.tag != "textarea" && parsed.rich_text_blocks.contains(&index),
                 control_init: extract_control_init(kind, el, index, &parsed.tree),
                 ..TemplateNode::default()
             }
@@ -244,8 +252,9 @@ pub(crate) fn attr(el: &IrElement, name: &str) -> Option<String> {
         .map(|a| a.value.clone())
 }
 
-/// 模板保留需要按属性名读取的 ARIA 引用和组件 part。
-pub(crate) const ATTR_STORE_WHITELIST: &[&str] = &["aria-controls", "aria-labelledby", "part"];
+pub(crate) const ATTR_STORE_WHITELIST: &[&str] = &[
+    "aria-controls", "aria-labelledby", "part", "readonly", "type", "placeholder", "maxlength", "value"
+];
 
 /// 按属性名排序，让相同输入产生相同的包字节。
 pub(crate) fn extract_attrs(el: &IrElement) -> Vec<(String, String)> {
@@ -310,14 +319,22 @@ pub(crate) fn extract_control_init(
             checked: bool_attr(el, "aria-checked"),
             name: attr(el, "data-name").unwrap_or_default(),
         }),
-        NodeKind::TextField => Some(ControlInit::TextField(extract_edit_init_with_value(
-            el,
-            collect_element_text(ir_idx, tree),
-        ))),
-        NodeKind::TextArea => Some(ControlInit::TextArea(extract_edit_init_with_value(
-            el,
-            collect_element_text(ir_idx, tree),
-        ))),
+        NodeKind::TextField | NodeKind::TextArea => {
+            let value = if kind == NodeKind::TextField {
+                attr(el, "value").unwrap_or_default().replace(['\r', '\n'], "")
+            } else {
+                // HTML discards the first LF immediately following the textarea start tag.
+                let text = collect_element_text(ir_idx, tree);
+                text.strip_prefix('\n').unwrap_or(&text).to_owned()
+            };
+            let edit = EditInit {
+                value,
+                placeholder: attr(el, "placeholder").unwrap_or_default(),
+                max_length: attr(el, "maxlength").and_then(|v| v.parse().ok()),
+                readonly: attr(el, "readonly").is_some(),
+            };
+            Some(if kind == NodeKind::TextField {ControlInit::TextField(edit)} else {ControlInit::TextArea(edit)})
+        }
         NodeKind::Dropdown => Some(ControlInit::Dropdown {
             selected_index: dropdown_selected_index(ir_idx, tree),
             option_values: dropdown_option_values(ir_idx, tree),
@@ -369,7 +386,7 @@ fn extract_edit_init_with_value(el: &IrElement, value: String) -> EditInit {
         placeholder: attr(el, "aria-placeholder").unwrap_or_default(),
         max_length: attr(el, "data-maxlength")
             .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
+            .filter(|&n| n != 0),
         readonly: bool_attr(el, "aria-readonly"),
     }
 }

@@ -405,6 +405,9 @@ impl<'a> Walker<'a> {
                     ));
                 }
                 let tpl_idx = self.emit_node(parsed, html_rel, nid, parent_tpl, in_projection)?;
+                if crate::bridge::textarea_element(&node.kind) {
+                    return Ok(());
+                }
                 for &c in &node.children {
                     self.walk_node(parsed, html_rel, c, Some(tpl_idx), in_projection)?;
                 }
@@ -489,6 +492,9 @@ impl<'a> Walker<'a> {
                     return self.expand_host(comp, comp_rel, nid, parent_tpl, true);
                 }
                 let tpl_idx = self.emit_node(comp, comp_rel, nid, parent_tpl, true)?;
+                if crate::bridge::textarea_element(&node.kind) {
+                    return Ok(());
+                }
                 for &c in &node.children {
                     self.walk_component_node(
                         comp,
