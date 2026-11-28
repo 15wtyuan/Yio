@@ -46,7 +46,7 @@ pub fn check_consistency(
         }
 
         if s.clip_path.is_some()
-            && (s.overflow_x == OverflowMode::Scroll || s.overflow_y == OverflowMode::Scroll)
+            && (yio_core::scroll::capable(s.overflow_x) || yio_core::scroll::capable(s.overflow_y))
         {
             diags.push(Diagnostic::error(
                 DiagnosticCode::FenceClipPathScrollCombo,
