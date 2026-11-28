@@ -293,6 +293,7 @@ fn detect_cycle<'a>(
 }
 
 pub struct ExpansionOutput {
+    pub(crate) clip_tree: Option<IrTree>,
     pub nodes: Vec<TemplateNode>,
     /// 每个实例的局部规则都以宿主在模板中的索引为界。
     pub scopes: Vec<(usize, DynamicRuleTable)>,
@@ -305,6 +306,8 @@ pub struct ExpansionOutput {
 type SlotAssignment = HashMap<Option<String>, Vec<yio_fence::ir::IrNodeId>>;
 
 struct Walker<'a> {
+    source_file: &'a str,
+    clip_tree: Option<IrTree>,
     registry: &'a ComponentRegistry,
     stack: Vec<String>,
     scopes: Vec<(usize, DynamicRuleTable)>,
@@ -327,7 +330,13 @@ pub fn bridge_with_components(
         ));
     }
     validate_template_children(&parsed.tree)?;
+    let has_components = parsed.tree.nodes.iter().any(|n| {
+        matches!(&n.kind,
+        IrNodeKind::Element(el) if el.semantic == Some(SemanticKind::CustomElement))
+    });
     let mut w = Walker {
+        source_file: html_rel,
+        clip_tree: has_components.then(IrTree::default),
         registry,
         stack: Vec::new(),
         scopes: Vec::new(),
@@ -345,6 +354,7 @@ pub fn bridge_with_components(
         return Err("组件无可实例化节点，产物为空".into());
     }
     Ok(ExpansionOutput {
+        clip_tree: w.clip_tree,
         nodes: w.nodes,
         scopes: w.scopes,
         extra_keyframes: w.extra_keyframes,
@@ -624,6 +634,22 @@ impl<'a> Walker<'a> {
             *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
         }
         let index = self.nodes.len();
+        if let Some(tree) = &mut self.clip_tree {
+            // 组件内跨界形成的诊断定位到页面中的实例，投影内容保留其调用处的源位置。
+            let original = &parsed.tree.nodes[id.0];
+            let parent = parent.map(yio_fence::ir::IrNodeId);
+            let span = if file == self.source_file {
+                original.span
+            } else {
+                parent.map(|p| tree.nodes[p.0].span).unwrap_or_default()
+            };
+            let mirrored = match &original.kind {
+                IrNodeKind::Element(el) => tree.push_element(el.clone(), span, parent),
+                IrNodeKind::Text(_) => tree.push_text(String::new(), span, parent),
+                _ => unreachable!("non-content elements were filtered before emission"),
+            };
+            debug_assert_eq!(mirrored.0, index);
+        }
         self.nodes.push(node);
         Ok(index)
     }
@@ -710,6 +736,43 @@ mod tests {
             registry,
         )
         .expect_err("pack should fail")
+    }
+
+    #[test]
+    fn validate_clips_after_component_and_slot_expansion() {
+        let registry = registry_with(
+            r#"<style>.frame { overflow:hidden }</style>
+            <div class="frame"><div class="frame" part="surface"><slot></slot></div></div>"#,
+        );
+        let page = r#"<style>.root { overflow:hidden } .clip {clip-path:circle(40%)}</style>
+            <div class="root"><div class="root"><game-item-card><div class="clip" style="clip-path:circle(40%)"></div></game-item-card></div></div>"#;
+        let failure = pack_page_err(&registry, page);
+        assert!(failure
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "FenceClipChainTooDeep" && d.file == "page.html" && d.line == 2));
+        pack_page(
+            &registry,
+            &page.replace("style=\"clip-path:circle(40%)\"", ""),
+        );
+        pack_page(
+            &registry,
+            r#"<style>.projected {overflow:auto}</style><div><game-item-card><div class="projected" style="clip-path:circle(25%)"></div></game-item-card></div>"#,
+        );
+        let scroller =
+            registry_with(r#"<div class="surface" part="face" style="overflow:auto"></div>"#);
+        let failure = pack_page_err(
+            &scroller,
+            r#"<style>game-item-card:hover::part(face) {clip-path:circle(40%)}</style><div><game-item-card></game-item-card></div>"#,
+        );
+        assert!(failure
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "FenceClipPathScrollCombo"));
+        pack_page(
+            &scroller,
+            r#"<style>.surface {clip-path:circle(40%)}</style><div><game-item-card></game-item-card></div>"#,
+        );
     }
 
     fn err_text(err: &crate::diag::BuildFailure) -> String {

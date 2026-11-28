@@ -1,5 +1,5 @@
 pub mod annotate;
-mod clip_check;
+pub mod clip_check;
 pub mod component_scope_check;
 pub mod consistency_check;
 pub mod control_css_check;

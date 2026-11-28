@@ -95,6 +95,23 @@ fn pack_components_inner(
                 ));
             }
         };
+        if let Some(tree) = &out.clip_tree {
+            let errors = yio_fence::clip_check::check_scoped(
+                tree,
+                &parsed.dynamic_rules,
+                &out.scopes,
+                html_rel,
+                &yio_fence::diagnostic::LineMap::new(src),
+            );
+            if !errors.is_empty() {
+                diagnostics.extend(
+                    errors
+                        .iter()
+                        .map(|d| PackDiagnostic::from_fence(d, name, html_rel)),
+                );
+                continue;
+            }
+        }
         // 展开的组件图片路径已经按各自的源文件解析。
         let mut keyframes = translate_keyframes(&parsed.keyframes);
         for kf in out.extra_keyframes {

@@ -3,7 +3,9 @@ use crate::ir::{IrElement, IrNodeId, IrTree};
 use crate::selector::MUTABLE_ATTRIBUTES;
 use std::collections::{BTreeMap, BTreeSet};
 use yio_core::render::MAX_CLIP_CHAIN;
-use yio_core::style::dynamic::{AttrOp, Combinator, Compound, Declaration, DynamicRule};
+use yio_core::style::dynamic::{
+    AttrOp, Combinator, Compound, Declaration, DynamicRule, DynamicRuleTable,
+};
 use yio_core::style::mapping::{parse_overflow_axes, parse_overflow_axis};
 use yio_core::style::resolved::OverflowMode;
 use yio_core::style::syntax::DeclarationList;
@@ -40,11 +42,10 @@ fn guard(
     classes: &BTreeSet<&str>,
 ) -> Option<Guard> {
     let el = tree.element(IrNodeId(idx))?;
-    if part.part.is_some()
-        || part
-            .tag
-            .as_ref()
-            .is_some_and(|t| !t.eq_ignore_ascii_case(&el.tag))
+    if part
+        .tag
+        .as_ref()
+        .is_some_and(|t| !t.eq_ignore_ascii_case(&el.tag))
         || part
             .id
             .as_ref()
@@ -71,6 +72,7 @@ fn guard(
     }
     let local: Vec<_> = attr(el, "class").unwrap_or("").split_whitespace().collect();
     let anchored = ancestor
+        || part.part.is_some()
         || part.id.is_some()
         || part.tag.is_some()
         || !part.attrs.is_empty()
@@ -122,6 +124,7 @@ fn alternatives(
     parts: &[Compound],
     ancestor: bool,
     classes: &BTreeSet<&str>,
+    bound: Option<usize>,
 ) -> Vec<Guard> {
     let Some((part, prefix)) = parts.split_last() else {
         return Vec::new();
@@ -133,16 +136,16 @@ fn alternatives(
         return vec![local];
     }
     let mut result = Vec::new();
-    let mut parent = tree.nodes[idx].parent;
+    let mut parent = tree.nodes[idx].parent.filter(|_| Some(idx) != bound);
     while let Some(p) = parent {
-        for mut path in alternatives(tree, p.0, prefix, true, classes) {
+        for mut path in alternatives(tree, p.0, prefix, true, classes, bound) {
             path.extend_from_slice(&local);
             if path.is_empty() {
                 return vec![path];
             }
             result.push(path);
         }
-        if part.combinator == Combinator::Child {
+        if part.combinator == Combinator::Child || Some(p.0) == bound {
             break;
         }
         parent = tree.nodes[p.0].parent;
@@ -323,6 +326,22 @@ pub(crate) fn check(
     file: &str,
     lines: &LineMap,
 ) -> Vec<Diagnostic> {
+    check_scoped(tree, rules, &[], file, lines)
+}
+
+/// 组件展开之后，父子仍共享裁剪链，规则只匹配其所属作用域与显式导出的部件。
+pub fn check_scoped(
+    tree: &IrTree,
+    rules: &[DynamicRule],
+    scopes: &[(usize, DynamicRuleTable)],
+    file: &str,
+    lines: &LineMap,
+) -> Vec<Diagnostic> {
+    let sheets = std::iter::once((None, rules)).chain(
+        scopes
+            .iter()
+            .map(|(owner, table)| (Some(*owner), table.rules.as_slice())),
+    );
     let inline: Vec<Vec<Declaration>> = tree
         .nodes
         .iter()
@@ -344,8 +363,9 @@ pub(crate) fn check(
                 .unwrap_or_default()
         })
         .collect();
-    let all = rules
-        .iter()
+    let all = sheets
+        .clone()
+        .flat_map(|(_, rules)| rules)
         .flat_map(|r| &r.declarations)
         .chain(inline.iter().flatten());
     if !all.clone().any(|d| clipping_property(&d.prop)) {
@@ -364,19 +384,19 @@ pub(crate) fn check(
         }
     }
     let relevant = |d: &Declaration| clipping_property(&d.prop) || needed.contains(d.prop.as_str());
-    let mut ranked: Vec<_> = rules
-        .iter()
-        .filter_map(|r| {
+    let mut ranked: Vec<_> = sheets
+        .flat_map(|(owner, rules)| rules.iter().map(move |rule| (owner, rule)))
+        .filter_map(|(owner, r)| {
             let decls: Vec<_> = r
                 .declarations
                 .iter()
                 .filter(|d| relevant(d))
                 .cloned()
                 .collect();
-            (!decls.is_empty()).then_some((&r.selector, decls))
+            (!decls.is_empty()).then_some((owner, &r.selector, decls))
         })
         .collect();
-    ranked.sort_by_key(|(selector, _)| selector.specificity);
+    ranked.sort_by_key(|(_, selector, _)| selector.specificity);
     let local: Vec<Vec<_>> = inline
         .iter()
         .map(|v| v.iter().filter(|d| relevant(d)).cloned().collect())
@@ -386,11 +406,47 @@ pub(crate) fn check(
         .flat_map(str::split_whitespace)
         .collect();
     let mut domains = Domains::new();
+    let hosts: BTreeSet<_> = (0..tree.nodes.len())
+        .filter(|&idx| {
+            tree.element(IrNodeId(idx))
+                .is_some_and(|el| el.semantic == Some(crate::schema::SemanticKind::CustomElement))
+        })
+        .collect();
+    let mut owners = vec![None; tree.nodes.len()];
     let mut matched = Vec::new();
     for (idx, declarations) in local.iter().enumerate() {
         let mut list = Vec::new();
-        for (selector, declarations) in &ranked {
-            let alternatives = alternatives(tree, idx, &selector.compound, false, &classes);
+        let owner = tree.nodes[idx].parent.and_then(|p| {
+            if hosts.contains(&p.0) {
+                Some(p.0)
+            } else {
+                owners[p.0]
+            }
+        });
+        owners[idx] = owner;
+        // 投影节点要在组件展开之后才能确定父链、继承变量和 CSS 作用域。
+        if scopes.is_empty() && owner.is_some() {
+            matched.push(list);
+            continue;
+        }
+        for (scope, selector, declarations) in &ranked {
+            let (target, applicable_scope) =
+                match selector.compound.last().and_then(|p| p.part.as_deref()) {
+                    Some(part) => {
+                        let Some(host) = owner else { continue };
+                        if tree.element(IrNodeId(idx)).and_then(|el| attr(el, "part")) != Some(part)
+                        {
+                            continue;
+                        }
+                        (host, owners[host])
+                    }
+                    None => (idx, owner),
+                };
+            if *scope != applicable_scope {
+                continue;
+            }
+            let alternatives =
+                alternatives(tree, target, &selector.compound, false, &classes, *scope);
             if alternatives.is_empty() {
                 continue;
             }
