@@ -32,23 +32,33 @@ fn display_caret(edit: &EditState, display: &str, range: Option<(usize, usize)>)
     }
 }
 
+pub(crate) fn single_line_inset(node: &crate::scene::Node, layout: &TextLayout) -> f32 {
+    if node.kind != crate::scene::node::NodeKind::TextField {
+        return 0.0;
+    }
+    let css = &node.style.taffy_style;
+    let edges: f32 = [css.border.top, css.border.bottom, css.padding.top, css.padding.bottom]
+        .into_iter().map(crate::render::resolve_lp).sum();
+    ((node.layout_rect.h - edges - layout.text_height) * 0.5).max(0.0)
+}
+
 pub(crate) fn caret_rect(
     edit: &EditState,
     layout: &TextLayout,
     display: &str,
     range: Option<(usize, usize)>,
-    style: &crate::style::resolved::ResolvedStyle,
-    width: f32,
+    node: &crate::scene::Node,
 ) -> Option<crate::scene::Rect> {
     use crate::render::resolve_lp;
     use crate::style::resolved::TextAlign;
     let ranges = line_byte_ranges(layout, display);
     let (x, index) = cursor_pixel_x(layout, &ranges, display_caret(edit, display, range));
     let line = layout.lines.get(index)?;
+    let style = &node.style;
     let css = &style.taffy_style;
     let left = resolve_lp(css.border.left) + resolve_lp(css.padding.left);
     let right = resolve_lp(css.border.right) + resolve_lp(css.padding.right);
-    let remaining = (width - left - right - line.width).max(0.0);
+    let remaining = (node.layout_rect.w - left - right - line.width).max(0.0);
     let aligned = match style.text_align {
         TextAlign::Left => 0.0,
         TextAlign::Center => remaining * 0.5,
@@ -56,7 +66,8 @@ pub(crate) fn caret_rect(
     };
     Some(crate::scene::Rect {
         x: left + aligned + x - edit.view_x,
-        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top) + line.y - edit.view_y,
+        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top)
+            + single_line_inset(node, layout) + line.y - edit.view_y,
         w: 1.0,
         h: line.height,
     })

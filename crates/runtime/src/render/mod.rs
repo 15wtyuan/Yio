@@ -1674,12 +1674,13 @@ fn render_one_node(
                 )
             });
             let caret = if scene.focused_node == Some(n.id) && !e.readonly && e.cursor_visible {
-                crate::scene::control::caret_rect(e, &layout, &display, comp_range, s, rect.w)
+                crate::scene::control::caret_rect(e, &layout, &display, comp_range, n)
             } else {
                 None
             };
-            if off_left != 0.0 || off_top != 0.0 {
-                bake_content_offset(&mut layout, off_left, off_top);
+            let text_top = off_top + crate::scene::control::single_line_inset(n, &layout);
+            if off_left != 0.0 || text_top != 0.0 {
+                bake_content_offset(&mut layout, off_left, text_top);
             }
             let (sel_b, sel_e) = e.selection_range();
             if e.composition.is_none() && sel_b < sel_e {

@@ -503,7 +503,7 @@ impl Stage {
         let layout = scene.text_layouts.get(node.index())?.as_ref()?;
         let mask = n.style.text_security.map(crate::scene::control::mask_char);
         let (display, comp_range) = display_value_masked(e, mask);
-        let caret = caret_rect(e, layout, &display, comp_range, &n.style, n.layout_rect.w)?;
+        let caret = caret_rect(e, layout, &display, comp_range, n)?;
         let wm = scene
             .world_transforms
             .get(node.index())

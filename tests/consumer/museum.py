@@ -90,6 +90,8 @@ def browser_measurements(base, browser_exe, evidence, cases):
         count = page.locator("#matches")
         page.locator("#search").fill("border-image-slice")
         catalog.append(count.inner_text())
+        field = page.locator("#search").bounding_box()
+        (evidence/"catalog-field.json").write_text(json.dumps([field[k] for k in ("x","y","width","height")]))
         page.screenshot(path=evidence/"catalog-search.png")
         for group in ("L", "P"):
             page.locator("#group-"+group).click()
@@ -178,8 +180,18 @@ def main():
         finally:
             yio("preview", "--stop")
         expected_catalog = ["1 项","无匹配标本","1 项","1 项","有差异","无匹配标本","1 项","无匹配标本"]
+        text_bands = []
         for platform in (godot_dir, browser_dir):
             assert json.loads((platform/"catalog.json").read_text(encoding="utf-8")) == expected_catalog, platform
+            x, y, w, h = [round(v) for v in json.loads((platform/"catalog-field.json").read_text())]
+            with Image.open(platform/"catalog-search.png") as image:
+                # The first letters avoid the caret and field outline on both renderers.
+                glyphs = image.convert("RGB").crop((x+14, y+3, x+min(100,w-14), y+h-3))
+                rows = [r+3 for r in range(glyphs.height)
+                        if any(max(glyphs.getpixel((c,r))) < 130 for c in range(glyphs.width))]
+            assert rows and abs(rows[0] - (h-1-rows[-1])) <= 5, (platform, rows, h)
+            text_bands.append((rows[0], rows[-1]))
+        assert all(abs(a-b) <= 2 for a,b in zip(*text_bands)), text_bands
         for platform, result in (("Godot", native), ("Chromium", web)):
             if result != EXPECTED:
                 raise AssertionError(f"{platform}: expected {EXPECTED}, observed {result}")

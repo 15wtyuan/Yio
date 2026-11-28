@@ -103,6 +103,11 @@ public partial class Museum
         await ClickNode("search");
         foreach (char ch in "border-image-slice") await InputKey(Key.None, ch);
         Count();
+        var bounds = page.Get<Yio.TextField>("search").Geometry.WorldRect;
+        var origin = stage.ToViewport(new Vector2(bounds.X, bounds.Y));
+        var end = stage.ToViewport(new Vector2(bounds.X+bounds.Width, bounds.Y+bounds.Height));
+        File.WriteAllText(Path.Combine(directory, "catalog-field.json"),
+            JsonSerializer.Serialize(new[] { origin.X, origin.Y, end.X-origin.X, end.Y-origin.Y }));
         using (var searchFrame = GetViewport().GetTexture().GetImage())
             if (searchFrame.SavePng(Path.Combine(directory, "catalog-search.png")) != Error.Ok)
                 throw new IOException("Unable to save catalog search");
