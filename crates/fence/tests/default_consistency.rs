@@ -26,7 +26,6 @@ const REPRESENTATION_DIFF_PROPS: &[&str] = &[
 
 /// 这些初始值表示没有效果，对应解析器会保留空的效果字段。
 const UNCONSUMED_DEFAULT_PROPS: &[&str] = &[
-    "border-image-slice",
     "text-shadow",
     "-webkit-text-stroke",
     "font-effect",

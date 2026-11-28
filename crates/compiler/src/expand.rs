@@ -620,15 +620,15 @@ impl<'a> Walker<'a> {
         if let Some(path) = &mut node.style.background_image {
             *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
         }
+        if let Some(path) = &mut node.style.border_image_source {
+            *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
+        }
         let index = self.nodes.len();
         self.nodes.push(node);
         Ok(index)
     }
 }
 
-        if let Some(path) = &mut node.style.border_image_source {
-            *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
-        }
 fn slot_names(tree: &IrTree) -> Result<HashSet<Option<String>>, String> {
     let mut names = HashSet::new();
     for node in &tree.nodes {
