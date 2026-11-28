@@ -21,11 +21,10 @@ u.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 u.FindWindowW.restype = wintypes.HWND
 u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 u.GetForegroundWindow.restype = wintypes.HWND
-u.GetAncestor.restype = wintypes.HWND
-u.WindowFromPoint.argtypes = [wintypes.POINT]
-u.WindowFromPoint.restype = wintypes.HWND
-u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
-                           ctypes.c_int, ctypes.c_int, wintypes.UINT]
+u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+u.FindWindowExW.restype = wintypes.HWND
+u.GetFocus.restype = wintypes.HWND
+input_methods = set()
 
 def until(get, description, seconds=18):
     start = time.monotonic()
@@ -36,41 +35,39 @@ def until(get, description, seconds=18):
     raise RuntimeError(description)
 
 
-def focus_packer(hwnd):
-    if u.GetForegroundWindow() == hwnd:
-        return
-    until(lambda: u.IsWindowVisible(hwnd), "Packer window is not visible")
-    if u.SetForegroundWindow(hwnd) and u.GetForegroundWindow() == hwnd:
-        return
-
-    # Windows can decline programmatic focus. Click only the packer's verified title bar.
-    keep_geometry = 0x0001 | 0x0002 | 0x0010  # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
-    u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, keep_geometry)  # HWND_TOPMOST
+def window_key(hwnd, vk, ctrl):
+    thread = u.GetWindowThreadProcessId(hwnd, None)
+    caller = ctypes.windll.kernel32.GetCurrentThreadId()
+    if not u.AttachThreadInput(caller, thread, True):
+        raise RuntimeError("Could not attach to the test packer's input queue")
+    state = (ctypes.c_ubyte * 256)()
     try:
-        bounds = wintypes.RECT()
-        if not u.GetWindowRect(hwnd, ctypes.byref(bounds)):
-            raise RuntimeError("Could not locate packer window")
-        title = wintypes.POINT((bounds.left + bounds.right) // 2,
-                               bounds.top + u.GetSystemMetrics(4) // 2 + u.GetSystemMetrics(33))
-        point = (title.x & 0xffff) | ((title.y & 0xffff) << 16)
-        until(lambda: u.WindowFromPoint(title) == hwnd and
-              u.SendMessageW(hwnd, 0x0084, 0, point) == 2, "Packer title bar is covered", 3)
-        previous = wintypes.POINT()
-        if not u.GetCursorPos(ctypes.byref(previous)) or not u.SetCursorPos(title.x, title.y):
-            raise RuntimeError("Could not reach packer title bar")
-        try:
-            if u.WindowFromPoint(title) == hwnd:
-                u.mouse_event(0x0002, 0, 0, 0, 0)
-                u.mouse_event(0x0004, 0, 0, 0, 0)
-            until(lambda: u.GetForegroundWindow() == hwnd, "Could not focus packer", 3)
-        finally:
-            u.SetCursorPos(previous.x, previous.y)
+        if not u.GetKeyboardState(state):
+            raise RuntimeError("Could not read the packer's keyboard state")
+        keys = (ctypes.c_ubyte * 256).from_buffer_copy(state)
+        keys[0x11] = 0x80 if ctrl else 0
+        u.SetKeyboardState(keys)
+        target = u.GetFocus() or u.FindWindowExW(hwnd, None, "TkChild", None) or hwnd
+        if u.GetWindowThreadProcessId(target, None) != thread:
+            target = hwnd
+        scan = u.MapVirtualKeyW(vk, 0) << 16
+        u.PostMessageW(target, 0x0100, vk, scan | 1)
+        time.sleep(.08)
+        u.PostMessageW(target, 0x0101, vk, scan | 0xc0000001)
+        time.sleep(.05)
     finally:
-        u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, keep_geometry)  # HWND_NOTOPMOST
+        u.SetKeyboardState(state)
+        u.AttachThreadInput(caller, thread, False)
 
 
 def key(hwnd, vk, ctrl=False):
-    focus_packer(hwnd)
+    if u.GetForegroundWindow() != hwnd:
+        u.SetForegroundWindow(hwnd)
+    if u.GetForegroundWindow() != hwnd:
+        input_methods.add("window messages")
+        window_key(hwnd, vk, ctrl)
+        return
+    input_methods.add("foreground keyboard")
     if ctrl: u.keybd_event(0x11, 0, 0, 0)
     u.keybd_event(vk, 0, 0, 0); u.keybd_event(vk, 0, 2, 0)
     if ctrl: u.keybd_event(0x11, 0, 2, 0)
@@ -133,9 +130,8 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
         assert before["samples"][0]["pixel"]!=after["samples"][0]["pixel"]
         cli("design","400","100","letterbox")
         key(hwnd,0x74);key(hwnd,ord("D"),True)
-        rect=wintypes.RECT();u.GetWindowRect(hwnd,ctypes.byref(rect))
-        ImageGrab.grab((rect.left,rect.top,rect.right,rect.bottom),all_screens=True).save(evidence/"desktop.png")
-        report={"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
+        ImageGrab.grab(window=hwnd).save(evidence/"desktop.png")
+        report={"input":sorted(input_methods),"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
                 "matchingFiles":len(gui),"before":before["samples"][0]["pixel"],"after":after["samples"][0]["pixel"],
                 "font":after["font"],"recent":json.loads((root/"recent.json").read_text(encoding="utf-8"))[0].endswith("harbor")}
         (evidence/"desktop.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
