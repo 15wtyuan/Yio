@@ -263,7 +263,7 @@
     {"tap":["plane",120,44],"checks":[{"id":"plane","at":[120,44],"color":"ef896b"},{"id":"readout","text":"ink"}]}
   ],
   "L04": [
-    {"checks":[{"id":"vw","size":[240,28]},{"id":"vh","size":[160,28]},{"id":"vmin","size":[160,28]}]}
+    {"checks":[{"id":"vw","size":[240,28]},{"id":"vh","size":[160,28]},{"id":"vmin","size":[160,28]},{"id":"vmax","size":[240,28]},{"id":"safe-inner","size":[216,84]}]}
   ],
   "L05": [
     {"checks":[{"id":"short","size":[200,96]},{"id":"long","size":[200,96]}]}

@@ -16,6 +16,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from museum_cases import browser_cases, verify_cases
 from museum_input import browser_inputs, compare_inputs
+from museum_adaptation import browser_adaptation, compare_adaptation
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -128,6 +129,8 @@ def browser_measurements(base, browser_exe, evidence, cases):
         extra = browser_cases(page, base + home["url"], cases, evidence)
         inputs = next(p for p in package["pages"] if p["name"] == "I02")
         browser_inputs(page, base + inputs["url"], evidence)
+        if "L04" in cases:
+            browser_adaptation(browser, base, evidence)
         version = browser.version
         browser.close()
         if errors:
@@ -151,7 +154,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="yio-m2-museum-") as temp:
         game = Path(temp) / "museum"
         shutil.copytree(REPO / "examples/museum", game)
-        for name in ("MuseumAudit.cs", "MuseumCases.cs", "MuseumInputAudit.cs"):
+        for name in ("MuseumAudit.cs", "MuseumCases.cs", "MuseumInputAudit.cs", "MuseumAdaptAudit.cs"):
             shutil.copyfile(REPO / "tests/consumer/museum" / name, game / name)
         (game / "MuseumCases.json").write_text(json.dumps(cases), encoding="utf-8")
 
@@ -221,6 +224,8 @@ def main():
             filename = "S02-states" if id_ == "S02" else id_
             (args.evidence / (filename+".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         compare_inputs(args.evidence, report)
+        if "L04" in cases:
+            compare_adaptation(args.evidence)
         print(args.evidence)
 
 

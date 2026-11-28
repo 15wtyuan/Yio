@@ -10,6 +10,8 @@ public partial class Museum
     {
         var spec = ProjectSettings.GlobalizePath("res://MuseumCases.json");
         using var cases = JsonDocument.Parse(File.ReadAllText(spec));
+        if (cases.RootElement.TryGetProperty("L04", out _))
+            await AuditAdaptation(directory);
         var results = new Dictionary<string, object>();
         foreach (var specimen in cases.RootElement.EnumerateObject())
         {
