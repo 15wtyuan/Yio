@@ -76,6 +76,10 @@ pub fn resolve_inline_styles_with_diags(
             }
         }
 
+        if el.attributes.iter().any(|a| a.name == "hidden") {
+            styles[idx].display_mode = DisplayMode::None;
+            styles[idx].taffy_style.display = taffy::Display::None;
+        }
         if let Some(style_attr) = el.attributes.iter().find(|a| a.name == "style") {
             let mut el_customs: Vec<(String, String)> = Vec::new();
             let mut deferred_overflow = false;

@@ -1464,6 +1464,7 @@ mod tests {
             interaction: crate::scene::node::NodeInteraction {
                 flags: crate::scene::node::NodeFlags::empty(),
                 touchable: true,
+                ignore_host_hit: false,
                 draggable: false,
                 tabindex: None,
             },

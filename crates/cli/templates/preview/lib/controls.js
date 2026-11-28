@@ -284,6 +284,7 @@ function cssEsc(s) {
 
 function wireControls() {
   const guard = e => {
+    if (e.type === 'keydown' && e.key === 'Tab') return;
     if (!e.target.closest?.('[disabled],[aria-disabled="true"]')) return;
     e.preventDefault();
     e.stopImmediatePropagation();

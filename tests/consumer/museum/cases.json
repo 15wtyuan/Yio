@@ -33,6 +33,28 @@
     {"tap":["rack",8,12],"checks":[{"id":"readout","text":"点击 2 · 2"}]},
     {"click":"reset","checks":[{"id":"order","text":"无实例"},{"id":"readout","text":"点击 0"}]}
   ],
+  "I01": [
+    {"tap":["field",12,20],"checks":[{"id":"readout","text":"base"}]},
+    {"tap":["field",208,20],"checks":[{"id":"readout","text":"close"}]},
+    {"click":"variant","checks":[]},
+    {"tap":["field",12,20],"checks":[{"id":"readout","text":"close"}]},
+    {"click":"variant","checks":[]},
+    {"tap":["field",12,20],"checks":[{"id":"readout","text":"base"}]},
+    {"click":"count","checks":[{"id":"readout","text":"1","focus":"count"}]},
+    {"key":["Enter",true],"checks":[{"id":"readout","text":"2","focus":"count"}]},
+    {"key":["Enter",false],"checks":[{"id":"readout","text":"2","focus":"count"}]},
+    {"key":["Space",true],"checks":[{"id":"readout","text":"2","focus":"count"}]},
+    {"key":["Space",false],"checks":[{"id":"readout","text":"3","focus":"count"}]},
+    {"key":["Tab",true],"checks":[{"id":"readout","text":"3","focus":"log-aria"}]},
+    {"key":["Tab",false],"checks":[{"id":"readout","text":"3","focus":"log-aria"}]},
+    {"key":["Enter",true],"checks":[{"id":"readout","text":"3","focus":"log-aria"}]},
+    {"key":["Enter",false],"checks":[{"id":"readout","text":"3","focus":"log-aria"}]},
+    {"key":["Tab",true],"checks":[{"id":"readout","text":"3","focus":"log-end"}]},
+    {"key":["Tab",false],"checks":[{"id":"readout","text":"3","focus":"log-end"}]},
+    {"key":["Enter",true],"checks":[{"id":"readout","text":"end","focus":"log-end"}]},
+    {"key":["Enter",false],"checks":[{"id":"readout","text":"end","focus":"log-end"}]},
+    {"click":"reset","checks":[{"id":"readout","text":"0"}]}
+  ],
   "S01": [
     {"checks":[{"id":"readout","text":"0"}]},
     {"click":"count","checks":[{"id":"readout","text":"1"}]},

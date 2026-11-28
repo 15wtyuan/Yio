@@ -74,7 +74,7 @@ def check_border_image(results):
     assert results["tall"]["button"] == results["filled"]["button"] == results["empty"]["button"]
 
 
-def browser_measurements(base, browser_exe, evidence):
+def browser_measurements(base, browser_exe, evidence, cases):
     with urlopen(base + "/api/workspace.json", timeout=8) as response:
         workspace = json.load(response)
     package = next(pkg for pkg in workspace["packages"] if pkg["name"] == "museum")
@@ -103,7 +103,7 @@ def browser_measurements(base, browser_exe, evidence):
         page.locator("#open-home").click()
         page.locator("#open-S02").wait_for()
         border = browser_border_image(page, evidence)
-        extra = browser_cases(page, base + home["url"], CASES, evidence)
+        extra = browser_cases(page, base + home["url"], cases, evidence)
         inputs = next(p for p in package["pages"] if p["name"] == "I02")
         browser_inputs(page, base + inputs["url"], evidence)
         version = browser.version
@@ -118,7 +118,10 @@ def main():
     for name in ("kit", "godot", "evidence"):
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("--browser")
+    parser.add_argument("--case", action="append", choices=sorted(CASES),
+                        help="Run this interactive case in addition to the fixed smoke checks. Repeatable.")
     args = parser.parse_args()
+    cases = {id_: CASES[id_] for id_ in (args.case or CASES)}
     cli = args.kit / ("yio.exe" if os.name == "nt" else "yio")
     godot_dir, browser_dir = (args.evidence / name for name in ("godot", "browser"))
     for directory in (godot_dir, browser_dir):
@@ -128,7 +131,7 @@ def main():
         shutil.copytree(REPO / "examples/museum", game)
         for name in ("MuseumAudit.cs", "MuseumCases.cs", "MuseumInputAudit.cs"):
             shutil.copyfile(REPO / "tests/consumer/museum" / name, game / name)
-        shutil.copyfile(REPO / "tests/consumer/museum/cases.json", game / "MuseumCases.json")
+        (game / "MuseumCases.json").write_text(json.dumps(cases), encoding="utf-8")
 
         def yio(*cmd):
             return json.loads(run([cli, "--root", game, "--json", *cmd], game))
@@ -151,7 +154,7 @@ def main():
         native = json.loads((godot_dir / "S02.json").read_text())
         base = yio("preview", "--serve", "--port", "0")["url"]
         try:
-            web, web_border, web_cases, browser = browser_measurements(base, args.browser, browser_dir)
+            web, web_border, web_cases, browser = browser_measurements(base, args.browser, browser_dir, cases)
         finally:
             yio("preview", "--stop")
         for platform, result in (("Godot", native), ("Chromium", web)):
@@ -174,10 +177,10 @@ def main():
         report["chromium"]["observed"] = web_border
         (args.evidence / "P04.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         native_cases = json.loads((godot_dir / "cases.json").read_text())
-        verify_cases(CASES, native_cases, "Godot", godot_dir)
-        verify_cases(CASES, web_cases, "Chromium", browser_dir)
-        for id_ in CASES:
-            report.update(specimen=id_, expected=CASES[id_])
+        verify_cases(cases, native_cases, "Godot", godot_dir)
+        verify_cases(cases, web_cases, "Chromium", browser_dir)
+        for id_ in cases:
+            report.update(specimen=id_, expected=cases[id_])
             report["godot"]["observed"] = native_cases[id_]
             report["chromium"]["observed"] = web_cases[id_]
             (args.evidence / (id_+".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")

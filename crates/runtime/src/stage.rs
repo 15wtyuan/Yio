@@ -246,8 +246,8 @@ impl Stage {
     pub fn set_node_touchable(&mut self, node_id: NodeId, touchable: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
-                n.interaction.touchable = touchable;
-                n.base_style.touchable = touchable;
+                n.interaction.ignore_host_hit = !touchable;
+                n.interaction.touchable = touchable && n.style.touchable;
             }
         }
     }

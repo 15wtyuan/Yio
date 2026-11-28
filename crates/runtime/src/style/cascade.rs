@@ -92,7 +92,7 @@ impl Computed {
             INH_FONT_WEIGHT => font_weight, INH_TEXT_ALIGN => text_align, INH_LINE_HEIGHT => line_height,
             INH_LINE_HEIGHT => line_height_px, INH_LETTER_SPACING => letter_spacing,
             INH_WHITE_SPACE => white_space, INH_OVERFLOW_WRAP => overflow_wrap,
-            INH_WORD_BREAK => word_break, INH_TEXT_WRAP => text_wrap);
+            INH_WORD_BREAK => word_break, INH_TEXT_WRAP => text_wrap, INH_POINTER_EVENTS => touchable);
     }
 }
 
@@ -226,7 +226,7 @@ pub fn rematch_pseudo_classes(scene: &mut Scene, viewport: (f32, f32), insets: [
             node.style = computed.style;
             node.render_input_version += 1;
         }
-        node.interaction.touchable = node.style.touchable;
+        node.interaction.touchable = node.style.touchable && !node.interaction.ignore_host_hit;
         if computed.display_declared && node.style.display_mode == DisplayMode::Flex {
             node.rich_text_block = false;
         }

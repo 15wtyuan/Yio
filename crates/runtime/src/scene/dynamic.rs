@@ -48,8 +48,7 @@ pub fn create_root(scene: &mut Scene, tag: &str, css: &str) -> Result<NodeId, St
     // A viewport-sized document container must let clicks on its empty space reach the game.
     if node.kind == NodeKind::Container {
         node.interaction.touchable = false;
-        node.base_style.touchable = false;
-        node.style.touchable = false;
+        node.interaction.ignore_host_hit = true;
     }
     scene.roots.push(root);
     Ok(root)

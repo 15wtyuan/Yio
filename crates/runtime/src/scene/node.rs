@@ -25,6 +25,7 @@ bitflags::bitflags! {
 pub struct NodeInteraction {
     pub flags: NodeFlags,
     pub touchable: bool,
+    pub ignore_host_hit: bool,
     pub draggable: bool,
     pub tabindex: Option<i32>,
 }
@@ -280,6 +281,7 @@ impl Default for Node {
             interaction: NodeInteraction {
                 flags: NodeFlags::empty(),
                 touchable: true,
+                ignore_host_hit: false,
                 draggable: false,
                 tabindex: None,
             },
@@ -588,6 +590,7 @@ pub struct Scene {
     /// 节点上由游戏设置的 CSS 变量优先于样式表声明。
     pub node_vars: std::collections::HashMap<NodeId, Vec<(String, String)>>,
     pub focused_node: Option<NodeId>,
+    pub(crate) space_pressed_button: Option<NodeId>,
     /// 按 NodeId 的槽位下标索引。
     pub world_transforms: Vec<crate::transform::Affine2>,
     /// 合批前的绘制顺序，命中测试使用同一顺序。

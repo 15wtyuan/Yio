@@ -149,10 +149,15 @@ fn ancestors(scene: &Scene, start: Option<NodeId>) -> impl Iterator<Item = &crat
     })
 }
 
+pub(crate) fn activation_disabled(scene: &Scene, id: NodeId) -> bool {
+    ancestors(scene, Some(id)).any(|node| {
+        node.interaction.flags.contains(NodeFlags::DISABLED)
+            || scene.roles.get(node.id).and_then(|role| role.attr("aria-disabled")) == Some("true")
+    })
+}
+
 fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
-    crate::scene::stacking::on_screen(scene, id)
-        && ancestors(scene, Some(id))
-            .all(|node| !node.interaction.flags.contains(NodeFlags::DISABLED))
+    crate::scene::stacking::on_screen(scene, id) && !activation_disabled(scene, id)
 }
 
 fn close_outside_dropdowns(scene: &mut Scene, hit: Option<NodeId>) {
@@ -176,6 +181,7 @@ pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<U
     if old == new {
         return;
     }
+    scene.space_pressed_button = None;
     if let Some(o) = old {
         if let Some(n) = scene.get_mut(o) {
             n.interaction.flags.remove(NodeFlags::FOCUSED);
@@ -261,6 +267,10 @@ pub(crate) fn process_keys_with_clipboard(
             let backward = (ke.modifiers & MOD_SHIFT) != 0;
             let next = next_focus(&chain, focused, backward);
             focus_node(scene, next, out);
+            continue;
+        }
+        if focused.is_some_and(|id| activation_disabled(scene, id)) {
+            scene.space_pressed_button = None;
             continue;
         }
         if ke.is_down {
@@ -484,6 +494,25 @@ pub(crate) fn process_keys_with_clipboard(
                     modifiers: ke.modifiers,
                 },
             ));
+            if scene.get(n).is_some_and(|node| node.kind == NodeKind::Button)
+                && crate::scene::stacking::on_screen(scene, n)
+            {
+                let activate = match (ke.key_code, ke.is_down) {
+                    (KEY_RETURN, true) => true,
+                    (KEY_SPACE, true) => {
+                        scene.space_pressed_button = Some(n);
+                        false
+                    }
+                    (KEY_SPACE, false) => scene.space_pressed_button.take() == Some(n),
+                    _ => false,
+                };
+                if activate {
+                    out.push(UiEvent::new(n, Signal::Pointer(
+                        crate::event::Gesture::Click,
+                        crate::event::PointerSample { contact: -1, ..Default::default() },
+                    )));
+                }
+            }
         }
     }
 }
@@ -494,6 +523,9 @@ pub(crate) fn process_text_input(scene: &mut Scene, codepoints: &[u32], out: &mu
     let Some(node) = scene.focused_node else {
         return;
     };
+    if activation_disabled(scene, node) {
+        return;
+    }
     let Some((kind, edit)) = scene
         .controls
         .get_mut(node)

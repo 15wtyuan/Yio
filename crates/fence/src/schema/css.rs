@@ -451,7 +451,7 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
     CssPropSpec {
         name: "pointer-events",
         default: "auto",
-        inherited: false,
+        inherited: true,
         parser: CssValueParser::Keyword(&["auto", "none"]),
     },
     CssPropSpec {

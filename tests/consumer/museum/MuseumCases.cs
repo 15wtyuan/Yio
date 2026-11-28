@@ -22,6 +22,14 @@ public partial class Museum
             {
                 if (step.TryGetProperty("click", out var click))
                     await ClickNode(click.GetString());
+                if (step.TryGetProperty("key", out var keyboard))
+                {
+                    string name = keyboard[0].GetString();
+                    var code = System.Enum.Parse<Key>(name.StartsWith("Arrow") ? name.Substring(5) : name, true);
+                    Input.ParseInputEvent(new InputEventKey { Keycode = code, Pressed = keyboard[1].GetBoolean(),
+                        ShiftPressed = keyboard.GetArrayLength() > 2 && keyboard[2].GetBoolean() });
+                    await Frames();
+                }
                 if (step.TryGetProperty("tap", out var tap))
                 {
                     var box = page.Get<Yio.Node>(tap[0].GetString()).Geometry.WorldRect;
@@ -39,6 +47,8 @@ public partial class Museum
                         ? page.Get<Yio.Node>(owner.GetString()) : page;
                     var rect = scope.Get<Yio.Node>(id).Geometry.WorldRect;
                     var reading = new Dictionary<string,object>();
+                    if (probe.TryGetProperty("focus", out _))
+                        reading["focus"] = stage.Host.Context.FocusedNode?.Id ?? "";
                     if (probe.TryGetProperty("size", out _))
                         reading["size"] = new[]{rect.Width, rect.Height};
                     if (probe.TryGetProperty("relative", out var relative))

@@ -78,6 +78,7 @@ pub(super) const INH_WHITE_SPACE: u64 = 1 << 7;
 // 继承属性与行内覆盖共享位图，新增属性须使用尚未分配的位。
 pub(super) const INH_OVERFLOW_WRAP: u64 = 1 << 33;
 pub(super) const INH_WORD_BREAK: u64 = 1 << 34;
+pub(super) const INH_POINTER_EVENTS: u64 = 1 << 61;
 pub(super) const INH_TEXT_WRAP: u64 = 1 << 35;
 
 /// 返回该可继承属性在声明位图中的位置。
@@ -94,6 +95,7 @@ pub fn inherited_bit(prop: &str) -> Option<u64> {
         "overflow-wrap" => Some(INH_OVERFLOW_WRAP),
         "word-break" => Some(INH_WORD_BREAK),
         "text-wrap" => Some(INH_TEXT_WRAP),
+        "pointer-events" => Some(INH_POINTER_EVENTS),
         _ => None,
     }
 }
@@ -112,7 +114,8 @@ pub const INH_ALL_MASK: u64 = INH_FONT_SIZE
     | INH_WHITE_SPACE
     | INH_OVERFLOW_WRAP
     | INH_WORD_BREAK
-    | INH_TEXT_WRAP;
+    | INH_TEXT_WRAP
+    | INH_POINTER_EVENTS;
 
 pub const INLINE_WIDTH: u64 = 1 << 8;
 pub const INLINE_HEIGHT: u64 = 1 << 9;
@@ -368,6 +371,13 @@ fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
                 AttrOp::Eq => actual.is_some() && actual == a.value.as_deref(),
             };
         }
+    }
+    if name == "hidden" || name == "aria-disabled" {
+        let value = scene.roles.get(id).and_then(|role| role.attr(name));
+        return match a.op {
+            AttrOp::Exists => value.is_some(),
+            AttrOp::Eq => value.is_some() && value == a.value.as_deref(),
+        };
     }
     if let Some(rest) = name.strip_prefix("aria-") {
         return match a.op {
@@ -637,6 +647,7 @@ pub(super) fn apply_inline_override(
     cpy!(overflow_wrap, INH_OVERFLOW_WRAP);
     cpy!(word_break, INH_WORD_BREAK);
     cpy!(text_wrap, INH_TEXT_WRAP);
+    cpy!(touchable, INH_POINTER_EVENTS);
     cpy!(taffy_style.box_sizing, INLINE_BOX_SIZING);
     cpy!(transform, INLINE_TRANSFORM);
     cpy!(transition, INLINE_TRANSITION);

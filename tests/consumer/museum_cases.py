@@ -8,16 +8,29 @@ def browser_cases(page, home, cases, evidence):
         page.goto(home, wait_until="networkidle")
         page.locator("#group-" + specimen[0]).click()
         page.locator("#open-" + specimen).click()
+        page.wait_for_load_state("networkidle")
         states = []
         for step in steps:
             if "click" in step:
                 page.locator("#" + step["click"]).click()
+                if step["click"] == "reset":
+                    page.wait_for_load_state("networkidle")
+            if "key" in step:
+                code, pressed, *shift = step["key"]
+                if shift and shift[0]: page.keyboard.down("Shift")
+                (page.keyboard.down if pressed else page.keyboard.up)(code)
+                if shift and shift[0]: page.keyboard.up("Shift")
             if "tap" in step:
                 id_, x, y = step["tap"]
                 box = page.locator("#" + id_).bounding_box()
                 page.mouse.click(box["x"] + x, box["y"] + y)
             if "wait_ms" in step:
                 page.wait_for_timeout(step["wait_ms"])
+            for probe in step["checks"]:
+                scope = page.locator("#" + probe["scope"]) if "scope" in probe else page
+                scope.locator("#" + probe["id"]).wait_for(state="attached")
+            page.wait_for_function("""() => Array.from(document.querySelectorAll('link[rel=stylesheet]'),
+                link => link.sheet !== null).every(Boolean)""")
             page.evaluate("document.fonts.ready")
             page.evaluate("Promise.all(Array.from(document.images, img => img.decode()))")
             page.evaluate("""async () => {
@@ -39,6 +52,8 @@ def browser_cases(page, home, cases, evidence):
                 node = scope.locator("#" + probe["id"])
                 rect = node.bounding_box()
                 reading = {}
+                if "focus" in probe:
+                    reading["focus"] = page.evaluate("document.activeElement.id")
                 if "size" in probe:
                     reading["size"] = [rect["width"], rect["height"]]
                 if "relative" in probe:
@@ -98,7 +113,7 @@ def verify_cases(cases, results, platform, frames):
                         found = ends_with_ellipsis(image, result["glyphBoxes"])
                     assert found == probe["ellipsis"], f"{platform} {id_} #{probe['id']} ellipsis: {found}"
                     result["ellipsis"] = found
-                for key in ("color", "size", "pos", "text"):
+                for key in ("color", "size", "pos", "text", "focus"):
                     if key not in probe:
                         continue
                     expect, actual = probe[key], result[key]
