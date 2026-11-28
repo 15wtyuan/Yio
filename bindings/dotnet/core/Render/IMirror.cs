@@ -1,20 +1,8 @@
-// IMirror：镜像渲染的引擎侧实现契约（Unity/Godot 各写一份）。
-//
-// 分工铁律：diff/复用/保活策略全在引擎无关的 MirrorPool（本目录），引擎侧只做
-// 「创建/更新/销毁引擎渲染对象」。策略不变量（stale 销毁、parked 保活、新建强制
-// FULL、visible=0 保活、mount 路由、#62 页盖章）的实现细节见 MirrorPool.Sync 注释——
-// 新引擎后端照契约实现即可获得与 Unity 一致的镜像语义。
-
 using System.Collections.Generic;
 
 namespace Yio
 {
-    /// <summary>
-    /// 引擎侧宿主：渲染对象工厂 + 材质/clip 面 + 图集页逐出心跳。
-    /// 引擎句柄（root/挂载容器）以 <see cref="object"/> 透传——中性层不感知引擎类型；
-    /// Unity 的 Transform 假 null 语义（销毁后 ==null）经 <see cref="IsContainerAlive"/> 判定，
-    /// 不能在中性层用 !=null 表达。
-    /// </summary>
+    /// <summary>提供绘制对象、挂载容器和裁剪资源。</summary>
     public interface IMirrorHost
     {
         /// <summary>在指定父级（屏幕 root 或挂载容器）下创建引擎渲染对象。</summary>
@@ -36,14 +24,9 @@ namespace Yio
         void SweepPages();
     }
 
-    /// <summary>引擎渲染对象（Unity：GO+Mesh+MPB；Godot：RenderingServer item 一类）。</summary>
     public interface IMirrorObject
     {
-        /// <summary>
-        /// #62 续命判据：本帧是否真的在屏（Unity activeInHierarchy——activeSelf 不够：
-        /// 挂在被业务侧 SetActive(false) 的祖先下时 activeSelf 仍 true，页面会因此被
-        /// 永久续命、永不逐出）。
-        /// </summary>
+        /// <summary>同时反映池中的启用状态和绘制行的可见性。</summary>
         bool VisuallyActive { get; }
 
         /// <summary>#62 盖章续命本对象绑定的图集页（无绑定页 no-op）。Skip 帧不调用——「视觉与上帧相同」即绑定不变。</summary>

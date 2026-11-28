@@ -6,6 +6,12 @@ use yio_project::{Project, read_json, write_file};
 
 const FENCE: &[u8] = include_bytes!("../../../docs/design/fence.md");
 
+// These paths belonged to shipped kits. Games may keep their own files next to them.
+const RETIRED_HOST_FILES: &[&str] = &[
+    "dotnet/shared/core/Projection/RouteEventCore.cs",
+    "dotnet/shared/core/Projection/RouteEventCore.cs.uid",
+];
+
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
         "plugin.cfg",
@@ -150,6 +156,9 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         }
         enable_exporter(&project.game.join("project.godot"))?;
         if installed.is_dir()
+            && !RETIRED_HOST_FILES
+                .iter()
+                .any(|name| installed.join(name).is_file())
             && files
                 .iter()
                 .copied()
@@ -169,6 +178,12 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         let staging = tempdir_in(&state).map_err(|e| e.to_string())?;
         if installed.is_dir() {
             copy_tree(&installed, staging.path())?;
+            for name in RETIRED_HOST_FILES {
+                let retired = staging.path().join(name);
+                if retired.is_file() {
+                    fs::remove_file(&retired).map_err(|e| format!("{}: {e}", retired.display()))?;
+                }
+            }
         }
         for (name, bytes) in files {
             write_file(&staging.path().join(name), bytes, true)?;

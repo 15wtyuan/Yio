@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Buffers.Binary;
 using System.Threading.Tasks;
 using Yio;
 
@@ -19,6 +20,7 @@ public partial class GameProbe : Godot.Node
             AddChild(driver);
             Require(driver.Host != null, "stage boot");
             var context = driver.Host.Context;
+            VerifyPackageVersionMessage();
             using var skin = context.StyleSheet.Add(".selected { background-color:var(--accent,#315b50) }");
             var page = driver.Instantiate("main","main");
             var button = page.Get<Yio.Button>("collect");
@@ -86,6 +88,23 @@ public partial class GameProbe : Godot.Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    void VerifyPackageVersionMessage()
+    {
+        byte[] bytes = driver.ReadBytesFile("ui/main.pkg.bin");
+        uint current = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4));
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), current + 1);
+        try { driver.Host.Context.LoadPackage("future", bytes); }
+        catch (UIPackageException error)
+        {
+            Require(error.Message.Contains($"v{current + 1} is newer") &&
+                    error.Message.Contains($"runtime's v{current}") &&
+                    error.Message.Contains("yio upgrade") && error.Message.Contains("yio build"),
+                    "package mismatch explains how to rebuild the game");
+            return;
+        }
+        throw new InvalidOperationException("Loaded a package with a future format");
     }
 
     static void VerifyManifests()

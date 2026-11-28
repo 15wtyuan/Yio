@@ -1,17 +1,4 @@
-// GodotMirrorHost：镜像渲染的 Godot 实现（RenderingServer 直连，零 Node）。
-//
-// 分工对仗 UnityMirrorHost：diff/复用/保活策略全在引擎无关 MirrorPool（csharp/core），
-// 本文件只做「创建/更新/销毁引擎渲染对象」。与 Unity 版（GO+MeshFilter+MeshRenderer+MPB）
-// 的模型差异：
-//   - 渲染对象 = CanvasItem RID；mesh = ArrayMesh（canvas_item_add_mesh 命令持 mesh RID，
-//     surface 内容更新即时生效——FULL 帧无需重提交 draw 命令，仅纹理变化时 clear+re-add）。
-//   - 线性矩阵（rotate/scale）直接进 CanvasItemSetTransform 的 Transform2D——Godot 2D
-//     仿射原生，无 Unity「transform 只带平移、线性部分走 shader _ObjM」的绕路。
-//   - 画序 = canvas_item_set_draw_index（sort_key 直映射；Unity 是 MeshRenderer.sortingOrder）。
-//   - 节点 alpha = canvas_item_set_modulate（Unity 是 MPB _Alpha；canvas 管线自动乘进
-//     顶点色，等价）。
-//   - 剔除（#66）：Godot canvas item 无 Unity 式 renderer.bounds 剔除，CompensateBounds
-//     空实现（IMirror 契约明确允许「剔除基于实时数据的引擎」空实现）。
+// 每个镜像持有一个 CanvasItem RID，可在挂载容器之间移动。
 
 using System.Collections.Generic;
 using Godot;
@@ -23,7 +10,6 @@ namespace Yio
     {
         internal readonly GodotMaterialCache Materials;
         internal readonly GodotSpriteResolver Sprites;
-        /// <summary>纯色兜底纹理（1×1 白，对仗 Unity Texture2D.whiteTexture）。</summary>
         internal readonly Rid WhiteTex;
         // ImageTexture 包装对象必须持引用：只留 RID 的话 C# GC 会释放 native 纹理
         //（GodotObject 终结器释放 RID——散链接同程序集后全字段持有是铁律）。
@@ -118,12 +104,9 @@ namespace Yio
                 new Vector2(blob.Mc(i), blob.Md(i)),
                 new Vector2(blob.Mtx(i), blob.Mty(i))));
             RenderingServer.CanvasItemSetDrawIndex(_item, (int)blob.SortKey(i) + _host.SortBase);
-            // 节点 alpha：canvas 管线自动 modulate × 顶点色（等价 Unity col.a *= _Alpha）。
             RenderingServer.CanvasItemSetModulate(_item, new Color(1f, 1f, 1f, blob.Alpha(i)));
 
-            // 材质：program 3-7 的 per-item 参数（色彩矩阵/文字效果/shadow/grad）走
-            // per-item clone 材质（Unity MPB 的对仗——共享材质 uniform 无 per-renderer 通道）；
-            // 其余（含 program 0/1/2 无效果）走 (program, ctx) 共享缓存。
+            // 带实例参数的效果需要独立材质。
             byte prog = blob.Program(i);
             uint maskCtx = blob.MaskContext(i);
             Rid mat;
@@ -169,7 +152,6 @@ namespace Yio
             }
         }
 
-        // —— per-item 效果材质（program 3-7 / program 1 带效果；Unity MPB 的对仗）——
 
         Rid _itemMat;
         int _itemProgram;
@@ -195,7 +177,6 @@ namespace Yio
             _itemClip = ctx;
         }
 
-        /// <summary>per-item uniform 写入（每帧重写——与 Unity MPB 每帧 SetPropertyBlock 同节奏）。</summary>
         void WriteItemParams(FrameBlob blob, int i, byte prog)
         {
             Rid m = _itemMat;

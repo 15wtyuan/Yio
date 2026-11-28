@@ -1,24 +1,9 @@
-// YioBootstrapper：产物目录引导序列（引擎无关）。
-//
-// 产物目录布局契约（yio build 输出，跨引擎唯一）：
-//   ui/{name}.pkg.bin        包二进制
-//   atlas/{name}.atlas.json  图集 manifest
-//   atlas/{page}.png         图集页纹理（引擎侧懒加载，不入本类——纹理 IO 归引擎）
-//   fonts/{file}             字体字节
-// 引擎侧经 <see cref="IYioLoadSource"/> 注入加载钩子（Unity Driver 的 virtual
-// LoadTextFile/LoadBytes 即其实现——消费者 AB/Addressables 覆写链保持有效）。
-// 失败语义：包加载失败抛（UIPackageException 原样穿透——产物契约破裂要阻断启动）；
-// atlas/字体缺失走 warn 回调继续（单资源缺失不阻断整树启动）。
-
 using System;
 using System.Collections.Generic;
 
 namespace Yio
 {
-    /// <summary>
-    /// 产物加载钩子（按资源种类命名——Unity Driver 的四个 public virtual 即其实现，
-    /// 消费者 AB/Addressables 覆写链经此保持生效）。null = 未命中。
-    /// </summary>
+    /// <summary>从当前资源代读取清单、包和字体。找不到资源时返回 null。</summary>
     public interface IYioLoadSource
     {
         /// <summary>读文本（atlas/{name}.atlas.json）。</summary>

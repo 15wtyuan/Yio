@@ -15,26 +15,11 @@ namespace Yio
         /// <summary>stage 失败标记（构造后 stage=null 也算 disposed，Step/资源 FFI 全 no-op）。</summary>
         public bool IsDisposed { get; private set; }
 
-        /// <summary>
-        /// 建 Stage 句柄 + <see cref="UIContext"/> + 接 backend（自建独占资源宿主——单 Stage 行为）。
-        /// 不在此注入 Unity 特定资源（SpriteResolver 等）——交给 <paramref name="backend"/> 内部持有，
-        /// 由 Driver 调 <see cref="UnityYioBackend"/>.InitSprites/SetRuntimeRoot 等引擎特定初始化。
-        /// </summary>
-        /// <param name="designW">设计宽（design px，与 HTML/CSS 像素 1:1）。</param>
-        /// <param name="designH">设计高。</param>
-        /// <param name="backend">引擎后端实现（Unity: <see cref="UnityYioBackend"/>；未来 Godot: GodotYioBackend）。</param>
-        /// <exception cref="InvalidOperationException">yio_stage_new 返 null（核心侧 stage 分配失败）。</exception>
+        /// <summary>创建拥有独立资源的舞台，尺寸以设计像素计。</summary>
         public YioHost(float designW, float designH, YioBackend backend)
             : this(designW, designH, backend, IntPtr.Zero) { }
 
-        /// <summary>
-        /// 挂共享资源宿主建 Stage（多 Stage 共享字体驻留 / glyph atlas / 包池）。
-        /// 资源 FFI（RegisterFont/SetFallbackFamilies/SetImageSizes/LoadPackage）在挂接后
-        /// 仍走本类 stage 级入口——native 侧等价落同一宿主。
-        /// </summary>
-        /// <param name="resourceHostHandle">共享宿主句柄（Unity 侧 <c>YioResourceHost.Handle</c>；
-        /// 引擎中立层只收裸句柄不引资源类型）。Zero = 自建独占宿主。</param>
-        /// <exception cref="InvalidOperationException">yio_stage_new/bound 返 null。</exception>
+        /// <summary>使用已有资源宿主。多个舞台可共用字体及字形图集。</summary>
         public YioHost(float designW, float designH, YioBackend backend, IntPtr resourceHostHandle)
         {
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
@@ -58,10 +43,7 @@ namespace Yio
         /// </summary>
         public uint CursorIntent { get; private set; }
 
-        /// <summary>
-        /// 光标意图变化时 fire（tick 后比较去抖；首帧构造哨兵保证必 fire 一次回放当前值）。
-        /// 宿主若在 dispose 前需还原系统光标，订阅者自负责（Unity Driver OnDestroy 处理）。
-        /// </summary>
+        /// <summary>首帧回放当前光标，之后只通知变化。</summary>
         public event Action<uint> CursorIntentChanged;
         uint _lastCursorIntent = uint.MaxValue; // 哨兵 ≠ 任何合法值 → 首帧 Step 必 fire
 
@@ -115,21 +97,12 @@ namespace Yio
             return Native.yio_stage_set_node_mount(_stage, nodeId, slot);
         }
 
-        /// <summary>注入的引擎后端（Driver 可拿回去调引擎特定方法，如 UnityYioBackend.NativeHost）。</summary>
         public YioBackend Backend => _backend;
 
-        /// <summary>
-        /// 缺字诊断（tofu 取证）：tick 后有新记录时 fire，参数为多行报告文本
-        /// （每行：字体族 + 字符 + 码位 + 修法）。会话级去重（同字体族+字符只报一次）。
-        /// 引擎无关层不直接打日志——Unity 侧由 Driver 订阅转 Debug.LogWarning。
-        /// </summary>
+        /// <summary>每个字体族和缺失字符的组合只报告一次。</summary>
         public event Action<string> MissingGlyphReport;
 
-        /// <summary>
-        /// 运行时警告（每条一 fire）：core 侧 warn-once 诊断（如数据驱动 ListView 无滚动
-        /// 容器退化全量渲染、ul 被父 flex 纵向拉伸不能滚）。引擎无关层不直接打日志——
-        /// Unity 侧由 Driver 订阅转 Debug.LogWarning。
-        /// </summary>
+        /// <summary>转发舞台积累的运行时诊断。</summary>
         public event Action<string> RuntimeWarning;
 
         /// <summary>
@@ -259,12 +232,7 @@ namespace Yio
             }
         }
 
-        /// <summary>
-        /// 注入合并图集 sprite 像素尺寸（atlas.json 解析后）。须在第一次 <see cref="Step"/> 前调——
-        /// 核心用此尺寸算 Image 节点的 aspect-ratio + 闭包 known.w/h。
-        /// 路径与 Unity Texture2D 上传无关（只传元数据），引擎中立放此；
-        /// 实际 Texture2D 上传由 <see cref="UnityYioBackend.InitSprites"/> 走 SpriteResolver 注册。
-        /// </summary>
+        /// <summary>注册图片的原始像素尺寸，供布局计算固有大小。</summary>
         public void SetImageSizes(string[] paths, uint[] ws, uint[] hs)
         {
             if (_stage == null || paths == null || paths.Length == 0) return;

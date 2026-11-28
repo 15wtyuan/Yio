@@ -4,6 +4,21 @@ using Yio.Bindings;
 
 namespace Yio
 {
+    // Handlers receive event structs by value. Copies must see the same propagation flags.
+    internal sealed class RouteEventCore
+    {
+        internal Node Target, CurrentTarget;
+        internal bool _defaultPrevented, _propagationStopped, _immediateStopped;
+        internal void StopPropagation() => _propagationStopped = true;
+        internal void StopImmediatePropagation() => _immediateStopped = _propagationStopped = true;
+        internal void PreventDefault() => _defaultPrevented = true;
+    }
+
+    internal interface IRouteEventCore
+    {
+        RouteEventCore Core { get; }
+    }
+
     internal sealed unsafe class EventBus
     {
         readonly UIContext context;

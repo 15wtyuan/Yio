@@ -1,27 +1,4 @@
-// GodotMaterialCache：program × clip-ctx → canvas_item 材质 RID（Godot 版，对仗 unity MaterialManager）。
-//
-// Godot 侧纹理不经材质——canvas_item_add_mesh 的 texture 参数随绘制命令绑定 shader 的
-// 内建 TEXTURE sampler，故材质 key = (program, mask_ctx)（Unity 版纹理也进 key 的原因是
-// Unity 材质绑纹理；Godot 无此约束）。
-//
-// shader 组合展开（Godot 无 Unity multi_compile keyword——8 个源码变体，公共段字符串拼接）：
-//   program 0（img/mesh）  unlit       ：vcol × tex
-//   program 1（text SDF）  sdf         ：face 路径 + outline/underlay×3/glow/blur 效果面
-//   program 2（bg-image）  bg          ：CSS source-over 合成（图 over 底色）
-//   program 3（filter）    unlit_cf    ：unlit + 色彩矩阵
-//   program 4（filter+bg） bg_cf       ：bg + 色彩矩阵
-//   program 5（shadow）    shadow      ：圆角矩形 SDF × erfc 高斯边（不采纹理）
-//   program 6（gradient）  gradient    ：背景渐变 stops/radial（不采纹理）
-//   program 7（grad+cf）   gradient_cf ：渐变 + 色彩矩阵
-//
-// 语义逐段对仗 unity/package/Shaders/Yio-Unlit.shader（sRGB 语义 = Unity Gamma 路径：
-// Godot 2D canvas 在 sRGB 空间合成，与 CSS 一致，vcol 不做 gamma 转换）。
-// per-item uniform（cf 矩阵/文字效果/shadow/grad 参数）不在此层——Unity 走 MPB per-renderer，
-// Godot 对仗 = 引擎侧每对象 clone 材质 RID（GodotMirrorObj 持有，见 UpdateHeader）。
-//
-// clip（mask_ctx>0）：ctx 独立材质实例 + 链 uniform 数组（entry 布局/形状判定逐式对仗
-// Unity shader CLIPPED 段：frame0=(A,C,Tx,shapeKind) frame1=(B,D,Ty,rectKind)，
-// 测试空间 = FRAGCOORD（canvas 无变换 + 窗口=设计分辨率时 1:1 design 坐标，y-down 同向）。
+// 纹理由 CanvasItem 绑定。材质按着色程序和裁剪上下文复用。
 
 using System.Collections.Generic;
 using Godot;
@@ -35,13 +12,7 @@ namespace Yio
 
         // —— 公共 shader 段（拼接进各 program 变体）——
 
-        // clip 链（全变体携带；clip_count=0 时循环零次——uniform 分支，2D canvas 可接受）。
-        // entry 判定：rectKind（frame1.w：1 直角 AABB / 2 圆角各向异性 SDF）与 shapeKind
-        //（frame0.w：1 circle SDF / 2 polygon crossing）双独立；链上全部 entry 过才保留。
-        // 圆角 SDF 归一化到半径空间再 × min(rx,ry) 回像素量纲（1 design px AA 带）——
-        // 与 core hit gate / Unity shader 同一几何语义，改须两侧同步。
-        // Fragment COLOR already includes the default texture sample in Godot canvas shaders.
-        // Preserve the original vertex tint for the SDF and CSS source-over programs.
+        // 裁剪形状与核心命中测试使用相同坐标。保留顶点色，供后续片元程序采样。
         const string ClipUniforms = @"
 varying vec4 yio_vertex_color;
 void vertex() { yio_vertex_color = COLOR; }
@@ -114,9 +85,7 @@ uniform float clip_count;
     }
 ";
 
-        // 色彩矩阵（CSS filter 定义在 sRGB 空间——Godot canvas 即 sRGB，直接施加）。
-        // 每行 = (m00, m01, m02, rowOffset)——Unity 拆 _CF0..3 + _CFOff 的 20 float 同源布局，
-        // offset 并进 .w 少一个 uniform。
+        // 每行的 w 分量是该颜色通道的偏置。
         const string CfUniforms = @"
 uniform vec4 cf_m0 = vec4(1.0, 0.0, 0.0, 0.0);
 uniform vec4 cf_m1 = vec4(0.0, 1.0, 0.0, 0.0);
@@ -140,8 +109,6 @@ void fragment() {
 }
 ";
 
-        // SDF 文本：face + outline/underlay×3/glow/blur（效果参数=0 时自然退化纯 face——
-        // 与 Unity MPB 全零路径同语义；非零时 MirrorObj 经 per-item 材质写入）。
         const string SdfCode = @"
 shader_type canvas_item;
 " + ClipUniforms + @"
@@ -168,8 +135,7 @@ void fragment() {
     float face = clamp(edge / face_soft + 0.5, 0.0, 1.0);
     vec3 rgb = vcol.rgb;
     float a = face * vcol.a;
-    // underlay×3：偏移重采 + softness 软化，over 合成画 face 下（采样在 i.uv - offUv，
-    // shadow 落 +offset 方向——对齐 Unity 修正后的方向语义）。
+    // 在反向偏移处采样，阴影落在正偏移方向。
     if (underlay_color0.a > 0.001) {
         vec2 off_uv = underlay_offset0.x * uv_dx + underlay_offset0.y * uv_dy;
         float dd = texture(TEXTURE, UV - off_uv).r;
@@ -426,10 +392,7 @@ void fragment() {
             return rid;
         }
 
-        /// <summary>
-        /// 建 per-item 效果材质（MirrorObj 持有；Unity MPB per-renderer 的对仗）。带 ctx 的
-        /// clip 链初值；后续链刷新经登记表覆盖。ReleaseItemMaterial 归还。
-        /// </summary>
+        /// <summary>节点独立的效果参数需要独立材质。</summary>
         public Rid CreateItemMaterial(int program, uint maskContext)
         {
             Rid rid = RenderingServer.MaterialCreate();
@@ -448,11 +411,7 @@ void fragment() {
             RenderingServer.FreeRid(mat);
         }
 
-        /// <summary>
-        /// 注册某 mask_ctx 的 clip 链（多 entry 交集语义）。ClipEntryView 列表 → shader 数组
-        /// 布局（转换逐式对仗 unity MaterialManager.SetClipEntries），写 dict + 刷新该 ctx
-        /// 已缓存材质。调用顺序对 MirrorPool 不构成约束（同 Unity 双路覆盖语义）。
-        /// </summary>
+        /// <summary>更新裁剪链和已使用该链的材质。</summary>
         public void SetClipEntries(uint maskContext, List<ClipEntryView> entries)
         {
             var c = new ClipArrays();

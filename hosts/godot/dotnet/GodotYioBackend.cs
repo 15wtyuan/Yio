@@ -35,10 +35,6 @@ namespace Yio
             Func<string, ImageTexture> loadPage) =>
             Sprites.Init(atlases, loadPage);
 
-        /// <summary>
-        /// 输入采集帧消费：collector 缓冲的指针/键盘/滚轮/文本 → set_input 系 FFI
-        ///（引擎中立，collector 内直调——对仗 Unity 版四段采集）。
-        /// </summary>
         public override void CollectInput(IntPtr stage)
         {
             _input?.Collect(stage);
@@ -70,8 +66,7 @@ namespace Yio
             _lastFfiPanicCount = count;
         }
 
-        // 字体 atlas 脏页：FontAtlasSync 协议（引擎无关）→ Image R8 → ImageTexture → resolver。
-        // R8 单通道是 data 格式（无 sRGB 解码），直读 raw distance——对齐 Unity R8 linear 语义。
+        // 字形图集为单通道距离值，上传为 R8 纹理。
         unsafe void SyncFontAtlas(StageHandle* h)
         {
             FontAtlasSync.Pull(

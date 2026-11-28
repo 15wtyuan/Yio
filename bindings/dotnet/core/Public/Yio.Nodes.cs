@@ -861,7 +861,7 @@ namespace Yio
             get => _mirror.Get<YioColor>("color") ?? YioColor.Unset;
             set => _mirror.Set("color", value);
         }
-        /// <summary>旧名（文字颜色）——N10 防 UnityEngine.Color 撞名时误把类型名当属性名，语义不直观。用 <see cref="TextColor"/>。</summary>
+        /// <summary>文字颜色的兼容别名。见 <see cref="TextColor"/>。</summary>
         [System.Obsolete("Use TextColor (same channel, clearer name).")]
         public YioColor YioColor
         {
@@ -1717,15 +1717,7 @@ namespace Yio
     {
         internal Image(UIContext ctx, ulong id) : base(ctx, id) { }
 
-        /// <summary>
-        /// 图片资源 key（atlas sprite_key，如 "res/icons/item-potion.png"）。getter 直读 core
-        /// 真值（get_src FFI 双调法）——pkg 烙入的 HTML src 从不过 C# setter，纯 C# 镜像读会
-        /// 把合法初值读成空串（同 TextNode.Text 的 ghost state 预案）。
-        /// setter 写穿 core：set_src 标 dirty_mesh → 下帧 render 重读 image_srcs 出 mesh
-        /// image_path → Unity MirrorPool 查 atlas manifest 重映射 UV——故运行时换图有效
-        /// （前提：新 key 是已打包进 atlas 的 sprite）。null 当空串。Dispose 后访问抛
-        /// ObjectDisposedException。
-        /// </summary>
+        /// <summary>工作区内的图片路径。更换路径后将在图集中重新定位。</summary>
         public string Src
         {
             get
@@ -4377,10 +4369,6 @@ namespace Yio
         // 首次访问构造并挂本 context（#11 已接线 FFI）。
         StyleSheet _styleSheet;
 
-        // 组件类绑定注册表（RegisterComponent）：custom tag → wrapper 工厂。显式委托
-        // 构造零反射（IL2CPP/AOT 安全——反射构造泛型实例是经典 AOT 雷）。注册只影响
-        // 未来构造（NodeFactory 路由查表）；已构造 wrapper 不追改（身份缓存不可破坏）
-        // ——注册时序约定 setup 期（instantiate 前）。公共 API 不见本字段。
         internal readonly Dictionary<string, Func<UIContext, ulong, CustomElement>> _componentFactories = new();
 
         // 回调是 C# 闭包，core 的 C ABI 存不了——调度器整体住在投影层，PumpLogic 由
@@ -4553,8 +4541,6 @@ namespace Yio
             try { cb(); }
             catch (Exception ex)
             {
-                // 业务回调抛不阻断调度器（上层应自己捕获）；静默吞错会让坏回调不可见，
-                // 留诊断痕迹到 Debug 输出 / Unity player log。
                 System.Diagnostics.Debug.WriteLine($"[Yio] logic callback threw: {ex}");
             }
         }
@@ -4672,8 +4658,6 @@ namespace Yio
                 try { lv._bindItem(item, itemIndex); }
                 catch (Exception ex)
                 {
-                    // 业务回调抛不阻断其他 slot 绑定（上层应自己捕获）；但静默吞错会让坏的
-                    // BindItem 不可见，这里至少留一条诊断痕迹到 Debug 输出 / Unity player log。
                     System.Diagnostics.Debug.WriteLine(
                         $"[Yio] ListView BindItem threw for item {itemIndex} (slot node {slotNode}): {ex}");
                 }
@@ -4806,8 +4790,6 @@ namespace Yio
                 rc = Native.yio_stage_load_package(h, np, (nuint)nb.Length, bp, (nuint)bytes.Length);
             if (rc != 0)
             {
-                // 版本错配（rc 1/2）专属文案：Unity 包与 yio.exe CLI 必须同版本同刷——
-                // 只升一侧时旧 CLI 打的 pkg 被新运行时拒载（或反之），报错须点破修法。
                 if (rc == 1 || rc == 2)
                 {
                     uint pkgVer = Native.yio_stage_last_pkg_load_version(h);
@@ -4815,9 +4797,8 @@ namespace Yio
                     string dir = rc == 1 ? "older" : "newer";
                     throw new UIPackageException(
                         $"load_package '{name}' failed: pkg format v{pkgVer} is {dir} than this " +
-                        $"runtime's v{runtimeVer}. The Unity package and the yio.exe CLI must be " +
-                        $"upgraded together — re-run `yio build` with the yio.exe shipped with this " +
-                        $"package version (check `.yio/yio.exe --version`).");
+                        $"runtime's v{runtimeVer}. In the game workspace, run `yio upgrade` and `yio build` " +
+                        "with the same Yio toolkit.");
                 }
                 throw new UIPackageException(
                     $"load_package '{name}' failed (malformed pkg.bin / duplicate pkg id / missing resources)");
@@ -4827,16 +4808,7 @@ namespace Yio
             return new UIPackage(this, name);
         }
 
-        /// <summary>
-        /// 卸载包：从 Rust stage 移除模板注册（Unity prefab 删除语义——已实例化的活节点是
-        /// 独立副本不受影响；持有旧 UITemplate 再 Instantiate 抛 UIPackageException）。
-        /// 卸载后可重新 LoadPackage 同名包。
-        ///
-        /// 只动模板注册表，不触碰 atlas 纹理与字体：atlas 是 workspace 级共享资源
-        /// （runtime.json 的 atlases 列表跨包并行、SpriteResolver 全局懒缓存，与包注册表
-        /// 解耦——重载同名包不重载纹理），字体是 driver 级 RegisterFont 注册、不隶属任何包。
-        /// 未加载的包名抛 UIContractException（与 LoadPackage 同名重复抛异常对称，不静默）。
-        /// </summary>
+        /// <summary>移除包的模板。已创建的节点持有自己的实例数据。</summary>
         public void UnloadPackage(string name)
         {
             if (string.IsNullOrEmpty(name))

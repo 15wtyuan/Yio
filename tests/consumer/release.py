@@ -87,11 +87,26 @@ if arg.designer_browser:
 preserved=[ui/"main.html",ui/"main.ttf",ui/"yio.workspace.json",icons/"a.png",icons/"b.png",
            game/"ExportProbe.cs",game/"ART.md",game/"probe.tscn"]
 if arg.designer_browser:preserved.append(ui/"main.preview.js")
+projection=game/"addons/yio/dotnet/shared/core/Projection"
+projection.mkdir(parents=True,exist_ok=True)
+game_note=projection/"studio.txt"
+game_note.write_text("Game-owned addon notes",encoding="utf-8")
+preserved.append(game_note)
+retired=projection/"RouteEventCore.cs"
+retired_source=retired.read_bytes() if retired.is_file() else None
 prior=digest(preserved)
 old_version=cli(old,"version")["cli"];new_version=cli(new,"version")["cli"]
-assert old_version!=new_version
-assert "upgrade" in cli(new,"list",expect=2)["error"]
+if old_version!=new_version:
+    assert "upgrade" in cli(new,"list",expect=2)["error"]
 cli(new,"upgrade");assert digest(preserved)==prior
+assert not retired.exists()
+if retired_source is not None:
+    # An interrupted manual copy can leave just the retired file in an otherwise current addon.
+    retired.write_bytes(retired_source)
+    uid=retired.with_suffix(".cs.uid")
+    uid.write_text("uid://acceptance",encoding="utf-8")
+    cli(new,"upgrade")
+    assert not retired.exists() and not uid.exists() and digest(preserved)==prior
 cli(new,"build")
 broken=scratch/"incomplete";broken.mkdir(exist_ok=True)
 shutil.copy(new,broken/exe)

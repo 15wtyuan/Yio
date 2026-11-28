@@ -1,11 +1,3 @@
-// GodotSpriteResolver：自绘图集 sprite 解析（Godot 版，对仗 unity SpriteResolver）。
-//
-// 消费打包器产物 atlas/{name}.atlas.json（UV 表）+ atlas/{page}.png（页纹理，懒加载）。
-// 纹理以 RID 持有（RenderingServer 直连——不建 Node/Sprite），页键 → ImageTexture
-// 缓存。字体图集页独立字典（core 自产 SDF atlas，经 RegisterFontAtlasPage 注入），
-// 结构上不参与逐出（与 Unity 版同语义）。
-//
-
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -27,8 +19,7 @@ namespace Yio
 
     public sealed class GodotSpriteResolver
     {
-        /// <summary>页缓存条目:纹理 + 最后使用时刻(秒,Time.GetTicksMsec 换算——
-        /// wall-clock 语义对齐 Unity 的 Time.unscaledTime,暂停/缩放不影响)。</summary>
+        /// <summary>按真实时间记录最后一次绘制，不受游戏暂停影响。</summary>
         struct PageEntry
         {
             public ImageTexture Tex;
@@ -48,7 +39,6 @@ namespace Yio
         Func<string, ImageTexture> _loadPage;
         // miss 去重告警。
         readonly HashSet<string> _warned = new();
-        // Sweep 受害者收集，成员复用（每帧零分配——对仗 Unity 版）。
         readonly List<(int, int)> _evictScratch = new();
 
         /// <summary>
@@ -166,10 +156,7 @@ namespace Yio
             }
         }
 
-        /// <summary>
-        /// #62 逐出心跳（MirrorHost.SweepPages 每帧调）：闲置超宽限期的页纹理释放。
-        /// 字体页不在 _pageCache（独立字典）——结构性豁免，与 Unity 版同语义。
-        /// </summary>
+        /// <summary>释放超过宽限期的图片图集页。字体图集由后端单独持有。</summary>
         public void Sweep()
         {
             float grace = PageEvictionGraceSeconds;
