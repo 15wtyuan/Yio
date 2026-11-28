@@ -98,18 +98,8 @@ fn project(
         if visit.scroll_parent {
             style.flex_shrink = 0.0;
         }
-        for (size, min) in [
-            (style.size.width, &mut style.min_size.width),
-            (style.size.height, &mut style.min_size.height),
-        ] {
-            if let taffy::style::ExpandedDimension::Length(px) = size.expand() {
-                if min.is_auto() {
-                    *min = length(px);
-                }
-            }
-        }
         let measurement = intrinsic::content(scene, node, &style, images);
-        if measurement.is_some() && style.min_size.width.is_auto() {
+        if matches!(measurement, Some(Intrinsic::Text(_))) && style.min_size.width.is_auto() {
             style.min_size.width = length(0.0);
         }
         if visit.parent.is_none() {
@@ -1183,6 +1173,7 @@ mod tests {
         let mut topbar = ResolvedStyle::default();
         topbar.taffy_style.size.width = Dimension::length(1920.0);
         topbar.taffy_style.size.height = Dimension::length(76.0);
+        topbar.taffy_style.flex_shrink = 0.0;
 
         let mut area = ResolvedStyle::default();
         area.taffy_style.flex_grow = 1.0;
@@ -1242,6 +1233,39 @@ mod tests {
             lr.h
         );
         assert!(lr.h > sr.h, "overlap>0 才能滚");
+    }
+
+    #[test]
+    fn flex_shrink_distributes_space_above_intrinsic_minimums() {
+        let mut row = ResolvedStyle::default();
+        row.taffy_style.flex_direction = FlexDirection::Row;
+        row.taffy_style.gap.width = length(12.0);
+        let mut tile = ResolvedStyle::default();
+        tile.taffy_style.size = Size {
+            width: length(64.0),
+            height: length(64.0),
+        };
+        let entries = [
+            (None, NodeKind::Container, row),
+            (Some(0), NodeKind::Image, tile.clone()),
+            (Some(0), NodeKind::Container, tile.clone()),
+            (Some(0), NodeKind::Image, tile.clone()),
+            (Some(0), NodeKind::Container, tile),
+        ]
+        .map(|(p, k, s)| (p, k, s, Vec::new(), None, false, None, None, None, None));
+        let mut scene = Scene::build(&entries);
+        solve(
+            &mut scene,
+            &font_table(),
+            (260.0, 64.0),
+            [0.0; 4],
+            &empty_sizes(),
+        );
+        let tiles = &scene.get(scene.roots[0]).unwrap().children;
+        for (&id, width) in tiles.iter().zip([64.0, 48.0, 64.0, 48.0]) {
+            let rect = scene.get(id).unwrap().layout_rect;
+            assert_eq!((rect.w, rect.h), (width, 64.0));
+        }
     }
 
     #[test]
