@@ -6,7 +6,7 @@ use crate::render::{self, dirty::RenderBuildCache, FrameData};
 use crate::scene::{animation, control, NodeId, Scene};
 use crate::scroll::{self, WheelEvent};
 use crate::style::dynamic::{rematch_pseudo_classes, sync_animation_players};
-use crate::tween::{self, TweenManager, TweenSpec};
+use crate::tween::{TweenManager, TweenSpec};
 use std::collections::HashMap;
 use std::mem;
 
@@ -69,20 +69,13 @@ fn update_styles(
     let visible_rows = crate::list::plan_visible(scene);
     crate::list::execute_visible(scene, visible_rows);
     rematch_pseudo_classes(scene, size, insets);
+    tweens.cancel_unlisted_transitions(scene);
     crate::list::advance_exits(scene, dt);
     for transition in mem::take(&mut scene.pending_transitions) {
         let start = pad_values(&transition.start);
         let end = pad_values(&transition.end);
-        tween::apply(
-            &mut scene.anim,
-            transition.node,
-            transition.prop,
-            &start,
-            &end,
-            transition.data.as_deref(),
-            0.0,
-        );
-        tweens.tween(
+        tweens.transition(
+            scene,
             transition.node,
             TweenSpec {
                 prop: transition.prop,

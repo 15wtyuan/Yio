@@ -421,6 +421,44 @@ pub(crate) struct Tween {
     pub(crate) node: NodeId,
     spec: TweenSpec,
     elapsed: f32,
+    reversal: Option<Reversal>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum TransitionValue {
+    Numbers(TweenValue),
+    Shadows(Vec<crate::style::resolved::BoxShadow>),
+    Transform(crate::style::transform_list::TransformList),
+}
+
+impl TweenSpec {
+    fn endpoint(&self, at_end: bool) -> TransitionValue {
+        match self.data.as_deref() {
+            Some(TweenData::BoxShadow { start, end }) => {
+                TransitionValue::Shadows(if at_end { end } else { start }.clone())
+            }
+            Some(TweenData::Transform { start, end }) => {
+                TransitionValue::Transform(if at_end { end } else { start }.clone())
+            }
+            None => TransitionValue::Numbers(if at_end { self.end } else { self.start }),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Reversal {
+    start: TransitionValue,
+    factor: f32,
+}
+
+fn transition_progress(spec: &TweenSpec, elapsed: f32) -> f32 {
+    use crate::playback::{position, Phase};
+    let cursor = position(elapsed, spec.delay, spec.duration, Some(1));
+    match cursor.phase {
+        Phase::Before => 0.0,
+        Phase::Playing => spec.ease.evaluate(cursor.fraction, 1.0),
+        Phase::Finished => 1.0,
+    }
 }
 
 #[derive(Debug, Default)]
@@ -463,6 +501,72 @@ impl TweenManager {
             node,
             spec,
             elapsed: 0.0,
+            reversal: None,
+        });
+    }
+
+    pub(crate) fn cancel_unlisted_transitions(&mut self, scene: &mut Scene) {
+        self.active.retain(|t| {
+            if t.reversal.is_none() {
+                return true;
+            }
+            let keep = scene.get(t.node).is_some_and(|n| {
+                n.style
+                    .transition
+                    .iter()
+                    .any(|spec| spec.prop.is_none_or(|p| p == t.spec.prop))
+            });
+            if !keep {
+                scene.anim.clear_prop(t.node, t.spec.prop);
+            }
+            keep
+        });
+    }
+
+    pub(crate) fn transition(&mut self, scene: &mut Scene, node: NodeId, mut spec: TweenSpec) {
+        let old = self
+            .active
+            .iter()
+            .find(|t| t.node == node && t.spec.prop == spec.prop);
+        let end = spec.endpoint(true);
+        let mut reversal = Reversal {
+            start: spec.endpoint(false),
+            factor: 1.0,
+        };
+        if let Some((old, previous)) = old.and_then(|t| Some((t, t.reversal.as_ref()?))) {
+            if previous.start == end {
+                // CSS Transitions 1, §3.1: repeated reversals keep the distance already traveled.
+                reversal.factor = (transition_progress(&old.spec, old.elapsed) * previous.factor
+                    + 1.0
+                    - previous.factor)
+                    .abs()
+                    .min(1.0);
+                reversal.start = old.spec.endpoint(true);
+                spec.duration *= reversal.factor;
+                if spec.delay < 0.0 {
+                    spec.delay *= reversal.factor;
+                }
+            }
+        }
+        self.kill(node, spec.prop);
+        if spec.duration + spec.delay <= 0.0 || spec.endpoint(false) == end {
+            scene.anim.clear_prop(node, spec.prop);
+            return;
+        }
+        apply(
+            &mut scene.anim,
+            node,
+            spec.prop,
+            &spec.start,
+            &spec.end,
+            spec.data.as_deref(),
+            transition_progress(&spec, 0.0),
+        );
+        self.active.push(Tween {
+            node,
+            spec,
+            elapsed: 0.0,
+            reversal: Some(reversal),
         });
     }
 
@@ -502,6 +606,9 @@ impl TweenManager {
                 value,
             );
             if finished {
+                if t.reversal.is_some() {
+                    scene.anim.clear_prop(t.node, spec.prop);
+                }
                 out.push(UiEvent::new(
                     t.node,
                     Signal::TweenComplete {

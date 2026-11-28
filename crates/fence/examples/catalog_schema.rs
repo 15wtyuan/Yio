@@ -1,8 +1,8 @@
+use yio_core::style::mapping::TRANSITION_CHANNELS;
 use yio_fence::control_structure_check::{CheckSpec, REQUIRED_CHILDREN};
 use yio_fence::schema::attr::{AttrValueDomain, GLOBAL_ATTR_ENUMS, SEMANTIC_CONTENT_ATTRS};
 use yio_fence::schema::css::{CssValueParser, CSS_PROPS, CSS_SHORTHANDS};
 use yio_fence::schema::{known_roles_list, SHELL_TAGS, TAGS};
-use yio_fence::value_check::TRANSITION_PROPS;
 
 fn main() {
     for name in std::env::args().skip(1) {
@@ -60,7 +60,7 @@ fn main() {
     for short in CSS_SHORTHANDS {
         println!("short\t{}", short.name);
     }
-    for prop in TRANSITION_PROPS {
+    for (prop, _) in TRANSITION_CHANNELS {
         println!("transition\t{prop}");
     }
 }

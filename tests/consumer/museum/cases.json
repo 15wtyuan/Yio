@@ -51,5 +51,12 @@
     {"click":"toggle-turned","checks":[{"id":"count","relative":"static-axis","pos":[-68.52,0.73],"size":[139.04,56.54]}]},
     {"click":"count","checks":[{"id":"readout","text":"1"}]},
     {"click":"variant","checks":[{"id":"state-card","relative":"state-axis","pos":[-49,12]},{"id":"frame-card","relative":"frame-axis","pos":[-49,12]}]}
+  ],
+  "A02": [
+    {"checks":[{"id":"bar","size":[64,24],"at":[4,4],"color":"506050"},{"id":"chip","relative":"chip-rail","pos":[0,0]}]},
+    {"click":"variant","checks":[{"id":"bar","size":[64,24],"at":[4,4],"color":"506050"}]},
+    {"wait_ms":1400,"checks":[{"id":"bar","size":[[95,130],24],"at":[4,4],"color":["6f7f6f","92a292"]},{"id":"chip","relative":"chip-rail","pos":[136,0]}]},
+    {"click":"variant","wait_ms":2200,"checks":[{"id":"bar","size":[64,24],"at":[4,4],"color":"506050"},{"id":"chip","relative":"chip-rail","pos":[0,0]}]},
+    {"click":"variant","wait_ms":3000,"checks":[{"id":"bar","size":[160,24],"at":[4,4],"color":"b0c0b0"},{"id":"chip","relative":"chip-rail","pos":[136,0]}]}
   ]
 }

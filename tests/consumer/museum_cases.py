@@ -64,7 +64,11 @@ def verify_cases(cases, results, platform):
                         continue
                     expect, actual = probe[key], result[key]
                     if key in ("size", "pos"):
-                        passed = all(abs(x-y) <= 0.6 for x,y in zip(expect, actual, strict=True))
+                        passed = all((x[0] <= y <= x[1]) if isinstance(x, list) else abs(x-y) <= 0.6
+                                     for x,y in zip(expect, actual, strict=True))
+                    elif key == "color" and isinstance(expect, list):
+                        low, high = (bytes.fromhex(value) for value in expect)
+                        passed = all(a <= value <= b for a,value,b in zip(low, bytes.fromhex(actual), high, strict=True))
                     else:
                         passed = expect == actual
                     if not passed:

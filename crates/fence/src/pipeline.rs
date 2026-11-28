@@ -1,7 +1,7 @@
 use crate::annotate::annotate;
 use crate::consistency_check::check_consistency;
 use crate::css_resolve::resolve_inline_styles_with_diags;
-use crate::css_rules::{parse_style_block_named, KeyframesRule};
+use crate::css_rules::{parse_template_sheet, KeyframesRule};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::fence_gate::run_fence_gate;
 use crate::inline_context_check;
@@ -48,11 +48,26 @@ pub fn parse_template_with_css(
 
     let mut dynamic_rules = Vec::new();
     let mut keyframes = Vec::new();
+    let mut vars = Vec::new();
+    for (idx, style) in styles.iter().enumerate() {
+        for d in &style.deferred_inline {
+            if d.prop == "transition" {
+                vars.push((
+                    d.value.clone(),
+                    line_map.source_location(tree.nodes[idx].span.start, file.to_owned()),
+                ));
+            }
+        }
+    }
     for sheet in raw.stylesheets {
         let (mut rules, frames, errors) = match sheet {
             crate::tree_builder::StyleSource::Embedded(span) => {
+                let start = vars.len();
                 let (rules, frames, mut errors) =
-                    parse_style_block_named(&html[span.start..span.end], file);
+                    parse_template_sheet(&html[span.start..span.end], file, &mut vars);
+                for (_, loc) in &mut vars[start..] {
+                    *loc = line_map.source_location(span.start + loc.offset, file.to_owned());
+                }
                 for error in &mut errors {
                     error.location = line_map
                         .source_location(span.start + error.location.offset, file.to_owned());
@@ -67,7 +82,7 @@ pub fn parse_template_with_css(
                         line_map.source_location(span.start, file.to_owned())));
                     continue;
                 };
-                let (mut rules, frames, errors) = parse_style_block_named(&css, &css_rel);
+                let (mut rules, frames, errors) = parse_template_sheet(&css, &css_rel, &mut vars);
                 rewrite_bg_urls_to_html_base(&mut rules, &css_rel, file);
                 (rules, frames, errors)
             }
@@ -77,6 +92,14 @@ pub fn parse_template_with_css(
         diagnostics.extend(errors);
     }
 
+    let expansions = crate::transition_vars::check(
+        vars,
+        dynamic_rules
+            .iter()
+            .flat_map(|r| &r.declarations)
+            .chain(styles.iter().flat_map(|s| &s.deferred_inline)),
+        &mut diagnostics,
+    );
     let struct_diags = run_structural(&tree, file, &line_map);
     diagnostics.extend(struct_diags);
 
@@ -164,6 +187,7 @@ pub fn parse_template_with_css(
             &tree,
             &styles,
             &dynamic_rules,
+            &expansions,
             file,
             &line_map,
         ),

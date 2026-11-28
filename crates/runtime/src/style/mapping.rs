@@ -1804,7 +1804,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             }
         }
         "transition" => {
-            style.transition = parse_transition(value);
+            let Ok(specs) = try_parse_transition(value) else {
+                return false;
+            };
+            style.transition = specs;
             true
         }
         "animation" => {
@@ -2052,61 +2055,95 @@ fn is_valid_animation_name(s: &str) -> bool {
         .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-/// 返回可执行的过渡列表。每条声明的第一个时间是时长，第二个是延迟。
-pub fn parse_transition(value: &str) -> Vec<crate::style::resolved::TransitionSpec> {
-    split_top_level_commas(value)
-        .into_iter()
-        .filter_map(parse_one_transition)
-        .collect()
+pub const TRANSITION_CHANNELS: &[(&str, crate::tween::TweenProp)] = &[
+    ("background-color", crate::tween::TweenProp::BgColor),
+    ("color", crate::tween::TweenProp::TextColor),
+    ("opacity", crate::tween::TweenProp::Opacity),
+    ("transform", crate::tween::TweenProp::Transform),
+    ("width", crate::tween::TweenProp::Width),
+    ("height", crate::tween::TweenProp::Height),
+    ("flex-grow", crate::tween::TweenProp::FlexGrow),
+    ("box-shadow", crate::tween::TweenProp::BoxShadow),
+];
+
+#[derive(Debug)]
+pub enum TransitionError {
+    Unsupported(String),
+    Invalid(String),
 }
 
-fn parse_one_transition(part: &str) -> Option<crate::style::resolved::TransitionSpec> {
-    use crate::style::resolved::TransitionSpec;
-    use crate::tween::{Ease, TweenProp};
-    let tokens: Vec<&str> = part.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
+pub fn try_parse_transition(
+    value: &str,
+) -> Result<Vec<crate::style::resolved::TransitionSpec>, TransitionError> {
+    if value.trim() == "none" {
+        return Ok(Vec::new());
     }
+    let mut specs = Vec::<crate::style::resolved::TransitionSpec>::new();
+    for part in split_top_level_commas(value) {
+        let spec = parse_one_transition(part)?;
+        specs.retain(|earlier| earlier.prop != spec.prop);
+        specs.push(spec);
+    }
+    Ok(specs)
+}
+
+pub fn parse_transition(value: &str) -> Vec<crate::style::resolved::TransitionSpec> {
+    try_parse_transition(value).unwrap_or_default()
+}
+
+fn parse_one_transition(
+    part: &str,
+) -> Result<crate::style::resolved::TransitionSpec, TransitionError> {
+    use crate::style::resolved::TransitionSpec;
     let mut prop = None;
-    let mut duration = 0.0f32;
-    let mut delay = 0.0f32;
-    let mut ease = Ease::CubicBezier {
-        x1: 0.25,
-        y1: 0.1,
-        x2: 0.25,
-        y2: 1.0,
+    let mut times = Vec::with_capacity(2);
+    let mut ease = None;
+    let invalid = || {
+        TransitionError::Invalid(format!("invalid transition \"{part}\"; expected one property, a nonnegative duration, optional easing and delay"))
     };
-    let mut time_count = 0;
-    for t in tokens {
-        match t {
-            "all" => prop = None,
-            "opacity" => prop = Some(TweenProp::Opacity),
-            "color" => prop = Some(TweenProp::TextColor),
-            "background-color" => prop = Some(TweenProp::BgColor),
-            "transform" => prop = Some(TweenProp::Transform),
-            "width" => prop = Some(TweenProp::Width),
-            "height" => prop = Some(TweenProp::Height),
-            "flex-grow" => prop = Some(TweenProp::FlexGrow),
-            "box-shadow" => prop = Some(TweenProp::BoxShadow),
-            _ => {
-                if let Some(secs) = parse_time_seconds(t) {
-                    if time_count == 0 {
-                        duration = secs;
-                    } else {
-                        delay = secs;
-                    }
-                    time_count += 1;
-                } else if let Some(e) = parse_ease(t) {
-                    ease = e;
-                }
+    for token in split_top_level_ws(part) {
+        if let Some(secs) = parse_time_seconds(&token) {
+            if !secs.is_finite() || times.len() == 2 || (times.is_empty() && secs < 0.0) {
+                return Err(invalid());
             }
+            times.push(secs);
+        } else if let Some(curve) = parse_ease(&token) {
+            if !matches!(
+                curve,
+                crate::tween::Ease::Linear
+                    | crate::tween::Ease::Step { .. }
+                    | crate::tween::Ease::CubicBezier { .. }
+            ) || ease.replace(curve).is_some()
+            {
+                return Err(invalid());
+            }
+        } else if let Some((_, channel)) =
+            TRANSITION_CHANNELS.iter().find(|(name, _)| *name == token)
+        {
+            if prop.replace(*channel).is_some() {
+                return Err(invalid());
+            }
+        } else {
+            return Err(TransitionError::Unsupported(token));
         }
     }
-    Some(TransitionSpec {
-        prop,
-        duration,
-        ease,
-        delay,
+    let prop = prop.ok_or_else(|| {
+        if part.is_empty() {
+            invalid()
+        } else {
+            TransitionError::Unsupported("all (implicit)".into())
+        }
+    })?;
+    Ok(TransitionSpec {
+        prop: Some(prop),
+        duration: times.first().copied().unwrap_or(0.0),
+        delay: times.get(1).copied().unwrap_or(0.0),
+        ease: ease.unwrap_or(crate::tween::Ease::CubicBezier {
+            x1: 0.25,
+            y1: 0.1,
+            x2: 0.25,
+            y2: 1.0,
+        }),
     })
 }
 
@@ -2166,7 +2203,10 @@ pub fn parse_ease(value: &str) -> Option<crate::tween::Ease> {
             .iter()
             .map(|p| p.parse::<f32>().ok())
             .collect::<Option<_>>()?;
-        if !(0.0..=1.0).contains(&n[0]) || !(0.0..=1.0).contains(&n[2]) {
+        if n.iter().any(|v| !v.is_finite())
+            || !(0.0..=1.0).contains(&n[0])
+            || !(0.0..=1.0).contains(&n[2])
+        {
             return None;
         }
         return Some(crate::tween::Ease::CubicBezier {

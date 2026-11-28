@@ -11,7 +11,6 @@ const REPRESENTATION_DIFF_PROPS: &[&str] = &[
     "align-items",
     "align-content",
     "font-family",
-    "transition",
     "animation-duration",
     "animation-timing-function",
     "animation-delay",

@@ -26,6 +26,12 @@ fn next_var_at(value: &str, start: usize) -> Option<usize> {
 pub struct UnclosedVar;
 
 pub fn variable_references(value: &str) -> impl Iterator<Item = Result<&str, UnclosedVar>> {
+    variable_calls(value).map(|call| call.map(|(name, _)| name))
+}
+
+pub fn variable_calls(
+    value: &str,
+) -> impl Iterator<Item = Result<(&str, Option<&str>), UnclosedVar>> {
     let mut offset = 0;
     std::iter::from_fn(move || {
         let start = next_var_at(value, offset)?;
@@ -33,7 +39,7 @@ pub fn variable_references(value: &str) -> impl Iterator<Item = Result<&str, Unc
         offset = start + 4;
         Some(
             parse_var_call(value, start)
-                .map(|(name, _, _)| name)
+                .map(|(name, fallback, _)| (name, fallback))
                 .ok_or(UnclosedVar),
         )
     })

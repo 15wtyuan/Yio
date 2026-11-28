@@ -120,7 +120,7 @@ mod tests {
     }
 
     #[test]
-    fn transition_width_warns() {
+    fn unimplemented_transition_is_a_build_error() {
         let out = parse_template(
             "<style>.a { transition: margin 0.3s }</style><div class=\"a\">x</div>",
             "page.html",
@@ -128,8 +128,9 @@ mod tests {
         assert!(
             out.diagnostics
                 .iter()
-                .any(|d| d.code == DiagnosticCode::FenceTransitionUnsupportedProp),
-            "应出 transition 警告: {:?}",
+                .any(|d| d.code == DiagnosticCode::FenceTransitionUnsupportedProp
+                    && d.severity == crate::diagnostic::Severity::Error),
+            "{:?}",
             out.diagnostics
         );
     }

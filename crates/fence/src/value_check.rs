@@ -332,44 +332,17 @@ pub fn display_inline_warning(value: &str) -> Option<&'static str> {
     }
 }
 
-/// 这里的属性须与运行时过渡更新支持的属性一致。
-pub const TRANSITION_PROPS: &[&str] = &[
-    "background-color",
-    "color",
-    "opacity",
-    "transform",
-    "width",
-    "height",
-    "flex-grow",
-    "box-shadow",
-];
-
-pub fn transition_warnings(value: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for seg in value.split(',') {
-        let seg = seg.trim();
-        let Some(prop) = seg.split_whitespace().next() else {
-            continue;
-        };
-        if prop.is_empty() || prop == "none" {
-            continue;
-        }
-        if prop == "all" {
-            out.push(
-                "transition \"all\": only background-color / color / opacity / transform / \
-                 width / height / flex-grow / box-shadow are transitioned in Yio — all \
-                 other properties (margin, filter, ...) change instantly"
-                    .into(),
-            );
-        } else if !TRANSITION_PROPS.contains(&prop) {
-            out.push(format!(
-                "transition property \"{prop}\" has no runtime transition — \
-                 only background-color / color / opacity / transform / width / height / \
-                 flex-grow / box-shadow are animated; this property changes instantly"
-            ));
-        }
-    }
-    out
+pub fn transition_error(value: &str) -> Option<(crate::diagnostic::DiagnosticCode, String)> {
+    use crate::diagnostic::DiagnosticCode;
+    use yio_core::style::mapping::{try_parse_transition, TransitionError, TRANSITION_CHANNELS};
+    try_parse_transition(value).err().map(|error| match error {
+        TransitionError::Unsupported(prop) => (
+            DiagnosticCode::FenceTransitionUnsupportedProp,
+            format!("transition \"{value}\": \"{prop}\" is outside the supported transition channels; name the properties to animate ({})",
+                TRANSITION_CHANNELS.iter().map(|(name,_)| *name).collect::<Vec<_>>().join(", ")),
+        ),
+        TransitionError::Invalid(message) => (DiagnosticCode::FenceBadCssValue, message),
+    })
 }
 
 #[cfg(test)]

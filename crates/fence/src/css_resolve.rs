@@ -1,8 +1,7 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
 use crate::schema::css::{
-    find_css_prop, find_shorthand, parse_animation_value, parse_transition_value,
-    validate_animation_value, CssValueParser,
+    find_css_prop, find_shorthand, parse_animation_value, validate_animation_value, CssValueParser,
 };
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
 use yio_core::style::mapping::apply_decl;
@@ -184,15 +183,19 @@ pub fn resolve_inline_styles_with_diags(
                             continue;
                         }
                         CssValueParser::Transition => {
-                            for msg in crate::value_check::transition_warnings(value) {
-                                diagnostics.push(Diagnostic::warning(
-                                    DiagnosticCode::FenceTransitionUnsupportedProp,
-                                    msg,
+                            if let Some((code, message)) =
+                                crate::value_check::transition_error(value)
+                            {
+                                diagnostics.push(Diagnostic::error(
+                                    code,
+                                    message,
                                     line_map.source_location(node.span.start, file.to_string()),
                                 ));
+                                continue;
                             }
-                            styles[idx].transition = parse_transition_value(value);
-                            continue;
+                            styles[idx]
+                                .deferred_inline
+                                .retain(|d| d.prop != "transition");
                         }
                         _ => {}
                     }

@@ -19,6 +19,7 @@ mod selector;
 pub mod snap_check;
 mod static_display;
 pub mod structural;
+mod transition_vars;
 pub mod tree_builder;
 pub mod value_check;
 pub mod var_check;

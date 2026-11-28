@@ -74,6 +74,11 @@ impl Computed {
         if apply_decl(&mut self.style, &decl.prop, &value) {
             self.inherited.0 |= inherited_bit(&decl.prop).unwrap_or(0);
             self.display_declared |= decl.prop == "display";
+        } else if decl.prop == "transition" {
+            self.warnings.push(format!(
+                "transition: {} resolved to an unsupported transition: {value}",
+                decl.value
+            ));
         }
     }
 
@@ -205,9 +210,7 @@ pub fn rematch_pseudo_classes(scene: &mut Scene, viewport: (f32, f32), insets: [
         {
             let old = node.style.clone();
             for spec in &computed.style.transition {
-                if spec.duration > 0.0 {
-                    emit_transition_requests(scene, visit.id, *spec, &old, &computed.style);
-                }
+                emit_transition_requests(scene, visit.id, *spec, &old, &computed.style);
             }
         }
         let node = scene.get_mut(visit.id).unwrap();

@@ -795,9 +795,10 @@ fn apply_border_width_four_values_sets_all_four_sides() {
 }
 
 #[test]
-fn transition_empty_value_is_none() {
+fn transition_none_clears_and_empty_is_invalid() {
     let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "transition", ""));
+    assert!(!apply_decl(&mut s, "transition", ""));
+    assert!(apply_decl(&mut s, "transition", "none"));
     assert!(
         s.transition.is_empty(),
         "空 transition 值 → 空 Vec，不设为默认 spec"

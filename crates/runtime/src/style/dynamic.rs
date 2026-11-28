@@ -150,6 +150,7 @@ pub const INLINE_BACKGROUND_REPEAT: u64 = 1 << 45;
 pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 pub const INLINE_TRANSFORM: u64 = 1 << 46;
+pub const INLINE_TRANSITION: u64 = 1 << 47;
 
 /// 返回可单独写入或撤销的行内属性位。
 pub fn inline_bit(prop: &str) -> Option<u64> {
@@ -159,6 +160,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
     match prop.trim() {
         "box-sizing" => Some(INLINE_BOX_SIZING),
         "transform" => Some(INLINE_TRANSFORM),
+        "transition" => Some(INLINE_TRANSITION),
         "width" => Some(INLINE_WIDTH),
         "height" => Some(INLINE_HEIGHT),
         "min-width" => Some(INLINE_MIN_WIDTH),
@@ -619,6 +621,7 @@ pub(super) fn apply_inline_override(
     cpy!(text_wrap, INH_TEXT_WRAP);
     cpy!(taffy_style.box_sizing, INLINE_BOX_SIZING);
     cpy!(transform, INLINE_TRANSFORM);
+    cpy!(transition, INLINE_TRANSITION);
     cpy_slot!(taffy_style.size.width, width, INLINE_WIDTH);
     cpy_slot!(taffy_style.size.height, height, INLINE_HEIGHT);
     cpy_slot!(taffy_style.min_size.width, min_width, INLINE_MIN_WIDTH);
