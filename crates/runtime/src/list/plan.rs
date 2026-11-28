@@ -1,15 +1,7 @@
-use super::state::{HeightCache, ListState, BUFFER, INITIAL_SLOTS};
+use super::state::{HeightCache, ListState, INITIAL_SLOTS};
 use super::viewport::{ancestor_scroll_viewport, warn_no_pane_once};
 use crate::scene::node::{NodeId, Scene};
 
-/// 计算可见项区间 [start, end)（含 BUFFER）。viewport.h==0 → 冷启动返 INITIAL_SLOTS。
-/// top = scroll_pos.y - listview_offset（ul 相对 pane 的偏移）。
-///
-/// `fallback_of(i)`：item i 未测时的估高（多模板下按蓝图均值——见 `ListState::bp_estimate_of`）。
-///
-/// `gap`：flex 列表项间 gap（px）。**必须计入**累积位——实际布局（spacer + taffy flex+gap）
-/// 把 item i 放在 sum(h[0..i]) + i*gap，若此处漏算 gap 会低估值位置 → start 偏晚 →
-/// 视口顶部空白（mail gap:12 实例：scroll 5000 时差 ~458px）。block ul gap=0 no-op。
 pub fn compute_visible_range(
     item_count: usize,
     scroll_pos_y: f32,
@@ -19,43 +11,12 @@ pub fn compute_visible_range(
     fallback_of: &dyn Fn(usize) -> f32,
     gap: f32,
 ) -> std::ops::Range<usize> {
-    if item_count == 0 {
-        return 0..0;
-    }
-    if viewport_h <= 0.0 {
-        return 0..INITIAL_SLOTS.min(item_count);
-    }
-    // 全无已测高度：无法估算可见项数（每项高度 0 → 累积和永不达阈值 → 误判整列可见）。
-    // 退化为冷启动定数，等首帧 solve + collect_heights 回填真实高度后下帧才走精准路径。
-    if !heights.any_known() {
-        return 0..INITIAL_SLOTS.min(item_count);
-    }
-    let top = scroll_pos_y - listview_offset;
-    // first = 首个底边超过 top 的项（累积后判，含 gap）。若全项底边 ≤ top（内容短于视口），
-    // 循环不 break，first 保持 0 → start 经 BUFFER 回退到 0，整列可见。
-    // bottom(i) = sum(h[0..i+1]) + i*gap（i 个 gap 在 item i 之前）。
-    let mut acc = 0.0;
-    let mut first = 0usize;
-    for i in 0..item_count {
-        acc += heights.height_of(i, fallback_of(i));
-        if acc + (i as f32) * gap > top {
-            first = i;
-            break;
-        }
-    }
-    let target = top + viewport_h;
-    let mut acc2 = 0.0;
-    let mut last = item_count;
-    for j in 0..item_count {
-        acc2 += heights.height_of(j, fallback_of(j));
-        if acc2 + (j as f32) * gap >= target {
-            last = j + 1;
-            break;
-        }
-    }
-    let start = first.saturating_sub(BUFFER);
-    let end = (last + BUFFER).min(item_count);
-    start..end
+    super::metrics::RowOffsets::new(item_count, |i| heights.height_of(i, fallback_of(i))).window(
+        scroll_pos_y - listview_offset,
+        viewport_h,
+        gap,
+        heights.any_known(),
+    )
 }
 
 /// plan 阶段的待执行操作（与 execute 解耦，避开 clone_subtree 的 &mut Stage 与
@@ -118,7 +79,10 @@ fn measure_grid(scene: &Scene, ul: NodeId, slot0: NodeId) -> Option<(usize, f32)
     let pad_l = crate::render::resolve_lp(ts.padding.left);
     let pad_r = crate::render::resolve_lp(ts.padding.right);
     let content_w = (uln.layout_rect.w - pad_l - pad_r).max(0.0);
-    let item_w = slot.layout_rect.w.max(1.0);
+    let item_w = slot.layout_rect.w;
+    if item_w <= 0. || slot.layout_rect.h <= 0. || content_w <= 0. {
+        return None;
+    }
     let columns = ((content_w + gap_x) / (item_w + gap_x)).floor().max(1.0) as usize;
     let row_pitch = slot.layout_rect.h + gap_y;
     Some((columns, row_pitch))
@@ -136,45 +100,23 @@ pub(super) fn grid_visible_spacers(
     ul_y: f32,
     viewport_h: f32,
 ) -> (std::ops::Range<usize>, f32, f32) {
-    if item_count == 0 || columns == 0 {
-        return (0..0, 0.0, 0.0);
-    }
-    let total_rows = item_count.div_ceil(columns);
-    let row_pitch = row_h + gap_y;
-    if viewport_h <= 0.0 || row_pitch <= 0.0 {
-        // 冷启动 / 行距未就绪：前 BUFFER 行（整行），供下帧测量与全量填充。
-        let r = BUFFER.min(total_rows);
-        return (0..(r * columns).min(item_count), 0.0, 0.0);
-    }
-    let top = scroll_y - ul_y;
-    let view_bottom = top + viewport_h;
-    // first = 首个底边越过 top 的行（至少部分在视口内）。
-    let mut first = 0usize;
-    for r in 0..total_rows {
-        if r as f32 * row_pitch + row_h > top {
-            first = r;
-            break;
-        }
-    }
-    // last = 首个顶边抵达视口底的行（exclusive）。
-    let mut last = total_rows;
-    for r in 0..total_rows {
-        if r as f32 * row_pitch >= view_bottom {
-            last = r;
-            break;
-        }
-    }
-    let start_row = first.saturating_sub(BUFFER);
-    let end_row = (last + BUFFER).min(total_rows);
-    let start_item = start_row * columns;
-    let end_item = (end_row * columns).min(item_count);
-    let hidden_head = start_row;
-    let hidden_tail = total_rows - end_row;
-    let spacer_head_h =
-        (hidden_head as f32 * row_h + hidden_head.saturating_sub(1) as f32 * gap_y).max(0.0);
-    let spacer_tail_h =
-        (hidden_tail as f32 * row_h + hidden_tail.saturating_sub(1) as f32 * gap_y).max(0.0);
-    (start_item..end_item, spacer_head_h, spacer_tail_h)
+    super::metrics::grid_window(
+        item_count,
+        columns,
+        row_h,
+        gap_y,
+        scroll_y - ul_y,
+        viewport_h,
+    )
+}
+
+pub(super) fn column_gap(scene: &Scene, ul: NodeId) -> f32 {
+    scene
+        .get(ul)
+        .filter(|n| n.style.taffy_style.display == taffy::Display::Flex)
+        .map_or(0., |n| {
+            crate::render::resolve_lp(n.style.taffy_style.gap.height)
+        })
 }
 
 /// 可见 item 区间 + head/tail spacer 高度。网格（grid）走按行路径；单列 / block 走 1D item 路径。
@@ -201,24 +143,10 @@ fn compute_visible_spacers(
             viewport_h,
         );
     }
-    // 单列 1D（原路径）。
-    let gap = if matches!(
-        scene.get(ul).unwrap().base_style.taffy_style.display,
-        taffy::Display::Flex
-    ) {
-        crate::render::resolve_lp(scene.get(ul).unwrap().base_style.taffy_style.gap.height)
-    } else {
-        0.0
-    };
-    let visible = compute_visible_range(
-        ls.item_count,
-        scroll_y,
-        ul_y,
-        viewport_h,
-        &ls.heights,
-        &|i| ls.bp_estimate_of(i),
-        gap,
-    );
+    let gap = column_gap(scene, ul);
+    let visible = ls
+        .offsets()
+        .window(scroll_y - ul_y, viewport_h, gap, ls.heights.any_known());
     // Gap accounting for flex+gap uls: [head_spacer, slot.., tail_spacer]，可见 slot 在 head spacer
     // 后一个 gap。为对齐非虚拟基准（item[k].top = sum(0..k) + k*gap），head spacer 须保留
     // sum(0..start) + (start-1)*gap：slot.top = spacer.h + gap = sum + count*gap。tail 对称。
@@ -278,22 +206,18 @@ fn plan_one(scene: &mut Scene, ul: NodeId) -> Option<PendingOps> {
             Some((scroll_y, viewport_h)) => {
                 // 自滚模式（ul 自身是 ScrollPane）：top = scroll_pos.y − 0——内容原点即 ul 内容盒，
                 // 不扣 ul 在页面里的偏移。祖先滚动模式：扣 ul 相对 pane 的 layout 偏移。
-                let ul_y = if scene.scroll.get(ul).is_some() {
-                    0.0
-                } else {
-                    scene.get(ul).map(|n| n.layout_rect.y).unwrap_or(0.0)
-                };
+                let ul_y = super::viewport::list_origin(scene, ul);
                 let ls = scene.lists.get(ul)?;
-                // 网格且未测列数：据已布局 slot[0] + ul 几何测 columns/row_pitch（首帧 solve 后）。
-                let measured = if ls.grid && ls.columns == 0 {
+                let measured = if ls.grid {
                     ls.slots
-                        .first()
+                        .iter()
+                        .find(|slot| !slot.parked)
                         .map(|s| s.node)
                         .and_then(|s| measure_grid(scene, ul, s))
                 } else {
                     None
                 };
-                let (columns, row_pitch) = measured.unwrap_or((ls.columns, ls.row_pitch));
+                let (columns, row_pitch) = measured.unwrap_or((ls.columns.max(1), ls.row_pitch));
                 let res = compute_visible_spacers(
                     ls, scene, ul, columns, row_pitch, scroll_y, ul_y, viewport_h,
                 );
@@ -309,12 +233,11 @@ fn plan_one(scene: &mut Scene, ul: NodeId) -> Option<PendingOps> {
     }
     // Phase B：可变借标记离开可见区的 slot（park 而非 detach）。display:none 便签在 Phase C
     // 写（set_inline_override 另借 scene，与本处 ls 可变借冲突）。to_bind 也在此算出。
-    let new_set: std::collections::HashSet<usize> = visible.clone().collect();
     let (to_bind, to_park): (Vec<usize>, Vec<NodeId>) = {
         let ls = scene.lists.get_mut(ul)?;
         let mut to_park = Vec::new();
         for s in ls.slots.iter_mut() {
-            if !new_set.contains(&s.item_index) && !s.parked {
+            if !visible.contains(&s.item_index) && !s.parked {
                 s.parked = true;
                 to_park.push(s.node);
             }

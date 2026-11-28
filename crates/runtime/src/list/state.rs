@@ -5,75 +5,91 @@ pub const BUFFER: usize = 2;
 /// 冷启动（首帧 layout_rect 全 0 → viewport.h=0）时实例化的项数。
 pub const INITIAL_SLOTS: usize = 1 + 2 * BUFFER;
 
-/// 每项高度缓存。未测项的估高由调用方按 item 的蓝图给（`height_of(i, fallback)`）——
-/// 多模板下不同蓝图高度不同，全局均值会把 A/B 交替列表的 spacer 估歪。
-/// sum = 已测部分精确和 + 未测数 × 各自蓝图 estimate。朴素 O(n)，触发换 Fenwick 判据：sum 占 tick > 5%。
 #[derive(Debug, Clone, Default)]
 pub struct HeightCache {
-    pub known: Vec<Option<f32>>,
+    pub(super) known: Vec<Option<f32>>,
+    total: f64,
+    measured: usize,
+    offsets: std::cell::OnceCell<super::metrics::RowOffsets>,
+    estimates_dirty: bool,
 }
 
 impl HeightCache {
-    pub fn new(item_count: usize) -> Self {
+    pub fn new(count: usize) -> Self {
         Self {
-            known: vec![None; item_count],
+            known: vec![None; count],
+            ..Self::default()
         }
     }
-
-    /// 改变项数。旧已知项保留（不收缩则 resize 填 None）。
-    pub fn resize(&mut self, item_count: usize) {
-        self.known.resize(item_count, None);
+    pub fn resize(&mut self, count: usize) {
+        if count == self.known.len() {
+            return;
+        }
+        if count < self.known.len() {
+            self.remove(count..self.known.len());
+        } else {
+            self.known.resize(count, None);
+            self.invalidate();
+        }
     }
-
+    pub(super) fn invalidate(&mut self) {
+        self.offsets.take();
+        self.estimates_dirty = true;
+    }
+    pub(super) fn insert(&mut self, at: usize, n: usize) {
+        self.known.splice(at..at, std::iter::repeat_n(None, n));
+        self.invalidate();
+    }
+    pub(super) fn remove(&mut self, range: std::ops::Range<usize>) {
+        for value in self.known.drain(range).flatten() {
+            self.total -= f64::from(value);
+            self.measured -= 1;
+        }
+        self.invalidate();
+    }
+    pub(super) fn moved(&mut self, from: usize, to: usize) {
+        let row = self.known.remove(from);
+        self.known.insert(to, row);
+        self.invalidate();
+    }
+    pub fn mean_known(&self) -> Option<f32> {
+        (self.measured > 0).then(|| (self.total / self.measured as f64) as f32)
+    }
+    pub fn any_known(&self) -> bool {
+        self.measured != 0
+    }
     pub fn height_of(&self, i: usize, fallback: f32) -> f32 {
         self.known
             .get(i)
             .copied()
             .flatten()
-            .unwrap_or(fallback.max(0.0))
+            .unwrap_or(fallback.max(0.))
     }
-
-    /// 已测均值（跨蓝图全体）。蓝图自身尚无已测项时作次级 fallback——保证任一模板
-    /// 测过一次后，未测项的估高就为正（估高 ≤0 会让累积和永不达阈值 → 误判整列可见）。
-    pub fn mean_known(&self) -> Option<f32> {
-        let mut n = 0usize;
-        let mut sum = 0.0f32;
-        for v in self.known.iter().flatten() {
-            sum += *v;
-            n += 1;
+    pub fn set(&mut self, i: usize, height: f32) {
+        let Some(row) = self.known.get_mut(i) else {
+            return;
+        };
+        let value = height.max(0.);
+        if *row == Some(value) {
+            return;
         }
-        if n > 0 {
-            Some(sum / n as f32)
+        if let Some(old) = row.replace(value) {
+            self.total -= f64::from(old);
         } else {
-            None
+            self.measured += 1;
         }
+        self.total += f64::from(value);
+        self.invalidate();
     }
-
-    /// 是否存在任一已测项（冷启动判定：全未测 → 退化为 INITIAL_SLOTS 定数）。
-    pub fn any_known(&self) -> bool {
-        self.known.iter().any(|v| v.is_some())
-    }
-
-    pub fn set(&mut self, i: usize, h: f32) {
-        if i < self.known.len() {
-            self.known[i] = Some(h);
-        }
-    }
-
-    /// 清单项已测高度（item 换蓝图时调——旧高度属旧模板，留着会污染新模板估高与 spacer 求和）。
     pub fn clear(&mut self, i: usize) {
-        if i < self.known.len() {
-            self.known[i] = None;
+        if let Some(old) = self.known.get_mut(i).and_then(Option::take) {
+            self.measured -= 1;
+            self.total -= f64::from(old);
         }
+        self.invalidate();
     }
-
-    /// 求和 [start..end)。已测精确 + 未测 × fallback(item)。
-    pub fn sum(&self, range: std::ops::Range<usize>, fallback_of: impl Fn(usize) -> f32) -> f32 {
-        let mut total = 0.0;
-        for i in range {
-            total += self.height_of(i, fallback_of(i));
-        }
-        total
+    pub fn sum(&self, range: std::ops::Range<usize>, fallback: impl Fn(usize) -> f32) -> f32 {
+        range.map(|i| self.height_of(i, fallback(i))).sum()
     }
 }
 
@@ -192,9 +208,32 @@ impl ListState {
         self.heights.height_of(i, self.bp_estimate_of(i))
     }
 
-    /// 区间高度求和（spacer / scroll 目标偏移共用）。
+    pub(super) fn offsets(&self) -> &super::metrics::RowOffsets {
+        self.heights.offsets.get_or_init(|| {
+            super::metrics::RowOffsets::new(self.item_count, |i| self.item_height(i))
+        })
+    }
     pub fn sum_heights(&self, range: std::ops::Range<usize>) -> f32 {
-        self.heights.sum(range, |i| self.bp_estimate_of(i))
+        self.offsets().height(range)
+    }
+    pub(super) fn update_estimates(&mut self) {
+        if !std::mem::take(&mut self.heights.estimates_dirty) || self.blueprints.is_empty() {
+            return;
+        }
+        let mut samples = vec![(0.0_f64, 0usize); self.blueprints.len()];
+        for (i, height) in self.heights.known.iter().enumerate() {
+            if let Some(h) = height {
+                let (sum, count) = &mut samples[self.bp_of(i) as usize];
+                *sum += f64::from(*h);
+                *count += 1;
+            }
+        }
+        for (blueprint, (sum, count)) in self.blueprints.iter_mut().zip(samples) {
+            if count > 0 {
+                blueprint.estimate = (sum / count as f64) as f32;
+            }
+        }
+        self.heights.offsets.take();
     }
 }
 

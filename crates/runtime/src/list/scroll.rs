@@ -3,6 +3,19 @@ use super::plan::plan_visible;
 use super::viewport::ancestor_pane;
 use crate::scene::node::{NodeId, NodeKind, Scene};
 
+fn item_offset(scene: &Scene, ul: NodeId, index: usize) -> Option<f32> {
+    let list = scene.lists.get(ul)?;
+    if index >= list.item_count {
+        return None;
+    }
+    let offset = if list.grid && list.columns > 0 {
+        (index / list.columns) as f32 * list.row_pitch
+    } else {
+        list.sum_heights(0..index) + index as f32 * super::plan::column_gap(scene, ul)
+    };
+    Some(super::viewport::list_origin(scene, ul) + offset)
+}
+
 /// 同帧推进虚拟化管线：立即跑一次 plan/execute，让本帧滚动后新进入可见区的
 /// item 的 slot 同帧克隆，其 bind 入 `pending_binds` 队列等 C# `DrainPendingBinds` 消费。
 ///
@@ -55,15 +68,7 @@ pub fn scroll_to_item(
         }
         ancestor_pane(scene, ul)
     };
-    // 算目标偏移（单独借，避免与下面 set_pos 的可变借重叠）。
-    let target = stage
-        .scene
-        .as_ref()
-        .ok_or("no scene")?
-        .lists
-        .get(ul)
-        .map(|ls| ls.sum_heights(0..index))
-        .unwrap_or(0.0);
+    let target = item_offset(stage.scene.as_ref().unwrap(), ul, index).unwrap();
     // 设祖先 ScrollPane scroll_pos（保留 x，设 y）。animated=behavior==1（Smooth）。
     if let Some(pane) = pane {
         let scene = stage.scene.as_mut().ok_or("no scene")?;
@@ -95,7 +100,7 @@ pub fn recompute_smooth_scroll_targets(scene: &mut Scene) {
         .collect();
     for (pane, ul, index) in anchored {
         // 回填后按最新高度重算目标（lists 槽消失 → 清锚防悬空 NodeId 残留）。
-        let Some(target) = scene.lists.get(ul).map(|ls| ls.sum_heights(0..index)) else {
+        let Some(target) = item_offset(scene, ul, index) else {
             if let Some(st) = scene.scroll.get_mut(pane) {
                 st.smooth_scroll_to = None;
             }

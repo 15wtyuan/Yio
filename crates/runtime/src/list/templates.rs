@@ -154,11 +154,13 @@ pub fn set_list_template(scene: &mut Scene, ul: NodeId, src: NodeId) -> Result<(
     let old = ls.default_bp as u16;
     ls.default_bp = idx;
     let new = idx as u16;
-    for t in ls.template_ids.iter_mut() {
-        if *t == old {
+    for (i, t) in ls.template_ids.iter_mut().enumerate() {
+        if *t == old && old != new {
             *t = new;
+            ls.heights.clear(i);
         }
     }
+    ls.heights.invalidate();
     Ok(())
 }
 

@@ -1139,7 +1139,7 @@ fn collect_heights_uses_margin_box_not_border_box() {
         for (node, _idx) in slots {
             let n = scene.get_mut(node).unwrap();
             n.layout_rect.h = 20.0;
-            let ts = &mut n.base_style.taffy_style;
+            let ts = &mut n.style.taffy_style;
             ts.margin.top = taffy::style::LengthPercentageAuto::length(3.0);
             ts.margin.bottom = taffy::style::LengthPercentageAuto::length(8.0);
         }
@@ -1301,13 +1301,11 @@ fn anchoring_compensates_head_height_delta() {
 #[test]
 fn flex_gap_spacer_head_matches_non_virtualized_reference() {
     let (mut s, ul, _li, pane) = stage_with_pane_ul_li();
-    // 设 ul 为 display:flex + gap:5。base_style 是 plan_one 读的源（from_nodes 不从
-    // style 拷贝 base_style，须显式设）。
     {
         let scene = s.scene.as_mut().unwrap();
         let n = scene.get_mut(ul).unwrap();
-        n.base_style.taffy_style.display = taffy::Display::Flex;
-        n.base_style.taffy_style.gap.height = taffy::style::LengthPercentage::length(5.0);
+        n.style.taffy_style.display = taffy::Display::Flex;
+        n.style.taffy_style.gap.height = taffy::style::LengthPercentage::length(5.0);
     }
     crate::list::enter_data_driven(&mut s, ul, 0).unwrap();
     crate::list::set_item_count(&mut s, ul, 10);
@@ -2511,4 +2509,35 @@ fn reuse_key_pairwise_distinct_and_positive() {
             "each slot has a distinct reuse_key; duplicate: {key}"
         );
     }
+}
+
+#[test]
+fn scrolling_past_a_large_list_materializes_only_its_trailing_window() {
+    let heights = uniform_heights(10_000, 20.);
+    let end = compute_visible_range(10_000, 400_000., 0., 100., &heights, &|_| 20., 0.);
+    assert_eq!(end, 9993..10_000);
+}
+
+#[test]
+fn scroll_to_item_uses_list_origin_and_gaps_inside_an_offset_pane() {
+    let (mut stage, list, _, pane) = stage_with_pane_ul_li();
+    crate::list::enter_data_driven(&mut stage, list, 0).unwrap();
+    crate::list::set_item_count(&mut stage, list, 100);
+    let scene = stage.scene.as_mut().unwrap();
+    scene.get_mut(pane).unwrap().layout_rect.y = 100.;
+    let list_node = scene.get_mut(list).unwrap();
+    list_node.layout_rect.y = 130.;
+    list_node.style.taffy_style.display = taffy::Display::Flex;
+    list_node.style.taffy_style.gap.height = taffy::style::LengthPercentage::length(4.);
+    let rows = scene.lists.get_mut(list).unwrap();
+    for i in 0..100 {
+        rows.heights.set(i, 20.);
+    }
+    let scroll = scene.scroll.ensure(pane);
+    scroll.viewport_size = (200., 100.);
+    scroll.overlap = (0., 2300.);
+    crate::list::scroll_to_item(&mut stage, list, 50, 0).unwrap();
+    let scene = stage.scene.as_ref().unwrap();
+    approx_eq(scene.scroll.get(pane).unwrap().scroll_pos.1, 1230.);
+    assert!(scene.lists.get(list).unwrap().visible.contains(&50));
 }

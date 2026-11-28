@@ -9,6 +9,7 @@ mod enter;
 mod execute;
 mod exit;
 mod heights;
+mod metrics;
 mod notify;
 mod plan;
 mod pool;

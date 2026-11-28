@@ -18,12 +18,14 @@ pub fn notify_inserted(
     if at > ls.item_count {
         return Err("notify_inserted: at out of range".into());
     }
-    for _ in 0..count {
-        ls.heights.known.insert(at, None);
-        // 新项模板未知（C# 若设 selector 会在 Notify 后立刻重推 [at, count) 覆盖）。
-        ls.template_ids.insert(at, ls.default_bp as u16);
-    }
-    ls.item_count += count;
+    let size = ls
+        .item_count
+        .checked_add(count)
+        .ok_or("notify_inserted: count overflow")?;
+    ls.heights.insert(at, count);
+    ls.template_ids
+        .splice(at..at, std::iter::repeat_n(ls.default_bp as u16, count));
+    ls.item_count = size;
     // 移位 + 重排队：item_index >= at 的 slot 移位后语义指向新 item，需重新 bind。
     // 收集移位 slot 的 (node, new_idx) 再 push（iter_mut 借 ls.slots 与 push ls.pending_binds 同借冲突）。
     // parked slot 的 item_index 只是复用参考（stale），不可入 bind 队列——否则驱动会对
@@ -98,7 +100,7 @@ pub fn notify_removed(
     ) = {
         let ls = scene.lists.get_mut(ul).unwrap();
         let end = end.min(ls.heights.known.len());
-        ls.heights.known.drain(at..end);
+        ls.heights.remove(at..end);
         ls.template_ids.drain(at..end.min(ls.template_ids.len()));
         ls.item_count -= count;
         let mut recycle = std::collections::HashSet::new();
@@ -167,8 +169,7 @@ pub fn notify_moved(scene: &mut Scene, ul: NodeId, from: usize, to: usize) -> Re
     }
     {
         let ls = scene.lists.get_mut(ul).unwrap();
-        let v = ls.heights.known.remove(from);
-        ls.heights.known.insert(to, v);
+        ls.heights.moved(from, to);
         // per-item 模板映射同搬（保持与 heights.known 的下标对齐）。
         if from < ls.template_ids.len() {
             let t = ls.template_ids.remove(from);

@@ -68,3 +68,9 @@ pub(super) fn ancestor_pane(scene: &Scene, node: NodeId) -> Option<NodeId> {
     }
     None
 }
+
+pub(super) fn list_origin(scene: &Scene, list: NodeId) -> f32 {
+    ancestor_pane(scene, list)
+        .and_then(|p| Some(scene.get(list)?.layout_rect.y - scene.get(p)?.layout_rect.y))
+        .unwrap_or(0.)
+}
