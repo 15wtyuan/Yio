@@ -24,11 +24,19 @@ def pinyin_checks(adb, tap, rect, point, capture, size):
         adb("shell", "input", "tap", x, y)
         time.sleep(0.12)
 
-    def ink(im, area):
-        return im.crop(area).convert("L").point(lambda c: 255 if c < 125 else 0)
+    def match(frame, reference, area, centered=False, light=False):
+        def ink(im):
+            return im.crop(area).convert("L").point(lambda c: 255 if (c > 125 if light else c < 125) else 0)
 
-    def match(frame, reference, area):
-        a, b = ink(frame, area), ink(reference, area)
+        a, b = ink(frame), ink(reference)
+        if centered:
+            if not a.getbbox() or not b.getbbox():
+                return False
+            if abs(a.getbbox()[1] - b.getbbox()[1]) > 2:
+                return False
+            a, b = a.crop(a.getbbox()), b.crop(b.getbbox())
+            if a.size != b.size:
+                return False
         active = sum(bool(x or y) for x, y in zip(a.tobytes(), b.tobytes()))
         return active > 10 and sum(bool(x and y) for x, y in zip(a.tobytes(), b.tobytes())) / active > 0.92
 
@@ -55,7 +63,8 @@ def pinyin_checks(adb, tap, rect, point, capture, size):
     capture(
         "I02-single-result",
         lambda frame: (
-            match(frame, reference, (59, 231, 85, 258)) and match(frame, reference, (49, 401, 341, 429))
+            match(frame, reference, (59, 231, 85, 258), centered=True)
+            and match(frame, reference, (49, 401, 341, 429), light=True)
         ),
     )
     memo = rect("sample")
@@ -66,7 +75,8 @@ def pinyin_checks(adb, tap, rect, point, capture, size):
     capture(
         "I02-multi-result",
         lambda frame: (
-            match(frame, reference, (58, 335, 193, 359)) and match(frame, reference, (49, 401, 341, 429))
+            match(frame, reference, (58, 335, 193, 359))
+            and match(frame, reference, (49, 401, 341, 429), light=True)
         ),
     )
     tap("open-home")

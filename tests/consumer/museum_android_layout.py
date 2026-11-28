@@ -46,14 +46,171 @@ def mask_coverage(mask, reference):
     )
 
 
+def dialog_checks(tap, rect, point, capture, rgb, adb, page, scale):
+    tap("open-I07")
+    states = []
+    for index, step in enumerate(CASES["I07"]):
+        if "click" in step:
+            tap(step["click"])
+        elif "tap" in step:
+            target, dx, dy = step["tap"]
+            box = rect(target)
+            x, y = box["x"] + dx, box["y"] + dy
+            adb("shell", "input", "tap", *point(x, y))
+            page.mouse.click(x, y)
+        elif "touch" in step:
+            action, target, dx, dy = step["touch"]
+            box = rect(target)
+            adb(
+                "shell",
+                "input",
+                "touchscreen",
+                "motionevent",
+                "DOWN" if action == "start" else "UP",
+                *point(box["x"] + dx, box["y"] + dy),
+            )
+        elif "key" in step and step["key"][1]:
+            key, _, *shift = step["key"]
+            android = {"Tab": "KEYCODE_TAB", "m": "KEYCODE_M", "Escape": "KEYCODE_ESCAPE"}[key]
+            if shift:
+                adb("shell", "input", "keycombination", "KEYCODE_SHIFT_LEFT", android)
+                page.keyboard.press("Shift+" + key)
+            else:
+                adb("shell", "input", "keyevent", android)
+                page.keyboard.press(key)
+        probes = []
+        for check in step["checks"]:
+            if "focus" in check:
+                box = rect(check["focus"])
+                edge = point(box["x"] + 1, box["y"] + 1)
+                probes.append(lambda im, p=edge: rgb(im, p) == "f6ba48")
+            if "color" in check:
+                box = rect(check["id"])
+                at = point(box["x"] + check["at"][0], box["y"] + check["at"][1])
+                probes.append(lambda im, p=at, c=check["color"]: rgb(im, p) == c)
+            if "text" in check:
+                box = rect(check["id"])
+                region = (
+                    *point(box["x"] - 2, box["y"] - 2),
+                    *point(box["x"] + box["width"] + 2, box["y"] + box["height"] + 2),
+                )
+
+                def digit(im, region=region, expected=check["text"]):
+                    area = im.crop(region).convert("RGB")
+                    mask = Image.frombytes(
+                        "L",
+                        area.size,
+                        bytes(255 if r > 105 and g > b + 20 else 0 for r, g, b in area.getdata()),
+                    )
+                    if not mask.getbbox():
+                        return False
+                    glyph = mask.crop(mask.getbbox())
+                    if not 7 <= glyph.height / scale <= 15:
+                        return False
+                    fill = ImageOps.expand(glyph, border=1, fill=0)
+                    ImageDraw.floodfill(fill, (0, 0), 128)
+                    return (0 in fill.tobytes()) == (expected == "0")
+
+                probes.append(digit)
+        if probes:
+            capture(f"I07-{index}", lambda frame: all(probe(frame) for probe in probes))
+        states.append(step["checks"])
+    tap("open-home")
+    return states
+
+
+def snap_checks(tap, rect, point, capture, rgb, adb, page, scale, frames):
+    tap("open-L05")
+    states = []
+    colors = {"snap-first": "80b6a0", "snap-middle": "f0b43c", "snap-last": "afa6d1"}
+    for index, step in enumerate(CASES["L05"]):
+        if "touch" in step:
+            action, target, dx, dy = step["touch"]
+            box = rect(target)
+            adb(
+                "shell",
+                "input",
+                "touchscreen",
+                "motionevent",
+                {"start": "DOWN", "move": "MOVE", "end": "UP"}[action],
+                *point(box["x"] + dx, box["y"] + dy),
+            )
+        elif "wheel" in step:
+            id_, turns = step["wheel"]
+            box = rect(id_)
+            adb(
+                "shell",
+                "input",
+                "mouse",
+                "scroll",
+                *point(box["x"] + 70, box["y"] + 50),
+                "--axis",
+                "VSCROLL," + str(-turns),
+            )
+        elif "click" in step:
+            tap(step["click"])
+        if "wait_ms" in step:
+            time.sleep(step["wait_ms"] / 1000)
+        checks = []
+        for probe in step["checks"]:
+            if "at" in probe:
+                box = rect(probe["id"])
+                pixel = point(box["x"] + probe["at"][0], box["y"] + probe["at"][1])
+                checks.append(lambda frame, p=pixel, c=probe["color"]: rgb(frame, p) == c)
+            if "pos" in probe:
+                rail = rect("rail")
+                x, y = point(rail["x"], rail["y"] + 3)
+                expected = round(probe["pos"][0] * scale)
+                color = colors[probe["id"]]
+                checks.append(
+                    lambda f, x=x, y=y, d=expected, c=color: (
+                        next((i for i in range(round(180 * scale)) if rgb(f, (x + i, y)) == c), -1) == d
+                    )
+                )
+        if any("text" in probe for probe in step["checks"]):
+            rail = rect("rail")
+            top = rail["y"] + rail["height"] + 8
+            left = rail["x"] - 2
+            scroll = page.locator(".sheet").evaluate("sheet=>sheet.scrollTop")
+            desktop_region = (round(left), round(top + scroll), round(left + 276), round(top + scroll + 32))
+            phone_region = (*point(left, top), *point(left + 276, top + 32))
+            reference = (
+                Image.open(frames / f"L05-{index}.png")
+                .crop(desktop_region)
+                .convert("L")
+                .point(lambda p: 255 if p > 160 else 0)
+            )
+
+            def counters_match(frame):
+                actual = (
+                    frame.crop(phone_region)
+                    .resize(reference.size, Image.Resampling.NEAREST)
+                    .convert("L")
+                    .point(lambda p: 255 if p > 160 else 0)
+                )
+                a, b = actual.tobytes(), reference.tobytes()
+                union = sum(bool(x or y) for x, y in zip(a, b))
+                return union and sum(bool(x and y) for x, y in zip(a, b)) / union > 0.975
+
+            checks.append(counters_match)
+        if checks:
+            capture(f"L05-snap-{index}", lambda frame: all(check(frame) for check in checks))
+        states.append(step["checks"])
+    tap("open-home")
+    return states
+
+
 def layout_checks(tap, rect, point, capture, rgb, adb, page, scale, size):
     tap("open-L04")
     bars = {}
-    for id_, color, expected in (
+    units = [
         ("vw", "80b6a0", size[0] / 4),
         ("vh", "ef896b", size[1] / 4),
         ("vmin", "f0b43c", min(size) / 4),
-    ):
+    ]
+    if page.locator("#vmax").count():
+        units.append(("vmax", "afa6d1", max(size) / 4))
+    for id_, color, expected in units:
         box = rect(id_)
         left, y = point(box["x"], box["y"] + 2)
 
@@ -338,11 +495,13 @@ def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, keys):
     return events
 
 
-def keyframe_checks(tap, reveal, rect, point, capture, rgb, page, scale):
+def keyframe_checks(tap, reveal, rect, point, capture, rgb, page, scale, play_then_pause):
     tap("open-A03")
     results = []
     for index, step in enumerate(CASES["A03"]):
-        if "click" in step:
+        if index == 6:
+            moving = play_then_pause()
+        elif "click" in step and index != 7:
             tap(step["click"])
         if index == 7:
             time.sleep(0.3)
@@ -392,7 +551,11 @@ def keyframe_checks(tap, reveal, rect, point, capture, rgb, page, scale):
                             return False
                     return True
 
-                frame = capture(f"A03-{index}-{id_}", matches)
+                if index == 6:
+                    frame = moving
+                    assert matches(frame), ("A03 moving position", pos(frame))
+                else:
+                    frame = capture(f"A03-{index}-{id_}", matches)
                 state[id_] = pos(frame)
             else:
                 reveal(id_)

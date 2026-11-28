@@ -40,12 +40,14 @@ adb -s DEVICE shell am start -a android.intent.action.MAIN -c android.intent.cat
 ```powershell
 $kit = 'target/android-build/kit'
 $chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-python tests/consumer/museum.py $kit $godot target/m2-android/desktop --case I06 --browser $chrome
+python tests/consumer/museum.py $kit $godot target/m2-android/desktop --case I06 --case L05 --browser $chrome
 python tests/consumer/museum_shader.py $kit $godot target/m2-android/shader --browser $chrome
-python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-android/desktop/godot target/m2-android/device --serial DEVICE --browser $chrome --catalog --layout --animation --keyframes --compositing --gesture-frames target/m2-android/desktop/godot --shader-frames target/m2-android/shader/godot --engineering
+python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-android/desktop/godot target/m2-android/device --serial DEVICE --browser $chrome --catalog --layout --animation --keyframes --compositing --dialogs --gesture-frames target/m2-android/desktop/godot --scroll-frames target/m2-android/desktop/godot --shader-frames target/m2-android/shader/godot --engineering
 ```
 
 `--catalog` 逐页触摸目录并比对标题。布局与动效项目量取屏幕坐标和像素，I06 注入系统触摸取消和长按方向键，P04 与 H03 对照桌面参照帧。E04 核对应用读取的资源哈希与 APK 中字节，E05 在设备上各采集 120 帧并检查卸载后的节点与绑定数。截图、触点、运行日志和 `android.json` 均保存在证据目录。
+
+`--dialogs` 对照 I07 的模态与非模态输入、焦点、确认和取消。API 36 模拟器可另加 `--cutout`，临时启用系统的高刘海，核对 E04 安全区读数与 L04 实际绘制的四边，然后恢复模拟器配置。release 构建的 E05 将每项 120 个原始帧时写入设备日志，验收脚本据此独立复算 P50、P95、P99，并保存 `E05-raw.json`。
 
 I02 的中文输入用横屏 960 × 540、Fcitx 5 Android 0.1.3 和拼音键盘。使用模拟器时，在 AVD 的 `config.ini` 设 `hw.keyboard=no` 和 `kernel.parameters=i8042.nokbd=1`，冷启动后核对输入法已选中。向上面的设备命令添加 `--pinyin`，即可逐键输入 n、i，点选候选「你」，核对单行长度、多行内容与手动换行计数。[输入法配置和对照帧](../evidence/m2-android/input/I02.json)
 
