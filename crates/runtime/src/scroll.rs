@@ -149,6 +149,21 @@ impl ScrollAxis<'_> {
         self.animate(target, 0.0, 0);
     }
 
+    fn drag(&mut self, delta: f32, viewport: f32) {
+        let position = *self.position;
+        if delta == 0.0 || self.limit <= 0.0 {
+            self.jump(position);
+            return;
+        }
+        // 已显示的越界距离经过折减，先还原为手指位移再累加本次移动。
+        let edge = position.clamp(0.0, self.limit);
+        let requested = edge + (position - edge) / PULL_RATIO + delta;
+        let bounded = requested.clamp(0.0, self.limit);
+        let max_pull = viewport.max(0.0);
+        let pull = (requested - bounded).clamp(-max_pull, max_pull);
+        self.jump(bounded + pull * PULL_RATIO);
+    }
+
     fn advance(&mut self, dt: f32) {
         if *self.mode == 0 {
             return;
@@ -230,43 +245,9 @@ impl ScrollPaneState {
             self.velocity.0 += (delta.0 / dt - self.velocity.0) * smoothing;
             self.velocity.1 += (delta.1 / dt - self.velocity.1) * smoothing;
         }
-        for ax in 0..2u8 {
-            let cur = if ax == 0 {
-                self.scroll_pos.0
-            } else {
-                self.scroll_pos.1
-            };
-            let d = if ax == 0 { delta.0 } else { delta.1 };
-            let ov = if ax == 0 {
-                self.overlap.0
-            } else {
-                self.overlap.1
-            };
-            if ov <= 0.0 {
-                continue;
-            } // 该轴没有可滚范围，斜向拖动也不应使其偏移。
-            let vp = if ax == 0 {
-                self.viewport_size.0
-            } else {
-                self.viewport_size.1
-            };
-            let mut np = cur + d;
-            let lo = 0.0f32;
-            let hi = ov;
-            if np < lo {
-                let dampened = ((lo - np) * PULL_RATIO).min(vp * PULL_RATIO);
-                np = lo - dampened;
-            } else if np > hi {
-                let dampened = ((np - hi) * PULL_RATIO).min(vp * PULL_RATIO);
-                np = hi + dampened;
-            }
-            if ax == 0 {
-                self.scroll_pos.0 = np;
-            } else {
-                self.scroll_pos.1 = np;
-            }
-        }
-        self.tweening = [0, 0];
+        let (width, height) = self.viewport_size;
+        self.motion(0).drag(delta.0, width);
+        self.motion(1).drag(delta.1, height);
         self.smooth_scroll_to = None;
     }
 

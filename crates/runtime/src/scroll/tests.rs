@@ -356,6 +356,28 @@ fn drag_follow_beyond_bound_damped_by_pull_ratio() {
 }
 
 #[test]
+fn elastic_drag_tracks_pointer_distance_across_motion_samples() {
+    for (start, drag, expected) in [(0.0, -40.0, -20.0), (100.0, 40.0, 120.0)] {
+        let mut entire = ScrollPaneState {
+            overlap: (100.0, 100.0),
+            viewport_size: (100.0, 100.0),
+            scroll_pos: (0.0, start),
+            ..Default::default()
+        };
+        let mut split = entire.clone();
+        entire.drag_follow((0.0, drag), 0.02);
+        split.drag_follow((0.0, drag * 0.5), 0.01);
+        split.drag_follow((0.0, drag * 0.5), 0.01);
+        assert_eq!(entire.scroll_pos.1, expected);
+        assert_eq!(split.scroll_pos.1, expected);
+        split.drag_follow((12.0, 0.0), 0.02);
+        assert_eq!(split.scroll_pos, (12.0, expected));
+        split.drag_follow((0.0, -drag * 1.25), 0.02);
+        assert_eq!(split.scroll_pos.1, start - drag * 0.25);
+    }
+}
+
+#[test]
 fn drag_follow_skips_zero_overlap_axis() {
     let mut st = ScrollPaneState::default();
     st.overlap = (0.0, 100.0);
