@@ -3674,13 +3674,13 @@ namespace Yio
             if (callback == null) tweenCallbacks.Remove((node,channel));
             else tweenCallbacks[(node,channel)] = (tag,callback);
         }
-        internal void FireTweenComplete(uint tag, ulong nodeId)
+        internal void FireTweenComplete(ulong nodeId, uint channel, uint tag)
         {
-            if (tag == 0) return;
-            var entry = tweenCallbacks.FirstOrDefault(p => p.Key.node == nodeId && p.Value.tag == tag);
-            if (entry.Value.callback == null) return;
-            tweenCallbacks.Remove(entry.Key);
-            entry.Value.callback(_registry.GetOrCreate(nodeId));
+            var key = (nodeId, channel);
+            if (tag == 0 || !tweenCallbacks.TryGetValue(key, out var completion) || completion.tag != tag)
+                return;
+            tweenCallbacks.Remove(key);
+            if (_registry.TryGet(nodeId, out var node)) completion.callback(node);
         }
         internal void ReleaseAnimations(ulong node)
         {

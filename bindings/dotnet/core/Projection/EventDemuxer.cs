@@ -108,7 +108,7 @@ namespace Yio
 
                 case (byte)EventType.TweenComplete:
                     {
-                        _ctx.FireTweenComplete(evt.payload.tween.tag, nodeId);
+                        _ctx.FireTweenComplete(nodeId, evt.payload.tween.property, evt.payload.tween.tag);
                         DispatchTyped(nodeId,
                             new AnimationEndEvent { _core = NewCore(nodeId) });
                         DispatchTyped(nodeId,

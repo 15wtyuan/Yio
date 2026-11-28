@@ -10,6 +10,20 @@ public partial class AnimationProbe : Godot.Node
 {
     async Task Frames(int n){for(int i=0;i<n;i++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);}
     static void Require(bool ok,string message){if(!ok)throw new InvalidOperationException(message);}
+
+    async Task VerifyIndependentTweenCallbacks(Yio.Container node)
+    {
+        var completed = new List<string>();
+        node.Tween(TweenChannel.Opacity).From(1).To(.9f).Duration(.4f)
+            .Tag(23).OnComplete(_ => completed.Add("opacity")).Start();
+        node.Tween(TweenChannel.Rotation).From(0).To(.05f).Duration(.01f)
+            .Tag(23).OnComplete(_ => completed.Add("rotation")).Start();
+        await Frames(5);
+        Require(string.Join(",", completed) == "rotation", "short tween finished first: " + string.Join(",", completed));
+        await Frames(24);
+        Require(string.Join(",", completed) == "rotation,opacity", "each channel receives its completion once");
+    }
+
     public override async void _Ready()
     {
         try
@@ -51,6 +65,7 @@ public partial class AnimationProbe : Godot.Node
             bar.Tween(TweenChannel.Height).FromPx(bar.Geometry.WorldRect.Height).ToPx(28).Duration(.15f).OnComplete(_=>log.Add("height")).Start();
             await Frames(18);float height=bar.Geometry.WorldRect.Height;
             Require(Math.Abs(height-28)<1 && log.Contains("timer") && log.Contains("height") && !log.Contains("superseded"),"program tween "+height);
+            await VerifyIndependentTweenCallbacks(bar);
             var removed=track.Play("pulse",.4f).OnEnd(()=>log.Add("removed"));
             page.Dispose();await Frames(40);
             Require(!removed.IsPlaying && !log.Contains("late") && !log.Contains("removed"),"disposed handles");
