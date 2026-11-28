@@ -299,29 +299,26 @@ fn build_container_mesh(
         }
     };
     // 纯色边框可以追加到背景网格。图片或渐变使用不同的着色方式，需要独立的绘制行。
-    if !has_image && !use_gradient {
-        if n.style.border_style != crate::style::resolved::BorderStyle::None {
-            if let Some(border_col) = n.style.border_color {
-                let bw = &n.style.taffy_style.border;
-                let widths = crate::render::border::BorderWidths {
-                    top: resolve_lp(bw.top),
-                    right: resolve_lp(bw.right),
-                    bottom: resolve_lp(bw.bottom),
-                    left: resolve_lp(bw.left),
-                };
-                if widths.top > 0.0
-                    || widths.right > 0.0
-                    || widths.bottom > 0.0
-                    || widths.left > 0.0
-                {
-                    let br = crate::render::border::border_ring(rect, &radii, widths, border_col);
-                    if !br.3.is_empty() {
-                        let base = v.len() as u32;
-                        v.extend_from_slice(&br.0);
-                        uvc.extend_from_slice(&br.1);
-                        col.extend_from_slice(&br.2);
-                        idx.extend(br.3.iter().map(|i| i + base));
-                    }
+    if !has_image
+        && !use_gradient
+        && n.style.border_style != crate::style::resolved::BorderStyle::None
+    {
+        if let Some(border_col) = n.style.border_color {
+            let bw = &n.style.taffy_style.border;
+            let widths = crate::render::border::BorderWidths {
+                top: resolve_lp(bw.top),
+                right: resolve_lp(bw.right),
+                bottom: resolve_lp(bw.bottom),
+                left: resolve_lp(bw.left),
+            };
+            if widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0 || widths.left > 0.0 {
+                let br = crate::render::border::border_ring(rect, &radii, widths, border_col);
+                if !br.3.is_empty() {
+                    let base = v.len() as u32;
+                    v.extend_from_slice(&br.0);
+                    uvc.extend_from_slice(&br.1);
+                    col.extend_from_slice(&br.2);
+                    idx.extend(br.3.iter().map(|i| i + base));
                 }
             }
         }

@@ -423,8 +423,7 @@ mod tests {
             w: 100.0,
             h: 100.0,
         };
-        let s = Scene::from_nodes(vec![root, a, b], vec![(0, 1), (0, 2)]);
-        s
+        Scene::from_nodes(vec![root, a, b], vec![(0, 1), (0, 2)])
     }
 
     fn overlap_ids(s: &Scene) -> (NodeId, NodeId, NodeId) {
