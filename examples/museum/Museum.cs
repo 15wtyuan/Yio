@@ -1,0 +1,46 @@
+using System;
+using Godot;
+using Yio;
+using Page = Yio.Container;
+
+public partial class Museum : Godot.Node
+{
+    GodotStageDriver stage;
+    Page page;
+    string current;
+
+    public override void _Ready()
+    {
+        stage = new GodotStageDriver();
+        AddChild(stage);
+        string[] args = OS.GetCmdlineUserArgs();
+        Open(args.Length >= 2 && args[0] == "--page" ? args[1] : "home");
+        StartAudit(args);
+    }
+
+    partial void StartAudit(string[] args);
+
+    public override void _UnhandledKeyInput(InputEvent ev)
+    {
+        if (current != "home" && ev is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
+            Open("home");
+    }
+
+    void Open(string name)
+    {
+        var next = stage.Instantiate("museum", name) ?? throw new InvalidOperationException(name);
+        page?.Dispose();
+        page = next;
+        current = name;
+        foreach (var button in page.Query<Yio.Button>())
+        {
+            string id = button.Id;
+            if (id.StartsWith("open-", StringComparison.Ordinal))
+                button.Clicked += () => Open(id.Substring(5));
+            else if (id == "reset")
+                button.Clicked += () => Open(name);
+            else if (id == "variant")
+                button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle("variant");
+        }
+    }
+}

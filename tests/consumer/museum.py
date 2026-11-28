@@ -1,0 +1,126 @@
+"""Build an independent museum and compare its rendered selector specimen on both targets."""
+
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from urllib.request import urlopen
+from xml.sax.saxutils import escape
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+
+REPO = Path(__file__).resolve().parents[2]
+EXPECTED = {
+    "initial": ["80b6a0", "80b6a0", "80b6a0"],
+    "selected": ["f0b43c", "80b6a0", "80b6a0"],
+    "reset": ["80b6a0", "80b6a0", "80b6a0"],
+}
+
+
+def run(command, cwd, timeout=240):
+    result = subprocess.run(
+        list(map(str, command)), cwd=cwd, timeout=timeout,
+        capture_output=True, encoding="utf-8", errors="replace",
+    )
+    if result.returncode:
+        raise RuntimeError(f"{command[0]} ({result.returncode})\n{result.stdout}\n{result.stderr}")
+    return result.stdout
+
+
+def browser_measurements(base, browser_exe, evidence):
+    with urlopen(base + "/api/workspace.json", timeout=8) as response:
+        workspace = json.load(response)
+    package = next(pkg for pkg in workspace["packages"] if pkg["name"] == "museum")
+    home = next(page for page in package["pages"] if page["name"] == "home")
+    results = {}
+    with sync_playwright() as web:
+        browser = web.chromium.launch(executable_path=browser_exe)
+        page = browser.new_page(viewport={"width": 960, "height": 640})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + home["url"], wait_until="networkidle")
+        page.locator("#open-S02").click()
+        for state in EXPECTED:
+            if state != "initial":
+                page.locator("#variant" if state == "selected" else "#reset").click()
+            page.locator("#sample").wait_for()
+            page.evaluate("document.fonts.ready")
+            data = page.screenshot(path=evidence / f"S02-{state}.png")
+            pixels = Image.open(io.BytesIO(data)).convert("RGB")
+            colors = []
+            for id_ in ("a", "b", "c"):
+                rect = page.locator("#" + id_).bounding_box()
+                rgb = pixels.getpixel((int(rect["x"] + 5), int(rect["y"] + 5)))
+                colors.append(bytes(rgb).hex())
+            results[state] = colors
+        page.locator("#open-home").click()
+        page.locator("#open-S02").wait_for()
+        version = browser.version
+        browser.close()
+        if errors:
+            raise AssertionError(errors)
+    return results, version
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for name in ("kit", "godot", "evidence"):
+        parser.add_argument(name, type=lambda p: Path(p).resolve())
+    parser.add_argument("--browser")
+    args = parser.parse_args()
+    cli = args.kit / ("yio.exe" if os.name == "nt" else "yio")
+    godot_dir, browser_dir = (args.evidence / name for name in ("godot", "browser"))
+    for directory in (godot_dir, browser_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="yio-m2-museum-") as temp:
+        game = Path(temp) / "museum"
+        shutil.copytree(REPO / "examples/museum", game)
+        shutil.copyfile(REPO / "tests/consumer/museum/MuseumAudit.cs", game / "MuseumAudit.cs")
+
+        def yio(*cmd):
+            return json.loads(run([cli, "--root", game, "--json", *cmd], game))
+
+        yio("init", "--dotnet")
+        yio("check")
+        yio("build")
+        feed = escape(str(args.godot.parent / "GodotSharp/Tools/nupkgs"), {'"': "&quot;"})
+        (game / "NuGet.Config").write_text(
+            f'<configuration><packageSources><clear/><add key="Godot" value="{feed}"/>'
+            '<add key="nuget.org" value="https://api.nuget.org/v3/index.json"/>'
+            '</packageSources></configuration>', encoding="utf-8",
+        )
+        run(["dotnet", "build", "YioGame.csproj", "-p:NuGetAudit=false", "--nologo", "-v:q"], game)
+        run([args.godot, "--path", game, "--headless", "--import", "--frame-delay", "1000"], game)
+        log = run([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
+                   "--quit-after", "900", "--", "--audit", godot_dir], game)
+        if "MUSEUM_AUDIT_OK" not in log:
+            raise RuntimeError(log)
+        native = json.loads((godot_dir / "S02.json").read_text())
+        base = yio("preview", "--serve", "--port", "0")["url"]
+        try:
+            web, browser = browser_measurements(base, args.browser, browser_dir)
+        finally:
+            yio("preview", "--stop")
+        for platform, result in (("Godot", native), ("Chromium", web)):
+            if result != EXPECTED:
+                raise AssertionError(f"{platform}: expected {EXPECTED}, observed {result}")
+        report = {
+            "specimen": "S02", "viewport": [960, 640], "expected": EXPECTED,
+            "git": run(["git", "rev-parse", "HEAD"], REPO).strip(),
+            "godot": {"version": run([args.godot, "--version"], game).strip(), "observed": native},
+            "chromium": {"version": browser, "observed": web},
+            "package_sha256": hashlib.sha256(next(game.rglob("museum.pkg.bin")).read_bytes()).hexdigest(),
+        }
+        (args.evidence / "S02.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(args.evidence / "S02.json")
+
+
+if __name__ == "__main__":
+    main()

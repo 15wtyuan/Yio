@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "design": { "w": 960, "h": 640 },
+  "match_mode": "fit-width",
+  "packages": [{ "name": "museum", "dirs": ["museum"] }],
+  "fonts": [
+    { "family": "Museum Sans", "file": "fonts/wqy-microhei.ttc", "default": true }
+  ]
+}

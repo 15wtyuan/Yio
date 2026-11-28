@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+config/name="Yio 标本馆"
+config/icon="res://icon.png"
+run/main_scene="res://Museum.tscn"
+config/features=PackedStringArray("4.7", "C#")
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=640
+
+[dotnet]
+project/assembly_name="YioGame"
+
+[rendering]
+textures/vram_compression/import_etc2_astc=true
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.941, 0.933, 0.902, 1)

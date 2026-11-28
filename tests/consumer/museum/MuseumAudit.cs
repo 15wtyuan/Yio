@@ -1,0 +1,75 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+public partial class Museum
+{
+    async Task Frames(int count = 4)
+    {
+        while (count-- > 0)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    async Task ClickNode(string id)
+    {
+        var rect = page.Get<Yio.Node>(id).Geometry.WorldRect;
+        var p = stage.ToViewport(new Vector2(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+        if (rect.Width <= 0 || !GetViewport().GetVisibleRect().HasPoint(p))
+            throw new InvalidOperationException($"Unreachable control {id} at {p}");
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = p });
+        await Frames();
+        foreach (bool pressed in new[] { true, false })
+        {
+            Input.ParseInputEvent(new InputEventMouseButton {
+                Position = p, ButtonIndex = MouseButton.Left, Pressed = pressed
+            });
+            await Frames();
+        }
+    }
+
+    partial void StartAudit(string[] args)
+    {
+        if (args.Length == 2 && args[0] == "--audit")
+            _ = RunAudit(args[1]);
+    }
+
+    async Task RunAudit(string directory)
+    {
+        try
+        {
+            await Frames(12);
+            await ClickNode("open-S02");
+            var checks = new Dictionary<string, string[]>();
+            foreach (string state in new[] { "initial", "selected", "reset" })
+            {
+                if (state == "selected") await ClickNode("variant");
+                if (state == "reset") await ClickNode("reset");
+                await Frames();
+                using var frame = GetViewport().GetTexture().GetImage();
+                var colors = new List<string>();
+                foreach (string id in new[] { "a", "b", "c" })
+                {
+                    var rect = page.Get<Yio.Node>(id).Geometry.WorldRect;
+                    var point = stage.ToViewport(new Vector2(rect.X + 5, rect.Y + 5));
+                    colors.Add(frame.GetPixel((int)point.X, (int)point.Y).ToHtml(false));
+                }
+                checks[state] = colors.ToArray();
+                if (frame.SavePng(Path.Combine(directory, $"S02-{state}.png")) != Error.Ok)
+                    throw new IOException("Unable to save " + state);
+            }
+            await ClickNode("open-home");
+            if (current != "home") throw new InvalidOperationException("Return to catalog failed");
+            File.WriteAllText(Path.Combine(directory, "S02.json"), JsonSerializer.Serialize(checks));
+            GD.Print("MUSEUM_AUDIT_OK");
+            GetTree().Quit();
+        }
+        catch (Exception e)
+        {
+            GD.PushError(e.ToString());
+            GetTree().Quit(1);
+        }
+    }
+}

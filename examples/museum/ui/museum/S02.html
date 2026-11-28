@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>S02 · 选择器与层叠</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.strip { display:flex; flex-direction:row; gap:14px; }
+.chip { width:82px; height:66px; display:flex; align-items:center; justify-content:center; background-color:#80b6a0; color:#132b24; font-size:24px; }
+.variant > .chip { background-color:#f0b43c; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">结构与样式  /  S02</span></div>
+    <div class="intro"><div class="heading">选择器与层叠</div><div class="caption">直接子级、后代与行内覆盖</div></div>
+    <div class="work">
+      <div class="work-label">切换样本上的类，观察 A、B、C 三块色片。</div>
+      <div class="strip" id="sample">
+        <div class="chip" id="a">A</div>
+        <div><div class="chip" id="b">B</div></div>
+        <div class="chip" id="c" style="background-color:#80b6a0">C</div>
+      </div>
+    </div>
+    <div class="controls"><button class="action" id="variant">切换选中类</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>加上类后 A 变金色。嵌套的 B 与有行内颜色的 C 保持绿色。再切换恢复原色。</div><div class="source">ui/museum/S02.html</div></div>
+  </div>
+</body></html>
