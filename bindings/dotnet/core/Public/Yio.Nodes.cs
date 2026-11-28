@@ -207,19 +207,8 @@ namespace Yio
         public void Dispose()
         {
             if (_disposed) return;
-
-            // 先递归 evict C# 缓存中的后代（标 _disposed + 移出 registry），避免悬挂引用。
-            // 走 Rust FFI 遍历子树——后代的 C# wrapper 可能尚未 GetOrCreate 过，跳过即可。
-            DisposeDescendantsInRegistry(_id);
-
-            // Rust 侧递归清子 + slotmap remove + anim/scroll/tween 联动。
-            // 调用后 NodeId 失效（gen++）；后续该 id 的 FFI 调用是 no-op。
-            StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
-            Native.yio_stage_remove_node(h, _id);
-
-            _ctx.RemoveUpdateHooks(_id);   // 契约：OnUpdate 订阅随 Dispose 自动清理
-            _ctx._registry.Remove(_id);
-            _disposed = true;
+            Native.yio_stage_remove_node((StageHandle*)_ctx._stage, _id);
+            _ctx.PumpRemovedNodes();
         }
 
         /// <summary>
@@ -472,7 +461,7 @@ namespace Yio
         /// </summary>
         internal void ThrowIfDisposed()
         {
-            if (_disposed) throw new ObjectDisposedException(GetType().Name);
+            if (_disposed || _ctx._stage == IntPtr.Zero) throw new ObjectDisposedException(GetType().Name);
         }
 
 
@@ -597,43 +586,6 @@ namespace Yio
             _ => null,                            // 含围栏外 tag + 自定义标签（带连字符）
         };
 
-        /// <summary>
-        /// 经 FFI 递归遍历 Rust 子树，对每个后代 NodeId：若 C# 侧有缓存 wrapper 则标 _disposed
-        /// + 从 registry 移除。单次 remove_node（调用方 Dispose 末尾调）清 Rust 侧整棵子树；
-        /// 本方法只维护 C# 缓存一致性，不调 remove_node per node。
-        /// internal：Container.TextContent 清子路径（ClearDirectChildrenFFI）同样需要先 evict。
-        /// </summary>
-        internal void DisposeDescendantsInRegistry(ulong subtreeRootId)
-        {
-            StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
-
-            // Snapshot 直系子（Rust 侧查询；下面的递归会改 Rust 树结构，不能边遍历边改）。
-            int count = Native.yio_stage_get_child_count(h, subtreeRootId);
-            if (count <= 0) return;
-            ulong[] buf = new ulong[count];
-            int written;
-            fixed (ulong* bp = buf)
-            {
-                written = Native.yio_stage_get_children(h, subtreeRootId, bp, (nuint)buf.Length);
-            }
-            // written < 0 = 节点刚被并发移除（理论单线程不达）；防御性早退防读越界。
-            if (written < 0) return;
-            if (written > buf.Length) written = buf.Length;
-
-            for (int i = 0; i < written; i++)
-            {
-                ulong childId = buf[i];
-                // 深度优先：先清孙，再清子（清子后该 childId 在 Rust 侧可能已失效，但仍可读 cache）。
-                DisposeDescendantsInRegistry(childId);
-                if (_ctx._registry.TryGet(childId, out var cached))
-                {
-                    cached._disposed = true;
-                    _ctx._registry.Remove(childId);
-                }
-            }
-        }
-
-        static NotImplementedException NE() => new NotImplementedException();
 
         void SetNodeTouchable(bool v)
         {
@@ -1321,6 +1273,13 @@ namespace Yio
             }
         }
 
+        void RequireChildContext(Node child)
+        {
+            if (child == null) throw new ArgumentNullException(nameof(child));
+            child.ThrowIfDisposed();
+            if (child._ctx != _ctx) throw new ArgumentException("The child belongs to another UI context.", nameof(child));
+        }
+
         /// <summary>
         /// 挂子到末尾（DOM AppendChild 语义）。返回 c（身份稳定——registry 同一 NodeId → 同一实例）。
         /// c 必须当前无父（Rust append_child 前置：child.parent=None）；若 c 已挂别处，FFI 返错抛。
@@ -1329,8 +1288,7 @@ namespace Yio
         public T AddChild<T>(T c) where T : Node
         {
             ThrowIfDisposed();
-            if (c is null) throw new ArgumentNullException(nameof(c));
-            c.ThrowIfDisposed();
+            RequireChildContext(c);
             StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
             int rc = Native.yio_stage_append_child(h, _id, c._id);
             // rc!=0：child 已挂父 / 节点不 live / null stage（前两者 ThrowIfDisposed 拦）。
@@ -1348,8 +1306,7 @@ namespace Yio
         public T InsertChild<T>(T c, int i) where T : Node
         {
             ThrowIfDisposed();
-            if (c is null) throw new ArgumentNullException(nameof(c));
-            c.ThrowIfDisposed();
+            RequireChildContext(c);
 
             // MaterializeChildren 拿当前直系子——既要算 ChildCount 也要拿 refChild NodeId。
             // 一次性 materialize 复用，避免 GetChildAt 二次 FFI。
@@ -1378,8 +1335,7 @@ namespace Yio
         public void RemoveChild(Node c)
         {
             ThrowIfDisposed();
-            if (c is null) throw new ArgumentNullException(nameof(c));
-            c.ThrowIfDisposed();
+            RequireChildContext(c);
             // 必须先校验 c 是直系子：core remove_child 不校验，会对「别 parent 的子」误设 parent=None
             // （dynamic.rs 的 retain no-op 但 parent=None 仍执行——bug 兜底在投影层拦）。
             if (GetChildIndex(c) < 0)
@@ -1417,8 +1373,7 @@ namespace Yio
         public int GetChildIndex(Node c)
         {
             ThrowIfDisposed();
-            if (c is null) throw new ArgumentNullException(nameof(c));
-            if (c._disposed) throw new ObjectDisposedException(c.GetType().Name);
+            RequireChildContext(c);
 
             var kids = MaterializeChildren();
             for (int i = 0; i < kids.Count; i++)
@@ -1675,44 +1630,16 @@ namespace Yio
             return list;
         }
 
-        /// <summary>
-        /// 真释放当前直系子（remove_node 递归清子 + slotmap 回收，非 detach）。snapshot NodeId
-        /// 列表后逐个走 Node.Dispose 同款路径：evict 后代 wrapper + remove_node + 清 update
-        /// hooks + evict 自身 wrapper（标 _disposed——调用方持有的子句柄随之失效，公共读抛
-        /// ObjectDisposedException，与 Dispose 契约一致）。跳过 RemoveChild 的 GetChildIndex
-        /// 校验（snapshot 保证是直系子，校验纯开销）。TextContent setter 用——清后立建新 TextNode。
-        /// </summary>
-        private void ClearDirectChildrenFFI(StageHandle* h)
+        private void ClearDirectChildrenFFI(StageHandle* stage)
         {
-            int count = Native.yio_stage_get_child_count(h, _id);
+            int count = Native.yio_stage_get_child_count(stage, _id);
             if (count <= 0) return;
-
-            ulong[] buf = new ulong[count];
-            int written;
-            fixed (ulong* bp = buf)
-                written = Native.yio_stage_get_children(h, _id, bp, (nuint)buf.Length);
-            if (written < 0) return;
-            if (written > buf.Length) written = buf.Length;
-
-            // 真释放（remove_node 递归清子 + slotmap 回收），非 detach。textContent 是高频
-            // 改写路径（OnUpdate 每帧刷新读数）：detach 语义下被清的 TextNode 永远留在
-            // scene.nodes 里，每帧漏节点——长会话把 slotmap index 推过 4096，撞破 render
-            // 合成 text 子页 id 方案的硬上限（真实节点被误判为子页、不进渲染）。
-            // 被清子树对作者语义 = DOM textContent 替换（子树销毁，句柄失效）。
-            for (int i = 0; i < written; i++)
-            {
-                ulong cid = buf[i];
-                DisposeDescendantsInRegistry(cid);
-                // 直系子自身的 wrapper 也要标 _disposed（DisposeDescendantsInRegistry 只管
-                // 后代）：不标则调用方手里的子句柄 _disposed=false 但 Rust 节点已死，
-                // 公共读不抛 ObjectDisposedException 而是静默 no-op，违背 Dispose 契约。
-                if (_ctx._registry.TryGet(cid, out var cachedChild))
-                    cachedChild._disposed = true;
-                // remove_node 递归清子 + 脱挂 + slotmap 回收（同 Node.Dispose 路径）。
-                Native.yio_stage_remove_node(h, cid);
-                _ctx.RemoveUpdateHooks(cid);
-                _ctx._registry.Remove(cid);
-            }
+            var children = new ulong[count];
+            fixed (ulong* buffer = children)
+                count = Native.yio_stage_get_children(stage, _id, buffer, (nuint)count);
+            for (int i = 0; i < count; i++)
+                Native.yio_stage_remove_node(stage, children[i]);
+            _ctx.PumpRemovedNodes();
         }
 
         /// <summary>
@@ -1733,7 +1660,6 @@ namespace Yio
             }
         }
 
-        static NotImplementedException NE() => new NotImplementedException();
     }
 
     // AbsolutePanel：自身 relative，AddChild 自动施加 absolute 到子节点。API 与 Container 一致。
@@ -1926,7 +1852,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
     }
 
     // 文本控件 FFI 通道共享层。TextField/TextArea 两类投影原先各拷一份
@@ -2170,7 +2095,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
 
         // FFI 通道收口在 TextControlFFI（四类文本框共享单一真相源：双调法 ReadText + set/get 直转 +
         // rc 升异常）。本类仅薄转调：Handle() 取 stage 句柄，TextControlFFI.X(h, _id, ...) 直转。
@@ -2240,7 +2164,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
 
         // value：NumberField 专用通道（clamp+量化在 core）。float out 经 local + &local（同 GetControlValue）。
         float GetNumberValue()
@@ -2381,7 +2304,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
 
         float GetControlValue()
         {
@@ -2485,7 +2407,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
 
         bool GetControlChecked()
         {
@@ -2649,7 +2570,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
 
         // FFI 通道收口在 TextControlFFI（四类文本框共享单一真相源）。本类仅薄转调：Handle() 取
         // stage 句柄，TextControlFFI.X(h, _id, ...) 直转。详参 TextControlFFI。
@@ -2727,7 +2647,6 @@ namespace Yio
                 }
             }
         }
-        static NotImplementedException NE() => new NotImplementedException();
 
         StageHandle* Handle() => (StageHandle*)_ctx._stage.ToPointer();
         uint GetDropdownSelectedIndex()
@@ -2822,7 +2741,6 @@ namespace Yio
             Native.yio_stage_get_node_disabled(h, _id, &b);
             return b != 0;
         }
-        static NotImplementedException NE() => new NotImplementedException();
     }
 
     // Slot = <slot> 的 typed 投影。**打包期投影后产物中不再有 Slot 节点**（slot 在拼接位被
@@ -3022,7 +2940,6 @@ namespace Yio
             Native.yio_stage_get_node_disabled(h, _id, &b);
             return b != 0;
         }
-        static NotImplementedException NE() => new NotImplementedException();
     }
 
     // Tree = <div role="tree"> 的 typed 投影（#8，WAI-ARIA 层级列表容器，单选树）。
@@ -3322,7 +3239,6 @@ namespace Yio
             if (writeFinal) SetControlValue(_animTarget);
         }
 
-        static NotImplementedException NE() => new NotImplementedException();
 
         bool GetControlIndeterminate()
         {
@@ -4134,10 +4050,7 @@ namespace Yio
             if (rootId == Node.RootSentinel)
                 throw new UIPackageException(
                     "clone_subtree failed: invalid source node / no scene created");
-            Container root = (Container)ctx._registry.GetOrCreate(rootId);
-            // 同 DoInstantiate：eager 物化子树内注册组件（模板根自身已路由）。
-            ctx.MaterializeCustomElements(rootId);
-            return root;
+            return ConnectInstance(ctx, rootId);
         }
 
         /// <summary>
@@ -4157,11 +4070,26 @@ namespace Yio
                 throw new UIPackageException(
                     $"instantiate failed: pkg='{pkg}' comp='{path}' " +
                     "(package not loaded / component not found / no scene created)");
-            Container root = (Container)ctx._registry.GetOrCreate(rootId);
-            // eager 物化注册组件（RegisterComponent 契约：OnConnected 在实例化时跑，
-            // 不等首次访问）——根自身已由上行 GetOrCreate 路由。
-            ctx.MaterializeCustomElements(rootId);
-            return root;
+            return ConnectInstance(ctx, rootId);
+        }
+
+        static Container ConnectInstance(UIContext ctx, ulong rootId)
+        {
+            try
+            {
+                var root = (Container)ctx._registry.GetOrCreate(rootId);
+                ctx.MaterializeCustomElements(rootId);
+                return root;
+            }
+            catch
+            {
+                if (ctx._stage != IntPtr.Zero)
+                {
+                    Native.yio_stage_remove_node((StageHandle*)ctx._stage, rootId);
+                    ctx.PumpRemovedNodes();
+                }
+                throw;
+            }
         }
     }
 
@@ -4185,6 +4113,8 @@ namespace Yio
             if (_disposed) return;
             _disposed = true;
             _ctx?.RemoveUpdateHook(_nodeId, this);
+            _ctx = null;
+            _cb = null;
         }
     }
 
@@ -4512,60 +4442,58 @@ namespace Yio
             _componentFactories[tag] = factory;
         }
 
-        /// <summary>
-        /// 节点死亡帧泵：取走 core 死亡通知队列（任何删除路径——外部 remove_node /
-        /// list 槽位换绑淘汰克隆 / 内部剪枝），evict 对应 C# wrapper 并对组件派生类
-        /// 回调 <see cref="CustomElement.OnDisconnected"/>。顺序 = 释放顺序（叶先于
-        /// 祖先）。YioHost.Step 帧头调（CollectInput 后、PumpLogic 前——已断开组件
-        /// 本帧不再跑 OnUpdate）；headless 测试手动调（同 PumpLogic 模式）。
-        ///
-        /// 无缓存 wrapper 的死亡静默跳过：用户 C# Dispose 已同步回调过（双重通知的
-        /// 天然去重），list 换绑 churn 的大批无 wrapper 克隆 id 同理。非组件 wrapper
-        /// 顺带 evict + 标 _disposed——死亡变显式（后续读抛 ObjectDisposedException，
-        /// 不再是死 id 静默打 FFI）。
-        /// </summary>
         public void PumpRemovedNodes()
         {
-            StageHandle* h = (StageHandle*)_stage.ToPointer();
-            nuint len;
-            ulong* p = Native.yio_stage_drain_removed_nodes(h, &len);
-            if (p == null) return;
-            for (nuint i = 0; i < len; i++)
-                _registry.Remove(p[i]);
+            if (_stage == IntPtr.Zero) return;
+            nuint count;
+            var ids = Native.yio_stage_drain_removed_nodes((StageHandle*)_stage, &count);
+            if (ids != null) _registry.Retire(new ReadOnlySpan<ulong>(ids, checked((int)count)));
         }
 
-        /// <summary>
-        /// DFS 子树物化 CustomElement wrapper（eager 构造，RegisterComponent 契约的
-        /// 「实例化时」半边）：非组件节点不物化（保持懒物化内存画像——每节点一次
-        /// get_node_kind 查询是 instantiate 期一次性成本，非每帧）。instantiate 根
-        /// 自身由调用方 GetOrCreate 路由。嵌套组件一并物化（递归全深）。
-        /// </summary>
+        internal void ReleaseNode(ulong id)
+        {
+            if (_rootId == id) _rootId = Node.RootSentinel;
+            _eventBus.RemoveNode(id);
+            _listViews.Remove(id);
+            ReleaseAnimations(id);
+            if (_updateHooks.Remove(id, out var hooks))
+                foreach (var sub in hooks) sub.Dispose();
+        }
+
+        internal void Close()
+        {
+            _stage = IntPtr.Zero;
+            _rootId = Node.RootSentinel;
+            _timers.Clear();
+            _nextFrame.Clear();
+            _afterLayout.Clear();
+            _componentFactories.Clear();
+            _registry.RetireAll();
+        }
+
         internal void MaterializeCustomElements(ulong rootId)
         {
-            StageHandle* h = (StageHandle*)_stage.ToPointer();
-            int count = Native.yio_stage_get_child_count(h, rootId);
-            if (count <= 0) return;
-            ulong[] buf = new ulong[count];
-            int written;
-            fixed (ulong* bp = buf)
-                written = Native.yio_stage_get_children(h, rootId, bp, (nuint)buf.Length);
-            if (written < 0) return; // 节点刚被并发移除（理论单线程不达），防御早退
-            if (written > buf.Length) written = buf.Length;
-
-            for (int i = 0; i < written; i++)
+            var stage = (StageHandle*)_stage;
+            var pending = new Stack<ulong>();
+            var children = Array.Empty<ulong>();
+            pending.Push(rootId);
+            while (pending.TryPop(out var node) && _stage != IntPtr.Zero)
             {
-                ulong childId = buf[i];
-                byte kind = 0xFF;
-                if (Native.yio_stage_get_node_kind(h, childId, &kind) == 0
-                    && (NodeKind)kind == NodeKind.CustomElement)
+                if (node != rootId)
                 {
-                    // GetOrCreate → NodeFactory → 注册表路由 → 派生类构造 + OnConnected
-                    _registry.GetOrCreate(childId);
+                    byte kind;
+                    if (Native.yio_stage_get_node_kind(stage, node, &kind) != 0) continue;
+                    if ((NodeKind)kind == NodeKind.CustomElement) _registry.GetOrCreate(node);
+                    if (_stage == IntPtr.Zero) return;
                 }
-                MaterializeCustomElements(childId);
+                int count = Native.yio_stage_get_child_count(stage, node);
+                if (count <= 0) continue;
+                if (children.Length < count) Array.Resize(ref children, count);
+                fixed (ulong* buffer = children)
+                    count = Native.yio_stage_get_children(stage, node, buffer, (nuint)children.Length);
+                for (int i = count - 1; i >= 0; i--) pending.Push(children[i]);
             }
         }
-
 
         /// <summary>
         /// 帧头逻辑泵：排空上帧入队的 next-frame 回调 → 逐节点 OnUpdate(dt) → 到期 timer。
@@ -4668,8 +4596,6 @@ namespace Yio
             }
         }
 
-        /// <summary>清节点的全部订阅（Node.Dispose 联动调——契约：订阅随 Dispose 自动清理）。</summary>
-        internal void RemoveUpdateHooks(ulong nodeId) => _updateHooks.Remove(nodeId);
 
         // ListView.ItemCount/BindItem setter 调 RegisterListView 进本表；DrainPendingBinds
         // 在 tick 前（raw tick 前或集成层 Step 开头）调一次：拉 core pending_binds 队列、
@@ -5042,7 +4968,6 @@ namespace Yio
             }
         }
 
-        static NotImplementedException NE() => new NotImplementedException();
     }
 
     public sealed class UIPackage

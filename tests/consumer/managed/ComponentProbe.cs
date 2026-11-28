@@ -9,7 +9,14 @@ public partial class ComponentProbe : Godot.Node
     {
         public static int Connected,Disconnected;
         public Card(UIContext ctx,ulong id):base(ctx,id){}
-        protected override void OnConnected(){Connected++;}
+        protected override void OnConnected()
+        {
+            Connected++;
+            if (!ReferenceEquals(Parent.Get<Card>(Id), this))
+                throw new InvalidOperationException("Component identity changed during connection");
+            OnUpdate(_ => Updates++);
+        }
+        public static int Updates;
         protected override void OnDisconnected(){Disconnected++;}
     }
     public override async void _Ready()
@@ -35,9 +42,24 @@ public partial class ComponentProbe : Godot.Node
             progress.Value=75;
             await Frames(3);
             Require(Math.Abs(page.Get<Yio.Container>("fill").Geometry.WorldRect.Width-75)<1,"progress fill width");
+            using (var other = new YioHost(32, 32, host.Host.Backend))
+            {
+                other.EnsureSceneRoot();
+                var foreign = other.Context.Create<Yio.Container>();
+                try { page.AddChild(foreign); throw new InvalidOperationException("foreign node attached"); }
+                catch (ArgumentException) { }
+                Require(foreign.Parent == null, "foreign node stayed detached");
+            }
+            int updates = Card.Updates;
+            Require(updates > 0, "component updates");
             page.Dispose();
             await Frames(3);
+            Require(Card.Updates == updates, "descendant callbacks stop with the page");
             Require(Card.Disconnected==3,"disconnected");
+            var detached = host.Host.Context.Create<Yio.Container>();
+            host.Host.Dispose();
+            try { _ = detached.ChildCount; throw new InvalidOperationException("node survived stage teardown"); }
+            catch (ObjectDisposedException) { }
             GD.Print("YIO_COMPONENTS_OK instances=3 connected=3 disconnected=3 fill=75");
             GetTree().Quit();
         } catch(Exception e) {GD.PushError(e.ToString());GetTree().Quit(1);}

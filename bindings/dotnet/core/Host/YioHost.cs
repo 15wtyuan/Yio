@@ -55,6 +55,7 @@ namespace Yio
         /// <exception cref="InvalidOperationException">yio_stage_new/bound 返 null。</exception>
         public YioHost(float designW, float designH, YioBackend backend, IntPtr resourceHostHandle)
         {
+            _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             _stage = resourceHostHandle != IntPtr.Zero
                 ? Native.yio_stage_new_bound((HostHandle*)resourceHostHandle, designW, designH)
                 : Native.yio_stage_new(designW, designH);
@@ -62,7 +63,6 @@ namespace Yio
                 throw new InvalidOperationException(
                     $"yio_stage_new({designW},{designH}, host={resourceHostHandle != IntPtr.Zero}) returned null");
             _ctx = new UIContext((IntPtr)_stage);
-            _backend = backend ?? throw new ArgumentNullException(nameof(backend));
         }
 
         /// <summary>业务 API 表面（typed Node 树 + 事件 + LoadPackage）。</summary>
@@ -390,19 +390,14 @@ namespace Yio
             return inst;
         }
 
-        /// <summary>
-        /// 释放 Stage 句柄（Rust 侧 drop Stage + 拥有的所有内存：scene/atlas/tween table）。
-        /// 引擎资源（MirrorPool GO/MaterialManager 等）归 backend 自管，本方法不递归——
-        /// Driver.OnDestroy 调本方法后，backend 资源由 Driver 额外清理（或 backend 自己 Dispose）。
-        /// </summary>
         public void Dispose()
         {
-            if (_stage != null)
-            {
-                Native.yio_stage_free(_stage);
-                _stage = null;
-            }
+            if (_stage == null) return;
+            var stage = _stage;
+            _stage = null;
             IsDisposed = true;
+            try { _ctx.Close(); }
+            finally { Native.yio_stage_free(stage); }
         }
     }
 }
