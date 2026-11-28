@@ -43,7 +43,7 @@ impl FrameInput {
             FocusChange::To(id) => input::focus_node(scene, Some(id), out),
         }
         // Picking uses the geometry the player saw in the last published frame.
-        pointer.dispatch(scene, &self.pointers, out);
+        pointer.dispatch(scene, &self.pointers, dt, out);
         self.pointers.clear();
         for wheel in self.wheels.drain(..) {
             scroll::apply_wheel_to_hit(scene, wheel);

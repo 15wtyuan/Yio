@@ -1,4 +1,5 @@
 use super::*;
+use crate::input::*;
 
 fn sample(event: &UiEvent) -> PointerSample {
     match event.signal {
@@ -9,6 +10,83 @@ fn sample(event: &UiEvent) -> PointerSample {
 use crate::scene::node::{ControlState, EditState, Node, NodeFlags, NodeKind, Rect, Scene};
 use crate::scene::transform::compute_world_transforms;
 use crate::style::resolved::CursorStyle;
+
+#[test]
+fn a_first_click_at_the_origin_is_single() {
+    let mut scene = one_button_scene();
+    let mut pointers = PointerState::new();
+    let down = PointerEvent {
+        kind: PointerKind::Down,
+        button: 0,
+        pad: [0; 2],
+        touch_id: -1,
+        x: 1.,
+        y: 1.,
+    };
+    let events = pointers.process(
+        &mut scene,
+        &[
+            down,
+            PointerEvent {
+                kind: PointerKind::Up,
+                ..down
+            },
+        ],
+    );
+    let click = events.iter().find(|e| e.kind() == EVT_CLICK).unwrap();
+    assert_eq!(sample(click).clicks, 1);
+}
+
+#[test]
+fn a_lifted_finger_releases_ui_input_and_a_new_finger_enters_cleanly() {
+    let mut scene = one_button_scene();
+    let mut pointers = PointerState::new();
+    let touch = PointerEvent {
+        kind: PointerKind::Down,
+        button: 0,
+        pad: [0; 2],
+        touch_id: 7,
+        x: 30.,
+        y: 30.,
+    };
+    let mouse_away = PointerEvent {
+        kind: PointerKind::Move,
+        touch_id: -1,
+        x: 400.,
+        ..touch
+    };
+    pointers.process(&mut scene, &[mouse_away, touch]);
+    assert!(pointers.is_pointer_on_ui(&scene));
+    pointers.process(
+        &mut scene,
+        &[PointerEvent {
+            kind: PointerKind::Up,
+            ..touch
+        }],
+    );
+    assert!(!pointers.is_pointer_on_ui(&scene));
+    let second = PointerEvent {
+        touch_id: 20,
+        ..touch
+    };
+    let events = pointers.process(
+        &mut scene,
+        &[
+            second,
+            PointerEvent {
+                kind: PointerKind::Up,
+                ..second
+            },
+        ],
+    );
+    assert!(events
+        .iter()
+        .any(|e| e.kind() == EVT_ROLL_OVER && sample(e).contact == 20));
+    assert_eq!(
+        sample(events.iter().find(|e| e.kind() == EVT_CLICK).unwrap()).clicks,
+        1
+    );
+}
 
 fn one_button_scene() -> Scene {
     // root + button(100x100 at 0,0)
@@ -2185,7 +2263,7 @@ fn canceled_resets_click_count() {
             touch_id: -1,
         }],
     ); // count2
-    assert_eq!(ps.slots[0].click_count, 2);
+    assert_eq!(ps.slots[0].click.unwrap().count, 2);
     ps.time_s = 1.2;
     ps.process(
         &mut s,
@@ -2198,11 +2276,7 @@ fn canceled_resets_click_count() {
             touch_id: -1,
         }],
     );
-    assert_eq!(ps.slots[0].click_count, 1, "Canceled reset click_count=1");
-    assert_eq!(
-        ps.slots[0].last_click_time, 0.0,
-        "Canceled reset last_click_time=0"
-    );
+    assert!(ps.slots[0].click.is_none());
 }
 
 /// 静止光标下元素移走 → hover 跟随刷新（无 Move 事件）。
@@ -3474,12 +3548,15 @@ fn scroll_wins_over_drag_when_scroll_threshold_first() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
     assert!(
-        slot.scrolling_pane == Some(scroll_id),
+        motion.and_then(Motion::pane) == Some(scroll_id),
         "scroll 达阈值先 → scrolling_pane=容器"
     );
-    assert!(slot.click_cancelled, "scroll-start 取消 click");
+    assert!(
+        !ps.slots[0].press.as_ref().unwrap().click,
+        "scroll-start 取消 click"
+    );
 }
 
 #[test]
@@ -3510,9 +3587,9 @@ fn vertical_only_container_yields_on_horizontal_gesture() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
     assert!(
-        slot.scrolling_pane.is_none(),
+        motion.and_then(Motion::pane).is_none(),
         "V-only 容器遇水平更大手势 → 让出（不滚）"
     );
 }
@@ -3648,9 +3725,9 @@ fn nested_innermost_scroll_wins() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
     assert_eq!(
-        slot.scrolling_pane,
+        motion.and_then(Motion::pane),
         Some(inner_id),
         "嵌套 Down 在内层 → scrolling_pane=内层（最近祖先优先）"
     );
@@ -3754,9 +3831,15 @@ fn scroll_up_starts_inertia_and_clears_state() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
-    assert!(slot.scrolling_pane.is_none(), "Up 后 scrolling_pane 清空");
-    assert!(!slot.scroll_testing, "Up 后 scroll_testing=false");
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    assert!(
+        motion.and_then(Motion::pane).is_none(),
+        "Up 后 scrolling_pane 清空"
+    );
+    assert!(
+        !matches!(motion, Some(Motion::Pending { pan: Some(_), .. })),
+        "Up 后 scroll_testing=false"
+    );
     // inertia 启动：velocity 非零时 tweening=2（速度不足则仍 0——本测跟手攒了速度）
     let _st = s.scroll.get(scroll_id).unwrap();
     // 不硬断 tweening（速度可能因阈值不启），仅验字段清。
@@ -3870,24 +3953,13 @@ fn scroll_start_suppresses_drag() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
     assert!(
         out.iter()
             .any(|e| e.kind() == EVT_DRAG_START && e.target.0 == content_id.0),
         "draggable leaf Move>2 → DragStart"
     );
-    assert!(
-        !slot.scroll_testing,
-        "drag 先达 → scroll_testing 清（互斥）"
-    );
-    assert!(
-        slot.scroll_candidate.is_none(),
-        "drag 先达 → scroll_candidate 清"
-    );
-    assert!(
-        slot.scrolling_pane.is_none(),
-        "drag 赢 → scrolling_pane 不设"
-    );
+    assert!(matches!(motion, Some(Motion::Drag { owner, .. }) if owner == content_id));
 }
 
 #[test]
@@ -3917,19 +3989,14 @@ fn no_scroll_candidate_when_no_effective_ancestor() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
-    assert!(
-        slot.scroll_candidate.is_none(),
-        "无 scroll 容器 → scroll_candidate=None"
-    );
-    assert!(
-        !slot.scroll_testing,
-        "无 scroll 容器 → scroll_testing=false"
-    );
-    assert!(
-        slot.scrolling_pane.is_none(),
-        "无 scroll 容器 → scrolling_pane=None"
-    );
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    assert!(matches!(
+        motion,
+        Some(Motion::Pending {
+            pan: None,
+            drag: None
+        })
+    ));
 }
 
 fn grip_scroll_scene() -> Scene {
@@ -4037,12 +4104,22 @@ fn grip_down_sets_grip_dragging_and_cancels_click() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
-    assert!(slot.grip_dragging, "thumb 命中 → grip_dragging=true");
-    assert_eq!(slot.scrolling_pane, Some(root_id), "scrolling_pane=容器");
-    assert!(slot.click_cancelled, "grip down 取消 click");
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
     assert!(
-        slot.scroll_gesture & 1 != 0,
+        matches!(motion, Some(Motion::Grip { .. })),
+        "thumb 命中 → grip_dragging=true"
+    );
+    assert_eq!(
+        motion.and_then(Motion::pane),
+        Some(root_id),
+        "scrolling_pane=容器"
+    );
+    assert!(
+        !ps.slots[0].press.as_ref().unwrap().click,
+        "grip down 取消 click"
+    );
+    assert!(
+        matches!(motion, Some(Motion::Grip { vertical: true, .. })),
         "垂直 thumb → scroll_gesture bit0"
     );
     // 不应发 EVT_DOWN（continue 跳过）
@@ -4201,9 +4278,15 @@ fn grip_up_clears_state_and_no_inertia() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
-    assert!(!slot.grip_dragging, "Up 后 grip_dragging 清");
-    assert!(slot.scrolling_pane.is_none(), "Up 后 scrolling_pane 清");
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    assert!(
+        !matches!(motion, Some(Motion::Grip { .. })),
+        "Up 后 grip_dragging 清"
+    );
+    assert!(
+        motion.and_then(Motion::pane).is_none(),
+        "Up 后 scrolling_pane 清"
+    );
     let st = s.scroll.get(root_id).unwrap();
     assert!(st.tweening_idle(), "grip up 不启惯性 tweening=0");
 }
@@ -4224,8 +4307,11 @@ fn grip_no_hit_on_non_thumb_area() {
             touch_id: -1,
         }],
     );
-    let slot = &ps.slots[0];
-    assert!(!slot.grip_dragging, "非 thumb 区 → grip_dragging=false");
+    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    assert!(
+        !matches!(motion, Some(Motion::Grip { .. })),
+        "非 thumb 区 → grip_dragging=false"
+    );
     assert!(
         out.iter().any(|e| e.kind() == EVT_DOWN),
         "非 thumb Down 正常发 EVT_DOWN"
