@@ -334,7 +334,7 @@ def main():
                         shot = "screencap -p | base64 -w 0; echo"
                         action = (
                             "input keyevent --duration 1800 KEYCODE_DPAD_RIGHT >/dev/null & "
-                            f"sleep 0.18; {shot}; sleep 0.55; {shot}; wait; {shot}"
+                            f"sleep 0.18; {shot}; sleep 0.55; {shot}; wait; sleep 0.15; {shot}"
                         )
                         encoded = device_command(["exec-out", action]).splitlines()
                         assert len(encoded) == 3, "Expected held, repeated, and released Android frames"
