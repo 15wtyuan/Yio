@@ -1,0 +1,14 @@
+{
+  "engine": "158.0.8127.37",
+  "observed": [
+    {
+      "state": "marked",
+      "screenshot": "E04-00-marked.png",
+      "platform": "Win32 · 浏览器",
+      "host": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "window": "960 × 540 · 浏览器视口",
+      "package": "HTML/CSS 预览，资源包读数见 Godot",
+      "life": "退后台 0 / 恢复 0 / 标记 1"
+    }
+  ]
+}

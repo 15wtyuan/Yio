@@ -1,0 +1,128 @@
+{
+  "source": "3c9426b30e906544ab89a38d1edc3e035000a7c9",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "kitSHA256": {
+    "browser-report.py": "3d807c2a70172d2dae404ea909b14969cc697636037c21ee42e24eabaff75179",
+    "fence.md": "11876bc441e31d551ed691a14281bf283175825cfabb0a99263af6d2b18a273a",
+    "LICENSE": "811e9217413378d206f621d2ef61d7ed1f11cddde92c84e091441e8e0e8222b7",
+    "yio-packer.exe": "0abd05553b777f335e8c3ffdaed21baa71172b63c85580e25e975b133fa0edff",
+    "yio.exe": "5a76fa233bc0ad46ba2637fa444d7923e16e6ae5031d07fe97819a4b5ebe6896",
+    "yio_ffi_c.dll": "3f6b9b9e5e8d8645a7aa3473b7a25d119a1508dbf21ad6ed58a47142750804a8",
+    "yio_godot.dll": "e6319add7f7dbee0780baa6506fdd6d74632eb2c593ab9bfa5037eb0612a1fd5",
+    "\u4f7f\u7528\u8bf4\u660e.md": "cfba16bbb5076e2a3cb89599bd69a00527b212bc50a0c3a8a89181d4fb055b34"
+  },
+  "specimens": {
+    "C03": [
+      {
+        "path": "C03.json",
+        "sha256": "dd69753738a0ba0035ce549eb229432736607eab970b557b49091747eb5e844c"
+      },
+      {
+        "path": "browser/C03.json",
+        "sha256": "3ad62cd3b65502eab05e6b86e8d8329f26a010727c246350a3be699a0ab13828"
+      },
+      {
+        "path": "C03-delete.png",
+        "sha256": "6b0e8dab4b7a9633f2187fc26d48718334e5a70db63c640269ff8c4cbb8b7476"
+      },
+      {
+        "path": "browser/C03-06-list-delete.png",
+        "sha256": "568e765b23ca71b724bed1ef1d96c01f59db5e745916c6b5dff1a455c1faf9ef"
+      }
+    ],
+    "H01": [
+      {
+        "path": "H01.json",
+        "sha256": "0f9bb9c1086761573488c174c0a5b5bbd5503802685812b403c282a207d37d87"
+      },
+      {
+        "path": "browser/H01.json",
+        "sha256": "f5dd855a237451f82a6f75cb7fd344c8c8f3a0da019fca3d344bc65ebb7cfca5"
+      },
+      {
+        "path": "H01-attached.png",
+        "sha256": "2e6a1d306f9fa181015c898a277ab9141a9ddbbf57c9c7ea88876d78bcce4299"
+      },
+      {
+        "path": "browser/H01-00-stage-hit.png",
+        "sha256": "aa8c470ebe708e4f6d655bd651334756310691b116d5c0b9f0c3936e34aab352"
+      }
+    ],
+    "H02": [
+      {
+        "path": "H02.json",
+        "sha256": "da742cf58a907829e5802c25d4a9f334794a59f73a93b94f98e88daf1365373b"
+      },
+      {
+        "path": "browser/H02.json",
+        "sha256": "d9766d9905078571abb5de738ef6290db05e5fa1a43555932d6201ee5103deb1"
+      },
+      {
+        "path": "H02-move-camera.png",
+        "sha256": "31d41aee9fbd63a64e636a5068ceb3d551cbc10d4894c73a0c21db57a85d916b"
+      },
+      {
+        "path": "browser/H02-01-move-camera.png",
+        "sha256": "d9a413bca5d625406018f918104aab9cef646d8c4204dfcd5e17bcaabe4d3aa5"
+      }
+    ],
+    "H03": [
+      {
+        "path": "H03.json",
+        "sha256": "37e36d8b86d74f47e1ab8cdedbcda653f41435c5a83949e7267e10d5033f1026"
+      },
+      {
+        "path": "H03-tinted.png",
+        "sha256": "d1d02a9f678328112ea28ea673ec44af94b1bd9f6dc4b9f3ed72de4b050815a4"
+      },
+      {
+        "path": "browser/H03-tinted.png",
+        "sha256": "9930916232c3553ba54b159df4615fff76df675b34649ba63d29eca40e3208d1"
+      }
+    ],
+    "E04": [
+      {
+        "path": "E04.json",
+        "sha256": "484005c1b828aa5546797a2e9ec9690f4a452673ce1ee6f9610fc2d4f5ad0ceb"
+      },
+      {
+        "path": "browser/E04.json",
+        "sha256": "566fb37e52b23b2aed2cee8efeb472c04570625e60407e68db9f5b8292c8af4a"
+      },
+      {
+        "path": "E04.png",
+        "sha256": "05f2ac1c959b518fa1ece96594eceb8c05ca66dae7dac03e52353568a7507990"
+      },
+      {
+        "path": "browser/E04-00-marked.png",
+        "sha256": "4326a5afe48d5d5e68240e01d317af1f99125acfcf47ecec27f442d385616096"
+      }
+    ],
+    "E05": [
+      {
+        "path": "E05.json",
+        "sha256": "4e0e52993e10313551d7ddcba12aa207970d52f71de04b0a4cd9194c9ae313fd"
+      },
+      {
+        "path": "browser/E05.json",
+        "sha256": "f257a437aef14989418719f82886fab8b16368e1207d3bea85aa39dacbd7d5c3"
+      },
+      {
+        "path": "E05-profile.png",
+        "sha256": "56f5c5dc18478e8a3256282f90f5ab786fdd9e2929b222657c70d2809479424a"
+      },
+      {
+        "path": "browser/E05-00-completed.png",
+        "sha256": "20f67a66d58613f3b8af41c351b5961ee471929e0613a6092be0f4a42ab4fdf4"
+      },
+      {
+        "path": "E05-500-bars.png",
+        "sha256": "19febf474ce02cc50ae9da1835fc542cd657d2804d89af43bc502f5149bf78de"
+      },
+      {
+        "path": "E05-browser.json",
+        "sha256": "502ac9ff4c0b67d5232999dd3b13733c8a71e5bd835de4d4f316389a6fc3725e"
+      }
+    ]
+  }
+}
