@@ -1,0 +1,642 @@
+{
+  "specimen": "L02",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "pos": [
+            0,
+            30
+          ]
+        },
+        {
+          "pos": [
+            84,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            0,
+            60
+          ]
+        },
+        {
+          "pos": [
+            84,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            72,
+            22
+          ]
+        },
+        {
+          "pos": [
+            84,
+            0
+          ]
+        },
+        {
+          "pos": [
+            166,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            98,
+            22
+          ]
+        },
+        {
+          "pos": [
+            110,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            62
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            166,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "pos": [
+            120,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            72,
+            22
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            166,
+            0
+          ]
+        },
+        {
+          "pos": [
+            82,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            212,
+            68
+          ]
+        },
+        {
+          "pos": [
+            212,
+            44
+          ]
+        },
+        {
+          "pos": [
+            212,
+            20
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            36,
+            0
+          ]
+        },
+        {
+          "pos": [
+            120,
+            0
+          ]
+        },
+        {
+          "pos": [
+            204,
+            0
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "pos": [
+            0,
+            30
+          ]
+        },
+        {
+          "pos": [
+            84,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            0,
+            60
+          ]
+        },
+        {
+          "pos": [
+            84,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            72,
+            22
+          ]
+        },
+        {
+          "pos": [
+            84,
+            0
+          ]
+        },
+        {
+          "pos": [
+            166,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            98,
+            22
+          ]
+        },
+        {
+          "pos": [
+            110,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            62
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            166,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "pos": [
+            120,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            72,
+            22
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            166,
+            0
+          ]
+        },
+        {
+          "pos": [
+            82,
+            0
+          ]
+        },
+        {
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            212,
+            68
+          ]
+        },
+        {
+          "pos": [
+            212,
+            44
+          ]
+        },
+        {
+          "pos": [
+            212,
+            20
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            36,
+            0
+          ]
+        },
+        {
+          "pos": [
+            120,
+            0
+          ]
+        },
+        {
+          "pos": [
+            204,
+            0
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "follow",
+          "relative": "sample",
+          "pos": [
+            0,
+            30
+          ]
+        },
+        {
+          "id": "fixed",
+          "relative": "sample",
+          "pos": [
+            84,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "follow",
+          "relative": "sample",
+          "pos": [
+            0,
+            60
+          ]
+        },
+        {
+          "id": "fixed",
+          "relative": "sample",
+          "pos": [
+            84,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "id": "one",
+          "size": [
+            72,
+            22
+          ]
+        },
+        {
+          "id": "two",
+          "relative": "loom",
+          "pos": [
+            84,
+            0
+          ]
+        },
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            166,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-wrap",
+      "checks": [
+        {
+          "id": "one",
+          "size": [
+            98,
+            22
+          ]
+        },
+        {
+          "id": "two",
+          "relative": "loom",
+          "pos": [
+            110,
+            0
+          ]
+        },
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            0,
+            62
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-wrap",
+      "checks": [
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            166,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-tight",
+      "checks": [
+        {
+          "id": "one",
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "id": "two",
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            120,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-tight",
+      "checks": [
+        {
+          "id": "one",
+          "size": [
+            72,
+            22
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-flip",
+      "checks": [
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            166,
+            0
+          ]
+        },
+        {
+          "id": "one",
+          "relative": "loom",
+          "pos": [
+            82,
+            0
+          ]
+        },
+        {
+          "id": "two",
+          "relative": "loom",
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-flip",
+      "checks": [
+        {
+          "id": "one",
+          "relative": "loom",
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-column",
+      "checks": [
+        {
+          "id": "one",
+          "relative": "loom",
+          "pos": [
+            212,
+            68
+          ]
+        },
+        {
+          "id": "two",
+          "relative": "loom",
+          "pos": [
+            212,
+            44
+          ]
+        },
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            212,
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-column",
+      "checks": [
+        {
+          "id": "one",
+          "relative": "loom",
+          "pos": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-spread",
+      "checks": [
+        {
+          "id": "one",
+          "relative": "loom",
+          "pos": [
+            36,
+            0
+          ]
+        },
+        {
+          "id": "two",
+          "relative": "loom",
+          "pos": [
+            120,
+            0
+          ]
+        },
+        {
+          "id": "three",
+          "relative": "loom",
+          "pos": [
+            204,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

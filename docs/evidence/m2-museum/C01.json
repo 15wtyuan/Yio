@@ -1,0 +1,191 @@
+{
+  "specimen": "C01",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "text": "薄荷"
+        },
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "未命名"
+        }
+      ],
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "text": "薄荷"
+        },
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "未命名"
+        }
+      ],
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "scope": "sample",
+          "id": "ink",
+          "at": [
+            4,
+            4
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "scope": "second",
+          "id": "ink",
+          "at": [
+            4,
+            4
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "scope": "sample",
+          "id": "badge-a",
+          "at": [
+            4,
+            4
+          ],
+          "color": "70aed4"
+        },
+        {
+          "scope": "second",
+          "id": "badge-b",
+          "at": [
+            4,
+            4
+          ],
+          "color": "ef896b"
+        },
+        {
+          "scope": "third",
+          "id": "default-badge",
+          "at": [
+            4,
+            4
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "scope": "sample",
+          "id": "name-a",
+          "text": "薄荷"
+        },
+        {
+          "scope": "second",
+          "id": "name-b",
+          "text": "珊瑚"
+        },
+        {
+          "scope": "third",
+          "id": "default-name",
+          "text": "未命名"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "scope": "sample",
+          "id": "ink",
+          "at": [
+            4,
+            4
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "scope": "second",
+          "id": "ink",
+          "at": [
+            4,
+            4
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "scope": "third",
+          "id": "ink",
+          "at": [
+            4,
+            4
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    }
+  ]
+}

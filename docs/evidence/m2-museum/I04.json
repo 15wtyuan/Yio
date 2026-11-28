@@ -1,0 +1,866 @@
+{
+  "specimen": "I04",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "text": "开 / 1"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "开 / 1"
+        }
+      ],
+      [
+        {
+          "text": "关 / 2"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "text": "route / west / 1"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "text": "route / west / 1"
+        }
+      ],
+      [
+        {
+          "text": "route / east / 2"
+        },
+        {
+          "focus": "east"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "route / west / 3"
+        },
+        {
+          "focus": "west"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "route / west / 3"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "0 / mint-green / 0"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "29423b"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "text": "0 / mint-green / 0"
+        }
+      ],
+      [],
+      [
+        {
+          "color": "b6a6c9"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "珊瑚"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "2 / coral-red / 1"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [],
+      [
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "2 / coral-red / 1"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "text": "0 / mint-green / 2"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "text": "route / east / 3"
+        }
+      ],
+      [
+        {
+          "text": "关 / 0"
+        },
+        {
+          "text": "route / east / 0"
+        },
+        {
+          "text": "0 / mint-green / 0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "text": "开 / 1"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "开 / 1"
+        }
+      ],
+      [
+        {
+          "text": "关 / 2"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "text": "route / west / 1"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "text": "route / west / 1"
+        }
+      ],
+      [
+        {
+          "text": "route / east / 2"
+        },
+        {
+          "focus": "east"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "route / west / 3"
+        },
+        {
+          "focus": "west"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "route / west / 3"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "0 / mint-green / 0"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "29423b"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "text": "0 / mint-green / 0"
+        }
+      ],
+      [],
+      [
+        {
+          "color": "b6a6c9"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "珊瑚"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "2 / coral-red / 1"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [],
+      [
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "珊瑚"
+        },
+        {
+          "text": "2 / coral-red / 1"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "薄荷"
+        },
+        {
+          "text": "0 / mint-green / 2"
+        },
+        {
+          "color": "364b59"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "text": "route / east / 3"
+        }
+      ],
+      [
+        {
+          "text": "关 / 0"
+        },
+        {
+          "text": "route / east / 0"
+        },
+        {
+          "text": "0 / mint-green / 0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "label",
+          "text": "薄荷"
+        },
+        {
+          "id": "sound",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        },
+        {
+          "id": "east",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "west",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        }
+      ]
+    },
+    {
+      "click": "sound",
+      "checks": [
+        {
+          "id": "switch-reading",
+          "text": "开 / 1"
+        },
+        {
+          "id": "sound",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Space",
+        true
+      ],
+      "checks": [
+        {
+          "id": "switch-reading",
+          "text": "开 / 1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Space",
+        false
+      ],
+      "checks": [
+        {
+          "id": "switch-reading",
+          "text": "关 / 2"
+        },
+        {
+          "id": "sound",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        }
+      ]
+    },
+    {
+      "click": "west",
+      "checks": [
+        {
+          "id": "radio-reading",
+          "text": "route / west / 1"
+        },
+        {
+          "id": "west",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "east",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        }
+      ]
+    },
+    {
+      "click": "west",
+      "checks": [
+        {
+          "id": "radio-reading",
+          "text": "route / west / 1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        true
+      ],
+      "checks": [
+        {
+          "id": "radio-reading",
+          "text": "route / east / 2"
+        },
+        {
+          "id": "east",
+          "focus": "east"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "radio-reading",
+          "text": "route / west / 3"
+        },
+        {
+          "id": "west",
+          "focus": "west"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "tap": [
+        "north",
+        4,
+        4
+      ],
+      "checks": [
+        {
+          "id": "radio-reading",
+          "text": "route / west / 3"
+        },
+        {
+          "id": "west",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "click": "color",
+      "checks": [
+        {
+          "id": "label",
+          "text": "薄荷"
+        },
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "id": "mint",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowDown",
+        true
+      ],
+      "checks": [
+        {
+          "id": "label",
+          "text": "珊瑚"
+        },
+        {
+          "id": "choice-reading",
+          "text": "0 / mint-green / 0"
+        },
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "mint",
+          "at": [
+            3,
+            3
+          ],
+          "color": "29423b"
+        },
+        {
+          "id": "coral",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowDown",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Escape",
+        true
+      ],
+      "checks": [
+        {
+          "id": "label",
+          "text": "薄荷"
+        },
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        },
+        {
+          "id": "choice-reading",
+          "text": "0 / mint-green / 0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Escape",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Enter",
+        true
+      ],
+      "checks": [
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "b6a6c9"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowDown",
+        true
+      ],
+      "checks": [
+        {
+          "id": "label",
+          "text": "珊瑚"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowDown",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Enter",
+        true
+      ],
+      "checks": [
+        {
+          "id": "label",
+          "text": "珊瑚"
+        },
+        {
+          "id": "choice-reading",
+          "text": "2 / coral-red / 1"
+        },
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "color",
+      "checks": [
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "sealed",
+        5,
+        5
+      ],
+      "checks": [
+        {
+          "id": "label",
+          "text": "珊瑚"
+        },
+        {
+          "id": "choice-reading",
+          "text": "2 / coral-red / 1"
+        },
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "mint",
+        5,
+        5
+      ],
+      "checks": [
+        {
+          "id": "label",
+          "text": "薄荷"
+        },
+        {
+          "id": "choice-reading",
+          "text": "0 / mint-green / 2"
+        },
+        {
+          "id": "color",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        }
+      ]
+    },
+    {
+      "click": "select-east",
+      "checks": [
+        {
+          "id": "east",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "west",
+          "at": [
+            3,
+            3
+          ],
+          "color": "364b59"
+        },
+        {
+          "id": "radio-reading",
+          "text": "route / east / 3"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "switch-reading",
+          "text": "关 / 0"
+        },
+        {
+          "id": "radio-reading",
+          "text": "route / east / 0"
+        },
+        {
+          "id": "choice-reading",
+          "text": "0 / mint-green / 0"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,628 @@
+{
+  "specimen": "T01",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            2,
+            7,
+            131,
+            32
+          ]
+        },
+        {
+          "inkRect": [
+            494,
+            285,
+            654,
+            321
+          ],
+          "inkBounds": [
+            2,
+            7,
+            46,
+            29
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            263,
+            210,
+            299
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            303,
+            210,
+            339
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            316,
+            223,
+            476,
+            259
+          ],
+          "inkBounds": [
+            3,
+            7,
+            44,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            316,
+            263,
+            476,
+            299
+          ],
+          "inkBounds": [
+            59,
+            7,
+            100,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            316,
+            303,
+            476,
+            339
+          ],
+          "inkBounds": [
+            115,
+            7,
+            156,
+            28
+          ]
+        },
+        {
+          "size": [
+            148,
+            24
+          ]
+        },
+        {
+          "size": [
+            148,
+            30
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            3,
+            175,
+            36
+          ]
+        },
+        {
+          "size": [
+            148,
+            36
+          ]
+        },
+        {
+          "size": [
+            148,
+            30
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            3,
+            197,
+            36
+          ]
+        },
+        {
+          "inkRect": [
+            494,
+            297,
+            654,
+            333
+          ],
+          "inkBounds": [
+            2,
+            7,
+            47,
+            29
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            3,
+            205,
+            36
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            263,
+            210,
+            299
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            303,
+            210,
+            339
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        }
+      ],
+      [
+        {
+          "text": "山川 / 48 px / 1 行"
+        }
+      ],
+      [
+        {
+          "size": [
+            148,
+            24
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            7,
+            131,
+            32
+          ]
+        },
+        {
+          "inkRect": [
+            494,
+            285,
+            654,
+            321
+          ],
+          "inkBounds": [
+            2,
+            7,
+            47,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            263,
+            210,
+            299
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            303,
+            210,
+            339
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            316,
+            223,
+            476,
+            259
+          ],
+          "inkBounds": [
+            3,
+            7,
+            45,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            316,
+            263,
+            476,
+            299
+          ],
+          "inkBounds": [
+            59,
+            7,
+            101,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            316,
+            303,
+            476,
+            339
+          ],
+          "inkBounds": [
+            115,
+            7,
+            157,
+            28
+          ]
+        },
+        {
+          "size": [
+            148,
+            24
+          ]
+        },
+        {
+          "size": [
+            148,
+            30
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            3,
+            175,
+            36
+          ]
+        },
+        {
+          "size": [
+            148,
+            36
+          ]
+        },
+        {
+          "size": [
+            148,
+            30
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            3,
+            196,
+            36
+          ]
+        },
+        {
+          "inkRect": [
+            494,
+            297,
+            654,
+            333
+          ],
+          "inkBounds": [
+            1,
+            6,
+            47,
+            29
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            50,
+            223,
+            298,
+            259
+          ],
+          "inkBounds": [
+            3,
+            3,
+            204,
+            36
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            263,
+            210,
+            299
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            303,
+            210,
+            339
+          ],
+          "inkBounds": [
+            2,
+            7,
+            23,
+            28
+          ]
+        }
+      ],
+      [
+        {
+          "text": "山川 / 48 px / 1 行"
+        }
+      ],
+      [
+        {
+          "size": [
+            148,
+            24
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "mixed",
+          "ink": {}
+        },
+        {
+          "id": "weight",
+          "ink": {}
+        },
+        {
+          "id": "fallback-symbol",
+          "ink": {
+            "same": "direct-symbol"
+          }
+        },
+        {
+          "id": "direct-symbol",
+          "ink": {}
+        },
+        {
+          "id": "left",
+          "ink": {
+            "left": [
+              0,
+              4
+            ]
+          }
+        },
+        {
+          "id": "center",
+          "ink": {
+            "left": [
+              56,
+              60
+            ]
+          }
+        },
+        {
+          "id": "right",
+          "ink": {
+            "left": [
+              112,
+              116
+            ]
+          }
+        },
+        {
+          "id": "relative-height",
+          "size": [
+            148,
+            24
+          ]
+        },
+        {
+          "id": "absolute-height",
+          "size": [
+            148,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-larger",
+      "checks": [
+        {
+          "id": "mixed",
+          "ink": {
+            "grow": [
+              0,
+              13
+            ]
+          }
+        },
+        {
+          "id": "relative-height",
+          "size": [
+            148,
+            36
+          ]
+        },
+        {
+          "id": "absolute-height",
+          "size": [
+            148,
+            30
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-heavier",
+      "checks": [
+        {
+          "id": "mixed",
+          "ink": {
+            "grow": [
+              1,
+              10
+            ]
+          }
+        },
+        {
+          "id": "weight",
+          "ink": {
+            "bolder": 0
+          }
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "mixed",
+          "ink": {
+            "different": 2
+          }
+        },
+        {
+          "id": "fallback-symbol",
+          "ink": {
+            "same": "direct-symbol"
+          }
+        },
+        {
+          "id": "direct-symbol",
+          "ink": {}
+        }
+      ]
+    },
+    {
+      "click": "measure-type",
+      "checks": [
+        {
+          "id": "font-reading",
+          "text": "山川 / 48 px / 1 行"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "relative-height",
+          "size": [
+            148,
+            24
+          ]
+        }
+      ]
+    }
+  ]
+}

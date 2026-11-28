@@ -1,0 +1,220 @@
+{
+  "specimen": "S02",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "939b96"
+        }
+      ],
+      [
+        {
+          "color": "70aed4"
+        }
+      ],
+      [
+        {
+          "color": "ef896b"
+        },
+        {
+          "focus": "state-key",
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "color": "70aed4"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "939b96"
+        }
+      ],
+      [
+        {
+          "color": "70aed4"
+        }
+      ],
+      [
+        {
+          "color": "ef896b"
+        },
+        {
+          "focus": "state-key",
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "color": "70aed4"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "mouse": [
+        "move",
+        "a",
+        4,
+        4
+      ],
+      "checks": [
+        {
+          "id": "state-key",
+          "at": [
+            6,
+            6
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "ordinal",
+          "at": [
+            6,
+            6
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "id": "inactive",
+          "at": [
+            6,
+            6
+          ],
+          "color": "939b96"
+        }
+      ]
+    },
+    {
+      "mouse": [
+        "move",
+        "state-key",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "state-key",
+          "at": [
+            6,
+            6
+          ],
+          "color": "70aed4"
+        }
+      ]
+    },
+    {
+      "mouse": [
+        "down",
+        "state-key",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "state-key",
+          "at": [
+            6,
+            6
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "state-key",
+          "at": [
+            1,
+            12
+          ],
+          "color": "f4bd54",
+          "focus": "state-key"
+        }
+      ]
+    },
+    {
+      "mouse": [
+        "up",
+        "state-key",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "state-key",
+          "at": [
+            6,
+            6
+          ],
+          "color": "70aed4"
+        }
+      ]
+    },
+    {
+      "mouse": [
+        "move",
+        "a",
+        4,
+        4
+      ],
+      "checks": [
+        {
+          "id": "state-key",
+          "at": [
+            6,
+            6
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "state-key",
+          "at": [
+            1,
+            12
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    }
+  ]
+}

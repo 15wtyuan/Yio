@@ -1,0 +1,466 @@
+{
+  "specimen": "I01",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "base"
+        }
+      ],
+      [
+        {
+          "text": "close"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "close"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "base"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "2"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "2"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "2"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "end"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "end"
+        }
+      ],
+      [
+        {
+          "text": "0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "base"
+        }
+      ],
+      [
+        {
+          "text": "close"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "close"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "base"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "2"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "2"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "2"
+        }
+      ],
+      [
+        {
+          "focus": "count",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-aria",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "3"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "end"
+        }
+      ],
+      [
+        {
+          "focus": "log-end",
+          "text": "end"
+        }
+      ],
+      [
+        {
+          "text": "0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "tap": [
+        "field",
+        12,
+        20
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "base"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "field",
+        208,
+        20
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "close"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": []
+    },
+    {
+      "tap": [
+        "field",
+        12,
+        20
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "close"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": []
+    },
+    {
+      "tap": [
+        "field",
+        12,
+        20
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "base"
+        }
+      ]
+    },
+    {
+      "click": "count",
+      "checks": [
+        {
+          "id": "readout",
+          "text": "1",
+          "focus": "count"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        true
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "2",
+          "focus": "count"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        false
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "2",
+          "focus": "count"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Space",
+        true
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "2",
+          "focus": "count"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Space",
+        false
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "count"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        true
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "log-aria"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        false
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "log-aria"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        true
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "log-aria"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        false
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "log-aria"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        true
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "log-end"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        false
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "3",
+          "focus": "log-end"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        true
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "end",
+          "focus": "log-end"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        false
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "end",
+          "focus": "log-end"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "readout",
+          "text": "0"
+        }
+      ]
+    }
+  ]
+}

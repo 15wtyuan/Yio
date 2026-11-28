@@ -1,0 +1,289 @@
+{
+  "specimen": "T03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "size": [
+            100,
+            96
+          ]
+        },
+        {
+          "text": "0 / 尚未选择"
+        }
+      ],
+      [
+        {
+          "text": "0 / 尚未选择"
+        }
+      ],
+      [
+        {
+          "text": "1 / map/index"
+        }
+      ],
+      [
+        {
+          "text": "2 / map/index"
+        }
+      ],
+      [
+        {
+          "text": "3 / supplies/list"
+        }
+      ],
+      [
+        {
+          "text": "3 / supplies/list"
+        }
+      ],
+      [
+        {
+          "size": [
+            240,
+            32
+          ]
+        }
+      ],
+      [
+        {
+          "text": "4 / map/index"
+        }
+      ],
+      [
+        {
+          "text": "5 / supplies/list"
+        }
+      ],
+      [
+        {
+          "text": "5 / supplies/list"
+        }
+      ],
+      [
+        {
+          "text": "0 / 尚未选择"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "size": [
+            100,
+            96
+          ]
+        },
+        {
+          "text": "0 / 尚未选择"
+        }
+      ],
+      [
+        {
+          "text": "0 / 尚未选择"
+        }
+      ],
+      [
+        {
+          "text": "1 / map/index"
+        }
+      ],
+      [
+        {
+          "text": "2 / map/index"
+        }
+      ],
+      [
+        {
+          "text": "3 / supplies/list"
+        }
+      ],
+      [
+        {
+          "text": "3 / supplies/list"
+        }
+      ],
+      [
+        {
+          "size": [
+            240,
+            32
+          ]
+        }
+      ],
+      [
+        {
+          "text": "4 / map/index"
+        }
+      ],
+      [
+        {
+          "text": "5 / supplies/list"
+        }
+      ],
+      [
+        {
+          "text": "5 / supplies/list"
+        }
+      ],
+      [
+        {
+          "text": "0 / 尚未选择"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "passage",
+          "size": [
+            100,
+            96
+          ]
+        },
+        {
+          "id": "link-reading",
+          "text": "0 / 尚未选择"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        10,
+        16
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "0 / 尚未选择"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        50,
+        16
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "1 / map/index"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        10,
+        48
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "2 / map/index"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        30,
+        48
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "3 / supplies/list"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        70,
+        48
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "3 / supplies/list"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "passage",
+          "size": [
+            240,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        110,
+        16
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "4 / map/index"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        130,
+        16
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "5 / supplies/list"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "passage",
+        190,
+        16
+      ],
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "5 / supplies/list"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "link-reading",
+          "text": "0 / 尚未选择"
+        }
+      ]
+    }
+  ]
+}

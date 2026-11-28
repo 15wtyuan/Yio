@@ -1,0 +1,310 @@
+{
+  "specimen": "A01",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "size": [
+            100,
+            34
+          ],
+          "pos": [
+            -49,
+            12
+          ]
+        },
+        {
+          "pos": [
+            1,
+            12
+          ]
+        },
+        {
+          "pos": [
+            1,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            160,
+            34
+          ],
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            139.03674,
+            56.544464
+          ],
+          "pos": [
+            -68.51837,
+            0.7277527
+          ]
+        }
+      ],
+      [
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "pos": [
+            -49,
+            12
+          ]
+        },
+        {
+          "pos": [
+            -49,
+            12
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "size": [
+            100,
+            34
+          ],
+          "pos": [
+            -49,
+            12
+          ]
+        },
+        {
+          "pos": [
+            1,
+            12
+          ]
+        },
+        {
+          "pos": [
+            1,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            160,
+            34
+          ],
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            139.0367431640625,
+            56.54444885253906
+          ],
+          "pos": [
+            -68.51837158203125,
+            0.7277679443359375
+          ]
+        }
+      ],
+      [
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "pos": [
+            -49,
+            12
+          ]
+        },
+        {
+          "pos": [
+            -49,
+            12
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "count",
+          "relative": "static-axis",
+          "pos": [
+            -49,
+            12
+          ],
+          "size": [
+            100,
+            34
+          ]
+        },
+        {
+          "id": "state-card",
+          "relative": "state-axis",
+          "pos": [
+            1,
+            12
+          ]
+        },
+        {
+          "id": "frame-card",
+          "relative": "frame-axis",
+          "pos": [
+            1,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "count",
+          "relative": "static-axis",
+          "pos": [
+            -79,
+            12
+          ],
+          "size": [
+            160,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-selected",
+      "checks": [
+        {
+          "id": "state-card",
+          "relative": "state-axis",
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-playing",
+      "wait_ms": 600,
+      "checks": [
+        {
+          "id": "frame-card",
+          "relative": "frame-axis",
+          "pos": [
+            -79,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-turned",
+      "checks": [
+        {
+          "id": "count",
+          "relative": "static-axis",
+          "pos": [
+            -68.52,
+            0.73
+          ],
+          "size": [
+            139.04,
+            56.54
+          ]
+        }
+      ]
+    },
+    {
+      "click": "count",
+      "checks": [
+        {
+          "id": "readout",
+          "text": "1"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "state-card",
+          "relative": "state-axis",
+          "pos": [
+            -49,
+            12
+          ]
+        },
+        {
+          "id": "frame-card",
+          "relative": "frame-axis",
+          "pos": [
+            -49,
+            12
+          ]
+        }
+      ]
+    }
+  ]
+}

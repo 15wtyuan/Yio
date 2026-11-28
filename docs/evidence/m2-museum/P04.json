@@ -1,0 +1,259 @@
+{
+  "specimen": "P04",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": {
+      "initial": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      },
+      "wide": {
+        "size": [
+          320,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          35,
+          100,
+          42
+        ],
+        "count": "2"
+      },
+      "tall": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "3"
+      },
+      "filled": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "597f63"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "4"
+      },
+      "empty": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "5"
+      },
+      "reset": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      }
+    }
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": {
+      "initial": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      },
+      "wide": {
+        "size": [
+          320,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          35,
+          100,
+          42
+        ],
+        "count": "2"
+      },
+      "tall": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "3"
+      },
+      "filled": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "597f63"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "4"
+      },
+      "empty": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "5"
+      },
+      "reset": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      }
+    }
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6"
+}

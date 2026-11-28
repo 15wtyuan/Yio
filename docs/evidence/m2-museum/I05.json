@@ -1,0 +1,595 @@
+{
+  "specimen": "I05",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "focus": "manual-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [
+        {
+          "focus": "manual-c",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "manual-c",
+          "color": "dae2d5"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "manual-a",
+          "color": "dae2d5"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [],
+      [],
+      [
+        {
+          "focus": "manual-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [
+        {
+          "focus": "auto-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [
+        {
+          "focus": "auto-c",
+          "color": "dae2d5"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "auto-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "branch",
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "focus": "child",
+          "text": "1"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "branch",
+          "text": "2"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "branch",
+          "text": "2"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "next",
+          "text": "3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "focus": "manual-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [
+        {
+          "focus": "manual-c",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "manual-c",
+          "color": "dae2d5"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "manual-a",
+          "color": "dae2d5"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [],
+      [],
+      [
+        {
+          "focus": "manual-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [
+        {
+          "focus": "auto-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [
+        {
+          "focus": "auto-c",
+          "color": "dae2d5"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "auto-a",
+          "color": "80b6a0"
+        },
+        {
+          "color": "dae2d5"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "branch",
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "focus": "child",
+          "text": "1"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "branch",
+          "text": "2"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "branch",
+          "text": "2"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "next",
+          "text": "3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "click": "manual-a",
+      "checks": [
+        {
+          "id": "manual-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0",
+          "focus": "manual-a"
+        },
+        {
+          "id": "manual-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "manual-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0",
+          "focus": "manual-c"
+        },
+        {
+          "id": "manual-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Enter",
+        true
+      ],
+      "checks": [
+        {
+          "id": "manual-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5",
+          "focus": "manual-c"
+        },
+        {
+          "id": "manual-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Enter",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Home",
+        true
+      ],
+      "checks": [
+        {
+          "id": "manual-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5",
+          "focus": "manual-a"
+        },
+        {
+          "id": "manual-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Home",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Space",
+        true
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Space",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "checks": [
+        {
+          "id": "manual-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0",
+          "focus": "manual-a"
+        },
+        {
+          "id": "manual-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5"
+        }
+      ]
+    },
+    {
+      "click": "auto-a",
+      "checks": [
+        {
+          "id": "auto-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0",
+          "focus": "auto-a"
+        },
+        {
+          "id": "auto-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5"
+        }
+      ]
+    },
+    {
+      "key": [
+        "End",
+        true
+      ],
+      "checks": [
+        {
+          "id": "auto-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5",
+          "focus": "auto-c"
+        },
+        {
+          "id": "auto-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "End",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        true
+      ],
+      "checks": [
+        {
+          "id": "auto-a",
+          "at": [
+            5,
+            5
+          ],
+          "color": "80b6a0",
+          "focus": "auto-a"
+        },
+        {
+          "id": "auto-c",
+          "at": [
+            5,
+            5
+          ],
+          "color": "dae2d5"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "branch-label",
+      "checks": [
+        {
+          "id": "selections",
+          "text": "0",
+          "focus": "branch"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "selections",
+          "text": "1",
+          "focus": "child"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        true
+      ],
+      "checks": [
+        {
+          "id": "selections",
+          "text": "2",
+          "focus": "branch"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        true
+      ],
+      "checks": [
+        {
+          "id": "selections",
+          "text": "2",
+          "focus": "branch"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowDown",
+        true
+      ],
+      "checks": [
+        {
+          "id": "selections",
+          "text": "3",
+          "focus": "next"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowDown",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "selections",
+          "text": "0"
+        }
+      ]
+    }
+  ]
+}

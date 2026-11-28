@@ -1,0 +1,402 @@
+{
+  "specimen": "I06",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "按下 1　释放 0　点击 0"
+        }
+      ],
+      [
+        {
+          "text": "按下 1　释放 1　点击 1"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "长按 0　开始 1　结束 0"
+        }
+      ],
+      [
+        {
+          "text": "按下 2　释放 2　点击 1"
+        },
+        {
+          "text": "长按 0　开始 1　结束 1"
+        },
+        {
+          "color": "70aed4"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "按下 3　释放 3　点击 1"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "按下 4　释放 4　点击 2"
+        },
+        {
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "按键 1　松键 0"
+        }
+      ],
+      [
+        {
+          "text": "按键 2　松键 0"
+        }
+      ],
+      [
+        {
+          "text": "按键 2　松键 1"
+        }
+      ],
+      [
+        {
+          "text": "按下 0　释放 0　点击 0"
+        },
+        {
+          "text": "长按 0　开始 0　结束 0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "按下 1　释放 0　点击 0"
+        }
+      ],
+      [
+        {
+          "text": "按下 1　释放 1　点击 1"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "长按 0　开始 1　结束 0"
+        }
+      ],
+      [
+        {
+          "text": "按下 2　释放 2　点击 1"
+        },
+        {
+          "text": "长按 0　开始 1　结束 1"
+        },
+        {
+          "color": "70aed4"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "按下 3　释放 3　点击 1"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "按下 4　释放 4　点击 2"
+        },
+        {
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "text": "按键 1　松键 0"
+        }
+      ],
+      [
+        {
+          "text": "按键 2　松键 0"
+        }
+      ],
+      [
+        {
+          "text": "按键 2　松键 1"
+        }
+      ],
+      [
+        {
+          "text": "按下 0　释放 0　点击 0"
+        },
+        {
+          "text": "长按 0　开始 0　结束 0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "touch": [
+        "start",
+        "pad",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 1　释放 0　点击 0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "end",
+        "pad",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 1　释放 1　点击 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "start",
+        "pad",
+        8,
+        8
+      ],
+      "checks": []
+    },
+    {
+      "touch": [
+        "move",
+        "outside",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "motion",
+          "text": "长按 0　开始 1　结束 0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "end",
+        "outside",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 2　释放 2　点击 1"
+        },
+        {
+          "id": "motion",
+          "text": "长按 0　开始 1　结束 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "70aed4"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "start",
+        "pad",
+        8,
+        8
+      ],
+      "checks": []
+    },
+    {
+      "touch": [
+        "cancel",
+        "pad",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 3　释放 3　点击 1"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "start",
+        "pad",
+        8,
+        8
+      ],
+      "checks": []
+    },
+    {
+      "wait_ms": 1700,
+      "checks": [
+        {
+          "id": "motion",
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "end",
+        "pad",
+        8,
+        8
+      ],
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 4　释放 4　点击 2"
+        },
+        {
+          "id": "motion",
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "keys",
+          "text": "按键 1　松键 0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "keys",
+          "text": "按键 2　松键 0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        false
+      ],
+      "checks": [
+        {
+          "id": "keys",
+          "text": "按键 2　松键 1"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 0　释放 0　点击 0"
+        },
+        {
+          "id": "motion",
+          "text": "长按 0　开始 0　结束 0"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    }
+  ]
+}

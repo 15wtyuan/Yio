@@ -1,0 +1,66 @@
+{
+  "specimen": "S02",
+  "viewport": [
+    960,
+    640
+  ],
+  "expected": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": {
+      "initial": [
+        "80b6a0",
+        "80b6a0",
+        "80b6a0"
+      ],
+      "selected": [
+        "f0b43c",
+        "80b6a0",
+        "80b6a0"
+      ],
+      "reset": [
+        "80b6a0",
+        "80b6a0",
+        "80b6a0"
+      ]
+    }
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": {
+      "initial": [
+        "80b6a0",
+        "80b6a0",
+        "80b6a0"
+      ],
+      "selected": [
+        "f0b43c",
+        "80b6a0",
+        "80b6a0"
+      ],
+      "reset": [
+        "80b6a0",
+        "80b6a0",
+        "80b6a0"
+      ]
+    }
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6"
+}

@@ -1,0 +1,48 @@
+{
+  "productRevision": "3c9426b30e906544ab89a38d1edc3e035000a7c9",
+  "testRevision": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "platforms": {
+    "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+    "chromium": "158.0.8127.37"
+  },
+  "screenshots": {
+    "browser": 296,
+    "godot": 296
+  },
+  "statesPerTarget": 301,
+  "states": {
+    "A01": 7,
+    "A02": 5,
+    "A03": 10,
+    "A04": 7,
+    "C01": 2,
+    "C02": 8,
+    "I01": 20,
+    "I02": 7,
+    "I03": 25,
+    "I04": 27,
+    "I05": 25,
+    "I06": 14,
+    "I07": 21,
+    "L01": 4,
+    "L02": 12,
+    "L03": 8,
+    "L04-viewport": 9,
+    "L04": 1,
+    "L05": 18,
+    "P01": 2,
+    "P02": 3,
+    "P03": 2,
+    "P04": 6,
+    "P05": 14,
+    "S01": 4,
+    "S02-states": 5,
+    "S02": 3,
+    "S03": 5,
+    "T01": 6,
+    "T02": 7,
+    "T03": 11,
+    "T04": 3
+  }
+}
