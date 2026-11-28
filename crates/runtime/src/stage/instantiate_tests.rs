@@ -223,6 +223,31 @@ fn instantiate_clones_subtree_returns_orphan_root() {
 }
 
 #[test]
+fn malformed_component_cannot_leave_nodes_or_rules_in_an_existing_scene() {
+    let mut stage = Stage::new_for_test();
+    let document = stage.create_root("div", "").unwrap();
+    stage
+        .load_package("bag", &make_test_pkg_with_subtree())
+        .unwrap();
+    let nodes = [TemplateNode::default(), TemplateNode::default()];
+    let rules = crate::style::dynamic::DynamicRuleTable::default();
+    let invalid = PackageInput {
+        components: vec![("two-roots", &nodes, &rules, &[])],
+    };
+    stage
+        .load_package("invalid", &crate::asset::write_package(&invalid))
+        .unwrap();
+    assert!(stage.instantiate("invalid", "two-roots").is_err());
+    let scene = stage.scene.as_ref().unwrap();
+    assert_eq!(scene.nodes.len(), 1);
+    assert_eq!(scene.roots, [document]);
+    assert!(scene.dynamic_rules.entries.is_empty());
+    let good = stage.instantiate("bag", "comp1").unwrap();
+    stage.append_child(document, good).unwrap();
+    assert_eq!(stage.get_child_count(good), Some(1));
+}
+
+#[test]
 fn instantiate_multi_instance_independent() {
     let mut s = Stage::new_for_test();
     s.create_root("div", "").unwrap();

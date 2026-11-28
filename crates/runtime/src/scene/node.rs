@@ -5,7 +5,7 @@
 //! `clip_rect`/`dirty_*`。本模块只管建树 + 初始脏标志。
 
 use crate::style::dynamic::InlineSet;
-use crate::style::resolved::{OverflowMode, ResolvedStyle};
+use crate::style::resolved::ResolvedStyle;
 use serde::{Deserialize, Serialize};
 use slotmap::{DefaultKey, Key, KeyData, SlotMap};
 
@@ -982,45 +982,12 @@ impl Scene {
             src,
         ) in entries.iter()
         {
-            let node = Node {
-                id: NodeId::INVALID,
-                parent: None,
-                kind: *kind,
-                style: style.clone(),
-                base_style: style.clone(),
-                taffy_id: None,
-                layout_rect: Rect::default(),
-                clip_rect: if style.overflow_x != OverflowMode::Visible
-                    || style.overflow_y != OverflowMode::Visible
-                {
-                    Some(Rect::default())
-                } else {
-                    None
-                },
-                children: Vec::new(),
-                dirty_mesh: true,
-                dirty_text: matches!(kind, NodeKind::TextNode),
-                render_input_version: 0,
-                render_hidden: false,
-                classes: classes.clone(),
-                id_attr: id_attr.clone(),
-                custom_tag: None,
-                interaction: NodeInteraction {
-                    flags: NodeFlags::empty(),
-                    touchable: style.touchable,
-                    draggable: *draggable,
-                    tabindex: *tabindex,
-                },
-                reuse_key: 0,
-                inline_override: ResolvedStyle::default(),
-                inline_set: InlineSet(0),
-                user_transform: crate::transform::NodeTransform::default(),
-                rich_text_block: false,
-            };
-            let key = scene.nodes.insert(node);
-            let id = NodeId::from_key(key);
-            scene.nodes.get_mut(key).unwrap().id = id;
-            scene.alloc_node_slot(id, *kind);
+            let mut node = Node::styled(*kind, style.clone());
+            node.classes.clone_from(classes);
+            node.id_attr.clone_from(id_attr);
+            node.interaction.draggable = *draggable;
+            node.interaction.tabindex = *tabindex;
+            let id = scene.insert_node(node);
             ids.push(id);
             if let Some(c) = content {
                 scene.text_contents.insert(id, c.clone());
@@ -1052,12 +1019,7 @@ impl Scene {
         for mut n in nodes {
             n.parent = None;
             n.children.clear();
-            let kind = n.kind;
-            let key = scene.nodes.insert(n);
-            let id = NodeId::from_key(key);
-            scene.nodes.get_mut(key).unwrap().id = id;
-            scene.alloc_node_slot(id, kind);
-            ids.push(id);
+            ids.push(scene.insert_node(n));
         }
         for (p, c) in edges {
             let pid = ids[p];

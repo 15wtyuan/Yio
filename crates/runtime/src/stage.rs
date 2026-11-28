@@ -8,8 +8,8 @@ use crate::input::{EventRecord, PointerEvent, PointerState};
 use crate::layout::solve;
 
 use crate::render::FrameData;
-use crate::scene::node::{NodeFlags, NodeId, NodeKind, Rect, Scene};
-use crate::style::dynamic::{rematch_pseudo_classes, sync_animation_players, ScopedRule};
+use crate::scene::node::{NodeFlags, NodeId, Rect, Scene};
+use crate::style::dynamic::{rematch_pseudo_classes, sync_animation_players};
 use crate::style::resolved::OverflowMode;
 
 // 宿主经 Stage 命名空间消费光标决策（FFI 返回判别值）；裸 use 已在上方供本模块用。
@@ -1130,215 +1130,15 @@ impl Stage {
         }
     }
 
-    /// 从包克隆一个组件进当前 scene，返回组件根 NodeId（孤立，parent=None，调用方 append_child 挂载）。
-    ///
-    /// 1. 查 `packages[pkg].components[component]`，clone 出 ComponentTemplate（避开 packages/scene 双借）。
-    /// 2. 遍历 template.nodes，按 parent_idx 序建 live Node（父先建于子），复用节点构造
-    ///    （`create_node_from_template`：kind + baked style → base_style/style 初始 + clip_rect +
-    ///    dirty_text + slotmap insert + id 回填），再填 classes/id_attr/draggable/tabindex。
-    ///    按 parent_idx 串子树（append_child 语义：parent.children.push + child.parent=Some(parent)）。
-    ///    根（parent_idx=None）不串父，记录返回。
-    /// 3. 作用域规则包装：遍历 template.dynamic_rules.rules，每条包装成 ScopedRule
-    ///    （scope_root = 实例根），push 进 scene.dynamic_rules.entries。不再按 selector 去重——
-    ///    同模板多实例各带独立 scope_root，rematch 按 scope 隔离匹配
-    ///    （Shadow DOM 风格：后代选择器不穿透实例边界）。hit_test 返具体 NodeId → 各实例独立 :hover。
-    /// 4. scene 必须已存在（create_root 建过），否则 Err。
-    ///
-    /// 多实例独立：同组件多次 instantiate → 各自独立子树（NodeId 不同）+ 各自独立事件/伪类命中。
-    /// id_attr 多实例约定限制：find_node_by_id 返首个匹配（不做核心 id 去重，YAGNI）。
     pub fn instantiate(&mut self, pkg: &str, component: &str) -> Result<NodeId, String> {
         let scene = self.scene.as_mut().ok_or("no scene (create_root first)")?;
-        // clone 出 template 避开 packages + scene 双借（packages 在宿主上，scene 在 Stage 上）。
-        let template = self
-            .host
-            .borrow()
+        let resources = self.host.borrow();
+        let template = resources
             .packages
             .get(pkg)
-            .and_then(|p| p.components.get(component))
-            .cloned()
+            .and_then(|package| package.components.get(component))
             .ok_or_else(|| format!("component `{component}` not in pkg `{pkg}`"))?;
-
-        // 遍历 template.nodes 建树（父先建于子——parent_idx < i 由打包器/读保证）。
-        // id_map[模板 idx] = live NodeId（slotmap 分配）。
-        let mut id_map: Vec<Option<NodeId>> = vec![None; template.nodes.len()];
-        let mut root_id: Option<NodeId> = None;
-        // Dropdown NodeId 收集：建树循环后 reparent 其 option 子节点进 role=listbox
-        // （运行时结构；option 是模板里 combobox 的 DOM 子节点，先被挂到 combobox）。
-        let mut dropdown_ids: Vec<NodeId> = Vec::new();
-        let mut tree_ids: Vec<NodeId> = Vec::new();
-        // no-panic 契约：parent_idx 来自 pkg.bin（运行时读，可能 corrupt），不能信任"父先于子"。
-        // pidx >= i 同时覆盖前向引用（父排在子后）与越界（pidx >= len，因 i < len）→ Err，不 panic。
-        for (i, tn) in template.nodes.iter().enumerate() {
-            if let Some(pidx) = tn.parent_idx {
-                if pidx >= i {
-                    return Err(format!(
-                        "corrupt package: node {i} parent_idx {pidx} not yet built (parent must precede child)"
-                    ));
-                }
-            }
-        }
-        for (i, tn) in template.nodes.iter().enumerate() {
-            let node_id = crate::scene::dynamic::create_node_from_template(
-                scene,
-                tn.kind,
-                tn.style.clone(),
-                tn.control_init.clone(),
-            );
-            // 填 classes/id_attr/draggable/tabindex（create_node_from_template 不填这些，同 create_node）
-            let n = scene.get_mut(node_id).unwrap();
-            n.classes = tn.classes.clone();
-            n.id_attr = tn.id_attr.clone();
-            n.custom_tag = tn.custom_tag.clone();
-            n.rich_text_block = tn.rich_text_block;
-            n.interaction.draggable = tn.draggable;
-            // HTML disabled 属性（fence 内容属性，#93 验收发现断链：属性过围栏但运行时
-            // 无人消费）：instantiate 置 NodeFlags::DISABLED——click 抑制 / active 截断 /
-            // :disabled 伪类 / 光标 affordance 全走既有 disabled 语义。
-            if tn.disabled {
-                n.interaction.flags.insert(NodeFlags::DISABLED);
-            }
-            // tabindex：显式值优先（含 -1 排除）；None 时按 HTML/ARIA 语义给可聚焦控件补
-            // 默认 0（input/textarea/select/button 及 role=textbox/spinbutton/slider/switch/
-            // radio/combobox 隐式可聚焦），否则 click-to-focus / Tab 链无法命中控件。
-            // ProgressBar 只读不聚焦；OptionItem 焦点由父 Dropdown 管理。
-            n.interaction.tabindex = tn.tabindex.or(match tn.kind {
-                NodeKind::Button
-                | NodeKind::TextField
-                | NodeKind::TextArea
-                | NodeKind::NumberField
-                | NodeKind::Dropdown
-                | NodeKind::Slider
-                | NodeKind::Toggle
-                | NodeKind::RadioButton
-                // Tab 镜像 Button：role=tab 隐式可聚焦（WAI-ARIA），补默认 tabindex=0
-                // 让 click-to-focus / 键盘 Tab 链能命中（箭头键导航依赖）。
-                // TabList 是容器（镜像 ListView），自身不聚焦 → 落 _ => None。
-                // TreeItem 同 Tab（roving tabindex 的 item 持焦点）；Tree 容器不聚焦。
-                | NodeKind::Tab
-                | NodeKind::TreeItem => Some(0),
-                _ => None,
-            });
-            if let Some(c) = &tn.content {
-                scene.text_contents.insert(node_id, c.clone());
-            }
-            if let Some(src) = &tn.src {
-                scene.image_srcs.insert(node_id, src.clone());
-            }
-            // href（#74）：Link 节点的链接目标灌 side table（C# Link.Href 经 FFI 读）。
-            if let Some(href) = &tn.href {
-                scene.link_hrefs.insert(node_id, href.clone());
-            }
-            // role/data-slot：从 TemplateNode 填 RoleTable（role-driven controls 地基）。
-            // role 驱动语义分派，data-slot 标识控件视觉部件；运行时 find_child_by_role/slot 查表。
-            // RoleTable::insert 自带空 info 过滤——无 role 且无 data-slot 的节点不入表，保持稀疏。
-            //
-            // data-slot 映射成 slots 的 key（值为空串占位）：`data-slot="thumb"` →
-            // slots["thumb"]=""。这样 find_child_by_slot(parent,"thumb") 直接比对 key 是否存在，
-            // 语义直观（slot 名是 key，不是 value）。
-            let info = crate::scene::node::RoleInfo {
-                role: tn.role.clone(),
-                slots: tn
-                    .data_slot
-                    .as_ref()
-                    .map(|s| [(s.clone(), String::new())].into_iter().collect())
-                    .unwrap_or_default(),
-                attrs: tn.attrs.clone(),
-            };
-            scene.roles.insert(node_id, info);
-            id_map[i] = Some(node_id);
-            // 记 Dropdown，供建树后 reparent option 进 popup（见下方 reparent 循环）。
-            if tn.kind == NodeKind::Dropdown {
-                dropdown_ids.push(node_id);
-            }
-            // 记 Tree，供建树后把 ControlInit 的文档序选中项解析成 NodeId（见下方遍）。
-            if tn.kind == NodeKind::Tree {
-                tree_ids.push(node_id);
-            }
-            // 按 parent_idx 串子树（根 parent_idx=None 不串）
-            if let Some(pidx) = tn.parent_idx {
-                let parent = id_map[pidx].expect("parent built before child (parent_idx < i)");
-                crate::scene::dynamic::append_child(scene, parent, node_id)?;
-            } else {
-                // 组件根（parent_idx=None）——记录返回（多根取最后一个，spec 约定单根组件）
-                root_id = Some(node_id);
-            }
-        }
-        let root = root_id.ok_or("component has no root node (parent_idx=None missing)")?;
-
-        // Reparent 直接挂在 combobox 下的 option 进其 listbox（作者通常已把 option 放 listbox
-        // 内则 no-op；兜底防错位）。运行时结构详见 reparent_options_into_popup doc。
-        // 在 SCOPE_ROOT / dynamic_rules 装载之前做：reparent 只改 parent 指针 + children 列表，
-        // 不影响作用域边界（option 仍在 combobox 实例子树内）。
-        for sel in &dropdown_ids {
-            crate::scene::control::reparent_options_into_popup(scene, *sel);
-        }
-
-        // Tree 初始选中解析（#8）：ControlInit::Tree.selected_item 是文档序（DFS）序号，
-        // 此处子树建满、Node 身份已定，解析成 NodeId 写回 ControlState::Tree.selected。
-        // 与 bridge 侧 treeitem 文档序计数同口径（先序遍历，含折叠隐藏条目）。
-        for tree in &tree_ids {
-            crate::scene::control::resolve_tree_initial_selection(scene, *tree);
-        }
-
-        // 实例根 = 作用域根（Shadow DOM 风格）。
-        // 该实例的 CSS 规则只在本实例子树内匹配，不泄漏到其他组件实例。
-        // SCOPE_ROOT = CSS 作用域隔离；LOOKUP_SCOPE = Get<T> 查找边界（两语义解耦，保现有行为）。
-        scene
-            .get_mut(root)
-            .unwrap()
-            .interaction
-            .flags
-            .insert(NodeFlags::SCOPE_ROOT | NodeFlags::LOOKUP_SCOPE);
-
-        // 组件展开域（Custom Element 打包期展开实例）：host 打三重标记——对后代是 CSS +
-        // 查找边界（SCOPE_ROOT|LOOKUP_SCOPE），自身归外层页面作用域（HOST_IN_PARENT_SCOPE，
-        // 页面规则可样式化 host 本体，shadow 树归 host 域）。
-        for (i, tn) in template.nodes.iter().enumerate() {
-            if tn.component_scope {
-                if let Some(nid) = id_map[i] {
-                    scene.get_mut(nid).unwrap().interaction.flags.insert(
-                        NodeFlags::SCOPE_ROOT
-                            | NodeFlags::LOOKUP_SCOPE
-                            | NodeFlags::HOST_IN_PARENT_SCOPE,
-                    );
-                }
-            }
-        }
-
-        // 组件级 @keyframes 进场景全局表：animation 声明只保存 name，player 在 tick
-        // 时按该表查规则。后实例化的组件覆盖同名规则，保持 CSS 全局查找语义。
-        for keyframes in &template.keyframes {
-            scene
-                .keyframes
-                .insert(keyframes.name.clone(), keyframes.clone());
-        }
-
-        // 模板规则包装成 ScopedRule（scope_root = 实例根），push 进 scene 动态规则表。
-        // 不再按 selector 去重：同模板多实例各带独立 scope_root，rematch 按 scope 隔离匹配，
-        // 互不干扰（旧实现的 selector-only 去重会把不同组件同名 class 规则误判为重复丢弃——坑）。
-        for rule in &template.dynamic_rules.rules {
-            scene.dynamic_rules.entries.push(ScopedRule {
-                rule: rule.clone(),
-                scope_root: root,
-            });
-        }
-
-        // 组件展开域锚定规则：每展开实例一条 (anchor_idx, 组件模板自带规则)，按
-        // scope_root=锚节点（host）包装——组件内部选择器只在该展开域内匹配。
-        // host 自身因 HOST_IN_PARENT_SCOPE 归外层作用域，组件规则不落在 host 上（同 DOM
-        // shadow 规则不样式化 host，:host 才行）。
-        for (anchor_idx, rules) in &template.component_scopes {
-            let Some(anchor) = id_map[*anchor_idx] else {
-                continue; // 防御 malformed（read 侧已校验 anchor < node_count，理论不可达）
-            };
-            for rule in &rules.rules {
-                scene.dynamic_rules.entries.push(ScopedRule {
-                    rule: rule.clone(),
-                    scope_root: anchor,
-                });
-            }
-        }
-        Ok(root)
+        scene.instantiate(template)
     }
 
     /// 场景级子树克隆（与 instantiate 并列，但不走 pkg 组件）。

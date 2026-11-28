@@ -1,4 +1,5 @@
 use super::*;
+use crate::style::resolved::OverflowMode;
 
 use crate::scene::node::NodeFlags;
 

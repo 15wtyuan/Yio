@@ -1,325 +1,67 @@
 pub use super::tree::{append_child, insert_before, remove_child};
 
 use crate::asset::ControlInit;
-use crate::scene::node::{
-    ControlState, EditState, Node, NodeFlags, NodeId, NodeInteraction, NodeKind, Rect, Scene,
-};
-use crate::style::dynamic::{inline_bit, InlineSet, ScopedRule};
+use crate::scene::node::{Node, NodeFlags, NodeId, NodeKind, Scene};
+use crate::style::dynamic::{inline_bit, ScopedRule};
 use crate::style::mapping::apply_decl;
-use crate::style::resolved::{DisplayMode, OverflowMode, ResolvedStyle};
+use crate::style::resolved::{DisplayMode, ResolvedStyle};
 use crate::tween::TweenManager;
 
-/// tag 字符串 → NodeKind（复用 dom.rs 围栏白名单语义，runtime 可用，不依赖 parse feature）。
-/// 围栏白名单：div→Container, button→Button, img→Image, span→Text。
-/// 未识别 tag → Err（动态建树 API 的 kind 入参由调用方负责，不像 parse 层有白名单兜底）。
 pub fn kind_from_tag(tag: &str) -> Result<NodeKind, String> {
     match tag {
         "div" => Ok(NodeKind::Container),
         "button" => Ok(NodeKind::Button),
         "img" => Ok(NodeKind::Image),
         "span" => Ok(NodeKind::TextNode),
-        other => Err(format!(
-            "unknown kind tag: {}（围栏白名单：div/button/img/span）",
-            other
-        )),
+        _ => Err(format!("unknown kind tag: {tag}")),
     }
 }
 
-/// 运行时 create_node 支持的 tag 子集（div/button/img/span）的默认 display 铺底。
-///
-/// 复刻打包器 `fence::css_resolve` 对 tag DisplayDefault 的处理：block tag → Block，
-/// inline tag → Flex（taffy 兼容）。运行时动态建的节点（不经 css_resolve）必须同样铺底，
-/// 否则未声明 display 的元素会拿到 `ResolvedStyle::default()` 的 Flex（旧范式残留）。
-///
-/// 注意：这只是 NodeKind 级映射（create_node 仅 4 tag），不是完整 schema——
-/// 完整 31 tag 表真相源仍在 fence（打包期消费）。两套不漂移：NodeKind↔display 是固定的。
-fn default_display_for_kind(k: NodeKind) -> (DisplayMode, taffy::Display) {
-    match k {
-        // block tag：div（Container）→ 真 CSS block 流。
-        NodeKind::Container => (DisplayMode::Block, taffy::Display::Block),
-        // inline tag：button/img/span（运行时映射 Button/Image/TextNode）→ Flex（taffy 无 inline flow）。
-        // 与 fence css_resolve 的 DisplayDefault::Inline → Flex 一致。
-        _ => (DisplayMode::Flex, taffy::Display::Flex),
-    }
-}
-
-/// CSS 声明串（"width:100px;background:#f00"）→ 应用到 ResolvedStyle。
-/// 极简分割（split(';') + split_once(':')），逐条调 `mapping::apply_decl`。
-/// 不识别的声明静默忽略（apply_decl 返 false）；格式错（无冒号）的声明跳过。
-/// runtime 可用，不依赖 parse feature（apply_decl 是 mapping.rs 默认编译的公共函数）。
 pub fn apply_css(style: &mut ResolvedStyle, css: &str) {
-    for decl in css.split(';') {
-        let decl = decl.trim();
-        if decl.is_empty() {
-            continue;
-        }
-        if let Some((prop, val)) = decl.split_once(':') {
-            let (prop, val) = (prop.trim(), val.trim());
-            if apply_decl(style, prop, val) {
-                // 可继承声明 bake 进 inherited_set（与打包期 fence css_resolve 同纪律）：
-                // 运行时 create_node 的显式 color/font-size 等须抵抗 propagate_inherited
-                // 的父值覆写——不 bake 则每帧被父值盖掉再被 rematch 复位（终值 = 父值，
-                // 显式继承属性视觉丢失 + render build 缓存帧帧失效的双病灶）。
-                //（#110 分支独立修了同病灶，merge 时择一保留。）
-                if let Some(bit) = crate::style::dynamic::inherited_bit(prop) {
-                    style.inherited_set.0 |= bit;
-                }
-            }
+    for (name, value) in css.split(';').filter_map(|decl| decl.split_once(':')) {
+        let name = name.trim();
+        if apply_decl(style, name, value.trim()) {
+            style.inherited_set.0 |= crate::style::dynamic::inherited_bit(name).unwrap_or(0);
         }
     }
 }
 
-/// 建节点：kind_from_tag + apply_css 填 base_style + slotmap insert + 回填 node.id。
-/// base_style = apply_css 结果（源），style 初始 = base_style.clone()（派生，下帧 rematch 从 base 起算）。
-/// clip_rect 按 overflow_x/y（非 Visible）派生 Some(占位)（值由 layout/render 填）。
-/// anim/scroll 不预填（HashMap 懒初始化，ensure 时填）。返回新 NodeId。
-pub fn create_node(scene: &mut Scene, kind: &str, css: &str) -> Result<NodeId, String> {
-    let k = kind_from_tag(kind)?;
-    let mut base_style = ResolvedStyle::default();
-    // 铺底须在 apply_css 之前——显式 display 声明仍胜出（apply_css 后覆盖）。
-    let (dm, td) = default_display_for_kind(k);
-    base_style.display_mode = dm;
-    base_style.taffy_style.display = td;
-    apply_css(&mut base_style, css);
-    let touchable = base_style.touchable;
-    let clip = if base_style.overflow_x != OverflowMode::Visible
-        || base_style.overflow_y != OverflowMode::Visible
-    {
-        Some(Rect::default())
-    } else {
-        None
+pub fn create_node(scene: &mut Scene, tag: &str, css: &str) -> Result<NodeId, String> {
+    let kind = kind_from_tag(tag)?;
+    let mut style = ResolvedStyle::default();
+    (style.display_mode, style.taffy_style.display) = match kind {
+        NodeKind::Container => (DisplayMode::Block, taffy::Display::Block),
+        _ => (DisplayMode::Flex, taffy::Display::Flex),
     };
-    let dirty_text = matches!(k, NodeKind::TextNode);
-    let node = Node {
-        id: NodeId::INVALID,
-        parent: None,
-        kind: k,
-        style: base_style.clone(),
-        base_style,
-        taffy_id: None,
-        layout_rect: Rect::default(),
-        clip_rect: clip,
-        children: Vec::new(),
-        dirty_mesh: true,
-        dirty_text,
-        render_input_version: 0,
-        render_hidden: false,
-        classes: Vec::new(),
-        id_attr: None,
-        custom_tag: None,
-        interaction: NodeInteraction {
-            flags: NodeFlags::empty(),
-            touchable,
-            draggable: false,
-            tabindex: None,
-        },
-        reuse_key: 0,
-        inline_override: ResolvedStyle::default(),
-        inline_set: InlineSet(0),
-        user_transform: crate::transform::NodeTransform::default(),
-        rich_text_block: false,
-    };
-    let key = scene.nodes.insert(node);
-    let id = NodeId::from_key(key);
-    scene.nodes.get_mut(key).unwrap().id = id;
-    scene.alloc_node_slot(id, k);
-    Ok(id)
+    apply_css(&mut style, css);
+    Ok(scene.spawn(Node::styled(kind, style), None))
 }
 
-/// 建根节点：create_node + roots.push(id)。
-pub fn create_root(scene: &mut Scene, kind: &str, css: &str) -> Result<NodeId, String> {
-    let id = create_node(scene, kind, css)?;
-    scene.roots.push(id);
-    // 文档根 = 顶层作用域根。全局规则（scope_root=INVALID）跨作用域命中；文档根作为
-    // 外层作用域，其直接子树（未嵌套其他实例根时）归属此作用域。
-    if let Some(n) = scene.get_mut(id) {
-        n.interaction
-            .flags
-            .insert(NodeFlags::SCOPE_ROOT | NodeFlags::LOOKUP_SCOPE);
-        // 裸 div 文档根不可命中（hit 探测基础设施层不吃点击）：driver 建的宿主根铺满
-        // 画布，可命中会让「点到空白处」返回根而非 null——多 Stage 输入路由（Pick 命中
-        // 即独占）据此把指针下所有底层 Stage 饿死。仅限 Container（div）——消费者经
-        // FFI 以 button 等交互 kind 建根是显式意图，保持可命中。三处同写（style 层是
-        // rematch 的重起源 + 派生起点；interaction 是 hit 判据——单写 interaction 会被
-        // rematch 的级联回写冲掉，同 set_node_touchable 的双写纪律）。
-        if n.kind == crate::scene::node::NodeKind::Container {
-            n.interaction.touchable = false;
-            n.base_style.touchable = false;
-            n.style.touchable = false;
-        }
+pub fn create_root(scene: &mut Scene, tag: &str, css: &str) -> Result<NodeId, String> {
+    let root = create_node(scene, tag, css)?;
+    let node = scene.get_mut(root).unwrap();
+    node.interaction
+        .flags
+        .insert(NodeFlags::SCOPE_ROOT | NodeFlags::LOOKUP_SCOPE);
+    // A viewport-sized document container must let clicks on its empty space reach the game.
+    if node.kind == NodeKind::Container {
+        node.interaction.touchable = false;
+        node.base_style.touchable = false;
+        node.style.touchable = false;
     }
-    Ok(id)
+    scene.roots.push(root);
+    Ok(root)
 }
 
-/// 建节点（从已 bake 的 kind + base_style）：instantiate 用。
-/// 与 `create_node` 同构的节点构造（clip_rect 派生 / dirty_text / slotmap insert / id 回填），
-/// 不涉及 CSS 解析——style 已在 ComponentTemplate.nodes[i].style 烘焙好（打包期产物）。
-/// 直接用传入 style 作 base_style（源）+ style.clone() 作 style 初始（派生，下帧 rematch 从 base 起算）。
-/// classes/id_attr/draggable/tabindex 由调用方在返回 NodeId 后填（同 create_node）。
-/// `control_init` 为 `Some` 时按变体映射填 `Scene.controls` side table（Slider 补
-/// 运行时独有 `dragging:false`）；`None` = 非控件节点，不建槽。
 pub fn create_node_from_template(
     scene: &mut Scene,
     kind: NodeKind,
-    base_style: ResolvedStyle,
-    control_init: Option<ControlInit>,
+    style: ResolvedStyle,
+    initial: Option<ControlInit>,
 ) -> NodeId {
-    let touchable = base_style.touchable;
-    let clip = if base_style.overflow_x != OverflowMode::Visible
-        || base_style.overflow_y != OverflowMode::Visible
-    {
-        Some(Rect::default())
-    } else {
-        None
-    };
-    let dirty_text = matches!(kind, NodeKind::TextNode);
-    let node = Node {
-        id: NodeId::INVALID,
-        parent: None,
-        kind,
-        style: base_style.clone(),
-        base_style,
-        taffy_id: None,
-        layout_rect: Rect::default(),
-        clip_rect: clip,
-        children: Vec::new(),
-        dirty_mesh: true,
-        dirty_text,
-        render_input_version: 0,
-        render_hidden: false,
-        classes: Vec::new(),
-        id_attr: None,
-        custom_tag: None,
-        interaction: NodeInteraction {
-            flags: NodeFlags::empty(),
-            touchable,
-            draggable: false,
-            tabindex: None,
-        },
-        reuse_key: 0,
-        inline_override: ResolvedStyle::default(),
-        inline_set: InlineSet(0),
-        user_transform: crate::transform::NodeTransform::default(),
-        rich_text_block: false,
-    };
-    let key = scene.nodes.insert(node);
-    let id = NodeId::from_key(key);
-    scene.nodes.get_mut(key).unwrap().id = id;
-    scene.alloc_node_slot(id, kind);
-    // 控件状态：按 ControlInit 变体映射填 ControlState（Slider 补运行时独有 dragging:false）。
-    // 非 control 节点 control_init=None，不建槽（get 返 None，渲染/交互按无控件处理）。
-    //
-    // **sanitize（坑：clamp panic）**：ControlInit 的 min/max/value 来自打包期 HTML 属性
-    // （`<progress max="-5">`、`<input min="100" max="0">`），无 schema 约束。下游所有
-    // clamp 调用（指针交互 slider_pos_to_value/set_slider_value、FFI set_control_value）都用
-    // f32::clamp(min,max)，它在 min>max 时 debug 断言 abort——FFI 边界 panic = 杀宿主进程。
-    // 在此单一入口建立不变量（max≥min、value∈[min,max]、step≥0），下游方可无守卫 clamp。
-    if let Some(init) = control_init {
-        // 缓存 init 供 clone_node_recursive 重建克隆控件的 ControlState（虚拟列表每槽控件
-        // 全相同的根因：克隆控件无 ControlState → set_control_value 静默失败、sync_control_visuals
-        // 早退）。clone 时从缓存取，重建全新默认态（不搬运行时值，尊重“值不随克隆迁移”意图）。
-        scene.control_inits.insert(id, init.clone());
-        let state = match init {
-            ControlInit::Progress {
-                value,
-                min,
-                max,
-                indeterminate,
-            } => {
-                let max = max.max(min);
-                ControlState::Progress {
-                    value: value.clamp(min, max),
-                    min,
-                    max,
-                    indeterminate,
-                }
-            }
-            ControlInit::Toggle { checked } => ControlState::Toggle { checked },
-            ControlInit::Radio { checked, name } => ControlState::Radio { checked, name },
-            ControlInit::Slider {
-                value,
-                min,
-                max,
-                step,
-            } => {
-                let max = max.max(min);
-                ControlState::Slider {
-                    value: value.clamp(min, max),
-                    min,
-                    max,
-                    step: step.max(0.0),
-                    dragging: false,
-                }
-            }
-            ControlInit::TextField(e) => ControlState::TextField(EditState::from_init(
-                e.value.clone(),
-                e.placeholder.clone(),
-                e.max_length,
-                e.readonly,
-            )),
-            ControlInit::TextArea(e) => ControlState::TextArea(EditState::from_init(
-                e.value.clone(),
-                e.placeholder.clone(),
-                e.max_length,
-                e.readonly,
-            )),
-            ControlInit::Dropdown {
-                selected_index,
-                option_values,
-            } => ControlState::Dropdown {
-                selected_index: selected_index as usize,
-                open: false,
-                value_lock: false,
-                open_selected_index: None,
-                option_values,
-            },
-            ControlInit::NumberField {
-                edit,
-                min,
-                max,
-                step,
-            } => ControlState::NumberField {
-                edit: EditState::from_init(
-                    edit.value,
-                    edit.placeholder,
-                    edit.max_length,
-                    edit.readonly,
-                ),
-                min,
-                max,
-                step,
-            },
-            ControlInit::TabList {
-                selected_index,
-                manual,
-            } => ControlState::TabList {
-                selected_index: selected_index as usize,
-                manual_activation: manual,
-            },
-            // Tree：selected 暂置 None（文档序序号须等子树建满才能解析成 NodeId，
-            // stage instantiate 的后置遍接手——见 stage.rs tree_ids 遍）。
-            ControlInit::Tree { .. } => ControlState::Tree { selected: None },
-            ControlInit::TreeItem { expanded } => ControlState::TreeItem { expanded },
-        };
-        scene.controls.ensure(id, state);
-        // 控件视觉子结构由作者自写（role/data-slot），core 不注入——见 sync_control_visuals。
-    }
-    id
+    scene.spawn(Node::styled(kind, style), initial.as_ref())
 }
 
-/// 递归克隆子树：返回游离新根（parent=None，不挂树，调用方 append_child 挂载）。
-///
-/// side table 判定：
-/// 拷贝：kind/classes/id_attr/custom_tag/base_style/text_contents/image_srcs/roles + 作用域三标记
-///   （SCOPE_ROOT/LOOKUP_SCOPE/HOST_IN_PARENT_SCOPE，结构语义；交互态位不拷）+ 子树内锚定的
-///   ScopedRule 重锚到克隆对应节点（组件展开域规则随实例走）。
-///   roles = RoleTable 条目（role/data-slot 标注），role-driven 控件部件定位 + 语义分派用；
-///   不克隆则 list item 模板里的 progressbar fill 等部件丢失定位 → 渲染回退默认。
-/// 不拷贝：scroll/anim/tweens/EditState/text_layouts/focused_node/事件订阅（运行时状态——
-///   克隆是干净模板，由调用方按需重设）。
-///
-/// 控件走 control_inits 缓存重建全新默认 ControlState（值不随克隆迁移）；列表 slot
-/// 场景下，控件值由 driver bind 后 `set_control_value` 显式设（slot 复用时 reset）。
 pub(crate) fn clone_node_recursive(scene: &mut Scene, src: NodeId) -> NodeId {
     let mut id_map: std::collections::HashMap<NodeId, NodeId> = std::collections::HashMap::new();
     let new_root = clone_node_inner(scene, src, &mut id_map);

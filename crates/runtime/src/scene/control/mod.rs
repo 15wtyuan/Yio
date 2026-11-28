@@ -23,6 +23,7 @@ mod tree_tests;
 mod clipboard;
 mod dropdown;
 mod edit;
+mod initial;
 mod pointer;
 mod roles;
 mod roving;

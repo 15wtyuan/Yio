@@ -5,6 +5,7 @@
 pub mod animation;
 pub mod control;
 pub mod dynamic;
+mod instance;
 pub mod node;
 pub mod stacking;
 pub mod text_cursor;
