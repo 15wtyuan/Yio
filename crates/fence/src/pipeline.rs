@@ -142,6 +142,7 @@ pub fn parse_template_with_css(
         &mut diagnostics,
     );
 
+    diagnostics.extend(crate::text_paint_check::check(&tree, &styles, &dynamic_rules, file, &line_map));
     diagnostics.extend(check_consistency(&tree, &styles, file, &line_map));
 
     diagnostics.extend(crate::paint_order_check::check_with_display(

@@ -41,7 +41,7 @@ pub(crate) fn check<'a>(
     expansions
 }
 
-fn possible_values(
+pub(crate) fn possible_values(
     value: &str,
     defs: &BTreeMap<&str, BTreeSet<&str>>,
 ) -> Result<BTreeSet<String>, &'static str> {

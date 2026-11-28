@@ -1,4 +1,4 @@
-use yio_compiler::build::{Component, pack_components};
+use yio_compiler::build::{pack_components, Component};
 use yio_core::{asset::read_package, scene::NodeKind};
 
 fn paragraph(html: &str) -> Component {
@@ -59,12 +59,10 @@ fn background_clip_requires_a_supported_painting_area_before_packaging() {
             let html =
                 format!("<style>.ink{{{property}:{value}}}</style>\n<div class='ink'>Ink</div>");
             let errors = pack_components(&[paragraph(&html)]).unwrap_err();
-            assert!(
-                errors
-                    .diagnostics
-                    .iter()
-                    .any(|d| d.file == "paragraph.html")
-            );
+            assert!(errors
+                .diagnostics
+                .iter()
+                .any(|d| d.file == "paragraph.html"));
         }
     }
 }
@@ -99,4 +97,19 @@ fn invalid_link_contents_and_targets_stop_packaging() {
             "{body}: {errors:?}"
         );
     }
+}
+
+#[test]
+fn bitmap_clip_fails_across_inline_rules_states_and_variable_choices() {
+    for body in [
+        "<div style='background-clip:text;background-image:url(a.png)'>Ink</div>",
+        "<style>.poster{background-clip:text}.armed{background-image:url(a.png)}</style><div class='poster'>Ink</div>",
+        "<style>.ink{background-image:url(a.png)} .armed .ink:hover{background-clip:text}</style><div><div class='ink'>Ink</div></div>",
+        "<style>#ink{--clip:border-box}.armed #ink{--clip:text}</style><div id='ink' style='background-image:url(a.png);background-clip:var(--clip)'>Ink</div>",
+        "<style>#ink:hover{background:var(--paint)}</style><div style='--paint:url(a.png)'><div id='ink' style='-webkit-background-clip:text'>Ink</div></div>",
+    ] {
+        let errors = pack_components(&[paragraph(body)]).unwrap_err();
+        assert!(errors.diagnostics.iter().any(|d| d.code == "FenceBadCssValue" && d.message.contains("bitmap background")), "{body}: {errors:?}");
+    }
+    pack_components(&[paragraph("<style>.image{background-image:url(a.png)}.ink{background-clip:text}</style><div><div class='image'></div><div class='ink'>Ink</div></div>")]).unwrap();
 }
