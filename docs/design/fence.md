@@ -677,23 +677,17 @@ A control matched by no `<style>` rule is a build error — it would render
 blank. Canonical patterns:
 
 ```css
-/* progressbar */
 [role="progressbar"] { position: relative; width: 200px; height: 8px; background: #2e2e42; }
 [role="progressbar"] [data-slot="fill"] { height: 100%; background: #7c5cfc; }
 
-/* slider — thumb placement is OWNED by the control: horizontal offset follows
-   the value, vertical is auto-centered on the track. Anchor it with
-   left:0; top:0 and style size/look only; author top/left/margin positioning
-   on the thumb is zeroed at runtime and flagged by check. */
+/* Keep thumb offsets and margins at zero. The control positions the thumb
+   from its value and centers it vertically on the track. */
 [role="slider"] { position: relative; width: 200px; height: 4px; background: #2e2e42; }
 [role="slider"] [data-slot="fill"] { position: absolute; left: 0; top: 0; height: 100%; background: #5fb4d4; }
 [role="slider"] [data-slot="thumb"] { position: absolute; left: 0; top: 0; width: 16px; height: 16px; background: #fff; border-radius: 8px; }
 
-/* combobox — structure contract: the selected-value anchor
-   (data-slot="value") + the popup (role="listbox") MUST both be
-   declared, otherwise FenceMissingControlChild fails the build. The
-   runtime writes the selected option's text into the value slot's
-   inner text node. */
+/* A combobox needs both a listbox and a value slot. The runtime writes the
+   selected option's label into the value slot. */
 [role="combobox"] { position: relative; display: flex; flex-direction: row; }
 [role="combobox"] [data-slot="value"] { flex-grow: 1; }
 [role="combobox"] [role="listbox"] { display: none; position: absolute; left: 0; top: 100%; width: 100%; }
