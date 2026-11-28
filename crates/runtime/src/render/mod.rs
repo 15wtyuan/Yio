@@ -1572,8 +1572,6 @@ fn render_one_node(
                 dv
             };
             let s = &n.style;
-            // 单行文本和光标共用水平滚动偏移，背景固定。
-            let vx = e.view_x;
             let stack = fonts.stack_for(s.font_family.as_deref());
             let base_text_color = anim.and_then(|a| a.text_color).unwrap_or(s.color);
             let text_color = if is_placeholder {
@@ -1585,8 +1583,10 @@ fn render_one_node(
                 base_text_color
             };
             let field_origin = (rect.x, rect.y);
+            let first_foreground = nodes.len();
             let rect = Rect {
-                x: rect.x - vx,
+                x: rect.x - e.view_x,
+                y: rect.y - e.view_y,
                 ..*rect
             };
             let off_left =
@@ -1783,6 +1783,17 @@ fn render_one_node(
                     caret.h,
                     s.caret_color.unwrap_or(text_color),
                 );
+            }
+            let bounds = Rect {
+                x: field_origin.0 + off_left,
+                y: field_origin.1 + off_top,
+                w: content_w,
+                h: (rect.h - off_top - resolve_lp(s.taffy_style.border.bottom)
+                    - resolve_lp(s.taffy_style.padding.bottom)).max(0.0),
+            };
+            for row in &mut nodes[first_foreground..] {
+                let NodePayload::Mesh { verts, uvs, colors, .. } = &mut row.payload;
+                mesh::clip_editor_quads(verts, uvs, colors, &bounds);
             }
             return;
         }

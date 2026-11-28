@@ -221,16 +221,17 @@ pub fn on_text_pointer_drag(scene: &mut Scene, id: NodeId, local_x: f32, local_y
 }
 
 fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) -> Option<usize> {
-    let (view_x, value) = match scene.controls.get(id) {
+    let (view_x, view_y, value) = match scene.controls.get(id) {
         Some(
             ControlState::TextField(e)
             | ControlState::TextArea(e)
             | ControlState::NumberField { edit: e, .. },
-        ) => (e.view_x, e.value.clone()),
+        ) => (e.view_x, e.view_y, e.value.clone()),
         _ => return None,
     };
     // 加上已滚出视口的部分，才得到布局中的字形位置。
     let local_x = local_x + view_x;
+    let local_y = local_y + view_y;
     let layout = scene.text_layouts[id.index()].as_ref().cloned()?;
     // 掩码字符和输入法预编辑串可能改变字节长度，命中结果须换算回原值。
     let display = {

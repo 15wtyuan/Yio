@@ -4,6 +4,56 @@ use crate::scene::node::Rect;
 
 pub(super) type Mesh = (Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>);
 
+/// 编辑控件前景只生成轴对齐矩形。直接裁切字形、选区与光标，不占用祖先的裁剪层数。
+pub(super) fn clip_editor_quads(
+    verts: &mut [[f32; 2]],
+    uvs: &mut [[f32; 2]],
+    colors: &mut [[f32; 4]],
+    bounds: &Rect,
+) {
+    for ((points, uv), color) in verts
+        .chunks_exact_mut(4)
+        .zip(uvs.chunks_exact_mut(4))
+        .zip(colors.chunks_exact_mut(4))
+    {
+        for (axis, min, max) in [
+            (0, bounds.x, bounds.x + bounds.w),
+            (1, bounds.y, bounds.y + bounds.h),
+        ] {
+            let coordinates = [
+                points[0][axis],
+                points[1][axis],
+                points[2][axis],
+                points[3][axis],
+            ];
+            if coordinates.iter().all(|p| (min..=max).contains(p)) {
+                continue;
+            }
+            let original_uv = [uv[0][axis], uv[1][axis], uv[2][axis], uv[3][axis]];
+            let original_color = [color[0], color[1], color[2], color[3]];
+            for i in 0..4 {
+                let j = if coordinates[(i + 1) % 4] != coordinates[i] {
+                    (i + 1) % 4
+                } else {
+                    (i + 3) % 4
+                };
+                let clipped = coordinates[i].clamp(min, max);
+                points[i][axis] = clipped;
+                if clipped == coordinates[i] || coordinates[j] == coordinates[i] {
+                    continue;
+                }
+                let t = ((clipped - coordinates[i]) / (coordinates[j] - coordinates[i]))
+                    .clamp(0.0, 1.0);
+                uv[i][axis] = original_uv[i] + t * (original_uv[j] - original_uv[i]);
+                for k in 0..4 {
+                    color[i][k] =
+                        original_color[i][k] + t * (original_color[j][k] - original_color[i][k]);
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn arc_segments(radius: f32) -> u32 {
     // 弦高不超过 r·θ²/8。按 0.08 设计像素选段数，大圆无需按周长逐像素细分。
     (std::f32::consts::FRAC_PI_2 * (radius / (8.0 * 0.08)).sqrt())

@@ -1776,6 +1776,37 @@ fn sync_edit_view_follows_cursor_beyond_content() {
 }
 
 #[test]
+fn textarea_scroll_tracks_the_last_empty_line_and_pointer_hits_the_visible_line() {
+    let value = "One\nTwo\nThree\n";
+    let (mut scene, id) = make_scene_with_textarea(value);
+    let layout = scene.text_layouts[id.index()].as_ref().unwrap();
+    let height = layout.lines.last().unwrap().height;
+    scene.get_mut(id).unwrap().layout_rect.h = height;
+    sync_edit_view(&mut scene);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!(edit.view_y, 0.0);
+    scene.focused_node = Some(id);
+    sync_edit_view(&mut scene);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert!((edit.view_y - 3.0 * height).abs() < 0.01);
+    on_text_pointer_down(&mut scene, id, 0.0, height / 2.0);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get_mut(id) else {
+        panic!()
+    };
+    assert_eq!(edit.cursor, value.len());
+    edit.cursor = 0;
+    sync_edit_view(&mut scene);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!(edit.view_y, 0.0);
+}
+
+#[test]
 fn sync_edit_view_zero_when_content_fits() {
     let (mut scene, id) = make_scene_with_textfield("hi");
     sync_edit_view(&mut scene);

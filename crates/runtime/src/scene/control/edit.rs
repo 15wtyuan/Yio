@@ -56,7 +56,7 @@ pub(crate) fn caret_rect(
     };
     Some(crate::scene::Rect {
         x: left + aligned + x - edit.view_x,
-        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top) + line.y,
+        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top) + line.y - edit.view_y,
         w: 1.0,
         h: line.height,
     })
@@ -84,25 +84,45 @@ fn scroll_to_caret(edit: &EditState, layout: &TextLayout, mask: Option<char>, wi
 pub fn sync_edit_view(scene: &mut Scene) {
     use crate::render::resolve_lp;
     for (&id, state) in &mut scene.controls.0 {
-        let (ControlState::TextField(edit) | ControlState::NumberField { edit, .. }) = state else {
+        let Some((kind, edit)) = state.editor_mut() else {
             continue;
         };
         let Some(node) = scene.nodes.get(id.to_key()) else {
             continue;
         };
-        let style = &node.style.taffy_style;
-        let width = node.layout_rect.w
-            - resolve_lp(style.border.left)
-            - resolve_lp(style.border.right)
-            - resolve_lp(style.padding.left)
-            - resolve_lp(style.padding.right);
-        edit.view_x = scene
-            .text_layouts
-            .get(id.index())
-            .and_then(Option::as_ref)
-            .map_or(0.0, |layout| {
-                scroll_to_caret(edit, layout, node.style.text_security.map(mask_char), width)
-            });
+        let Some(layout) = scene.text_layouts.get(id.index()).and_then(Option::as_ref) else {
+            continue;
+        };
+        let css = &node.style.taffy_style;
+        let mask = node.style.text_security.map(mask_char);
+        if kind == NodeKind::TextArea {
+            let height = (node.layout_rect.h
+                - resolve_lp(css.border.top)
+                - resolve_lp(css.border.bottom)
+                - resolve_lp(css.padding.top)
+                - resolve_lp(css.padding.bottom))
+            .max(0.0);
+            let max_scroll = (layout.text_height - height).max(0.0);
+            if scene.focused_node == Some(id) && max_scroll > 0.0 {
+                let (display, preedit) = display_value_masked(edit, mask);
+                let ranges = line_byte_ranges(layout, &display);
+                let (_, line) =
+                    cursor_pixel_x(layout, &ranges, display_caret(edit, &display, preedit));
+                if let Some(line) = layout.lines.get(line) {
+                    edit.view_y = edit
+                        .view_y
+                        .clamp(line.y - (height - line.height).max(0.0), line.y);
+                }
+            }
+            edit.view_y = edit.view_y.clamp(0.0, max_scroll);
+        } else {
+            let width = node.layout_rect.w
+                - resolve_lp(css.border.left)
+                - resolve_lp(css.border.right)
+                - resolve_lp(css.padding.left)
+                - resolve_lp(css.padding.right);
+            edit.view_x = scroll_to_caret(edit, layout, mask, width);
+        }
     }
 }
 

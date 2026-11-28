@@ -374,8 +374,8 @@ pub struct EditState {
     pub ideal_cursor_x: f32, // 垂直移动光标时维持的横坐标。
     /// 横向移动或修改文本后，须重新计算目标横坐标。
     pub ideal_cursor_valid: bool,
-    /// 单行输入框可见内容左缘的设计像素偏移。
     pub view_x: f32,
+    pub view_y: f32,
 }
 
 impl EditState {
@@ -408,6 +408,7 @@ impl EditState {
             ideal_cursor_x: 0.0,
             ideal_cursor_valid: false,
             view_x: 0.0,
+            view_y: 0.0,
         }
     }
 
