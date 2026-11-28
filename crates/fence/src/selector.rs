@@ -1,7 +1,7 @@
 use crate::ir::{IrElement, IrNodeId, IrTree};
 use yio_core::style::dynamic::{AttrOp, Combinator, Compound, DynamicRule, ParsedSelector};
 
-const MUTABLE_ATTRIBUTES: &[&str] = &[
+pub(crate) const MUTABLE_ATTRIBUTES: &[&str] = &[
     "aria-checked",
     "aria-expanded",
     "aria-selected",

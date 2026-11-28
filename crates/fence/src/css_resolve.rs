@@ -238,6 +238,7 @@ pub fn resolve_inline_styles_with_diags(
                         || matches!(
                             prop,
                             "font-effect"
+                                | "clip-path"
                                 | "text-shadow"
                                 | "-webkit-text-stroke"
                                 | "background-clip"
