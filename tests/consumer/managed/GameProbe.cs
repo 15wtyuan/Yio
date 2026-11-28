@@ -14,6 +14,7 @@ public partial class GameProbe : Godot.Node
     {
         try
         {
+            VerifyManifests();
             driver = new GodotStageDriver();
             AddChild(driver);
             Require(driver.Host != null, "stage boot");
@@ -85,6 +86,16 @@ public partial class GameProbe : Godot.Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    static void VerifyManifests()
+    {
+        var runtime = RuntimeManifest.ParseRuntime("""{"future":{"more":[1,2]},"packages":["a\bb\f"],}""");
+        Require(runtime.packages.Count == 1 && runtime.packages[0] == "a\bb\f" && runtime.fonts.Count == 0,
+                "manifest escapes and missing optional lists");
+        try { AtlasManifest.ParseAtlas("""{"sprites":{"item":{"uv":[0,1]}}}"""); }
+        catch (FormatException) { return; }
+        throw new InvalidOperationException("Invalid sprite rectangle was accepted");
     }
 
     async Task Frames(int count)
