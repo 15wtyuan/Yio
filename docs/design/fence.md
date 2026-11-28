@@ -268,7 +268,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `padding-top/right/bottom/left`（px/视口单位/env()）, `margin-top/right/bottom/left`
 
-按钮默认居中文本，并在两个 Flex 轴上居中对齐内容。输入框尺寸由布局决定。可声明 `resize: none` 关闭浏览器原生调整手柄；其余值在构建时报告错误。
+按钮默认居中文本，并在两个 Flex 轴上居中对齐内容。输入框尺寸由布局决定。`resize` 仅接受 `none`，用于关闭浏览器的尺寸调整手柄。其余值在构建时报告错误。
 
 **边框**
 
