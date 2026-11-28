@@ -35,7 +35,9 @@ public partial class Museum
                 foreach (var probe in step.GetProperty("checks").EnumerateArray())
                 {
                     string id = probe.GetProperty("id").GetString();
-                    var rect = page.Get<Yio.Node>(id).Geometry.WorldRect;
+                    var scope = probe.TryGetProperty("scope", out var owner)
+                        ? page.Get<Yio.Node>(owner.GetString()) : page;
+                    var rect = scope.Get<Yio.Node>(id).Geometry.WorldRect;
                     var reading = new Dictionary<string,object>();
                     if (probe.TryGetProperty("size", out _))
                         reading["size"] = new[]{rect.Width, rect.Height};
@@ -50,7 +52,7 @@ public partial class Museum
                         reading["color"] = frame.GetPixel((int)pt.X, (int)pt.Y).ToHtml(false);
                     }
                     if (probe.TryGetProperty("text", out _))
-                        reading["text"] = page.Get<Yio.TextElement>(id).TextContent;
+                        reading["text"] = scope.Get<Yio.TextElement>(id).TextContent;
                     observations.Add(reading);
                 }
                 var path = Path.Combine(directory, $"{specimen.Name}-{states.Count}.png");

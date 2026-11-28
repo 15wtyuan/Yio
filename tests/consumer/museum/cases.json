@@ -15,6 +15,10 @@
     {"tap":["sample",84,12],"checks":[{"id":"readout","text":"base"}]},
     {"tap":["sample",128,56],"checks":[{"id":"readout","text":"ink"}]}
   ],
+  "C01": [
+    {"checks":[{"scope":"sample","id":"ink","at":[4,4],"color":"80b6a0"},{"scope":"second","id":"ink","at":[4,4],"color":"80b6a0"},{"scope":"sample","id":"badge-a","at":[4,4],"color":"70aed4"},{"scope":"second","id":"badge-b","at":[4,4],"color":"ef896b"},{"scope":"third","id":"default-badge","at":[4,4],"color":"b6a6c9"},{"scope":"sample","id":"name-a","text":"薄荷"},{"scope":"second","id":"name-b","text":"珊瑚"},{"scope":"third","id":"default-name","text":"未命名"}]},
+    {"click":"variant","checks":[{"scope":"sample","id":"ink","at":[4,4],"color":"f4bd54"},{"scope":"second","id":"ink","at":[4,4],"color":"80b6a0"},{"scope":"third","id":"ink","at":[4,4],"color":"80b6a0"}]}
+  ],
   "S01": [
     {"checks":[{"id":"readout","text":"0"}]},
     {"click":"count","checks":[{"id":"readout","text":"1"}]},

@@ -35,7 +35,8 @@ def browser_cases(page, home, cases, evidence):
             image = Image.open(io.BytesIO(page.screenshot(path=evidence / f"{specimen}-{len(states)}.png"))).convert("RGB")
             observations = []
             for probe in step["checks"]:
-                node = page.locator("#" + probe["id"])
+                scope = page.locator("#" + probe["scope"]) if "scope" in probe else page
+                node = scope.locator("#" + probe["id"])
                 rect = node.bounding_box()
                 reading = {}
                 if "size" in probe:
