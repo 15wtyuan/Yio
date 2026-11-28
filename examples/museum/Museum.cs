@@ -34,6 +34,7 @@ public partial class Museum : Godot.Node
         page = next;
         current = name;
         if (name == "H01") BindStageSpecimen();
+        if (name == "H02") BindProjectionSpecimen();
         if (name == "H03") BindShaderSpecimen();
         foreach (var button in page.Query<Yio.Button>())
         {

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "initial",
+    "visible": true,
+    "bindings": 2,
+    "x": 474,
+    "y": 244,
+    "reading": "初始  ·  标记 (474, 244)  ·  绑定 2"
+  },
+  {
+    "id": "move-camera",
+    "visible": true,
+    "bindings": 2,
+    "x": 387.59998,
+    "y": 244,
+    "reading": "相机移动  ·  标记 (388, 244)  ·  绑定 2"
+  },
+  {
+    "id": "target-out",
+    "visible": false,
+    "bindings": 2,
+    "x": -100000,
+    "y": -100000,
+    "reading": "屏外  ·  标记隐藏  ·  绑定 2"
+  },
+  {
+    "id": "target-behind",
+    "visible": false,
+    "bindings": 2,
+    "x": -100000,
+    "y": -100000,
+    "reading": "镜后  ·  标记隐藏  ·  绑定 2"
+  },
+  {
+    "id": "return",
+    "visible": true,
+    "bindings": 2,
+    "x": 474,
+    "y": 244,
+    "reading": "相机移动  ·  标记 (474, 244)  ·  绑定 2"
+  },
+  {
+    "id": "target-destroy",
+    "visible": false,
+    "bindings": 0,
+    "x": -1000,
+    "y": -1000,
+    "reading": "销毁  ·  标记隐藏  ·  绑定 0"
+  }
+]

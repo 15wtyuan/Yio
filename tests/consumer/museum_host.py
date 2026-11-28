@@ -13,25 +13,35 @@ from museum import REPO, run
 from playwright.sync_api import sync_playwright
 
 
-def browser_stage(game, cli, executable, out):
+def browser_stage(game, cli, executable, out, specimen):
     def preview(*args):
         return json.loads(run([cli,"--root",game,"--json","preview",*args],game))
     base = preview("--serve","--port","0")["url"]
     try:
         with urlopen(base+"/api/workspace.json") as reply:
             package = next(p for p in json.load(reply)["packages"] if p["name"] == "museum")
-        path = next(p["url"] for p in package["pages"] if p["name"] == "H01")
+        path = next(p["url"] for p in package["pages"] if p["name"] == specimen)
         with sync_playwright() as web:
             browser = web.chromium.launch(executable_path=executable)
             page = browser.new_page(viewport={"width":960,"height":540})
             page.goto(base+path,wait_until="networkidle")
-            states = json.loads((out/"H01.json").read_bytes())["states"]
-            for control, expected in zip(("stage-hit","switch-stage","stage-hit","switch-stage","switch-scene","switch-scene"),states):
-                page.locator("#"+control).click()
-                actual = page.locator("#stage-reading").inner_text()
-                assert actual.split() == expected.split(), (actual, expected)
-                source = page.locator("#native-slot").evaluate("(image) => image.decode().then(() => image.src)")
-                assert source.endswith("neutral.png" if expected.endswith("0") else "section.png"), source
+            data = json.loads((out/(specimen+".json")).read_bytes())
+            if specimen == "H01":
+                for control, expected in zip(("stage-hit","switch-stage","stage-hit","switch-stage","switch-scene","switch-scene"),data["states"]):
+                    page.locator("#"+control).click()
+                    actual = page.locator("#stage-reading").inner_text()
+                    assert actual.split() == expected.split(), (actual, expected)
+                    source = page.locator("#native-slot").evaluate("(image) => image.decode().then(() => image.src)")
+                    assert source.endswith("neutral.png" if expected.endswith("0") else "section.png"), source
+            elif specimen == "H02":
+                for row in data:
+                    if row["id"] != "initial":
+                        page.locator("#"+("move-camera" if row["id"] == "return" else row["id"])).click()
+                    box = page.locator("#world-pin").bounding_box()
+                    assert bool(box) == row["visible"], row
+                    if box:
+                        assert abs(box["x"]-row["x"]) < 1 and abs(box["y"]-row["y"]) < 1, (box,row)
+                    assert page.locator("#world-reading").inner_text().split() == row["reading"].split(), row
             browser.close()
     finally:
         preview("--stop")
@@ -63,8 +73,8 @@ def main():
                       "--host-audit",args.evidence], game)
         if "MUSEUM_HOST_OK" not in output:
             raise RuntimeError(output)
-        if args.specimen == "H01":
-            browser_stage(game, cli, args.browser, args.evidence)
+        if args.specimen in ("H01","H02"):
+            browser_stage(game, cli, args.browser, args.evidence, args.specimen)
         print(args.evidence / (args.specimen + ".json"))
 
 
