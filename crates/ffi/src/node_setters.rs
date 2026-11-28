@@ -1,15 +1,8 @@
-//! 节点写面：树构建（create/append/insert/remove）、text/src/inline override 写、
-//! class 增删查、交互标志（disabled/touchable/focusable）、user transform、子树克隆。
-
 use yio_core::scene::{dynamic, NodeId};
 use yio_core::transform::NodeTransform;
 
 use crate::{ffi_guard, StageHandle};
 
-/// 业务设节点 disabled 状态（伪类源 + active/click 抑制）。NodeId.0 越界静默跳过。
-/// null 句柄 → no-op。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_node_disabled(h: *mut StageHandle, node_id: u64, disabled: bool) {
     ffi_guard((), || {
@@ -21,11 +14,7 @@ pub extern "C" fn yio_stage_set_node_disabled(h: *mut StageHandle, node_id: u64,
     })
 }
 
-/// 设节点 touchable（公共 Node.Touchable 的后端；CSS `pointer-events` 的运行时面）。
-/// false = 本节点不参与命中（子节点照常——透传语义）。写 interaction（hit 判据）+
-/// base_style（rematch 重起源）。null 句柄 / 节点缺失 → no-op。
-///
-/// **常驻（不 gate）。**
+/// 禁用节点自身的命中，子节点仍可参与命中测试。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_node_touchable(h: *mut StageHandle, node_id: u64, touchable: bool) {
     ffi_guard((), || {
@@ -37,11 +26,6 @@ pub extern "C" fn yio_stage_set_node_touchable(h: *mut StageHandle, node_id: u64
     })
 }
 
-/// 设节点 draggable（公共 Node.Draggable 的后端；HTML `draggable` 属性的运行时面）。
-/// true = 参与 drag_target 候选，pointer-down 后按位移阈值启动 DragStart/Move/End。
-/// 只写 interaction.draggable（无 rematch 通道）。null 句柄 / 节点缺失 → no-op。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_node_draggable(h: *mut StageHandle, node_id: u64, draggable: bool) {
     ffi_guard((), || {
@@ -53,11 +37,7 @@ pub extern "C" fn yio_stage_set_node_draggable(h: *mut StageHandle, node_id: u64
     })
 }
 
-/// 设节点运行时可获焦性（公共 Node.Focusable 后端）。true → tabindex=0（Tab 链 0 组）；
-/// false → tabindex=-1（Tab 链/点击聚焦排除，编程 Focus() 仍可用——DOM 语义）。
-/// null 句柄 / 节点缺失 → no-op。
-///
-/// **常驻（不 gate）。**
+/// true 对应 tabindex 0，false 对应 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_node_focusable(h: *mut StageHandle, node_id: u64, focusable: bool) {
     ffi_guard((), || {
@@ -69,7 +49,7 @@ pub extern "C" fn yio_stage_set_node_focusable(h: *mut StageHandle, node_id: u64
     })
 }
 
-/// 设渲染复用键（虚拟列表 slot）。null 句柄/无效 node → no-op。
+/// 非零键用于跨帧复用虚拟列表行。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_reuse_key(h: *mut StageHandle, node_id: u64, key: u32) {
     ffi_guard((), || {
@@ -81,7 +61,7 @@ pub extern "C" fn yio_stage_set_reuse_key(h: *mut StageHandle, node_id: u64, key
     })
 }
 
-/// 克隆场景内子树（游离根，不挂树）。返回新 node_id；u64::MAX = err / null 句柄 / 无效 src。
+/// 复制子树并返回尚未挂载的根节点 ID，失败返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_clone_subtree(h: *mut StageHandle, src: u64) -> u64 {
     ffi_guard(u64::MAX, || {
@@ -97,14 +77,7 @@ pub extern "C" fn yio_stage_clone_subtree(h: *mut StageHandle, src: u64) -> u64 
     })
 }
 
-// 错误语义：create_root/create_node 返 u64 NodeId（u64::MAX = 失败）；
-// 其余返 i32（0=ok，-1=err）。null 句柄 → 失败/sentinel（不 panic）。
-
-/// 建根节点并设为 roots[0]。kind/css = UTF-8 字节。返 NodeId；u64::MAX = 失败。
-///
-/// null 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-///
-/// **常驻（不 gate）：**runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+/// 创建场景根，kind 和 css 为 UTF-8。失败返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_create_root(
     h: *mut StageHandle,
@@ -142,12 +115,7 @@ pub extern "C" fn yio_stage_create_root(
     })
 }
 
-/// 建节点（不挂父）。kind/css = UTF-8 字节。返 NodeId；u64::MAX = 失败。
-/// 需配合 append_child/insert_before 挂到树。
-///
-/// null 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-///
-/// **常驻（不 gate）。**
+/// 新节点尚无父级，失败返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_create_node(
     h: *mut StageHandle,
@@ -185,9 +153,7 @@ pub extern "C" fn yio_stage_create_node(
     })
 }
 
-/// 挂子到 parent 末尾。child 必须当前无父。0=ok，-1=err。null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 要挂载的子节点须先从原父级摘下。
 #[no_mangle]
 pub extern "C" fn yio_stage_append_child(h: *mut StageHandle, parent: u64, child: u64) -> i32 {
     ffi_guard(-1, || {
@@ -202,10 +168,7 @@ pub extern "C" fn yio_stage_append_child(h: *mut StageHandle, parent: u64, child
     })
 }
 
-/// 在 parent.children 中 ref_id 之前插 child。ref_id=u64::MAX（INVALID）→ 末尾追加。
-/// 0=ok，-1=err。null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// ref_id 为 u64::MAX 时追加到末尾。
 #[no_mangle]
 pub extern "C" fn yio_stage_insert_before(
     h: *mut StageHandle,
@@ -225,10 +188,7 @@ pub extern "C" fn yio_stage_insert_before(
     })
 }
 
-/// 摘子（不删节点）：从 parent.children 移除 + child.parent=None。节点仍 live 可重挂。
-/// 0=ok，-1=err。null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 摘下子节点后可以重新挂载，节点 ID 仍然有效。
 #[no_mangle]
 pub extern "C" fn yio_stage_remove_child(h: *mut StageHandle, parent: u64, child: u64) -> i32 {
     ffi_guard(-1, || {
@@ -243,11 +203,7 @@ pub extern "C" fn yio_stage_remove_child(h: *mut StageHandle, parent: u64, child
     })
 }
 
-/// 删节点（递归删子 + 联动清 anim/scroll/tween + slotmap remove）。
-/// 该 NodeId 句柄此后失效（gen++）。无 scene / 越界 → no-op。返 0（恒成功，no-op 语义）。
-/// null 句柄 → 0（no-op，不 panic）。
-///
-/// **常驻（不 gate）。**
+/// 销毁节点及其后代后返回 0。句柄为空、场景缺失或节点 ID 无效（含重复移除）时也返回 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_remove_node(h: *mut StageHandle, node: u64) -> i32 {
     ffi_guard(-1, || {
@@ -260,12 +216,6 @@ pub extern "C" fn yio_stage_remove_node(h: *mut StageHandle, node: u64) -> i32 {
     })
 }
 
-/// 改 Text 节点 content + 标 dirty_text。text = UTF-8 字节。0=ok，-1=err。
-/// 非 Text 节点 → -1（Stage::set_text Err）。null 句柄 → -1。
-///
-/// null text 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_text(
     h: *mut StageHandle,
@@ -293,11 +243,7 @@ pub extern "C" fn yio_stage_set_text(
     })
 }
 
-/// 重启子树内声明式动画（class 触发 keyframes；programmatic node.Play player 不动）。
-/// 下帧 sync 依声明重建 player（delay 重计、backwards/both 立即写首帧）。
-/// 0=ok，-1=err（null 句柄 / node 不 live / 无 scene）。
-///
-/// **常驻（不 gate）。**
+/// 重新启动子树中由 CSS 声明的动画，保留程序启动的播放。
 #[no_mangle]
 pub extern "C" fn yio_stage_restart_animations(h: *mut StageHandle, node_id: u64) -> i32 {
     ffi_guard(-1, || {
@@ -312,12 +258,6 @@ pub extern "C" fn yio_stage_restart_animations(h: *mut StageHandle, node_id: u64
     })
 }
 
-/// 改 Image 节点 src + 标 dirty_mesh。src = UTF-8 字节。0=ok，-1=err。
-/// 非 Image 节点 → -1。null 句柄 → -1。
-///
-/// null src 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_src(
     h: *mut StageHandle,
@@ -342,12 +282,7 @@ pub extern "C" fn yio_stage_set_src(
     })
 }
 
-/// 写 inline override（便签层，优先级 > 动态规则 > base_style）。css = UTF-8 字节。
-/// 0=ok，-1=err（null 句柄 / 非 UTF-8 / 节点不 live）。下帧 rematch 应用。
-///
-/// null css 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-///
-/// **常驻（不 gate）。**
+/// 行内覆盖的优先级高于规则表。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_inline_override(
     h: *mut StageHandle,
@@ -375,12 +310,7 @@ pub extern "C" fn yio_stage_set_inline_override(
     })
 }
 
-/// 清 inline override 的某 prop bit。prop = UTF-8 字节。0=ok，-1=err。
-/// prop 不可 inline 时为 no-op（仍返 0）。
-///
-/// null prop 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-///
-/// **常驻（不 gate）。**
+/// 移除该属性的行内覆盖，使级联值重新生效。
 #[no_mangle]
 pub extern "C" fn yio_stage_unset_inline_override(
     h: *mut StageHandle,
@@ -408,10 +338,6 @@ pub extern "C" fn yio_stage_unset_inline_override(
     })
 }
 
-/// 加 class（重复名不重复 push）。name = UTF-8 字节。0=ok，-1=err。
-/// 标 dirty_mesh 触发下帧 rematch。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_add_class(
     h: *mut StageHandle,
@@ -435,9 +361,6 @@ pub extern "C" fn yio_stage_add_class(
     })
 }
 
-/// 移除 class（全部匹配）。name = UTF-8 字节。0=ok，-1=err。标 dirty_mesh。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_remove_class(
     h: *mut StageHandle,
@@ -461,10 +384,7 @@ pub extern "C" fn yio_stage_remove_class(
     })
 }
 
-/// 查询 class 是否存在。返回 i32：1 = true；0 = false；-1 = err（null 句柄 / 节点不 live）。
-/// name = UTF-8 字节，非 UTF-8 → -1。
-///
-/// **常驻（不 gate）。**
+/// 已存在返回 1，缺少类名返回 0，句柄或节点无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_has_class(
     h: *const StageHandle,
@@ -489,13 +409,7 @@ pub extern "C" fn yio_stage_has_class(
     })
 }
 
-/// 设节点 user transform（位移/缩放/旋转/原点）。走 `set_user_transform`（dynamic.rs）：
-/// 只写 `node.user_transform`，不触发 layout solve——`compute_world_transforms` 在
-/// 世界矩阵累计时并入（渲染/命中层，同 CSS transform）。供高频拖拽等运行时定位用。
-/// `ox/oy` = 旋转/缩放原点（local 坐标 px），连接 C# `NodeTransform.Origin`。
-/// 不 live 节点 / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 更新节点的绘制变换，不重新计算布局。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_transform(
     h: *mut StageHandle,
@@ -530,10 +444,7 @@ pub extern "C" fn yio_stage_set_transform(
     })
 }
 
-/// 运行时渲染隐藏（世界锚点出屏/相机背后自动隐藏）。与 display:none 正交：不影响布局/
-/// 命中，只控本节点全部渲染行 visible 位（后端语义：保留镜像对象、SetActive(false)——
-/// C# MirrorPool 对 visible=0 行清 stale + 隐藏，不销毁）。visible：非0=显示 0=隐藏。
-/// 返回 0=成功，-1=null 句柄 / 无场景 / 节点不 live。
+/// 控制本节点绘制行的可见性，布局和交互仍然有效。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_node_visible(
     h: *mut StageHandle,
@@ -553,10 +464,7 @@ pub extern "C" fn yio_stage_set_node_visible(
     })
 }
 
-/// world-space 挂载登记（#109 C8）：node 子树挂到业务摆放的 3D 容器——渲染行顶点
-/// re-base 到挂载根局部系 + blob mount_id 列写 slot（后端按槽位路由 SetParent）。
-/// slot：driver 分配保证唯一；0 = 解除挂载回屏幕空间。
-/// 返回 0=成功，-1=null 句柄 / 无场景 / 节点不 live。
+/// 子树顶点相对于挂载根。slot 为 0 时恢复屏幕空间绘制。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_node_mount(h: *mut StageHandle, node_id: u64, slot: u32) -> i32 {
     ffi_guard(-1, || {

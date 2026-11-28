@@ -1,6 +1,3 @@
-//! 输入与事件面：指针/键盘/滚轮/文本注入、事件 SOA 拉取、touch monitor、点击取消、
-//! 剪贴板回调注册、命中测试（含 rich-text 细化）、焦点控制。
-
 use crate::event_packet::{EventPacket, LegacyEvent};
 use yio_core::event::EventName;
 use yio_core::input::{KeyEvent, PointerEvent};
@@ -8,10 +5,7 @@ use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
 
-/// 注入本帧指针事件（扁平 PointerEvent 数组）。tick 前调。
-/// null/len=0 = 本帧无输入事件（清空 pending_input，hover diff 仍跑——指针位置沿用上帧 last_pos）。
-///
-/// **常驻（不 gate）：**输入是 runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+/// 替换下一次 tick 使用的指针事件。空指针或零长度会清空待处理事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_input(
     h: *mut StageHandle,
@@ -43,7 +37,7 @@ fn borrowed<T>(items: &[T], out_len: *mut usize) -> *const T {
     }
 }
 
-/// The returned events belong to the stage and are valid until the next tick.
+/// out_len 是事件数。返回的记录借用自舞台，在下一帧 tick 或舞台销毁时失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_borrow_ui_events(
     h: *const StageHandle,
@@ -64,6 +58,7 @@ pub extern "C" fn yio_stage_borrow_ui_events(
     })
 }
 
+/// out_len 是旧格式事件的记录数。返回的记录在下一帧 tick 或舞台销毁时失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_borrow_events(h: *const StageHandle, out_len: *mut usize) -> *const u8 {
     ffi_guard(std::ptr::null(), || {
@@ -111,11 +106,9 @@ pub extern "C" fn yio_stage_get_event_string(
         let bytes = s.as_bytes();
         let needed = bytes.len();
         unsafe { *out_len = needed };
-        // buf_cap 不够（含 0 探大小）→ -2 + 所需 len（双调法，同 get_control_text）。
         if needed > buf_cap {
             return -2;
         }
-        // buf_cap >= needed > 0：out 必非 null（caller 保证），拷贝。needed=0 时 null out 也合法。
         if needed > 0 {
             if out.is_null() {
                 return -2;
@@ -128,10 +121,7 @@ pub extern "C" fn yio_stage_get_event_string(
     })
 }
 
-/// UI 挡住时游戏不响应点击（§10.6）。= 任一活跃槽 last_hit 非空且非根（多指：鼠标 slot0 + 已分配触摸槽）。
-/// null 句柄 → false。
-///
-/// **常驻（不 gate）。**
+/// 任一活跃指针命中非根节点时返回 true。
 #[no_mangle]
 pub extern "C" fn yio_stage_is_pointer_on_ui(h: *const StageHandle) -> bool {
     ffi_guard(false, || {
@@ -143,14 +133,7 @@ pub extern "C" fn yio_stage_is_pointer_on_ui(h: *const StageHandle) -> bool {
     })
 }
 
-/// 软件指针形态查询（#93 桌面指针 affordance）：鼠标主指槽本帧命中 → 光标语义。
-///
-/// 返回判别值：0 = 箭头（缺省），1 = 手型 pointer，2 = 隐藏（cursor:none / 自绘光标
-/// 让位）。优先级与浏览器一致——作者显式 `cursor:*` 恒压 UA 行为；Auto 时 pressable
-/// 控件 + `<a>` 悬停给手型。宿主每帧 tick 后调一次、自行缓存去抖（值不变不 SetCursor）。
-/// null 句柄 → 0。
-///
-/// **常驻（不 gate）：**runtime 稳定入口。
+/// 主鼠标指针的样式编码：0 为箭头，1 为手型，2 为隐藏。
 #[no_mangle]
 pub extern "C" fn yio_stage_cursor_query(h: *const StageHandle) -> u32 {
     ffi_guard(0, || {
@@ -162,10 +145,7 @@ pub extern "C" fn yio_stage_cursor_query(h: *const StageHandle) -> u32 {
     })
 }
 
-/// 加 touch monitor（C# CaptureTouch 后调）。核心把 node 加进 touch_id 对应槽的 touch_monitors（去重）。
-/// touch_id=-1 → 鼠标主指槽；找不到槽 → no-op。null 句柄 → no-op。
-///
-/// **常驻（不 gate）：**runtime 稳定入口。
+/// 捕获节点在指针移出后仍会收到指定触点的移动和抬起事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_add_touch_monitor(h: *mut StageHandle, touch_id: i32, node_id: u64) {
     ffi_guard((), || {
@@ -177,9 +157,7 @@ pub extern "C" fn yio_stage_add_touch_monitor(h: *mut StageHandle, touch_id: i32
     })
 }
 
-/// 移除 touch monitor（C# 主动释放调）。从所有槽移除该 node。null 句柄 → no-op。
-///
-/// **常驻（不 gate）。**
+/// 从所有触点的捕获列表移除节点。
 #[no_mangle]
 pub extern "C" fn yio_stage_remove_touch_monitor(h: *mut StageHandle, node_id: u64) {
     ffi_guard((), || {
@@ -191,8 +169,7 @@ pub extern "C" fn yio_stage_remove_touch_monitor(h: *mut StageHandle, node_id: u
     })
 }
 
-/// 外部取消待 click（照 fgui Stage.CancelClick(touchId)）。置对应槽 click_cancelled。
-/// null 句柄 → no-op。
+/// 取消本次按下产生的点击。touch_id 为 -1 时表示鼠标。
 #[no_mangle]
 pub extern "C" fn yio_stage_cancel_click(h: *mut StageHandle, touch_id: i32) {
     ffi_guard((), || {
@@ -204,9 +181,7 @@ pub extern "C" fn yio_stage_cancel_click(h: *mut StageHandle, touch_id: i32) {
     })
 }
 
-/// 注入本帧键盘事件（扁平 KeyEvent 数组）。tick 前调。null/len=0 = 无键盘输入。
-///
-/// **常驻（不 gate）：**输入是 runtime 稳定入口。
+/// 替换下一次 tick 的键盘事件。空输入清空待处理按键。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_key_input(h: *mut StageHandle, keys: *const KeyEvent, len: usize) {
     ffi_guard((), || {
@@ -232,10 +207,7 @@ pub extern "C" fn yio_register_clipboard(
     crate::clipboard::register(set_fn, get_fn);
 }
 
-/// 注入本帧滚轮事件（扁平 WheelEvent 数组）。tick 前调；**累积式**（多次调合并）。
-/// null/len=0 = 本帧无滚轮（直接 return，不清空——与 set_key_input 不同；累积语义）。
-///
-/// **常驻（不 gate）：**输入是 runtime 稳定入口。
+/// 滚轮事件累加至下一次 tick，空输入保留已排队事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_wheel_input(
     h: *mut StageHandle,
@@ -255,10 +227,7 @@ pub extern "C" fn yio_stage_set_wheel_input(
     })
 }
 
-/// 编程聚焦节点（照 fgui RequestFocus）。强制聚焦任意非 disabled 节点
-/// （含 tabindex=None/-1）；disabled 拒；越界跳过。null 句柄 → no-op。
-///
-/// **常驻（不 gate）。**
+/// 焦点变更在下一次 tick 应用。可以聚焦从 Tab 顺序中排除的节点。
 #[no_mangle]
 pub extern "C" fn yio_stage_request_focus(h: *mut StageHandle, node_id: u64) {
     ffi_guard((), || {
@@ -270,9 +239,7 @@ pub extern "C" fn yio_stage_request_focus(h: *mut StageHandle, node_id: u64) {
     })
 }
 
-/// 读当前焦点节点。无焦点/无 scene → u64::MAX（sentinel，同 node_parent）。null 句柄 → sentinel。
-///
-/// **常驻（不 gate）。**
+/// 无焦点时返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_focused_node(h: *const StageHandle) -> u64 {
     ffi_guard(u64::MAX, || {
@@ -288,10 +255,7 @@ pub extern "C" fn yio_stage_focused_node(h: *const StageHandle) -> u64 {
     })
 }
 
-/// 清除当前 focus（`Stage::blur` 的 FFI 包装）：记 pending_focus_request = Some(None)，
-/// 下 tick 消费清焦点（与 `request_focus` 对称）。null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 下一次 tick 清除焦点并派发失焦事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_blur(h: *mut StageHandle) -> i32 {
     ffi_guard(-1, || {
@@ -304,14 +268,7 @@ pub extern "C" fn yio_stage_blur(h: *mut StageHandle) -> i32 {
     })
 }
 
-/// 命中测试（公共 Pick 的后端）：(x,y) 最上层可 touchable 节点。rc=0 命中（out_node 写
-/// NodeId u64）；rc=1 未命中；-1 = null 句柄 / 无 scene / null out。坐标 = design 像素
-/// （左上原点，同 process 输入）。core hit_test 走上帧 world_transforms（结构变更帧的
-/// 新节点本帧未命中，1 帧延迟语义）。scrollbar thumb 合成 id（tag 字节 16/17，
-/// NodeId bits[63:56]）decode 回容器 id——公共语义树无 thumb 节点，thumb 命中即容器命中
-/// （同 apply_wheel_to_hit 口径）。
-///
-/// **常驻（不 gate）。**
+/// 以世界坐标命中最上层可交互节点。返回 0 并写入节点 ID 表示命中，1 表示未命中，-1 表示参数无效。
 #[no_mangle]
 pub extern "C" fn yio_stage_hit_test(
     h: *const StageHandle,
@@ -329,9 +286,7 @@ pub extern "C" fn yio_stage_hit_test(
         };
         match yio_core::hit::hit_test(scene, (x, y)) {
             Some(id) => {
-                // thumb 合成 tag（bits[63:56] = 16/17）strip，还原容器 primary id
-                // （低 56 位）——见 scroll.rs V/H_THUMB_FLAG。hit_test 只产 thumb tag，
-                // 低 56 位掩码即容器 id。
+                // 合成滚动条的命中结果须映射回业务可访问的容器 ID。
                 unsafe { *out_node = id.0 & 0x00FF_FFFF_FFFF_FFFF };
                 0
             }
@@ -340,20 +295,7 @@ pub extern "C" fn yio_stage_hit_test(
     })
 }
 
-/// Rich-text-block 子节点命中细化（spec §10）。
-///
-/// 在 [`crate::yio_stage_get_node_layout_rect`] / [`yio_stage_is_pointer_on_ui`] 已定出命中
-/// 目标是 rich-text-block 容器之后，用本函数把容器内的点细化到源 inline 节点
-/// （span / TextNode / Image），供后端 firing span 级点击事件。
-///
-/// - `node_id`：rich-text-block 容器（须 `rich_text_block=true`，且 solve 已为其填
-///   `scene.text_layouts[node_id]`）。
-/// - `x`/`y`：相对该容器 border-box 左上的 block-local 点（与 hit_test world_to_local 后
-///   的本地坐标同空间）。
-/// - `out_source`：命中时写 source inline 节点的 NodeId(u64)；未命中不写。null 安全。
-///
-/// 返 `true` = 命中（`*out_source` 已写）；`false` = 未命中 / null 句柄 / 无 scene /
-/// `node_id` 非 rich-text-block / 无 layout（`*out_source` 未动）。
+/// 在富文本容器的局部坐标中命中内联元素。仅在命中时写入源节点 ID。
 #[no_mangle]
 pub extern "C" fn yio_hit_test_rich(
     h: *const StageHandle,

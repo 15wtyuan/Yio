@@ -25,285 +25,218 @@ namespace Yio.Bindings
 
 
         /// <summary>
-        ///  读 FFI panic 兜底累计计数（后端每帧轮询，变化即有 Rust panic 被吞）。
+        ///  各入口累计截获的 panic 次数，可供宿主监测。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_ffi_panic_count", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern uint yio_ffi_panic_count();
 
         /// <summary>
-        ///  版本字符串（C null-terminated `b"v1e\0"`）。
-        ///
-        ///  返回 `*const u8`（csbindgen 映射为 C# `byte*`）；CString::as_ptr 给的是
-        ///  `*const c_char`（i8），这里 cast 对齐签名。OnceLock 缓存，避免每次分配+泄漏。
+        ///  返回进程生命周期内有效的 NUL 结尾 ABI 版本字符串。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_version", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_version();
 
         /// <summary>
-        ///  NUL-terminated version of the released native runtime.
+        ///  返回 NUL 结尾的软件包版本，指针在进程生命周期内有效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_release_version", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_release_version();
 
         /// <summary>
-        ///  创建 Stage 句柄（不收字体路径）。字体由 yio_stage_register_font 单独注册。
-        ///  失败返回 null（当前 Stage::new 不返回 Err，保留 null 分支以保持对称）。
+        ///  创建独立舞台。句柄由调用方用 yio_stage_free 释放。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_new", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern StageHandle* yio_stage_new(float w, float h);
 
         /// <summary>
-        ///  改画布尺寸（分辨率适配 / 窗口 resize / 横竖屏切换）。solve 每帧跑，改完下帧
-        ///  布局即按新 root_size 重排（vw/vh/% 跟随）。返回 0=成功，-1=错误（null 句柄 /
-        ///  非有限 / ≤0，失败时保持原值不动）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  新尺寸以设计像素计，下次布局生效。无效尺寸返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_root_size", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_root_size(StageHandle* h, float w, float hgt);
 
         /// <summary>
-        ///  分辨率适配数学（纯函数，无句柄——引擎集成层每帧/屏幕变化时调）。
-        ///  mode: 0=letterbox（contain 黑边）/ 1=fit-width（宽锚重排）/ 2=fit-height（高锚重排）。
-        ///  结果（#[repr(C)] AdaptResult：scale/root_w/root_h/offset_x/offset_y，5×f32）
-        ///  写入 out 指向的缓冲。返回 0=成功，-1=错误（null out / 未知 mode）。
-        ///  safe 传 (0,0,0,0) 或零宽高矩形 = 全屏（编辑器防御）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  mode 取 0（留黑边）、1（适配宽度）或 2（适配高度）。安全区为空时使用全屏。无效 mode 或空输出返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_compute_adaptation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_compute_adaptation(float design_w, float design_h, float screen_w, float screen_h, float safe_x, float safe_y, float safe_w, float safe_h, uint mode, AdaptResult* @out);
 
         /// <summary>
-        ///  设 Stage 的 viewport inset——`env(safe-area-inset-*)` 的取值源。入参 = 适配
-        ///  三件套（`yio_compute_adaptation` 的 scale/offset）+ 屏幕 safe 矩形（屏幕 px，
-        ///  top-down 原点），core 内算 root 屏幕矩形与 unsafe 区的交叠深度（三模式同公式：
-        ///  Fit 贴物理边 → 真实 inset；Letterbox root 全在 safe 内 → 恒 0）再除 scale 折
-        ///  design px——换算单源在 Rust，各引擎宿主只转发数字。返回 0=成功，-1=错误
-        ///  （null 句柄 / scale 非有限或 ≤0）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  安全区和适配偏移均使用左上原点的屏幕像素。CSS 安全区内边距换算为设计像素。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_safe_area", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_safe_area(StageHandle* h, float scale, float adapt_off_x, float adapt_off_y, float safe_x, float safe_y, float safe_w, float safe_h);
 
         /// <summary>
-        ///  注册字体进 Stage 字体表。family = UTF-8 字符串（指针+len），bytes = ttf/ttc/otf 字节数据。
-        ///  is_default: 0=否，非 0=是（设定为默认 fallback 字体）。返回 0=成功，-1=错误（null 句柄/非 UTF-8 family/字体解析失败）。
+        ///  family 为 UTF-8，bytes 为字体数据。非零 is_default 将该字体设为默认字体。无效输入返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_register_font", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_register_font(StageHandle* h, byte* family, nuint family_len, byte* bytes, nuint bytes_len, byte is_default);
 
         /// <summary>
-        ///  设全局字体回退链。text = UTF-8 字符串，family 名以 `\n` 分隔（如 "wqy-microhei\nLXGWWenKai"）。
-        ///  空/全空白 = 清空回退（退回单字体）。未 register 的 family 静默跳过。返回 0=成功，-1=错误。
-        ///  主字体缺字时按序 probe 回退链，首个含该字的补上（RmlUi fallback 模型）。
-        ///  source-agnostic：后端把系统字体 register 进来后，其 family 名同样填这里即可。
+        ///  按换行分隔字体族，顺序决定缺字回退次序。空输入清除回退链，未注册的字体族会跳过。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_fallback_families", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_fallback_families(StageHandle* h, byte* text, nuint text_len);
 
         /// <summary>
-        ///  null-safe 释放 Stage 句柄。
+        ///  释放舞台及其借出的缓冲区。可以传空句柄。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_free", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_free(StageHandle* h);
 
         /// <summary>
-        ///  Register a binary package under its UTF-8 name. Returns 0 on success, 1 for an old
-        ///  format, 2 for a newer format, or -1 for invalid input. On a version mismatch, compare
-        ///  `yio_stage_last_pkg_load_version` with `yio_pkg_format_version`.
-        ///  The caller creates a scene before instantiating its registered components.
+        ///  二进制包按 UTF-8 名称注册。返回 0 表示成功，1 表示格式太旧，2 表示格式太新，-1 表示输入无效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_load_package", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_load_package(StageHandle* h, byte* name, nuint name_len, byte* bytes, nuint bytes_len);
 
         /// <summary>
-        ///  最近一次 load_package 失败的 pkg 声明格式版本（0=无/非版本错）。
-        ///  配合 `yio_stage_load_package` 返回码 1/2 使用。共享宿主下宿主级装载
-        ///  （`yio_host_load_package`）的版本记录也在此可见。
+        ///  最近一次加载失败的包格式版本，0 表示该错误与版本无关。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_last_pkg_load_version", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern uint yio_stage_last_pkg_load_version(StageHandle* h);
 
-        /// <summary>
-        ///  运行时（本 dll）支持的 pkg 格式版本。pkg 错配诊断用。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_pkg_format_version", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern uint yio_pkg_format_version();
 
         /// <summary>
-        ///  卸载包：从 Rust stage 移除模板注册（prefab 删除语义——已实例化活节点不受影响）。
-        ///  atlas 纹理/字体不在此列（workspace 级共享 / driver 级注册，皆不隶属包）。
-        ///  0=ok；-1=err（null 句柄 / 非 UTF-8 / 包未加载）。
+        ///  卸载模板后，已创建的节点和舞台共享的字体、图集仍可使用。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_unload_package", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_unload_package(StageHandle* h, byte* name, nuint name_len);
 
         /// <summary>
-        ///  从包克隆一个组件进当前 scene，返组件根 NodeId（u64）。
-        ///  pkg/comp = UTF-8 字节（指针+len）。失败返 u64::MAX（INVALID，同 create_root 失败语义）。
-        ///  scene 必须已存在（create_root 先建），否则 Err→sentinel。null 句柄 → sentinel。
-        ///
-        ///  **常驻（不 gate）。**包装 `Stage::instantiate(pkg, comp)`（spec §4.2/§4.4）。
+        ///  在已有场景中实例化组件，成功返回根节点 ID，失败返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_instantiate", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_instantiate(StageHandle* h, byte* pkg, nuint pkg_len, byte* comp, nuint comp_len);
 
         /// <summary>
-        ///  全局 shutdown（Domain reload hook）。C# `YioStage.ResetStatics`（SubsystemRegistration）调用。
-        ///
-        ///  当前核心无全局 native 态——Stage 是 per-handle（`yio_stage_free` drop 全部 Stage 拥有的内存），
-        ///  故本函数 near-no-op。但 hook 必须存在：将来引入全局 texture/font registry（进程级单例缓存）时，
-        ///  此处自动成为清理入口，无需再改 C# 接线。
-        ///
-        ///  字体字节不泄漏（宿主分离后已修）：`Font` 持回收哨兵，drop 时收回 `Box::leak`
-        ///  的字节；FontTable 归属 ResourceHost（`yio_host_free` / 最后一个挂接 Stage 释放）。
+        ///  保留的 ABI 入口。舞台与共享资源宿主各自管理生命周期。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_shutdown", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_shutdown();
 
-        /// <summary>
-        ///  创建宿主句柄。字体/atlas/包/图尺寸先于此注册，再 `yio_stage_new_bound` 挂 Stage。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_new", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern HostHandle* yio_host_new();
 
         /// <summary>
-        ///  null-safe 释放宿主句柄。挂接中的 Stage 仍持 Rc 克隆，资源随最后一个引用释放。
+        ///  可传空句柄。最后一个宿主或舞台引用释放后，资源随之回收。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_free", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_host_free(HostHandle* h);
 
         /// <summary>
-        ///  挂外部宿主建 Stage（多 Stage 共享一份资源驻留）。失败返回 null。
-        ///  老入口 `yio_stage_new` 等价「自建独占宿主」——单 Stage 用法不变。
+        ///  创建与宿主共用字体、包及图集的舞台。失败返回空指针。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_new_bound", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern StageHandle* yio_stage_new_bound(HostHandle* h, float w, float hgt);
 
         /// <summary>
-        ///  宿主级字体注册（签名/语义同 `yio_stage_register_font`，落共享宿主）。
-        ///  返回 0=成功，-1=错误。
+        ///  非零 is_default 将字体设为宿主的默认字体。返回 0 表示成功，-1 表示失败。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_register_font", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_host_register_font(HostHandle* h, byte* family, nuint family_len, byte* bytes, nuint bytes_len, byte is_default);
 
         /// <summary>
-        ///  宿主级回退链（签名/语义同 `yio_stage_set_fallback_families`，落共享宿主）。
+        ///  用换行分隔 UTF-8 字体族名，空列表清除回退链。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_set_fallback_families", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_host_set_fallback_families(HostHandle* h, byte* text, nuint text_len);
 
         /// <summary>
-        ///  宿主级包装载（签名/语义同 `yio_stage_load_package`，落共享宿主）。
-        ///  0=ok；1=TooOld；2=TooNew；-1=其他 err。版本记录由 core 侧写入宿主
-        ///  （`yio_stage_last_pkg_load_version` 对共享宿主同样可见）。
+        ///  返回 0 表示成功，1 表示包格式太旧，2 表示太新，-1 表示其他错误。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_load_package", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_host_load_package(HostHandle* h, byte* name, nuint name_len, byte* bytes, nuint bytes_len);
 
         /// <summary>
-        ///  宿主级图尺寸批量注入（签名/语义同 `yio_stage_set_image_sizes`，落共享宿主）。
+        ///  paths 是 count 个以 NUL 结束的 UTF-8 路径，宽和高按相同下标对应。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_set_image_sizes", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_host_set_image_sizes(HostHandle* h, byte** paths_ptr, uint* ws, uint* hs, nuint count);
 
         /// <summary>
-        ///  宿主级 glyph atlas 脏页拉取（签名/语义同 `yio_stage_font_atlas_dirty_pages`）。
+        ///  返回实际写入的页号数。结果等于容量时请扩大缓冲区重读。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_font_atlas_dirty_pages", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern nuint yio_host_font_atlas_dirty_pages(HostHandle* h, uint* @out, nuint max);
 
         /// <summary>
-        ///  宿主级 glyph atlas 页像素拉取（签名/语义同 `yio_stage_font_atlas_page`，双调法）。
+        ///  传零容量查询 R8 像素的字节数。缓冲区足够时写入像素和尺寸，无此页返回 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_font_atlas_page", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern nuint yio_host_font_atlas_page(HostHandle* h, uint page, uint* out_w, uint* out_h, byte* out_buf, nuint buf_len);
 
         /// <summary>
-        ///  宿主级清脏页（签名/语义同 `yio_stage_font_atlas_clear_dirty`）。
+        ///  仅在宿主的脏页全部上传后调用。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_host_font_atlas_clear_dirty", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_host_font_atlas_clear_dirty(HostHandle* h);
 
         /// <summary>
-        ///  跑一帧 tick_and_render → build_blob 写入缓存。dt 累积进 time_s（双击窗口，C# 传 unscaledDeltaTime）。
+        ///  dt 以秒计。推进舞台后，上一帧借出的绘制数据和事件失效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_tick", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_tick(StageHandle* h, float dt);
 
         /// <summary>
-        ///  借出最近一帧 blob：写 len 到 out_len，返回 Rust 拥有缓存指针（下 tick 失效）。
-        ///  null 句柄或未 tick 过返回 null + len=0。
+        ///  借用最近一帧的字节直到下次 tick 或舞台释放。无可用帧时返回空指针和长度 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_borrow_frame", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_borrow_frame(StageHandle* h, nuint* out_len);
 
         /// <summary>
-        ///  dump 整树 JSON（调试）。返 Rust 拥有的 UTF-8 C 串 + len；下 tick 失效。
+        ///  返回舞台持有的 UTF-8 JSON，长度包含结尾 NUL。下次 dump_scene 或舞台释放后指针失效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_dump_scene", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_dump_scene(StageHandle* h, nuint* out_len);
 
         /// <summary>
-        ///  Drain runtime warnings as newline-separated UTF-8. An empty queue yields null
-        ///  and a zero length. Copy the bytes before the next drain on this stage.
+        ///  取走按换行分隔的 UTF-8 警告。空队列返回空指针和长度 0。下次读取或舞台释放后指针失效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_take_warnings", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_take_warnings(StageHandle* h, nuint* out_len);
 
         /// <summary>
-        ///  构造最小测试包（headless test fixture helper）。
-        ///  组件名=comp_spec UTF-8 前缀（取 comp_len 长度），含两个 Container 节点：根容器 + 子容器 id="badge"（2-node，配合 self-exclusive 子树查找）。
-        ///  返 pkg bytes 指针+长度；失败返 null（空字符串/格式错）。
-        ///  调用方用完后调 yio_bytes_free 释放。
-        ///
-        ///  **测试 helper（不 gate）。**
+        ///  生成一个测试组件包。成功返回的缓冲区须用 yio_bytes_free 释放。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_make_test_pkg", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_make_test_pkg(byte* comp, nuint comp_len, nuint* out_len);
 
         /// <summary>
-        ///  取走缺字诊断报告（tofu 取证）：shaping 全链（主字体+回退）缺字记录，每行一条
-        ///  （family + 字符 + 码位 + 修法）。返回堆分配 UTF-8 buffer（含尾部 NUL），调用方用
-        ///  `yio_bytes_free` 释放；无新记录 → null（*out_len=0）。会话级去重（同 family+char
-        ///  只报一次），pending 累积不丢。宿主每帧 tick 后调。
+        ///  取走缺字记录。长度含结尾 NUL，调用方须用 yio_bytes_free 释放。没有新记录时返回空指针。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_take_missing_glyphs", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_take_missing_glyphs(StageHandle* h, nuint* out_len);
 
         /// <summary>
-        ///  释放 yio_make_test_pkg 返回的 bytes。
+        ///  使用原始指针和返回的长度，释放由此库分配的输出缓冲区。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_bytes_free", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_bytes_free(byte* ptr, nuint len);
 
         /// <summary>
-        ///  dump 可读树视图（#85）：每节点一行 `tag#id.class (x,y,w,h)` + 文本
-        ///  （font/行高乘数/行数/内容摘要）与滚动（viewport/content/overlap/pos/物理）
-        ///  关键 resolved 值，ASCII 树缩进表父子——AI 代理与人都比深嵌套 JSON 好读。
-        ///  filter = UTF-8 子串（指针+len），null/len=0 = 全量；只出 id/class 命中的子树。
-        ///  返 Rust 拥有的 UTF-8 C 串 + len（StageHandle 持有，下次调用覆盖）。
+        ///  按 id 或 class 子串筛选子树，空筛选返回全树。返回值含结尾 NUL，借用至下次 dump_tree 或舞台释放。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_dump_tree", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_dump_tree(StageHandle* h, byte* filter, nuint filter_len, nuint* out_len);
 
         /// <summary>
-        ///  注入本帧指针事件（扁平 PointerEvent 数组）。tick 前调。
-        ///  null/len=0 = 本帧无输入事件（清空 pending_input，hover diff 仍跑——指针位置沿用上帧 last_pos）。
-        ///
-        ///  **常驻（不 gate）：**输入是 runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+        ///  替换下一次 tick 使用的指针事件。空指针或零长度会清空待处理事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_input", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_input(StageHandle* h, PointerEvent* events, nuint len);
 
         /// <summary>
-        ///  The returned events belong to the stage and are valid until the next tick.
+        ///  out_len 是事件数。返回的记录借用自舞台，在下一帧 tick 或舞台销毁时失效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_borrow_ui_events", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern EventPacket* yio_stage_borrow_ui_events(StageHandle* h, nuint* out_len);
 
+        /// <summary>
+        ///  out_len 是旧格式事件的记录数。返回的记录在下一帧 tick 或舞台销毁时失效。
+        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_borrow_events", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_borrow_events(StageHandle* h, nuint* out_len);
 
@@ -311,56 +244,38 @@ namespace Yio.Bindings
         internal static extern int yio_stage_get_event_string(StageHandle* h, uint idx, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  UI 挡住时游戏不响应点击（§10.6）。= 任一活跃槽 last_hit 非空且非根（多指：鼠标 slot0 + 已分配触摸槽）。
-        ///  null 句柄 → false。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  任一活跃指针命中非根节点时返回 true。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_is_pointer_on_ui", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.U1)]
         internal static extern bool yio_stage_is_pointer_on_ui(StageHandle* h);
 
         /// <summary>
-        ///  软件指针形态查询（#93 桌面指针 affordance）：鼠标主指槽本帧命中 → 光标语义。
-        ///
-        ///  返回判别值：0 = 箭头（缺省），1 = 手型 pointer，2 = 隐藏（cursor:none / 自绘光标
-        ///  让位）。优先级与浏览器一致——作者显式 `cursor:*` 恒压 UA 行为；Auto 时 pressable
-        ///  控件 + `&lt;a&gt;` 悬停给手型。宿主每帧 tick 后调一次、自行缓存去抖（值不变不 SetCursor）。
-        ///  null 句柄 → 0。
-        ///
-        ///  **常驻（不 gate）：**runtime 稳定入口。
+        ///  主鼠标指针的样式编码：0 为箭头，1 为手型，2 为隐藏。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_cursor_query", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern uint yio_stage_cursor_query(StageHandle* h);
 
         /// <summary>
-        ///  加 touch monitor（C# CaptureTouch 后调）。核心把 node 加进 touch_id 对应槽的 touch_monitors（去重）。
-        ///  touch_id=-1 → 鼠标主指槽；找不到槽 → no-op。null 句柄 → no-op。
-        ///
-        ///  **常驻（不 gate）：**runtime 稳定入口。
+        ///  捕获节点在指针移出后仍会收到指定触点的移动和抬起事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_add_touch_monitor", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_add_touch_monitor(StageHandle* h, int touch_id, ulong node_id);
 
         /// <summary>
-        ///  移除 touch monitor（C# 主动释放调）。从所有槽移除该 node。null 句柄 → no-op。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  从所有触点的捕获列表移除节点。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_remove_touch_monitor", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_remove_touch_monitor(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  外部取消待 click（照 fgui Stage.CancelClick(touchId)）。置对应槽 click_cancelled。
-        ///  null 句柄 → no-op。
+        ///  取消本次按下产生的点击。touch_id 为 -1 时表示鼠标。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_cancel_click", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_cancel_click(StageHandle* h, int touch_id);
 
         /// <summary>
-        ///  注入本帧键盘事件（扁平 KeyEvent 数组）。tick 前调。null/len=0 = 无键盘输入。
-        ///
-        ///  **常驻（不 gate）：**输入是 runtime 稳定入口。
+        ///  替换下一次 tick 的键盘事件。空输入清空待处理按键。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_key_input", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_key_input(StageHandle* h, KeyEvent* keys, nuint len);
@@ -372,1179 +287,693 @@ namespace Yio.Bindings
         internal static extern void yio_register_clipboard(yio_register_clipboard_set_fn_delegate set_fn, yio_register_clipboard_get_fn_delegate get_fn);
 
         /// <summary>
-        ///  注入本帧滚轮事件（扁平 WheelEvent 数组）。tick 前调；**累积式**（多次调合并）。
-        ///  null/len=0 = 本帧无滚轮（直接 return，不清空——与 set_key_input 不同；累积语义）。
-        ///
-        ///  **常驻（不 gate）：**输入是 runtime 稳定入口。
+        ///  滚轮事件累加至下一次 tick，空输入保留已排队事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_wheel_input", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_wheel_input(StageHandle* h, WheelEvent* events, nuint len);
 
         /// <summary>
-        ///  编程聚焦节点（照 fgui RequestFocus）。强制聚焦任意非 disabled 节点
-        ///  （含 tabindex=None/-1）；disabled 拒；越界跳过。null 句柄 → no-op。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  焦点变更在下一次 tick 应用。可以聚焦从 Tab 顺序中排除的节点。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_request_focus", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_request_focus(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  读当前焦点节点。无焦点/无 scene → u64::MAX（sentinel，同 node_parent）。null 句柄 → sentinel。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  无焦点时返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_focused_node", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_focused_node(StageHandle* h);
 
         /// <summary>
-        ///  清除当前 focus（`Stage::blur` 的 FFI 包装）：记 pending_focus_request = Some(None)，
-        ///  下 tick 消费清焦点（与 `request_focus` 对称）。null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  下一次 tick 清除焦点并派发失焦事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_blur", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_blur(StageHandle* h);
 
         /// <summary>
-        ///  命中测试（公共 Pick 的后端）：(x,y) 最上层可 touchable 节点。rc=0 命中（out_node 写
-        ///  NodeId u64）；rc=1 未命中；-1 = null 句柄 / 无 scene / null out。坐标 = design 像素
-        ///  （左上原点，同 process 输入）。core hit_test 走上帧 world_transforms（结构变更帧的
-        ///  新节点本帧未命中，1 帧延迟语义）。scrollbar thumb 合成 id（tag 字节 16/17，
-        ///  NodeId bits[63:56]）decode 回容器 id——公共语义树无 thumb 节点，thumb 命中即容器命中
-        ///  （同 apply_wheel_to_hit 口径）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  以世界坐标命中最上层可交互节点。返回 0 并写入节点 ID 表示命中，1 表示未命中，-1 表示参数无效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_hit_test", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_hit_test(StageHandle* h, float x, float y, ulong* out_node);
 
         /// <summary>
-        ///  Rich-text-block 子节点命中细化（spec §10）。
-        ///
-        ///  在 [`crate::yio_stage_get_node_layout_rect`] / [`yio_stage_is_pointer_on_ui`] 已定出命中
-        ///  目标是 rich-text-block 容器之后，用本函数把容器内的点细化到源 inline 节点
-        ///  （span / TextNode / Image），供后端 firing span 级点击事件。
-        ///
-        ///  - `node_id`：rich-text-block 容器（须 `rich_text_block=true`，且 solve 已为其填
-        ///    `scene.text_layouts[node_id]`）。
-        ///  - `x`/`y`：相对该容器 border-box 左上的 block-local 点（与 hit_test world_to_local 后
-        ///    的本地坐标同空间）。
-        ///  - `out_source`：命中时写 source inline 节点的 NodeId(u64)；未命中不写。null 安全。
-        ///
-        ///  返 `true` = 命中（`*out_source` 已写）；`false` = 未命中 / null 句柄 / 无 scene /
-        ///  `node_id` 非 rich-text-block / 无 layout（`*out_source` 未动）。
+        ///  在富文本容器的局部坐标中命中内联元素。仅在命中时写入源节点 ID。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_hit_test_rich", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.U1)]
         internal static extern bool yio_hit_test_rich(StageHandle* h, ulong node_id, float x, float y, ulong* out_source);
 
         /// <summary>
-        ///  读节点可获焦性（interaction.tabindex &gt;= 0，Tab 链判据同源）。null 句柄 / 无 scene /
-        ///  节点缺失 → -1（不与 false 混淆）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  节点的 tabindex 为非负数时写入 1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_focusable", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_focusable(StageHandle* h, ulong node_id, byte* @out);
 
-        /// <summary>
-        ///  读节点 touchable（interaction.touchable，hit_test 同源）。null 句柄 / 无 scene /
-        ///  节点缺失 → -1（不与 false 混淆）。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_touchable", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_touchable(StageHandle* h, ulong node_id, byte* @out);
 
-        /// <summary>
-        ///  读节点 draggable（interaction.draggable，drag_target 候选判据同源）。
-        ///  null 句柄 / 无 scene / 节点缺失 → -1（不与 false 混淆）。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_draggable", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_draggable(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  读节点 LOOKUP_SCOPE 查找边界标记（组件展开域 host / ListView slot 根 / 实例根打此位）。
-        ///  C# Query&amp;lt;T&amp;gt;/Query(selector) 的 DFS 剪枝用——遇此标记的子节点 visit 后不下钻
-        /// （Get/TryGet 走 core find_node_by_id_in_subtree 已内置剪枝，本 FFI 补 Query 的 C# 侧路径）。
-        ///  null 句柄 / 无 scene / 节点缺失 → -1（不与 false 混淆）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回查找边界标志。组件实例及列表行各自形成独立的后代查找范围。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_node_is_lookup_scope", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_node_is_lookup_scope(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  读 CustomElement 原始 hyphen 标签名（`&lt;game-item-card&gt;` → "game-item-card"；打包期展开
-        ///  保留，tag 选择器 + 诊断用）。双调法：首次 buf_cap 不足返 -2 + out_len 写所需字节数，
-        ///  调用方二次调用取串。非 CustomElement / null 句柄 / 无 scene / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  读取自定义元素在源页面中的标签名。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_custom_tag", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_custom_tag(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  返 parent node_id（C# 事件路由沿链用，spec §4.2）。根/越界/无 scene → u64::MAX（sentinel）。
-        ///
-        ///  **常驻（不 gate）：**runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+        ///  没有父节点或节点无效时返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_node_parent", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_node_parent(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  按 CSS id 属性查节点（业务用 id 定位节点替代硬编码 build 序 id）。
-        ///  id = UTF-8 字节（指针+len）。返 node_id；null 句柄/非 UTF-8/无匹配 → 0xFFFF_FFFF（sentinel，同 node_parent）。
-        ///
-        ///  **常驻（不 gate）：**runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+        ///  未找到指定 HTML id 时返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_find_node_by_id", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_find_node_by_id(StageHandle* h, byte* id, nuint id_len);
 
         /// <summary>
-        ///  在 root 子树内 DFS 查找 id 属性匹配的首个节点（self-exclusive：从 root 的直接子开始 DFS，root 自身 id_attr 不参与匹配，与 DOM querySelectorAll/Query&lt;T&gt; 一致）。
-        ///  root、id = UTF-8 字节（指针+len）。返 node_id；null 句柄/非 UTF-8/无匹配 → u64::MAX（sentinel）。
-        ///  替代"全局首匹配 + 父链后过滤"——C# TryGet/Get 用此入口避免 list slot 间 id 碰撞。
-        ///
-        ///  **常驻（不 gate）：**runtime 稳定入口。
+        ///  从 root 的直接子节点开始，按文档顺序返回首个匹配的后代。未命中返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_find_node_by_id_in_subtree", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_find_node_by_id_in_subtree(StageHandle* h, ulong root, byte* id, nuint id_len);
 
         /// <summary>
-        ///  读节点 layout_rect。null 句柄/无效 node → out 填 0（不 panic）。
+        ///  缺少布局时输出零矩形。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_layout_rect", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_node_layout_rect(StageHandle* h, ulong node_id, float* out_x, float* out_y, float* out_w, float* out_h);
 
         /// <summary>
-        ///  读节点 world transform（compute_world_transforms 产物）。null/无效 → 写 identity。
-        ///  out: a,b,c,d,tx,ty（6 个 f32，Affine2 列主序）。对齐 get_node_layout_rect 惯例
-        ///  （独立 *mut out + 无状态码 + null/无效写默认）。空 div（merge_meshes 后 RenderNode
-        ///  消失）仍可查——world_transforms 保留全节点（与 node_sort_keys 同）。
+        ///  按 a、b、c、d、tx、ty 顺序写入二维仿射矩阵，节点无效时输出单位矩阵。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_world_matrix", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_node_world_matrix(StageHandle* h, ulong node_id, float* out_a, float* out_b, float* out_c, float* out_d, float* out_tx, float* out_ty);
 
         /// <summary>
-        ///  读节点 sort_key（merge 前快照，DFS 序号）。null/无效 → 写 0。
+        ///  写入网格合批前的排序键，节点无效时写入 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_sort_key", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_node_sort_key(StageHandle* h, ulong node_id, uint* @out);
 
-        /// <summary>
-        ///  读节点可见性（存在 + 非 display:none）。null/无效 → 写 0（false）。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_visible", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_node_visible(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  读节点语义类型。return code：0 = ok 且 `*out` = kind 判别值；非 0 = 失败（节点不存在
-        ///  或 `out` = null）。不用 `-&gt; u8` + 0 哨兵：`NodeKind` 首变体 `Container` 判别值 = 0，
-        ///  会与「不存在」撞。`NodeKind` 是 `#[repr(u8)]`，`k as u8` 跨 FFI 稳定。
+        ///  成功时写入节点类型的稳定数值，失败返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_kind", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_kind(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  读节点 HTML `id` 属性（authoring id；未声明 → rc=0 + len=0 空串）。
-        ///  return-code + out-param（ptr+len）双调法（同 get_control_text）：buf_cap 足够 →
-        ///  rc=0 写 buf[..*out_len]；不够（含 0 探大小）→ rc=-2 + *out_len=所需；null 句柄 /
-        ///  无 scene / 死节点 → rc=-1。调试探针（pick 命中链）与 authoring id 读取用。
+        ///  无 id 时写入零长度并返回 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_id_attr", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_id_attr(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读 TextNode 文本内容（core 真值，`Scene.text_contents`；无条目 → rc=0 + 空串——
-        ///  与 id_attr 的「未声明」同语义，调用方拿空串即可）。双调法同
-        ///  [`yio_stage_get_node_id_attr`]：buf_cap 足够 → rc=0 写 buf[..*out_len]；不够（含 0 探
-        ///  大小）→ rc=-2 + *out_len=所需；null 句柄 / 无 scene / 死节点 → rc=-1（*out_len 置 0）。
-        ///  投影层 TextNode.Text getter 走本出口：C# 侧镜像只在 set_text 路径更新，pkg 烙入的
-        ///  HTML 文本从不过 C# setter，读镜像会把合法初值读成空串（showcase tree 页读数实锤）。
+        ///  返回节点当前的文本，包括从页面包加载的初始值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_text(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读 Image 节点的 src（atlas sprite_key；core 真值，`Scene.image_srcs`；无条目 → rc=0 +
-        ///  空串——与 text 同语义）。双调法同 [`yio_stage_get_node_text`]：buf_cap 足够 → rc=0 写
-        ///  buf[..*out_len]；不够（含 0 探大小）→ rc=-2 + *out_len=所需；null 句柄 / 无 scene /
-        ///  死节点 → rc=-1（*out_len 置 0）。与 [`crate::node_setters::yio_stage_set_src`] 成对；
-        ///  C# Image.Src getter 走本出口（HTML 烙入的 src 从不过 C# setter，读镜像恒空串——
-        ///  同 TextNode.Text 的 ghost state 预案）。
+        ///  返回工作区内的图片路径，未设置时长度为 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_src", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_src(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读 `&lt;a&gt;` 节点的 href（#74 链接目标，opaque 字符串；C# Link 事件处理按它路由）。
-        ///  双调法同 [`yio_stage_get_node_id_attr`]：buf_cap 足够 → rc=0 写 buf[..*out_len]；
-        ///  不够（含 0 探大小）→ rc=-2 + *out_len=所需；null 句柄 / 无 scene / 死节点 → rc=-1
-        /// （*out_len 置 0）。非 Link 节点或 link_hrefs 无条目 → rc=1（区别于 -1 的句柄错误：
-        ///  调用方拿 1 判「不是链接」，拿 -1 判「参数/场景错误」）。href 由 instantiate 从
-        ///  pkg TemplateNode 灌入 `Scene.link_hrefs`（围栏保证非空）。
+        ///  返回链接目标的原始 UTF-8 字节。没有目标返回 1，节点无效返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_link_href", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_link_href(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
-        /// <summary>
-        ///  读节点 computed opacity（rematch 后 style.opacity，与渲染/命中同源）。
-        ///  调试探针用：「播完即隐形」的演出层偷命中时 opacity=0 但仍接住指针——链顶即凶手。
-        ///  rc：0 = ok 且 *out 已填；1 = null 句柄 / 无 scene / 节点不存在 / out null。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_opacity", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_opacity(StageHandle* h, ulong node_id, float* @out);
 
         /// <summary>
-        ///  读节点 class 列表（空格 join；无 class → rc=0 + len=0）。双调法同
-        ///  [`yio_stage_get_node_id_attr`]。调试探针用（ClassList 公共面是
-        ///  Contains/Add 族，无全量枚举——本出口补齐只读枚举）。
+        ///  返回以空格分隔的类名，空列表的长度为 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_classes", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_classes(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读节点 computed style 快照。return code：0 = ok 且 `*out` 填好；非 0 = 失败（节点不存在
-        ///  或 `out` = null）。
+        ///  写出最近一次样式计算的结果。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_computed_style", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_node_computed_style(StageHandle* h, ulong node_id, ComputedNodeStyleRepr* @out);
 
         /// <summary>
-        ///  读节点子节点数。返回 i32：≥0 = 子节点数；-1 = err（null 句柄 / 节点不 live）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回直接子节点数，节点无效时返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_child_count", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_child_count(StageHandle* h, ulong node);
 
         /// <summary>
-        ///  读节点子节点 NodeId 列表，写入 `out` buffer（u64 per slot）。
-        ///  返回 i32：≥0 = 实际写入数；负值 = err（-1 = null 句柄 / 节点不 live；
-        ///  -(n+2) = buffer 不够，n = 所需 cap）。调用方遇负值重分配 n+ 容量再调。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回写入的节点数。-1 表示节点或句柄无效，容量不足时返回 -(所需数量 + 2)。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_children", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_children(StageHandle* h, ulong node, ulong* @out, nuint cap);
 
-        /// <summary>
-        ///  读节点 disabled 伪类态（`NodeFlags::DISABLED`）。null 句柄 / 无 scene / 节点缺失 → 写 0（false）。
-        ///  与 `yio_stage_set_node_disabled` 对称的读出口（伪类态级联查询用）。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_node_disabled", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_node_disabled(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  取走节点死亡通知队列（RegisterComponent OnDisconnected 的数据源）。
-        ///  take 语义：core 队列读+清，快照缓存于 handle（`removed_blob`），返 `*const u64`
-        ///  首址 + 写 `out_len`（条数；NodeId 是 u64 透明句柄）。空队列 / null 句柄 /
-        ///  out_len null → null + 0。指针到下次调本函数（或 handle 释放）失效——宿主每帧
-        ///  读后即弃。顺序 = 释放顺序（子树删除叶先于祖先）。任何删除路径（remove_node /
-        ///  list 槽位换绑淘汰克隆 / 内部剪枝）都经 `Scene::free_node_slot` 单一漏斗入队。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  取走已销毁的节点 ID，子节点先于父节点。缓冲区属于舞台，下次读取或舞台释放后失效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_drain_removed_nodes", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong* yio_stage_drain_removed_nodes(StageHandle* h, nuint* out_len);
 
-        /// <summary>
-        ///  业务设节点 disabled 状态（伪类源 + active/click 抑制）。NodeId.0 越界静默跳过。
-        ///  null 句柄 → no-op。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_node_disabled", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_node_disabled(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool disabled);
 
         /// <summary>
-        ///  设节点 touchable（公共 Node.Touchable 的后端；CSS `pointer-events` 的运行时面）。
-        ///  false = 本节点不参与命中（子节点照常——透传语义）。写 interaction（hit 判据）+
-        ///  base_style（rematch 重起源）。null 句柄 / 节点缺失 → no-op。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  禁用节点自身的命中，子节点仍可参与命中测试。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_node_touchable", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_node_touchable(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool touchable);
 
-        /// <summary>
-        ///  设节点 draggable（公共 Node.Draggable 的后端；HTML `draggable` 属性的运行时面）。
-        ///  true = 参与 drag_target 候选，pointer-down 后按位移阈值启动 DragStart/Move/End。
-        ///  只写 interaction.draggable（无 rematch 通道）。null 句柄 / 节点缺失 → no-op。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_node_draggable", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_node_draggable(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool draggable);
 
         /// <summary>
-        ///  设节点运行时可获焦性（公共 Node.Focusable 后端）。true → tabindex=0（Tab 链 0 组）；
-        ///  false → tabindex=-1（Tab 链/点击聚焦排除，编程 Focus() 仍可用——DOM 语义）。
-        ///  null 句柄 / 节点缺失 → no-op。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  true 对应 tabindex 0，false 对应 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_node_focusable", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_node_focusable(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool focusable);
 
         /// <summary>
-        ///  设渲染复用键（虚拟列表 slot）。null 句柄/无效 node → no-op。
+        ///  非零键用于跨帧复用虚拟列表行。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_reuse_key", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_reuse_key(StageHandle* h, ulong node_id, uint key);
 
         /// <summary>
-        ///  克隆场景内子树（游离根，不挂树）。返回新 node_id；u64::MAX = err / null 句柄 / 无效 src。
+        ///  复制子树并返回尚未挂载的根节点 ID，失败返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_clone_subtree", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_clone_subtree(StageHandle* h, ulong src);
 
         /// <summary>
-        ///  建根节点并设为 roots[0]。kind/css = UTF-8 字节。返 NodeId；u64::MAX = 失败。
-        ///
-        ///  null 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-        ///
-        ///  **常驻（不 gate）：**runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+        ///  创建场景根，kind 和 css 为 UTF-8。失败返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_create_root", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_create_root(StageHandle* h, byte* kind, nuint kind_len, byte* css, nuint css_len);
 
         /// <summary>
-        ///  建节点（不挂父）。kind/css = UTF-8 字节。返 NodeId；u64::MAX = 失败。
-        ///  需配合 append_child/insert_before 挂到树。
-        ///
-        ///  null 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  新节点尚无父级，失败返回 u64::MAX。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_create_node", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_create_node(StageHandle* h, byte* kind, nuint kind_len, byte* css, nuint css_len);
 
         /// <summary>
-        ///  挂子到 parent 末尾。child 必须当前无父。0=ok，-1=err。null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  要挂载的子节点须先从原父级摘下。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_append_child", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_append_child(StageHandle* h, ulong parent, ulong child);
 
         /// <summary>
-        ///  在 parent.children 中 ref_id 之前插 child。ref_id=u64::MAX（INVALID）→ 末尾追加。
-        ///  0=ok，-1=err。null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  ref_id 为 u64::MAX 时追加到末尾。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_insert_before", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_insert_before(StageHandle* h, ulong parent, ulong child, ulong ref_id);
 
         /// <summary>
-        ///  摘子（不删节点）：从 parent.children 移除 + child.parent=None。节点仍 live 可重挂。
-        ///  0=ok，-1=err。null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  摘下子节点后可以重新挂载，节点 ID 仍然有效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_remove_child", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_remove_child(StageHandle* h, ulong parent, ulong child);
 
         /// <summary>
-        ///  删节点（递归删子 + 联动清 anim/scroll/tween + slotmap remove）。
-        ///  该 NodeId 句柄此后失效（gen++）。无 scene / 越界 → no-op。返 0（恒成功，no-op 语义）。
-        ///  null 句柄 → 0（no-op，不 panic）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  销毁节点及其后代后返回 0。句柄为空、场景缺失或节点 ID 无效（含重复移除）时也返回 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_remove_node", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_remove_node(StageHandle* h, ulong node);
 
-        /// <summary>
-        ///  改 Text 节点 content + 标 dirty_text。text = UTF-8 字节。0=ok，-1=err。
-        ///  非 Text 节点 → -1（Stage::set_text Err）。null 句柄 → -1。
-        ///
-        ///  null text 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_text(StageHandle* h, ulong node, byte* text, nuint len);
 
         /// <summary>
-        ///  重启子树内声明式动画（class 触发 keyframes；programmatic node.Play player 不动）。
-        ///  下帧 sync 依声明重建 player（delay 重计、backwards/both 立即写首帧）。
-        ///  0=ok，-1=err（null 句柄 / node 不 live / 无 scene）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  重新启动子树中由 CSS 声明的动画，保留程序启动的播放。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_restart_animations", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_restart_animations(StageHandle* h, ulong node_id);
 
-        /// <summary>
-        ///  改 Image 节点 src + 标 dirty_mesh。src = UTF-8 字节。0=ok，-1=err。
-        ///  非 Image 节点 → -1。null 句柄 → -1。
-        ///
-        ///  null src 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_src", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_src(StageHandle* h, ulong node, byte* src, nuint len);
 
         /// <summary>
-        ///  写 inline override（便签层，优先级 &gt; 动态规则 &gt; base_style）。css = UTF-8 字节。
-        ///  0=ok，-1=err（null 句柄 / 非 UTF-8 / 节点不 live）。下帧 rematch 应用。
-        ///
-        ///  null css 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  行内覆盖的优先级高于规则表。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_inline_override", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_inline_override(StageHandle* h, ulong node, byte* css, nuint len);
 
         /// <summary>
-        ///  清 inline override 的某 prop bit。prop = UTF-8 字节。0=ok，-1=err。
-        ///  prop 不可 inline 时为 no-op（仍返 0）。
-        ///
-        ///  null prop 指针（含 len=0）兜底为空串（spec §6.1 deferred ②：from_raw_parts(null,0) 是 UB）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  移除该属性的行内覆盖，使级联值重新生效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_unset_inline_override", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_unset_inline_override(StageHandle* h, ulong node, byte* prop, nuint len);
 
-        /// <summary>
-        ///  加 class（重复名不重复 push）。name = UTF-8 字节。0=ok，-1=err。
-        ///  标 dirty_mesh 触发下帧 rematch。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_add_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_add_class(StageHandle* h, ulong node, byte* name, nuint len);
 
-        /// <summary>
-        ///  移除 class（全部匹配）。name = UTF-8 字节。0=ok，-1=err。标 dirty_mesh。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_remove_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_remove_class(StageHandle* h, ulong node, byte* name, nuint len);
 
         /// <summary>
-        ///  查询 class 是否存在。返回 i32：1 = true；0 = false；-1 = err（null 句柄 / 节点不 live）。
-        ///  name = UTF-8 字节，非 UTF-8 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  已存在返回 1，缺少类名返回 0，句柄或节点无效返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_has_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_has_class(StageHandle* h, ulong node, byte* name, nuint len);
 
         /// <summary>
-        ///  设节点 user transform（位移/缩放/旋转/原点）。走 `set_user_transform`（dynamic.rs）：
-        ///  只写 `node.user_transform`，不触发 layout solve——`compute_world_transforms` 在
-        ///  世界矩阵累计时并入（渲染/命中层，同 CSS transform）。供高频拖拽等运行时定位用。
-        ///  `ox/oy` = 旋转/缩放原点（local 坐标 px），连接 C# `NodeTransform.Origin`。
-        ///  不 live 节点 / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  更新节点的绘制变换，不重新计算布局。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_transform", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_transform(StageHandle* h, ulong node_id, float tx, float ty, float sx, float sy, float rot, float ox, float oy);
 
         /// <summary>
-        ///  运行时渲染隐藏（世界锚点出屏/相机背后自动隐藏）。与 display:none 正交：不影响布局/
-        ///  命中，只控本节点全部渲染行 visible 位（后端语义：保留镜像对象、SetActive(false)——
-        ///  C# MirrorPool 对 visible=0 行清 stale + 隐藏，不销毁）。visible：非0=显示 0=隐藏。
-        ///  返回 0=成功，-1=null 句柄 / 无场景 / 节点不 live。
+        ///  控制本节点绘制行的可见性，布局和交互仍然有效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_node_visible", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_node_visible(StageHandle* h, ulong node_id, byte visible);
 
         /// <summary>
-        ///  world-space 挂载登记（#109 C8）：node 子树挂到业务摆放的 3D 容器——渲染行顶点
-        ///  re-base 到挂载根局部系 + blob mount_id 列写 slot（后端按槽位路由 SetParent）。
-        ///  slot：driver 分配保证唯一；0 = 解除挂载回屏幕空间。
-        ///  返回 0=成功，-1=null 句柄 / 无场景 / 节点不 live。
+        ///  子树顶点相对于挂载根。slot 为 0 时恢复屏幕空间绘制。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_node_mount", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_node_mount(StageHandle* h, ulong node_id, uint slot);
 
         /// <summary>
-        ///  设控件 value（ProgressBar / Slider）。ProgressBar clamp [0, max]；
-        ///  Slider clamp [min, max] 并按 step 量化。非 value 控件 / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  数值限制在控件的最小值与最大值之间。滑块还按步长取整。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_value(StageHandle* h, ulong node_id, float value);
 
-        /// <summary>
-        ///  读控件 value（ProgressBar / Slider）。rc=0 且 *out 已填；非 value 控件 / null out /
-        ///  节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_value(StageHandle* h, ulong node_id, float* @out);
 
-        /// <summary>
-        ///  设控件 checked（Toggle / Radio）。非 check 控件 / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_checked", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_checked(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool @checked);
 
-        /// <summary>
-        ///  读控件 checked（Toggle / Radio）。rc=0 且 *out 已填；非 check 控件 / null out /
-        ///  节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_checked", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_checked(StageHandle* h, ulong node_id, bool* @out);
 
-        /// <summary>
-        ///  设控件 max（ProgressBar / Slider / NumberField）。null 句柄 / 非值控件 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_max", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_max(StageHandle* h, ulong node_id, float max);
 
-        /// <summary>
-        ///  读控件 max（ProgressBar / Slider / NumberField）。非值控件 / null out / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_max", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_max(StageHandle* h, ulong node_id, float* @out);
 
         /// <summary>
-        ///  设控件 min（ProgressBar / Slider / NumberField）。null 句柄 / 节点缺失 → -1。
-        ///  改 min 后 value 重新 clamp。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  改变边界时同步调整控件值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_min", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_min(StageHandle* h, ulong node_id, float min);
 
-        /// <summary>
-        ///  读控件 min（ProgressBar / Slider / NumberField）。非数值控件 / null out / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_min", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_min(StageHandle* h, ulong node_id, float* @out);
 
         /// <summary>
-        ///  设控件 step（Slider / NumberField；ProgressBar 无 step 语义 → -1）。
-        ///  null 句柄 / 节点缺失 → -1。改 step 不重量化 value（对齐 Slider arm：量化只在
-        ///  set value 时发生，改步长只影响后续写入）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  滑块和数字输入框使用此步长，0 表示连续取值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_step", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_step(StageHandle* h, ulong node_id, float step);
 
-        /// <summary>
-        ///  读控件 step（Slider / NumberField）。非数值控件 / null out / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_step", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_step(StageHandle* h, ulong node_id, float* @out);
 
-        /// <summary>
-        ///  读 ProgressBar indeterminate（不确定进度态）。非 Progress / null out / 节点缺失 → -1。
-        ///  纯状态位（视觉由作者 CSS 表达，core 不做 marquee 渲染）。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_indeterminate", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_indeterminate(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  设 ProgressBar indeterminate。写状态位（value/max 不动——不确定态下 value 语义由
-        ///  caller 自定，CSS 视觉切换走作者选择器）。非 Progress / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  仅改变不确定进度的状态，具体表现由样式定义。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_indeterminate", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_indeterminate(StageHandle* h, ulong node_id, byte v);
 
         /// <summary>
-        ///  读 RadioButton 分组名（HTML name 语义：同名组互斥，打包期从 data-name bake）。
-        ///  return-code + out-param（ptr+len）双调法，同 get_control_text：buf_cap 足够 → rc=0；
-        ///  不够 → rc=-2 + *out_len=所需（caller 扩容重调）；非 Radio / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  读取单选组名的 UTF-8 字节。缓冲区不足时返回 -2 并写入所需字节数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_radio_name", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_radio_name(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读 Dropdown 当前选中项的 value（`value` 属性优先，缺席回落该项文本——HTML 语义）。
-        ///  return-code + out-param（ptr+len）双调法，同 get_radio_name：buf_cap 足够 → rc=0；
-        ///  不够 → rc=-2 + *out_len=所需；非 Dropdown / null 句柄 → -1；无选项（value 为 null
-        ///  语义）→ rc=1（*out_len=0，不写 buf）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  读取选中项的 value，缺省时使用选项文本。没有选项返回 1，容量不足返回 -2 并写入所需字节数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_dropdown_selected_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_dropdown_selected_value(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读单个 option 的 value（同 dropdown_selected_value 的 fallback 语义，按 option
-        ///  自身序号取）。双调法同上；非 option / 上溯无 Dropdown / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回选项的 value 或选项文本。容量不足时返回 -2 并写入所需字节数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_option_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_option_value(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  option 是否为所属 Dropdown 的当前选中项（合成：序号 == 父 selected_index）。
-        ///  1=选中，0=未选中，-1=非 option / 上溯无 Dropdown / null 句柄。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  选中返回 1，未选中返回 0，节点无效返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_is_option_selected", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_is_option_selected(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  option 在其所属 Dropdown 的声明序（0 基，与 selected_index / 键盘 seek 同口径）。
-        ///  -1 = 非 option / 上溯无 Dropdown / null 句柄。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回选项在所属下拉框中的零基索引，无效时返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_option_index", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_option_index(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  tab 是否为所属 TabList 的当前激活项（合成：序号 == 父 selected_index，与
-        ///  aria-selected 派生同源）。1=激活，0=未激活，-1=非 tab / 上溯无 TabList / null 句柄。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  选中返回 1，未选中返回 0，节点无效返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_is_tab_selected", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_is_tab_selected(StageHandle* h, ulong node_id);
 
-        /// <summary>
-        ///  读 Dropdown 当前选中项索引（`ControlState::Dropdown.selected_index`）。
-        ///  非 Dropdown / null 句柄 / 节点缺失 / null out → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_dropdown_selected_index", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_dropdown_selected_index(StageHandle* h, ulong node_id, uint* @out);
 
         /// <summary>
-        ///  设 Dropdown 选中项。置 `value_lock=true` 防本轮 cascade 回写（popup option 子项的
-        ///  selected 类规则在 rematch 阶段读 value_lock 跳过回写）。事件发射（EVT_SELECTION_CHANGED）
-        ///  在 tick，非此处——照 ValueChanged 模式。非 Dropdown / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  显式设置的选中项优先于样式重算。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_dropdown_selected_index", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_dropdown_selected_index(StageHandle* h, ulong node_id, uint index);
 
-        /// <summary>
-        ///  读 TabList 当前选中项索引（`ControlState::TabList.selected_index`）。
-        ///  非 TabList / null 句柄 / 节点缺失 / null out → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_tablist_selected_index", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_tablist_selected_index(StageHandle* h, ulong node_id, uint* @out);
 
-        /// <summary>
-        ///  设 TabList 选中项。TabList 无 `value_lock`（aria-selected 是只读合成属性，无 cascade
-        ///  回写环，与 Dropdown 不同）。事件发射（EVT_SELECTION_CHANGED）在 tick（on_pointer_down/键盘），
-        ///  非此处——本 setter 仅 host 驱动的程序化改态。非 TabList / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_tablist_selected_index", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_tablist_selected_index(StageHandle* h, ulong node_id, uint index);
 
-        /// <summary>
-        ///  读 Dropdown popup 是否展开（`ControlState::Dropdown.open`）。
-        ///  非 Dropdown / null 句柄 / 节点缺失 / null out → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_dropdown_open", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_dropdown_open(StageHandle* h, ulong node_id, byte* @out);
 
-        /// <summary>
-        ///  设 Dropdown popup 展开态。非 Dropdown / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_dropdown_open", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_dropdown_open(StageHandle* h, ulong node_id, byte open);
 
         /// <summary>
-        ///  读 NumberField 数值（解析 `EditState.value` 文本→f32）。解析失败 / 非 NumberField /
-        ///  null 句柄 / 节点缺失 / null out → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  正在输入的文本无法解析为数值时返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_number_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_number_value(StageHandle* h, ulong node_id, float* @out);
 
         /// <summary>
-        ///  设 NumberField 数值：先 clamp[min,max]（纵深守卫 min&gt;max 不 panic），再 step 量化对齐
-        ///  （step&gt;0 时 round((v-min)/step)*step+min，量化后重 clamp 回区间），最后把量化值格式化为
-        ///  文本写回 `EditState.value`（保持 value 文本与数值约束一致，与 Slider set_control_value
-        ///  同口径，只是 Slider 存 f32 而 NumberField 存文本）。step&lt;=0 跳过量化。
-        ///  非 NumberField / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  按范围和步长调整数值，再写回数字输入框。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_number_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_number_value(StageHandle* h, ulong node_id, float value);
 
         /// <summary>
-        ///  读 TabList 激活模型（公共 TabList.Activation 的后端）。out：1 = manual（方向键只移
-        ///  焦点、Enter/Space 提交），0 = automatic（缺省，焦点跟随选中）。非 TabList /
-        ///  null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  手动激活写入 1，自动激活写入 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_tab_activation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_tab_activation(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  设 TabList 激活模型（HTML `data-activation="manual"` 属性的运行时面）。
-        ///  manual=true：方向键只移焦点、Enter/Space 才提交选中；false：automatic（缺省）。
-        ///  非 TabList / null 句柄 / 节点缺失 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  手动模式由方向键移动焦点，Enter 或空格选中。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_tab_activation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_tab_activation(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool manual);
 
         /// <summary>
-        ///  读 Tree 当前选中项节点 id。out 恒写（0 = 无选中）。rc：0=有选中、1=无选中、
-        ///  -1=非 Tree / null 句柄 / 节点缺失 / null out。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  成功返回 0。没有选中项时写入 0 并返回 1，控件无效返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_tree_selected", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_tree_selected(StageHandle* h, ulong node_id, ulong* @out);
 
         /// <summary>
-        ///  设 Tree 选中项（程序化，不发 SelectionChanged）。item 须是本 tree 子树内的
-        ///  treeitem（按文档序校验），否则 -1（静默选中他树条目是最隐蔽的串台）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  仅接受当前树中的条目。程序设置选中项时不派发选择事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_tree_selected", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_tree_selected(StageHandle* h, ulong node_id, ulong item_id);
 
         /// <summary>
-        ///  读 treeitem 展开态（branch）。leaf treeitem 虽持 TreeItem 态（指针激活目标解析
-        ///  用），expanded 仅对 branch 有语义——非 branch / 无态 / null → -1（C# IsBranch 即
-        ///  靠本 rc 区分 branch：leaf 恒 -1）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  仅分支条目有展开状态，叶节点返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_treeitem_expanded", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_treeitem_expanded(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  设 treeitem 展开态（branch，程序化，不发 ExpandChanged）。非 branch → -1
-        ///  （leaf 持态但无折叠语义；C# Expanded setter 靠 -1 抛 InvalidOperationException）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  程序设置展开状态时不派发展开事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_treeitem_expanded", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_treeitem_expanded(StageHandle* h, ulong node_id, byte expanded);
 
         /// <summary>
-        ///  全部 branch 条目统一展开/折叠（ExpandAll/CollapseAll 的 core 面，程序化批量，
-        ///  不发事件）。空树 / 无 branch 也算成功（幂等）。非 Tree → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  批量更新分支状态，不派发逐个条目的展开事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_tree_set_all_expanded", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_tree_set_all_expanded(StageHandle* h, ulong node_id, byte expanded);
 
         /// <summary>
-        ///  注入本帧字符输入（UTF-32 codepoints 数组，已 shift-mapped 的可打印字符）。tick 前调。
-        ///
-        ///  与 `set_key_input` 互补：keydown 通道走物理键（KeyEvent），textinput 通道走已映射好的
-        ///  可打印 codepoint。tick 把 codepoints 插进聚焦的 TextField/TextArea；无焦点 / 非文本控件 /
-        ///  readonly 时静默丢弃（无副作用）。null/len=0 = 清空本帧 pending（no-op）。
-        ///
-        ///  **返回码：** 0=ok，-1=null 句柄。len&gt;0 但 codepoints=null 视作空（防 from_raw_parts(null) UB）。
-        ///
-        ///  **常驻（不 gate）：**输入是 runtime 稳定入口。
+        ///  替换下一次 tick 的字符输入。数组元素为已映射的 Unicode 码点，空输入清空待处理字符。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_text_input", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_text_input(StageHandle* h, uint* codepoints, nuint len);
 
         /// <summary>
-        ///  设文本控件的 IME composition（后端读平台 IME compositionString 回灌）。
-        ///  text = UTF-8 字节（指针+len），pos = composition 在 value 中的字节偏移。
-        ///  非文本控件 / 越界 node → 静默跳过（仍返 0）。null 句柄 → -1。下一帧 measure/render
-        ///  会把 composition 拼进显示文本（下划线由 composition 分支画）。
-        ///
-        ///  **常驻（不 gate）：**IME 是 runtime 稳定入口。
+        ///  UTF-8 预编辑文本作用于当前选区，无选区时使用光标位置。空文本取消预编辑。pos 是保留参数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_composition", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_composition(StageHandle* h, ulong node, byte* text, nuint text_len, nuint pos);
 
         /// <summary>
-        ///  提交文本控件的 composition（落定进 value）。返 1 = 有 composition 且 value 改变；
-        ///  0 = 无 composition（或被 readonly/max_length 拒）。非文本控件 / 越界 node → 0。
-        ///  null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  提交预编辑后，值改变返回 1，未改变返回 0，空舞台返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_commit_composition", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_commit_composition(StageHandle* h, ulong node);
 
         /// <summary>
-        ///  读取文本控件光标的世界矩形，供宿主定位输入法候选窗口。
-        ///  out 指向 [`CursorRectRepr`]（4 个 f32）。返 0 = 成功且 `*out` 已填；1 = 失败（节点无效 /
-        ///  非文本控件 / 无缓存 TextLayout / out 为 null）。null 句柄 → -1。
-        ///
-        ///  几何与 render arm 画光标同源（layout 空间 caret + world transform）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  光标矩形使用世界坐标。成功返回 0，缺少矩形或输出指针时返回 1，舞台为空时返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_cursor_rect", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_cursor_rect(StageHandle* h, ulong node, CursorRectRepr* @out);
 
         /// <summary>
-        ///  设文本控件 value（TextField / TextArea）。直接替换 EditState.value + 光标/anchor 移到
-        ///  末尾（不走 insert_text 的光标插入路径——这是编程 setter，照 JS `.value = ...` 语义）。
-        ///  改变时产 ValueChanged（经 Stage.pending_events 缓冲，下 tick 入 last_events）。
-        ///  readonly 不拦（编程可写，照 HTML JS 语义）；非文本控件 / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  替换控件文本并将选区移至末尾。只读控件也接受程序设置。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_text(StageHandle* h, ulong node_id, byte* text, nuint len);
 
         /// <summary>
-        ///  读文本控件 value（TextField / TextArea）。return-code + out-param（ptr+len）双调法：
-        ///  buf_cap 足够 → rc=0，写入 buf[..*out_len]；buf_cap 不够 → rc=-2，*out_len = 所需字节数
-        ///  （caller 扩容重调）；非文本控件 / null 句柄 → -1。buf_cap=0 探大小 → rc=-2 + 所需 len。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  读取 UTF-8 字节。容量不足时返回 -2 并写入所需字节数，控件无效时返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_text(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  设文本控件选区 (anchor, cursor)（字节偏移）。反向（anchor&gt;cursor）允许，get_selection
-        ///  会归一。越界偏移 clamp 到 [0, value.len()]（不 panic）。非文本控件 / null 句柄 → -1。
-        ///  偏移须落在 char 边界——caller 传字节偏移（同 EditState 约定）；越界字节位置 clamp
-        ///  到最近的合法边界（value.len() 总是合法边界）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  anchor 和 cursor 是 UTF-8 字节偏移，可反向选择。越界值截至末尾，落在字符内的偏移向后对齐。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_selection", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_selection(StageHandle* h, ulong node_id, nuint anchor, nuint cursor);
 
         /// <summary>
-        ///  读文本控件选区。写入 *start/*end（闭区间，min/max 归一）。有选区 start&lt;end，退化
-        ///  选区 start==end（零宽光标）。非文本控件 / null 句柄 / null out → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回排序后的 UTF-8 字节范围 [start, end)，空选区两端相等。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_selection", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_selection(StageHandle* h, ulong node_id, nuint* start, nuint* end);
 
-        /// <summary>
-        ///  设文本控件 placeholder（value 为空时渲染它）。非文本控件 / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_placeholder", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_placeholder(StageHandle* h, ulong node_id, byte* text, nuint len);
 
         /// <summary>
-        ///  读文本控件 placeholder。return-code + out-param（ptr+len）双调法（同 get_control_text）：
-        ///  buf_cap 足够 → rc=0；buf_cap 不够 → rc=-2 + *out_len=所需；非文本控件 / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  读取 UTF-8 占位文本。容量不足时返回 -2 并写入所需字节数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_placeholder", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_placeholder(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  设文本控件 readonly 标志（true = 用户不可编辑，编程 setter 仍可改 value）。
-        ///  非文本控件 / null 句柄 → -1。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  只读限制用户编辑，程序仍可设置控件值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_readonly", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_readonly(StageHandle* h, ulong node_id, [MarshalAs(UnmanagedType.U1)] bool @readonly);
 
         /// <summary>
-        ///  设文本控件 max_length（UTF-8 字符上限；0 = 无限）。非文本控件 / null 句柄 → -1。
-        ///  注意：改 max_length 不追溯裁剪现有 value（照 HTML maxlength 语义，只限后续输入）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  按 Unicode 字符数限制后续输入，0 表示不限。调整上限保留现有文本。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_control_maxlength", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_control_maxlength(StageHandle* h, ulong node_id, nuint max_length);
 
         /// <summary>
-        ///  读文本控件 max_length（UTF-8 字符上限；0 = 无限）。非文本控件 / null 句柄 → -1
-        ///  （与 set_control_maxlength 对称——同为 TextField/TextArea 双变体口径）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  返回字符数上限，0 表示不限。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_maxlength", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_maxlength(StageHandle* h, ulong node_id, nuint* @out);
 
-        /// <summary>
-        ///  读文本控件 readonly（`EditState.readonly`）：TextField / TextArea / NumberField 共享 EditState，
-        ///  故三者皆读。非文本控件 / null 句柄 / 节点缺失 / null out → -1；命中且 `*out` 已填则返 0。
-        ///
-        ///  **常驻（不 gate）。**
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_readonly", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_readonly(StageHandle* h, ulong node_id, byte* @out);
 
         /// <summary>
-        ///  无节点纯文本测量（`Stage::measure_text` 公共投影）：text/family = UTF-8 字节
-        ///  （指针+len）。输出经 out 指针写 (w, h, line_count)。max_width &lt;= 0 不换行。
-        ///
-        ///  **返回码：** 0=ok；-1=null 句柄 / null out / 坏 UTF-8 / 空 family；
-        ///  -2=family 未注册（教学式：测量必须用将渲染的同款字体）；
-        ///  -3=core 侧参数非法（size_px&lt;=0/非有限、max_width 非有限——C# 投影已预校验，
-        ///  此层是对直调 FFI 宿主的防御）。
-        ///
-        ///  **常驻（不 gate）：**布局前预估是 runtime 稳定入口（tips 预分行 / 飘字宽估）。
+        ///  测量已注册字体的文本，max_width 非正时不换行。返回 0 表示成功，-1 表示无效输入，-2 表示字体未注册，-3 表示字号或宽度无效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_measure_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_measure_text(StageHandle* h, byte* text, nuint text_len, byte* family, nuint family_len, float size_px, float max_width, float* out_w, float* out_h, uint* out_lines);
 
         /// <summary>
-        ///  编程滚动到指定位置。非 scroll 容器 / 越界 node → no-op（不 panic）。
-        ///  animated: u8（0=瞬移 1=缓动 cubic-out）。null 句柄 → no-op。
+        ///  animated 非零时平滑滚动。目标以设计像素计。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_scroll_pos", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_scroll_pos(StageHandle* h, ulong node_id, float x, float y, byte animated);
 
         /// <summary>
-        ///  driver 注入滚动容器 content_size（虚拟列表）。node 无效/非滚动容器 → no-op。
-        ///  null 句柄 → no-op（不 panic）。
+        ///  覆盖滚动容器的内容尺寸，供虚拟列表表示尚未实例化的行。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_content_size", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_content_size(StageHandle* h, ulong node_id, float w, float height);
 
-        /// <summary>
-        ///  清除 driver 注入的 content_size override（列表销毁/退回普通滚动时用）。
-        ///  null 句柄/无效 node → no-op（不 panic）。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_clear_content_size_override", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_clear_content_size_override(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  读 scroll_pos。null 句柄/无效 node → out 填 0（不 panic）。
-        ///  out_x/out_y 是 out 参数（C# 传 ref float）。
+        ///  无对应滚动容器时写入零坐标。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_scroll_pos", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_scroll_pos(StageHandle* h, ulong node_id, float* out_x, float* out_y);
 
         /// <summary>
-        ///  读当前吸附页码（#59）。非 snap 容器/无吸附点/无效 node → out 填 -1（不 panic）。
+        ///  无吸附页时写入 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_page_index", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_get_page_index(StageHandle* h, ulong node_id, int* out_index);
 
         /// <summary>
-        ///  程序翻页（#59）。index clamp 进吸附点集；非 snap 容器 no-op。animated: u8
-        /// （0=瞬移 1=缓动）。null 句柄 → no-op。
+        ///  页码限定在有效吸附点范围内，非零 animated 表示平滑滚动。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_scroll_to_page", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_scroll_to_page(StageHandle* h, ulong node_id, int index, byte animated);
 
         /// <summary>
-        ///  注册 tween（spec 形态）。start/end 指向 ≥value_size 个 f32（value_size 由 prop
-        ///  隐含）。null 句柄/spec/null 指针 / 越界 prop/ease → no-op。
-        ///  Width/Height 载荷第 2 槽是域码（LenDomain 判别值，双端必须同域）——不一致 → no-op
-        ///  （C# builder 侧前置拦并抛契约异常，这里是防御底线）。
-        ///  BoxShadow 通道不走此入口（列表载荷）——走 `yio_stage_tween_shadow`。
-        ///  越界 node / duration&lt;=0 由 core update 处理（跳过/立即 complete）。
+        ///  start 和 end 各指向所选通道的完整分量。平移和缩放为 [x, y]，Transform 为 [tx, ty, sx, sy, 旋转弧度]。
+        ///  颜色为 [r, g, b, a]，宽高为 [数值, LenDomain 单位码]，两端单位须相同。透明度、旋转弧度和 flex-grow 各取一个数。阴影使用 yio_stage_tween_shadow。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_tween_spec", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_tween_spec(StageHandle* h, ulong node_id, YioTweenSpec* spec, float* start, float* end);
 
         /// <summary>
-        ///  box-shadow 列表 tween（#10）。每层 9 个 f32：
-        ///  [ox, oy, spread, blur, r, g, b, a, inset_flag]，inset_flag ≠ 0 = inset。
-        ///  层数上限 12（core MAX 层限制内）。null 指针 / 层数越界 / prop 载荷缺失 → no-op。
+        ///  两端各需 1 至 12 层，任一端为 0 层时跳过本次补间。每层为 9 个浮点数，依次是偏移 x/y、扩展、模糊、RGBA 和内阴影标志。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_tween_shadow", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_tween_shadow(StageHandle* h, ulong node_id, YioTweenSpec* spec, float* start, uint start_layers, float* end, uint end_layers);
 
         /// <summary>
-        ///  停该节点该 prop 的 tween（override 保留末值）。
+        ///  停止该通道的补间并保留当前覆盖值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_kill_tween", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_kill_tween(StageHandle* h, ulong node_id, uint prop);
 
         /// <summary>
-        ///  清该节点所有动画 override（回 CSS）。
+        ///  清除此节点的动画覆盖，恢复 CSS 值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_clear_anim", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_clear_anim(StageHandle* h, ulong node_id);
 
         /// <summary>
-        ///  清该节点某 prop 对应通道（回 CSS）。
+        ///  清除指定属性的动画覆盖，恢复 CSS 值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_clear_anim_prop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_clear_anim_prop(StageHandle* h, ulong node_id, uint prop);
 
         /// <summary>
-        ///  程序化启动 @keyframes 动画（spec §7.3 `play_animation`）。
-        ///  node = 目标节点 NodeId；name = UTF-8 字节（指针+len）。返 PlayerKey u64；失败返 0
-        ///  （null 句柄 / 非 UTF-8 / 无 scene / 节点无效 / keyframes 表无此 name）。
-        ///
-        ///  建 **programmatic** player（sync_animation_players 完全跳过，不受 class 声明管）：
-        ///  spec 默认 = 1s / 无 delay / 单次迭代 / normal / fill both / cubic-out
-        ///  （C# `Play(name)` 无时长参数，默认由 core `play_programmatic` 定）。
-        ///  立即写首帧（spec §5.2：不等下帧 step b，防 delay 期闪 base）。
+        ///  播放已注册的关键帧动画。返回本次播放的句柄，0 表示失败。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_play_animation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_play_animation(StageHandle* h, ulong node, byte* name, nuint name_len);
 
         /// <summary>
-        ///  同 `yio_stage_play_animation`，显式指定时长（秒）。duration_s ≤ 0 / NaN 按 1s
-        ///  默认。C# `Play(name, durationSeconds)` 重载走此入口——无 `animation:` 声明绑定的
-        ///  keyframes 无声明层时长，程序化播放节奏由调用方给。
+        ///  duration_s 以秒计，非正值或 NaN 使用默认时长 1 秒。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_play_animation_dur", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern ulong yio_stage_play_animation_dur(StageHandle* h, ulong node, byte* name, nuint name_len, float duration_s);
 
-        /// <summary>
-        ///  暂停 player（Playing → Paused，elapsed 冻结位置保持）。key 无效 / 非 Playing → no-op。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_pause_animation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_pause_animation(StageHandle* h, ulong key);
 
         /// <summary>
-        ///  恢复播放（Paused → Playing）。key 无效 / 非 Paused → no-op
-        ///  （Completed 是粘性完成态、Stopped 是终态，均不可恢复）。
+        ///  仅恢复已暂停的播放。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_resume_animation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_resume_animation(StageHandle* h, ulong key);
 
         /// <summary>
-        ///  停止 player（scene 层**终态**，不可恢复，勿当暂停）。
-        ///  只标记 Stopped：下帧 update_all 清本 player 通道 + 从 players 表移除，PlayerKey 失效。
-        ///  此后 get_animation_state 恒 255（无效）。key 无效 → no-op。
+        ///  停止后句柄不可恢复。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_stop_animation", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_stop_animation(StageHandle* h, ulong key);
 
         /// <summary>
-        ///  读 player 时间轴位置（elapsed——含 delay 计时的唯一时间源头，spec §5.3）。
-        ///  key 无效 / 无 scene → 0.0（不 panic）。
+        ///  返回含延迟的时间轴秒数，失效句柄返回 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_animation_time", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern float yio_stage_get_animation_time(StageHandle* h, ulong key);
 
         /// <summary>
-        ///  seek：设 player.elapsed，下一帧 step b 按新位置采样（C# `Animation.Time` setter）。
-        ///  时间源头单一是 elapsed，不校验范围（负值 = 仍在 delay 阶段之前）。key 无效 → no-op。
+        ///  设置时间轴位置（秒），下一帧采样。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_animation_time", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_animation_time(StageHandle* h, ulong key, float time);
 
         /// <summary>
-        ///  读 player 运行状态。Playing=0 / Paused=1 / Completed=2；Invalid=255（key 不存在 /
-        ///  无 scene / Stopped——Stopped 是终态，下帧即回收，语义等同无效）。
+        ///  0 为播放中，1 为暂停，2 为完成，255 为已停止或句柄失效。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_animation_state", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte yio_stage_get_animation_state(StageHandle* h, ulong key);
 
         /// <summary>
-        ///  注册 OnKey 百分比阈值（spec §7.3 `animation_on_key`；C# `Animation.OnKey(pct, cb)` 走此 FFI，
-        ///  回调本身留 C# 按 playerKey 匹配触发）。pct 应 ∈ [0,1]（progress 域外永不触发，注册无害）。
-        ///  重复注册同 pct 去重（register_on_key）。key 无效 → no-op。
+        ///  注册 0 至 1 的进度阈值。跨过阈值时向宿主发送关键帧事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_animation_on_key", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_animation_on_key(StageHandle* h, ulong key, float pct);
 
         /// <summary>
-        ///  设 ListView 的项数。首次调用若该 node 尚未进入数据驱动模式（无 ListState 条目），
-        ///  自动 enter_data_driven（取备用模板 = 第一个设计期 li、分配全局 list_ordinal）。
-        ///  这避免 C# 侧需显式调 enter——ItemCount 是业务进入虚拟化的唯一入口。
+        ///  首次设置项数会进入虚拟列表模式。有多个候选模板时，须先指定模板或选择器。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_set_item_count", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_set_item_count(StageHandle* h, ulong node, int count);
 
         /// <summary>
-        ///  设 ListView 的默认模板（覆盖 enter 备份的备用 li / 多模板 default_bp）。业务通过
-        ///  ListView.ItemTemplate 设——指向场景内子树根（GetTemplate 的模板 li / Instantiate 的
-        ///  游离克隆）。enter 前调用会被缓冲（Scene::pending_lists），enter 时消费——修复旧路径
-        ///  「enter 前设被静默丢弃」。源节点死且从未收养 → -1。
+        ///  设置默认模板的源节点。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_set_template", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_set_template(StageHandle* h, ulong node, ulong template_node);
 
         /// <summary>
-        ///  推 per-item 模板映射（TemplateSelector 求值结果批量送达）。`src_ids[i]` = item
-        ///  (start+i) 的模板源节点 id（GetTemplate 的模板 li / Instantiate 的游离克隆根）。
-        ///  enter 前缓冲、enter 后即时解析：模板变了的 item 清已测高度 + park 旧蓝图 active slot，
-        ///  下帧以正确蓝图重新物化。源死且未注册 → -1；null 句柄/指针 → -1；成功 → 0。
+        ///  从 start 开始按项指定模板源节点。进入虚拟列表模式前提交的选择会暂存。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_set_item_templates", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_set_item_templates(StageHandle* h, ulong node, int start, ulong* src_ids, int len);
 
         /// <summary>
-        ///  拉取本帧待绑定 slot 列表（SOA）。C# tick 前调：遍历所有 ListView 的 pending_binds，
-        ///  拍平成 (node_id[], item_index[]) 两列（node_id 为 u64），cap 限 copy 上限。调用方按 out_nodes[i] 的
-        ///  node_id 反查其 ListView 祖先实例调 BindItem。cap 不足时不丢 bind——只取装得下的部分，
-        ///  余条留在各 ListView 队列里等下一帧再取（走 `drain_pending_binds_bounded` 而非全取）。
-        ///  任一指针 null → -1；out_len 写实际返回条数。各参数 null 句柄 guard 在最前。
+        ///  out_nodes 和 out_indices 按相同下标配对，out_len 为写入数。超出容量的绑定会留给下次调用。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_take_pending_binds", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_take_pending_binds(StageHandle* h, ulong* out_nodes, int* out_indices, uint cap, uint* out_len);
 
         /// <summary>
-        ///  同帧推进虚拟化管线（plan+execute，不取 binds 队列——C# `DrainPendingBinds` 取）。
-        ///  ScrollToItem / 首次 ItemCount 调用走此路径——让本帧滚动后新进入可见区的 item 的 slot
-        ///  同帧克隆、binds 入队等 C# 消费，避免首帧模板原样。null 句柄 → -1；成功 → 0。
+        ///  立即更新可见行，随后由调用方取走并处理待绑定项。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_drain_now", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_drain_now(StageHandle* h, ulong node);
 
         /// <summary>
-        ///  刷新指定区间当前可见（active）的 slot（重新入 pending_binds，C# 下帧重新 BindItem）。
-        ///  休眠（parked）slot 不刷——它进可见区时由 execute 的 unpark 路径重新 bind。
-        ///  start/count：负值拒（越界）。0=ok，-1=err（null 句柄 / 非 ListView / 越界）。
+        ///  仅将区间内当前可见的行加入重新绑定队列。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_refresh", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_refresh(StageHandle* h, ulong node, int start, int count);
 
         /// <summary>
-        ///  增删搬通知（单 FFI 多 op，spec §10）。a/b 语义随 op：
-        ///  - 0=Inserted: a=at, b=count
-        ///  - 1=Removed:  a=at, b=count
-        ///  - 2=Moved:    a=from, b=to
-        ///
-        ///  返 0=ok，-1=err（null 句柄 / 未知 op / 越界）。
+        ///  op 为 0 或 1 时在 a 处插入或移除 b 项。op 为 2 时把 a 项移到 b。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_notify", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_notify(StageHandle* h, ulong node, byte op, int a, int b);
 
         /// <summary>
-        ///  滚动到指定 item。index 越界 / 负值 → -1。behavior：0=Instant，1=Smooth。
-        ///  内部 drain_now 让目标 slot 同帧物化；C# 调后需 DrainPendingBinds 把 binds 灌进 BindItem。
+        ///  behavior 为 0 时立即滚动，为 1 时平滑滚动。索引越界返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_list_scroll_to", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_list_scroll_to(StageHandle* h, ulong node, int index, byte behavior);
@@ -1556,70 +985,61 @@ namespace Yio.Bindings
         internal static extern int yio_list_set_exit_class(StageHandle* h, ulong node, byte* name, nuint len);
 
         /// <summary>
-        ///  driver 启动时把所有 atlas.json 合并出的图尺寸批量灌入（一次调用，非逐条）。
-        ///  paths_ptr: count 个 C 字符串指针；ws/hs: count 个 u32。任一为 null 或 count=0 → no-op。
-        ///  首帧 solve 前调（启动加载阶段）。FFI 入口不 panic。
+        ///  paths 指向 count 个以 NUL 结束的 UTF-8 路径，宽和高按同一下标对应。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_image_sizes", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_set_image_sizes(StageHandle* h, byte** paths_ptr, uint* ws, uint* hs, nuint count);
 
         /// <summary>
-        ///  拉脏页 page_idx 列表（写入 out，返实际数）。null 句柄 / null out → 返 0。
+        ///  返回实际写入的页号数。若恰好填满缓冲区，请扩容重读。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_font_atlas_dirty_pages", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern nuint yio_stage_font_atlas_dirty_pages(StageHandle* h, uint* @out, nuint max);
 
         /// <summary>
-        ///  读某页 R8 像素 + 尺寸。buf_len 不够返所需大小（双调法：先传小 buf 探大小）。
-        ///  无此页 / null 句柄 / null out_buf → 返 0。
+        ///  传零容量查询 R8 像素的字节数。只有成功复制时才写入宽高，无此页返回 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_font_atlas_page", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern nuint yio_stage_font_atlas_page(StageHandle* h, uint page, uint* out_w, uint* out_h, byte* out_buf, nuint buf_len);
 
         /// <summary>
-        ///  清脏页（backend 拉完后调）。null 句柄 → no-op。
+        ///  确认本次所有脏页皆已上传后清空标记。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_font_atlas_clear_dirty", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_stage_font_atlas_clear_dirty(StageHandle* h);
 
         /// <summary>
-        ///  注入一段运行时 CSS（UIContext.StyleSheet.Add）。css = UTF-8 字节。
-        ///
-        ///  返回：0 = ok（\*out_set_id 写入撤销句柄）；1 = 解析失败（yio_stage_style_sheet_last_error
-        ///  读消息/行列，句柄无效）；-1 = 基础设施错（null 句柄/无 scene/非 UTF-8）。
+        ///  成功时写入规则组 ID 并返回 0。CSS 解析错误返回 1，可用 last_error 查询位置。输入或场景无效返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_style_sheet_add", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_style_sheet_add(StageHandle* h, byte* css, nuint css_len, ulong* out_set_id);
 
         /// <summary>
-        ///  撤销一批注入规则（Add 返回句柄的 Dispose）。set_id 无效 / 基础设施错 → -1；ok → 0。
+        ///  删除指定规则组，无效 ID 返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_style_sheet_remove", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_style_sheet_remove(StageHandle* h, ulong set_id);
 
         /// <summary>
-        ///  清空全部运行时注入规则（StyleSheet.Clear；pkg 规则不动）。ok → 0；基础设施错 → -1。
+        ///  清空运行时添加的规则，保留来自包的规则。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_style_sheet_clear", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_style_sheet_clear(StageHandle* h);
 
         /// <summary>
-        ///  读最近一次 Add 解析失败的信息（NUL 结尾 UTF-8；无失败记录返空串）。
-        ///  out_line/out_col 可为 null（只取消息）。返回指针由 StageHandle 拥有，下次 Add 失败前有效。
+        ///  返回最近一次解析错误的 NUL 结尾 UTF-8 消息。舞台持有缓冲区，下一次解析错误时覆盖。行列从 1 起算，输出指针可为空。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_style_sheet_last_error", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_style_sheet_last_error(StageHandle* h, uint* out_line, uint* out_col);
 
         /// <summary>
-        ///  运行时 SetVar（#11）。name/value = UTF-8 字节。name 须 `--` 前缀（custom prop 命名域）。
-        ///  0 = ok；-1 = 基础设施错 / 名字非法 / 节点不 live。
+        ///  名称和值为 UTF-8，自定义属性名以两个连字符开头。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_node_set_var", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_node_set_var(StageHandle* h, ulong node, byte* name, nuint name_len, byte* value, nuint value_len);
 
         /// <summary>
-        ///  运行时 RemoveVar（#11，撤销 SetVar 条目回落 CSS 声明值）。name = UTF-8 字节。
-        ///  0 = ok（含未设过 no-op）；-1 = 基础设施错 / 节点不 live。
+        ///  移除该节点的变量覆盖，恢复级联值。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_node_remove_var", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_node_remove_var(StageHandle* h, ulong node, byte* name, nuint name_len);
@@ -1628,7 +1048,7 @@ namespace Yio.Bindings
     }
 
     /// <summary>
-    ///  opaque 句柄：Stage + 缓存的最近一帧 blob（borrow_frame 返回它的指针，下帧 reset）。
+    ///  舞台持有各借用接口的输出缓冲区，调用方不得释放这些指针。
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal unsafe partial struct StageHandle
@@ -1636,10 +1056,7 @@ namespace Yio.Bindings
     }
 
     /// <summary>
-    ///  opaque 宿主句柄：`Rc&lt;RefCell&lt;ResourceHost&gt;&gt;`。`yio_stage_new_bound` 克隆 Rc
-    ///  挂进 Stage；宿主释放须在所有挂接 Stage 释放之后（顺序由 C# 侧保证，越序 =
-    ///  Stage 悬垂 Rc 仍安全——Rc 引用计数使 host_free 后 Stage 自持的克隆仍有效，
-    ///  真正释放发生在最后一个引用 drop）。
+    ///  舞台持有共享资源的引用。释放宿主句柄后，已绑定的舞台仍可使用资源。
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal unsafe partial struct HostHandle
@@ -1723,8 +1140,7 @@ namespace Yio.Bindings
     }
 
     /// <summary>
-    ///  FFI 稳定快照（#[repr(C)] POD）。enum→u8（match 稳定化，不靠 enum 隐式 repr），
-    ///  Option&lt;[f32;4]&gt;→present flag + 数组。csbindgen 自动生成 struct C# stub；如需重排字段可扩展或手写覆盖。
+    ///  固定的 C 布局。可选颜色用单独的存在标志区分透明色和缺省值。
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal unsafe partial struct ComputedNodeStyleRepr
@@ -1759,12 +1175,7 @@ namespace Yio.Bindings
     }
 
     /// <summary>
-    ///  tween 提交 spec（#9 builder 契约的 FFI 形态；旧位置参 `yio_stage_tween` 已删——
-    ///  pre-1.0 无外部消费者，C# 同 commit 切 fluent wrapper）。
-    ///
-    ///  `ease_kind`/`ease_params` 值域见 core `tween::ease_ffi`（与 pkg 手编 ease tag 同一
-    ///  数值契约）。`repeat` = 额外重播次数；`yoyo` != 0 = 奇数轮反向。
-    ///  C# 镜像由 csbindgen 生成（LayoutKind.Sequential，44B = 本 struct 的 ABI 断言）。
+    ///  repeat 是首次播放后的重复次数。yoyo 非零时，奇数次重复反向播放。
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal unsafe partial struct YioTweenSpec

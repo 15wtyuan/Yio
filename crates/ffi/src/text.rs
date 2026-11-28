@@ -1,20 +1,9 @@
-//! 文本控件与 IME 面：value 文本/选区/placeholder/readonly/max_length 读写、
-//! codepoint 输入注入、composition 回灌/提交、光标世界矩形（IME 候选窗定位）。
-
 use yio_core::scene::node::ControlState;
 use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
 
-/// 注入本帧字符输入（UTF-32 codepoints 数组，已 shift-mapped 的可打印字符）。tick 前调。
-///
-/// 与 `set_key_input` 互补：keydown 通道走物理键（KeyEvent），textinput 通道走已映射好的
-/// 可打印 codepoint。tick 把 codepoints 插进聚焦的 TextField/TextArea；无焦点 / 非文本控件 /
-/// readonly 时静默丢弃（无副作用）。null/len=0 = 清空本帧 pending（no-op）。
-///
-/// **返回码：** 0=ok，-1=null 句柄。len>0 但 codepoints=null 视作空（防 from_raw_parts(null) UB）。
-///
-/// **常驻（不 gate）：**输入是 runtime 稳定入口。
+/// 替换下一次 tick 的字符输入。数组元素为已映射的 Unicode 码点，空输入清空待处理字符。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_text_input(
     h: *mut StageHandle,
@@ -36,12 +25,7 @@ pub extern "C" fn yio_stage_set_text_input(
     })
 }
 
-/// 设文本控件的 IME composition（后端读平台 IME compositionString 回灌）。
-/// text = UTF-8 字节（指针+len），pos = composition 在 value 中的字节偏移。
-/// 非文本控件 / 越界 node → 静默跳过（仍返 0）。null 句柄 → -1。下一帧 measure/render
-/// 会把 composition 拼进显示文本（下划线由 composition 分支画）。
-///
-/// **常驻（不 gate）：**IME 是 runtime 稳定入口。
+/// UTF-8 预编辑文本作用于当前选区，无选区时使用光标位置。空文本取消预编辑。pos 是保留参数。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_composition(
     h: *mut StageHandle,
@@ -55,7 +39,6 @@ pub extern "C" fn yio_stage_set_composition(
             return -1;
         }
         let sh = unsafe { &mut *h };
-        // null/零长兜底为空串（composition 可被清空：传空串 = 取消正在进行的 composition）。
         let s = if text.is_null() || text_len == 0 {
             String::new()
         } else {
@@ -69,11 +52,7 @@ pub extern "C" fn yio_stage_set_composition(
     })
 }
 
-/// 提交文本控件的 composition（落定进 value）。返 1 = 有 composition 且 value 改变；
-/// 0 = 无 composition（或被 readonly/max_length 拒）。非文本控件 / 越界 node → 0。
-/// null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 提交预编辑后，值改变返回 1，未改变返回 0，空舞台返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_commit_composition(h: *mut StageHandle, node: u64) -> i32 {
     ffi_guard(-1, || {
@@ -85,13 +64,7 @@ pub extern "C" fn yio_stage_commit_composition(h: *mut StageHandle, node: u64) -
     })
 }
 
-/// 读取文本控件光标的世界矩形，供宿主定位输入法候选窗口。
-/// out 指向 [`CursorRectRepr`]（4 个 f32）。返 0 = 成功且 `*out` 已填；1 = 失败（节点无效 /
-/// 非文本控件 / 无缓存 TextLayout / out 为 null）。null 句柄 → -1。
-///
-/// 几何与 render arm 画光标同源（layout 空间 caret + world transform）。
-///
-/// **常驻（不 gate）。**
+/// 光标矩形使用世界坐标。成功返回 0，缺少矩形或输出指针时返回 1，舞台为空时返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_cursor_rect(
     h: *const StageHandle,
@@ -133,12 +106,7 @@ pub struct CursorRectRepr {
     pub h: f32,
 }
 
-/// 设文本控件 value（TextField / TextArea）。直接替换 EditState.value + 光标/anchor 移到
-/// 末尾（不走 insert_text 的光标插入路径——这是编程 setter，照 JS `.value = ...` 语义）。
-/// 改变时产 ValueChanged（经 Stage.pending_events 缓冲，下 tick 入 last_events）。
-/// readonly 不拦（编程可写，照 HTML JS 语义）；非文本控件 / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 替换控件文本并将选区移至末尾。只读控件也接受程序设置。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_text(
     h: *mut StageHandle,
@@ -150,7 +118,7 @@ pub extern "C" fn yio_stage_set_control_text(
         if h.is_null() {
             return -1;
         }
-        // null/零长兜底为空串：slice::from_raw_parts(null, 0) 是 UB，即使 len=0。
+        // 即使长度为零，from_raw_parts 也要求指针非空。
         let text = if text.is_null() || len == 0 {
             ""
         } else {
@@ -168,11 +136,7 @@ pub extern "C" fn yio_stage_set_control_text(
     })
 }
 
-/// 读文本控件 value（TextField / TextArea）。return-code + out-param（ptr+len）双调法：
-/// buf_cap 足够 → rc=0，写入 buf[..*out_len]；buf_cap 不够 → rc=-2，*out_len = 所需字节数
-/// （caller 扩容重调）；非文本控件 / null 句柄 → -1。buf_cap=0 探大小 → rc=-2 + 所需 len。
-///
-/// **常驻（不 gate）。**
+/// 读取 UTF-8 字节。容量不足时返回 -2 并写入所需字节数，控件无效时返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_text(
     h: *const StageHandle,
@@ -195,11 +159,9 @@ pub extern "C" fn yio_stage_get_control_text(
         };
         let needed = value.len();
         unsafe { *out_len = needed };
-        // buf_cap 不够（含 0 探大小）→ -2 + 所需 len（双调法，同 font_atlas_page）。
         if needed > buf_cap {
             return -2;
         }
-        // buf_cap >= needed > 0：out 必非 null（caller 保证），拷贝。needed=0 时 null out 也合法。
         if needed > 0 {
             if out.is_null() {
                 return -2;
@@ -212,12 +174,7 @@ pub extern "C" fn yio_stage_get_control_text(
     })
 }
 
-/// 设文本控件选区 (anchor, cursor)（字节偏移）。反向（anchor>cursor）允许，get_selection
-/// 会归一。越界偏移 clamp 到 [0, value.len()]（不 panic）。非文本控件 / null 句柄 → -1。
-/// 偏移须落在 char 边界——caller 传字节偏移（同 EditState 约定）；越界字节位置 clamp
-/// 到最近的合法边界（value.len() 总是合法边界）。
-///
-/// **常驻（不 gate）。**
+/// anchor 和 cursor 是 UTF-8 字节偏移，可反向选择。越界值截至末尾，落在字符内的偏移向后对齐。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_selection(
     h: *mut StageHandle,
@@ -235,13 +192,10 @@ pub extern "C" fn yio_stage_set_selection(
             None => return -1,
         };
         let id = NodeId(node_id);
-        // 原地改（get_mut），保 variant（重建为 TextField 会把 TextArea 改写成 TextField）。
         if let Some(ControlState::TextField(e) | ControlState::TextArea(e)) =
             scene.controls.get_mut(id)
         {
             let len = e.value.len();
-            // clamp 到 [0, len]（len 总是合法 char 边界 = 末尾）。中间字节位置若非法 char
-            // 边界，向右退到最近合法边界（避免 UTF-8 切割 panic）。
             e.anchor = clamp_char_boundary(&e.value, anchor.min(len));
             e.cursor = clamp_char_boundary(&e.value, cursor.min(len));
         } else {
@@ -251,10 +205,7 @@ pub extern "C" fn yio_stage_set_selection(
     })
 }
 
-/// 读文本控件选区。写入 *start/*end（闭区间，min/max 归一）。有选区 start<end，退化
-/// 选区 start==end（零宽光标）。非文本控件 / null 句柄 / null out → -1。
-///
-/// **常驻（不 gate）。**
+/// 返回排序后的 UTF-8 字节范围 [start, end)，空选区两端相等。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_selection(
     h: *const StageHandle,
@@ -284,9 +235,6 @@ pub extern "C" fn yio_stage_get_selection(
     })
 }
 
-/// 设文本控件 placeholder（value 为空时渲染它）。非文本控件 / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_placeholder(
     h: *mut StageHandle,
@@ -298,7 +246,6 @@ pub extern "C" fn yio_stage_set_control_placeholder(
         if h.is_null() {
             return -1;
         }
-        // null/零长兜底为空串（清 placeholder）：from_raw_parts(null, 0) 是 UB。
         let text = if text.is_null() || len == 0 {
             ""
         } else {
@@ -313,7 +260,6 @@ pub extern "C" fn yio_stage_set_control_placeholder(
             None => return -1,
         };
         let id = NodeId(node_id);
-        // 原地改（get_mut），保 variant。
         if let Some(ControlState::TextField(e) | ControlState::TextArea(e)) =
             scene.controls.get_mut(id)
         {
@@ -325,10 +271,7 @@ pub extern "C" fn yio_stage_set_control_placeholder(
     })
 }
 
-/// 读文本控件 placeholder。return-code + out-param（ptr+len）双调法（同 get_control_text）：
-/// buf_cap 足够 → rc=0；buf_cap 不够 → rc=-2 + *out_len=所需；非文本控件 / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 读取 UTF-8 占位文本。容量不足时返回 -2 并写入所需字节数。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_placeholder(
     h: *const StageHandle,
@@ -368,10 +311,7 @@ pub extern "C" fn yio_stage_get_control_placeholder(
     })
 }
 
-/// 设文本控件 readonly 标志（true = 用户不可编辑，编程 setter 仍可改 value）。
-/// 非文本控件 / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 只读限制用户编辑，程序仍可设置控件值。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_readonly(
     h: *mut StageHandle,
@@ -388,8 +328,6 @@ pub extern "C" fn yio_stage_set_control_readonly(
             None => return -1,
         };
         let id = NodeId(node_id);
-        // 原地改（get_mut），保 variant。NumberField 共享 EditState.readonly（与
-        // get_control_readonly 三 variant 同口径，保读写对称）。
         if let Some(
             ControlState::TextField(e)
             | ControlState::TextArea(e)
@@ -404,10 +342,7 @@ pub extern "C" fn yio_stage_set_control_readonly(
     })
 }
 
-/// 设文本控件 max_length（UTF-8 字符上限；0 = 无限）。非文本控件 / null 句柄 → -1。
-/// 注意：改 max_length 不追溯裁剪现有 value（照 HTML maxlength 语义，只限后续输入）。
-///
-/// **常驻（不 gate）。**
+/// 按 Unicode 字符数限制后续输入，0 表示不限。调整上限保留现有文本。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_maxlength(
     h: *mut StageHandle,
@@ -424,7 +359,6 @@ pub extern "C" fn yio_stage_set_control_maxlength(
             None => return -1,
         };
         let id = NodeId(node_id);
-        // 原地改（get_mut），保 variant。
         if let Some(ControlState::TextField(e) | ControlState::TextArea(e)) =
             scene.controls.get_mut(id)
         {
@@ -436,10 +370,7 @@ pub extern "C" fn yio_stage_set_control_maxlength(
     })
 }
 
-/// 读文本控件 max_length（UTF-8 字符上限；0 = 无限）。非文本控件 / null 句柄 → -1
-/// （与 set_control_maxlength 对称——同为 TextField/TextArea 双变体口径）。
-///
-/// **常驻（不 gate）。**
+/// 返回字符数上限，0 表示不限。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_maxlength(
     h: *const StageHandle,
@@ -464,15 +395,11 @@ pub extern "C" fn yio_stage_get_control_maxlength(
     })
 }
 
-/// 把字节偏移 clamp 到 [0, len] 且落到合法 UTF-8 char 边界。idx 可能是非法边界（指向
-/// 多字节字符中间），向右退到最近合法边界（不 panic）。idx > len → len（len 总是合法）。
-/// str::ceil_char_boundary 在 nightly；这里手写等价（线性向前 probe，UTF-8 短串代价可接受）。
+/// 落在多字节字符内部的偏移向后对齐到下一个字符边界。
 fn clamp_char_boundary(s: &str, idx: usize) -> usize {
     if idx >= s.len() {
         return s.len();
     }
-    // 向右 probe 直到 idx 是 char 边界（s.is_char_boundary）。UTF-8 多字节序列最长 4 字节，
-    // 最多 probe 3 次。
     let mut i = idx;
     while i < s.len() && !s.is_char_boundary(i) {
         i += 1;
@@ -480,10 +407,6 @@ fn clamp_char_boundary(s: &str, idx: usize) -> usize {
     i
 }
 
-/// 读文本控件 readonly（`EditState.readonly`）：TextField / TextArea / NumberField 共享 EditState，
-/// 故三者皆读。非文本控件 / null 句柄 / 节点缺失 / null out → -1；命中且 `*out` 已填则返 0。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_readonly(
     h: *const StageHandle,
@@ -512,15 +435,7 @@ pub extern "C" fn yio_stage_get_control_readonly(
     })
 }
 
-/// 无节点纯文本测量（`Stage::measure_text` 公共投影）：text/family = UTF-8 字节
-/// （指针+len）。输出经 out 指针写 (w, h, line_count)。max_width <= 0 不换行。
-///
-/// **返回码：** 0=ok；-1=null 句柄 / null out / 坏 UTF-8 / 空 family；
-/// -2=family 未注册（教学式：测量必须用将渲染的同款字体）；
-/// -3=core 侧参数非法（size_px<=0/非有限、max_width 非有限——C# 投影已预校验，
-/// 此层是对直调 FFI 宿主的防御）。
-///
-/// **常驻（不 gate）：**布局前预估是 runtime 稳定入口（tips 预分行 / 飘字宽估）。
+/// 测量已注册字体的文本，max_width 非正时不换行。返回 0 表示成功，-1 表示无效输入，-2 表示字体未注册，-3 表示字号或宽度无效。
 #[no_mangle]
 pub extern "C" fn yio_stage_measure_text(
     h: *mut StageHandle,

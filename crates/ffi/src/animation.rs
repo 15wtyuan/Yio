@@ -1,6 +1,3 @@
-//! 动画面：tween 注册（spec-struct 形态）/停止/通道清理、@keyframes player 的程序化
-//! 播放与暂停/恢复/停止/seek/状态查询/OnKey 阈值（PlayerKey 以 u64 跨 FFI）。
-
 use yio_core::scene::animation::{
     player_key_as_u64, player_key_from_u64, register_on_key, PlayerPlayState,
 };
@@ -10,12 +7,7 @@ use yio_core::tween::{ease_from_ffi, prop_value_size, ShadowPair, TweenProp, Twe
 
 use crate::{ffi_guard, StageHandle};
 
-/// tween 提交 spec（#9 builder 契约的 FFI 形态；旧位置参 `yio_stage_tween` 已删——
-/// pre-1.0 无外部消费者，C# 同 commit 切 fluent wrapper）。
-///
-/// `ease_kind`/`ease_params` 值域见 core `tween::ease_ffi`（与 pkg 手编 ease tag 同一
-/// 数值契约）。`repeat` = 额外重播次数；`yoyo` != 0 = 奇数轮反向。
-/// C# 镜像由 csbindgen 生成（LayoutKind.Sequential，44B = 本 struct 的 ABI 断言）。
+/// repeat 是首次播放后的重复次数。yoyo 非零时，奇数次重复反向播放。
 #[repr(C)]
 pub struct YioTweenSpec {
     pub prop: u32,
@@ -28,15 +20,10 @@ pub struct YioTweenSpec {
     pub yoyo: u8,
 }
 
-/// ABI 布局锁：字段增删/重排会先炸这里（C# 镜像同尺寸断言在 headless 测试）。
 const _: () = assert!(std::mem::size_of::<YioTweenSpec>() == 44);
 
-/// 注册 tween（spec 形态）。start/end 指向 ≥value_size 个 f32（value_size 由 prop
-/// 隐含）。null 句柄/spec/null 指针 / 越界 prop/ease → no-op。
-/// Width/Height 载荷第 2 槽是域码（LenDomain 判别值，双端必须同域）——不一致 → no-op
-/// （C# builder 侧前置拦并抛契约异常，这里是防御底线）。
-/// BoxShadow 通道不走此入口（列表载荷）——走 `yio_stage_tween_shadow`。
-/// 越界 node / duration<=0 由 core update 处理（跳过/立即 complete）。
+/// start 和 end 各指向所选通道的完整分量。平移和缩放为 [x, y]，Transform 为 [tx, ty, sx, sy, 旋转弧度]。
+/// 颜色为 [r, g, b, a]，宽高为 [数值, LenDomain 单位码]，两端单位须相同。透明度、旋转弧度和 flex-grow 各取一个数。阴影使用 yio_stage_tween_shadow。
 #[no_mangle]
 pub extern "C" fn yio_stage_tween_spec(
     h: *mut StageHandle,
@@ -59,7 +46,7 @@ pub extern "C" fn yio_stage_tween_spec(
         };
         let sz = prop_value_size(prop) as usize;
         if sz == 0 {
-            return; // BoxShadow 走 shadow 专用入口
+            return;
         }
         let st = unsafe { std::slice::from_raw_parts(start, sz) };
         let en = unsafe { std::slice::from_raw_parts(end, sz) };
@@ -67,7 +54,7 @@ pub extern "C" fn yio_stage_tween_spec(
         let mut e = [0.0f32; 8];
         s[..sz].copy_from_slice(st);
         e[..sz].copy_from_slice(en);
-        // Width/Height 域码槽：双端同域且为合法 LenDomain 判别值。
+        // 两端长度单位一致时才可插值。
         if matches!(prop, TweenProp::Width | TweenProp::Height) {
             let (a, b) = (s[1] as i32, e[1] as i32);
             if a != b || yio_core::scene::LenDomain::try_from_code(a as u32).is_none() {
@@ -92,9 +79,7 @@ pub extern "C" fn yio_stage_tween_spec(
     })
 }
 
-/// box-shadow 列表 tween（#10）。每层 9 个 f32：
-/// [ox, oy, spread, blur, r, g, b, a, inset_flag]，inset_flag ≠ 0 = inset。
-/// 层数上限 12（core MAX 层限制内）。null 指针 / 层数越界 / prop 载荷缺失 → no-op。
+/// 两端各需 1 至 12 层，任一端为 0 层时跳过本次补间。每层为 9 个浮点数，依次是偏移 x/y、扩展、模糊、RGBA 和内阴影标志。
 #[no_mangle]
 pub extern "C" fn yio_stage_tween_shadow(
     h: *mut StageHandle,
@@ -123,10 +108,9 @@ pub extern "C" fn yio_stage_tween_shadow(
         }
         let unpack = |ptr: *const f32, n: u32| -> Option<Vec<BoxShadow>> {
             if n == 0 {
-                return None; // 空列表端点 = box-shadow:none（合法端点，动画淡出）
+                return None;
             }
             let raw = unsafe { std::slice::from_raw_parts(ptr, n as usize * 9) };
-            // 定长 9 浮点一层：as_chunks 直接给 [[f32; 9]]，无余数语义（长度必整除）。
             let (layers, _) = raw.as_chunks::<9>();
             Some(
                 layers
@@ -168,7 +152,7 @@ pub extern "C" fn yio_stage_tween_shadow(
     })
 }
 
-/// 停该节点该 prop 的 tween（override 保留末值）。
+/// 停止该通道的补间并保留当前覆盖值。
 #[no_mangle]
 pub extern "C" fn yio_stage_kill_tween(h: *mut StageHandle, node_id: u64, prop: u32) {
     ffi_guard((), || {
@@ -182,7 +166,7 @@ pub extern "C" fn yio_stage_kill_tween(h: *mut StageHandle, node_id: u64, prop: 
     })
 }
 
-/// 清该节点所有动画 override（回 CSS）。
+/// 清除此节点的动画覆盖，恢复 CSS 值。
 #[no_mangle]
 pub extern "C" fn yio_stage_clear_anim(h: *mut StageHandle, node_id: u64) {
     ffi_guard((), || {
@@ -194,7 +178,7 @@ pub extern "C" fn yio_stage_clear_anim(h: *mut StageHandle, node_id: u64) {
     })
 }
 
-/// 清该节点某 prop 对应通道（回 CSS）。
+/// 清除指定属性的动画覆盖，恢复 CSS 值。
 #[no_mangle]
 pub extern "C" fn yio_stage_clear_anim_prop(h: *mut StageHandle, node_id: u64, prop: u32) {
     ffi_guard((), || {
@@ -208,19 +192,7 @@ pub extern "C" fn yio_stage_clear_anim_prop(h: *mut StageHandle, node_id: u64, p
     })
 }
 
-// C# `node.Play(name)` → Animation 句柄。PlayerKey 以 u64 跨 FFI
-// （slotmap `KeyData::as_ffi`，player_key_as_u64/from_u64 转换，0 = 恒无效 key）。
-// 句柄控制直接操作 scene.players（既有 `yio_node_parent` 同款 scene 直取模式，
-// 控制语义在 core 的 update_all/PlayerPlayState 层，FFI 保持薄包装）。
-
-/// 程序化启动 @keyframes 动画（spec §7.3 `play_animation`）。
-/// node = 目标节点 NodeId；name = UTF-8 字节（指针+len）。返 PlayerKey u64；失败返 0
-/// （null 句柄 / 非 UTF-8 / 无 scene / 节点无效 / keyframes 表无此 name）。
-///
-/// 建 **programmatic** player（sync_animation_players 完全跳过，不受 class 声明管）：
-/// spec 默认 = 1s / 无 delay / 单次迭代 / normal / fill both / cubic-out
-/// （C# `Play(name)` 无时长参数，默认由 core `play_programmatic` 定）。
-/// 立即写首帧（spec §5.2：不等下帧 step b，防 delay 期闪 base）。
+/// 播放已注册的关键帧动画。返回本次播放的句柄，0 表示失败。
 #[no_mangle]
 pub extern "C" fn yio_stage_play_animation(
     h: *mut StageHandle,
@@ -234,7 +206,6 @@ pub extern "C" fn yio_stage_play_animation(
             return INVALID;
         }
         let sh = unsafe { &mut *h };
-        // null/零长兜底为空串（from_raw_parts(null, 0) 是 UB）：空 name 查表失败 → INVALID。
         let name = if name.is_null() || name_len == 0 {
             ""
         } else {
@@ -253,9 +224,7 @@ pub extern "C" fn yio_stage_play_animation(
     })
 }
 
-/// 同 `yio_stage_play_animation`，显式指定时长（秒）。duration_s ≤ 0 / NaN 按 1s
-/// 默认。C# `Play(name, durationSeconds)` 重载走此入口——无 `animation:` 声明绑定的
-/// keyframes 无声明层时长，程序化播放节奏由调用方给。
+/// duration_s 以秒计，非正值或 NaN 使用默认时长 1 秒。
 #[no_mangle]
 pub extern "C" fn yio_stage_play_animation_dur(
     h: *mut StageHandle,
@@ -293,7 +262,6 @@ pub extern "C" fn yio_stage_play_animation_dur(
     })
 }
 
-/// 暂停 player（Playing → Paused，elapsed 冻结位置保持）。key 无效 / 非 Playing → no-op。
 #[no_mangle]
 pub extern "C" fn yio_stage_pause_animation(h: *mut StageHandle, key: u64) {
     ffi_guard((), || {
@@ -312,8 +280,7 @@ pub extern "C" fn yio_stage_pause_animation(h: *mut StageHandle, key: u64) {
     })
 }
 
-/// 恢复播放（Paused → Playing）。key 无效 / 非 Paused → no-op
-/// （Completed 是粘性完成态、Stopped 是终态，均不可恢复）。
+/// 仅恢复已暂停的播放。
 #[no_mangle]
 pub extern "C" fn yio_stage_resume_animation(h: *mut StageHandle, key: u64) {
     ffi_guard((), || {
@@ -332,9 +299,7 @@ pub extern "C" fn yio_stage_resume_animation(h: *mut StageHandle, key: u64) {
     })
 }
 
-/// 停止 player（scene 层**终态**，不可恢复，勿当暂停）。
-/// 只标记 Stopped：下帧 update_all 清本 player 通道 + 从 players 表移除，PlayerKey 失效。
-/// 此后 get_animation_state 恒 255（无效）。key 无效 → no-op。
+/// 停止后句柄不可恢复。
 #[no_mangle]
 pub extern "C" fn yio_stage_stop_animation(h: *mut StageHandle, key: u64) {
     ffi_guard((), || {
@@ -351,8 +316,7 @@ pub extern "C" fn yio_stage_stop_animation(h: *mut StageHandle, key: u64) {
     })
 }
 
-/// 读 player 时间轴位置（elapsed——含 delay 计时的唯一时间源头，spec §5.3）。
-/// key 无效 / 无 scene → 0.0（不 panic）。
+/// 返回含延迟的时间轴秒数，失效句柄返回 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_animation_time(h: *const StageHandle, key: u64) -> f32 {
     ffi_guard(f32::NAN, || {
@@ -371,8 +335,7 @@ pub extern "C" fn yio_stage_get_animation_time(h: *const StageHandle, key: u64) 
     })
 }
 
-/// seek：设 player.elapsed，下一帧 step b 按新位置采样（C# `Animation.Time` setter）。
-/// 时间源头单一是 elapsed，不校验范围（负值 = 仍在 delay 阶段之前）。key 无效 → no-op。
+/// 设置时间轴位置（秒），下一帧采样。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_animation_time(h: *mut StageHandle, key: u64, time: f32) {
     ffi_guard((), || {
@@ -389,8 +352,7 @@ pub extern "C" fn yio_stage_set_animation_time(h: *mut StageHandle, key: u64, ti
     })
 }
 
-/// 读 player 运行状态。Playing=0 / Paused=1 / Completed=2；Invalid=255（key 不存在 /
-/// 无 scene / Stopped——Stopped 是终态，下帧即回收，语义等同无效）。
+/// 0 为播放中，1 为暂停，2 为完成，255 为已停止或句柄失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_animation_state(h: *const StageHandle, key: u64) -> u8 {
     ffi_guard(u8::MAX, || {
@@ -414,9 +376,7 @@ pub extern "C" fn yio_stage_get_animation_state(h: *const StageHandle, key: u64)
     })
 }
 
-/// 注册 OnKey 百分比阈值（spec §7.3 `animation_on_key`；C# `Animation.OnKey(pct, cb)` 走此 FFI，
-/// 回调本身留 C# 按 playerKey 匹配触发）。pct 应 ∈ [0,1]（progress 域外永不触发，注册无害）。
-/// 重复注册同 pct 去重（register_on_key）。key 无效 → no-op。
+/// 注册 0 至 1 的进度阈值。跨过阈值时向宿主发送关键帧事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_animation_on_key(h: *mut StageHandle, key: u64, pct: f32) {
     ffi_guard((), || {

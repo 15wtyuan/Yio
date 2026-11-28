@@ -1,5 +1,4 @@
-//! 节点只读查询面：布局矩形/世界矩阵/sort_key/可见性/语义类型/id/class/opacity/
-//! computed style 快照、父子遍历、id 查找、交互标志读取。
+//! 节点查询。字符串输出使用 UTF-8 字节，容量不足时返回 -2，out_len 给出所需字节数。
 
 use yio_core::scene::NodeId;
 use yio_core::style::computed::ComputedNodeStyle;
@@ -8,10 +7,7 @@ use yio_core::transform;
 
 use crate::{ffi_guard, StageHandle};
 
-/// 读节点可获焦性（interaction.tabindex >= 0，Tab 链判据同源）。null 句柄 / 无 scene /
-/// 节点缺失 → -1（不与 false 混淆）。
-///
-/// **常驻（不 gate）。**
+/// 节点的 tabindex 为非负数时写入 1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_focusable(
     h: *const StageHandle,
@@ -36,10 +32,6 @@ pub extern "C" fn yio_stage_get_node_focusable(
     })
 }
 
-/// 读节点 touchable（interaction.touchable，hit_test 同源）。null 句柄 / 无 scene /
-/// 节点缺失 → -1（不与 false 混淆）。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_touchable(
     h: *const StageHandle,
@@ -64,10 +56,6 @@ pub extern "C" fn yio_stage_get_node_touchable(
     })
 }
 
-/// 读节点 draggable（interaction.draggable，drag_target 候选判据同源）。
-/// null 句柄 / 无 scene / 节点缺失 → -1（不与 false 混淆）。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_draggable(
     h: *const StageHandle,
@@ -92,12 +80,7 @@ pub extern "C" fn yio_stage_get_node_draggable(
     })
 }
 
-/// 读节点 LOOKUP_SCOPE 查找边界标记（组件展开域 host / ListView slot 根 / 实例根打此位）。
-/// C# Query&lt;T&gt;/Query(selector) 的 DFS 剪枝用——遇此标记的子节点 visit 后不下钻
-///（Get/TryGet 走 core find_node_by_id_in_subtree 已内置剪枝，本 FFI 补 Query 的 C# 侧路径）。
-/// null 句柄 / 无 scene / 节点缺失 → -1（不与 false 混淆）。
-///
-/// **常驻（不 gate）。**
+/// 返回查找边界标志。组件实例及列表行各自形成独立的后代查找范围。
 #[no_mangle]
 pub extern "C" fn yio_node_is_lookup_scope(h: *const StageHandle, node_id: u64) -> i32 {
     ffi_guard(-1, || {
@@ -119,11 +102,7 @@ pub extern "C" fn yio_node_is_lookup_scope(h: *const StageHandle, node_id: u64) 
     })
 }
 
-/// 读 CustomElement 原始 hyphen 标签名（`<game-item-card>` → "game-item-card"；打包期展开
-/// 保留，tag 选择器 + 诊断用）。双调法：首次 buf_cap 不足返 -2 + out_len 写所需字节数，
-/// 调用方二次调用取串。非 CustomElement / null 句柄 / 无 scene / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
+/// 读取自定义元素在源页面中的标签名。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_custom_tag(
     h: *const StageHandle,
@@ -164,9 +143,7 @@ pub extern "C" fn yio_stage_get_custom_tag(
     })
 }
 
-/// 返 parent node_id（C# 事件路由沿链用，spec §4.2）。根/越界/无 scene → u64::MAX（sentinel）。
-///
-/// **常驻（不 gate）：**runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+/// 没有父节点或节点无效时返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_node_parent(h: *const StageHandle, node_id: u64) -> u64 {
     ffi_guard(u64::MAX, || {
@@ -177,7 +154,7 @@ pub extern "C" fn yio_node_parent(h: *const StageHandle, node_id: u64) -> u64 {
         let sh = unsafe { &*h };
         match &sh.stage.scene {
             Some(scene) => {
-                // NodeId(u64) → slotmap lookup（代际安全）。无效/悬空 NodeId → sentinel。
+                // 节点 ID 包含代际，须用完整 ID 查找，以免读到已复用的槽位。
                 match scene.get(NodeId(node_id)) {
                     Some(n) => n.parent.map(|p| p.0).unwrap_or(ROOT_SENTINEL),
                     None => ROOT_SENTINEL,
@@ -188,10 +165,7 @@ pub extern "C" fn yio_node_parent(h: *const StageHandle, node_id: u64) -> u64 {
     })
 }
 
-/// 按 CSS id 属性查节点（业务用 id 定位节点替代硬编码 build 序 id）。
-/// id = UTF-8 字节（指针+len）。返 node_id；null 句柄/非 UTF-8/无匹配 → 0xFFFF_FFFF（sentinel，同 node_parent）。
-///
-/// **常驻（不 gate）：**runtime 稳定入口，`--no-default-features` 构建的 .dll 仍有本函数。
+/// 未找到指定 HTML id 时返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_find_node_by_id(
     h: *const StageHandle,
@@ -216,11 +190,7 @@ pub extern "C" fn yio_stage_find_node_by_id(
     })
 }
 
-/// 在 root 子树内 DFS 查找 id 属性匹配的首个节点（self-exclusive：从 root 的直接子开始 DFS，root 自身 id_attr 不参与匹配，与 DOM querySelectorAll/Query<T> 一致）。
-/// root、id = UTF-8 字节（指针+len）。返 node_id；null 句柄/非 UTF-8/无匹配 → u64::MAX（sentinel）。
-/// 替代"全局首匹配 + 父链后过滤"——C# TryGet/Get 用此入口避免 list slot 间 id 碰撞。
-///
-/// **常驻（不 gate）：**runtime 稳定入口。
+/// 从 root 的直接子节点开始，按文档顺序返回首个匹配的后代。未命中返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_find_node_by_id_in_subtree(
     h: *const StageHandle,
@@ -246,7 +216,7 @@ pub extern "C" fn yio_stage_find_node_by_id_in_subtree(
     })
 }
 
-/// 读节点 layout_rect。null 句柄/无效 node → out 填 0（不 panic）。
+/// 缺少布局时输出零矩形。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_layout_rect(
     h: *const StageHandle,
@@ -289,10 +259,7 @@ pub extern "C" fn yio_stage_get_node_layout_rect(
     })
 }
 
-/// 读节点 world transform（compute_world_transforms 产物）。null/无效 → 写 identity。
-/// out: a,b,c,d,tx,ty（6 个 f32，Affine2 列主序）。对齐 get_node_layout_rect 惯例
-/// （独立 *mut out + 无状态码 + null/无效写默认）。空 div（merge_meshes 后 RenderNode
-/// 消失）仍可查——world_transforms 保留全节点（与 node_sort_keys 同）。
+/// 按 a、b、c、d、tx、ty 顺序写入二维仿射矩阵，节点无效时输出单位矩阵。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_world_matrix(
     h: *const StageHandle,
@@ -311,7 +278,7 @@ pub extern "C" fn yio_stage_get_node_world_matrix(
             let sh = unsafe { &*h };
             sh.stage.get_node_world_matrix(NodeId(node_id))
         }
-        .unwrap_or(transform::IDENTITY); // [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+        .unwrap_or(transform::IDENTITY);
         if !out_a.is_null() {
             unsafe {
                 *out_a = m[0];
@@ -345,7 +312,7 @@ pub extern "C" fn yio_stage_get_node_world_matrix(
     })
 }
 
-/// 读节点 sort_key（merge 前快照，DFS 序号）。null/无效 → 写 0。
+/// 写入网格合批前的排序键，节点无效时写入 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_sort_key(h: *const StageHandle, node_id: u64, out: *mut u32) {
     ffi_guard((), || {
@@ -364,7 +331,6 @@ pub extern "C" fn yio_stage_get_node_sort_key(h: *const StageHandle, node_id: u6
     })
 }
 
-/// 读节点可见性（存在 + 非 display:none）。null/无效 → 写 0（false）。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_visible(h: *const StageHandle, node_id: u64, out: *mut u8) {
     ffi_guard((), || {
@@ -382,8 +348,7 @@ pub extern "C" fn yio_stage_get_node_visible(h: *const StageHandle, node_id: u64
     })
 }
 
-/// FFI 稳定快照（#[repr(C)] POD）。enum→u8（match 稳定化，不靠 enum 隐式 repr），
-/// Option<[f32;4]>→present flag + 数组。csbindgen 自动生成 struct C# stub；如需重排字段可扩展或手写覆盖。
+/// 固定的 C 布局。可选颜色用单独的存在标志区分透明色和缺省值。
 #[repr(C)]
 #[derive(Default, Copy, Clone, Debug)]
 pub struct ComputedNodeStyleRepr {
@@ -405,9 +370,6 @@ pub struct ComputedNodeStyleRepr {
 }
 
 impl ComputedNodeStyleRepr {
-    /// 从 typed `ComputedNodeStyle` 投影 FFI 稳定布局。
-    /// `DisplayMode`/`OverflowMode` 是 `#[repr(u8)]` 可直接 `as u8`；`taffy::FlexDirection`
-    /// （外部类型，无 repr 保证）与 `TextAlign`（无 repr）用 `match` 显式映射，不依赖判别值。
     fn from_computed(c: &ComputedNodeStyle) -> Self {
         let (bg_present, background_color) = match c.background_color {
             Some(col) => (1, col),
@@ -446,9 +408,7 @@ impl ComputedNodeStyleRepr {
     }
 }
 
-/// 读节点语义类型。return code：0 = ok 且 `*out` = kind 判别值；非 0 = 失败（节点不存在
-/// 或 `out` = null）。不用 `-> u8` + 0 哨兵：`NodeKind` 首变体 `Container` 判别值 = 0，
-/// 会与「不存在」撞。`NodeKind` 是 `#[repr(u8)]`，`k as u8` 跨 FFI 稳定。
+/// 成功时写入节点类型的稳定数值，失败返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_kind(
     h: *const StageHandle,
@@ -473,10 +433,7 @@ pub extern "C" fn yio_stage_get_node_kind(
     })
 }
 
-/// 读节点 HTML `id` 属性（authoring id；未声明 → rc=0 + len=0 空串）。
-/// return-code + out-param（ptr+len）双调法（同 get_control_text）：buf_cap 足够 →
-/// rc=0 写 buf[..*out_len]；不够（含 0 探大小）→ rc=-2 + *out_len=所需；null 句柄 /
-/// 无 scene / 死节点 → rc=-1。调试探针（pick 命中链）与 authoring id 读取用。
+/// 无 id 时写入零长度并返回 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_id_attr(
     h: *const StageHandle,
@@ -514,12 +471,7 @@ pub extern "C" fn yio_stage_get_node_id_attr(
     })
 }
 
-/// 读 TextNode 文本内容（core 真值，`Scene.text_contents`；无条目 → rc=0 + 空串——
-/// 与 id_attr 的「未声明」同语义，调用方拿空串即可）。双调法同
-/// [`yio_stage_get_node_id_attr`]：buf_cap 足够 → rc=0 写 buf[..*out_len]；不够（含 0 探
-/// 大小）→ rc=-2 + *out_len=所需；null 句柄 / 无 scene / 死节点 → rc=-1（*out_len 置 0）。
-/// 投影层 TextNode.Text getter 走本出口：C# 侧镜像只在 set_text 路径更新，pkg 烙入的
-/// HTML 文本从不过 C# setter，读镜像会把合法初值读成空串（showcase tree 页读数实锤）。
+/// 返回节点当前的文本，包括从页面包加载的初始值。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_text(
     h: *const StageHandle,
@@ -562,12 +514,7 @@ pub extern "C" fn yio_stage_get_node_text(
     })
 }
 
-/// 读 Image 节点的 src（atlas sprite_key；core 真值，`Scene.image_srcs`；无条目 → rc=0 +
-/// 空串——与 text 同语义）。双调法同 [`yio_stage_get_node_text`]：buf_cap 足够 → rc=0 写
-/// buf[..*out_len]；不够（含 0 探大小）→ rc=-2 + *out_len=所需；null 句柄 / 无 scene /
-/// 死节点 → rc=-1（*out_len 置 0）。与 [`crate::node_setters::yio_stage_set_src`] 成对；
-/// C# Image.Src getter 走本出口（HTML 烙入的 src 从不过 C# setter，读镜像恒空串——
-/// 同 TextNode.Text 的 ghost state 预案）。
+/// 返回工作区内的图片路径，未设置时长度为 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_src(
     h: *const StageHandle,
@@ -606,12 +553,7 @@ pub extern "C" fn yio_stage_get_src(
     })
 }
 
-/// 读 `<a>` 节点的 href（#74 链接目标，opaque 字符串；C# Link 事件处理按它路由）。
-/// 双调法同 [`yio_stage_get_node_id_attr`]：buf_cap 足够 → rc=0 写 buf[..*out_len]；
-/// 不够（含 0 探大小）→ rc=-2 + *out_len=所需；null 句柄 / 无 scene / 死节点 → rc=-1
-///（*out_len 置 0）。非 Link 节点或 link_hrefs 无条目 → rc=1（区别于 -1 的句柄错误：
-/// 调用方拿 1 判「不是链接」，拿 -1 判「参数/场景错误」）。href 由 instantiate 从
-/// pkg TemplateNode 灌入 `Scene.link_hrefs`（围栏保证非空）。
+/// 返回链接目标的原始 UTF-8 字节。没有目标返回 1，节点无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_link_href(
     h: *const StageHandle,
@@ -629,7 +571,6 @@ pub extern "C" fn yio_stage_get_link_href(
             unsafe { *out_len = 0 };
             return -1;
         };
-        // 先判节点存在（-1）再判是否 Link/有条目（1）——错误码分层见函数文档。
         let Some(node) = scene.get(NodeId(node_id)) else {
             unsafe { *out_len = 0 };
             return -1;
@@ -658,9 +599,6 @@ pub extern "C" fn yio_stage_get_link_href(
     })
 }
 
-/// 读节点 computed opacity（rematch 后 style.opacity，与渲染/命中同源）。
-/// 调试探针用：「播完即隐形」的演出层偷命中时 opacity=0 但仍接住指针——链顶即凶手。
-/// rc：0 = ok 且 *out 已填；1 = null 句柄 / 无 scene / 节点不存在 / out null。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_opacity(
     h: *const StageHandle,
@@ -685,9 +623,7 @@ pub extern "C" fn yio_stage_get_node_opacity(
     })
 }
 
-/// 读节点 class 列表（空格 join；无 class → rc=0 + len=0）。双调法同
-/// [`yio_stage_get_node_id_attr`]。调试探针用（ClassList 公共面是
-/// Contains/Add 族，无全量枚举——本出口补齐只读枚举）。
+/// 返回以空格分隔的类名，空列表的长度为 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_classes(
     h: *const StageHandle,
@@ -726,8 +662,7 @@ pub extern "C" fn yio_stage_get_node_classes(
     })
 }
 
-/// 读节点 computed style 快照。return code：0 = ok 且 `*out` 填好；非 0 = 失败（节点不存在
-/// 或 `out` = null）。
+/// 写出最近一次样式计算的结果。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_computed_style(
     h: *const StageHandle,
@@ -752,9 +687,7 @@ pub extern "C" fn yio_stage_get_node_computed_style(
     })
 }
 
-/// 读节点子节点数。返回 i32：≥0 = 子节点数；-1 = err（null 句柄 / 节点不 live）。
-///
-/// **常驻（不 gate）。**
+/// 返回直接子节点数，节点无效时返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_child_count(h: *const StageHandle, node: u64) -> i32 {
     ffi_guard(-1, || {
@@ -769,11 +702,7 @@ pub extern "C" fn yio_stage_get_child_count(h: *const StageHandle, node: u64) ->
     })
 }
 
-/// 读节点子节点 NodeId 列表，写入 `out` buffer（u64 per slot）。
-/// 返回 i32：≥0 = 实际写入数；负值 = err（-1 = null 句柄 / 节点不 live；
-/// -(n+2) = buffer 不够，n = 所需 cap）。调用方遇负值重分配 n+ 容量再调。
-///
-/// **常驻（不 gate）。**
+/// 返回写入的节点数。-1 表示节点或句柄无效，容量不足时返回 -(所需数量 + 2)。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_children(
     h: *const StageHandle,
@@ -805,10 +734,6 @@ pub extern "C" fn yio_stage_get_children(
     })
 }
 
-/// 读节点 disabled 伪类态（`NodeFlags::DISABLED`）。null 句柄 / 无 scene / 节点缺失 → 写 0（false）。
-/// 与 `yio_stage_set_node_disabled` 对称的读出口（伪类态级联查询用）。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_node_disabled(h: *const StageHandle, node_id: u64, out: *mut u8) {
     ffi_guard((), || {
@@ -826,14 +751,7 @@ pub extern "C" fn yio_stage_get_node_disabled(h: *const StageHandle, node_id: u6
     })
 }
 
-/// 取走节点死亡通知队列（RegisterComponent OnDisconnected 的数据源）。
-/// take 语义：core 队列读+清，快照缓存于 handle（`removed_blob`），返 `*const u64`
-/// 首址 + 写 `out_len`（条数；NodeId 是 u64 透明句柄）。空队列 / null 句柄 /
-/// out_len null → null + 0。指针到下次调本函数（或 handle 释放）失效——宿主每帧
-/// 读后即弃。顺序 = 释放顺序（子树删除叶先于祖先）。任何删除路径（remove_node /
-/// list 槽位换绑淘汰克隆 / 内部剪枝）都经 `Scene::free_node_slot` 单一漏斗入队。
-///
-/// **常驻（不 gate）。**
+/// 取走已销毁的节点 ID，子节点先于父节点。缓冲区属于舞台，下次读取或舞台释放后失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_drain_removed_nodes(
     h: *mut StageHandle,

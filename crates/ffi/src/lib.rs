@@ -27,7 +27,6 @@ mod stage;
 mod style_sheet;
 mod text;
 
-// 路径稳定：crate 内测试（use crate::*）与外部消费者经根路径取全部导出面。
 pub use animation::*;
 pub use controls::*;
 pub use events::*;
@@ -47,7 +46,6 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU32, Ordering};
 use yio_core::stage::Stage;
 
-/// FFI panic 兜底计数：guard 捕获的 panic 累计（0 = 从未）。
 static FFI_PANIC_COUNT: AtomicU32 = AtomicU32::new(0);
 
 // 宿主需要可读的错误返回值，Rust 的 panic 不能跨过 C ABI。
@@ -61,16 +59,13 @@ fn ffi_guard<R>(fallback: R, f: impl FnOnce() -> R) -> R {
     }
 }
 
-/// 读 FFI panic 兜底累计计数（后端每帧轮询，变化即有 Rust panic 被吞）。
+/// 各入口累计截获的 panic 次数，可供宿主监测。
 #[no_mangle]
 pub extern "C" fn yio_ffi_panic_count() -> u32 {
     FFI_PANIC_COUNT.load(Ordering::Relaxed)
 }
 
-/// 版本字符串（C null-terminated `b"v1e\0"`）。
-///
-/// 返回 `*const u8`（csbindgen 映射为 C# `byte*`）；CString::as_ptr 给的是
-/// `*const c_char`（i8），这里 cast 对齐签名。OnceLock 缓存，避免每次分配+泄漏。
+/// 返回进程生命周期内有效的 NUL 结尾 ABI 版本字符串。
 #[no_mangle]
 pub extern "C" fn yio_version() -> *const u8 {
     ffi_guard(std::ptr::null(), || {
@@ -81,26 +76,23 @@ pub extern "C" fn yio_version() -> *const u8 {
     })
 }
 
-/// NUL-terminated version of the released native runtime.
+/// 返回 NUL 结尾的软件包版本，指针在进程生命周期内有效。
 #[no_mangle]
 pub extern "C" fn yio_release_version() -> *const u8 {
     concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr()
 }
 
-/// opaque 句柄：Stage + 缓存的最近一帧 blob（borrow_frame 返回它的指针，下帧 reset）。
+/// 舞台持有各借用接口的输出缓冲区，调用方不得释放这些指针。
 pub struct StageHandle {
     stage: Stage,
     events: std::cell::OnceCell<Vec<event_packet::EventPacket>>,
     legacy_events: std::cell::OnceCell<Vec<event_packet::LegacyEvent>>,
-    frame_blob: Vec<u8>,    // borrow_frame 返回 &this[..]；tick 时被覆盖。
-    dump_blob: CString,     // dump_scene 缓存（Rust 拥有）
-    tree_blob: CString,     // dump_tree 缓存（Rust 拥有）
-    warnings_blob: CString, // take_warnings 缓存（Rust 拥有）
-    /// drain_removed_nodes 最近一次快照（Rust 拥有；指针到下次 drain 失效）。
+    frame_blob: Vec<u8>,
+    dump_blob: CString,
+    tree_blob: CString,
+    warnings_blob: CString,
     removed_blob: Vec<u64>,
-    /// StyleSheet.Add 最近一次解析失败的消息缓存（#11；Rust 拥有，last_error 返回其指针）。
     style_err_blob: CString,
-    /// 同上：失败定位（1-based 行列，diag.location 拷贝；无失败 = 0/0）。
     style_err_line: u32,
     style_err_col: u32,
 }

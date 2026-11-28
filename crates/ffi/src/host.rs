@@ -1,8 +1,3 @@
-//! 资源宿主生命周期：host 句柄创建/释放 + 宿主级资源操作（字体注册/回退链/包/
-//! 图尺寸/glyph atlas 拉取）。Stage 侧同名入口保留且行为等价（自建宿主的 Stage
-//! 在自己宿主上操作；`yio_stage_new_bound` 挂接的 Stage 在共享宿主上操作——
-//! 即 stage 级入口在多 Stage 下是「宿主操作的路由糖」）。
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -11,15 +6,11 @@ use yio_core::stage::{LoadPkgError, Stage};
 
 use crate::{ffi_guard, StageHandle};
 
-/// opaque 宿主句柄：`Rc<RefCell<ResourceHost>>`。`yio_stage_new_bound` 克隆 Rc
-/// 挂进 Stage；宿主释放须在所有挂接 Stage 释放之后（顺序由 C# 侧保证，越序 =
-/// Stage 悬垂 Rc 仍安全——Rc 引用计数使 host_free 后 Stage 自持的克隆仍有效，
-/// 真正释放发生在最后一个引用 drop）。
+/// 舞台持有共享资源的引用。释放宿主句柄后，已绑定的舞台仍可使用资源。
 pub struct HostHandle {
     host: Rc<RefCell<ResourceHost>>,
 }
 
-/// 创建宿主句柄。字体/atlas/包/图尺寸先于此注册，再 `yio_stage_new_bound` 挂 Stage。
 #[no_mangle]
 pub extern "C" fn yio_host_new() -> *mut HostHandle {
     ffi_guard(std::ptr::null_mut(), || {
@@ -29,7 +20,7 @@ pub extern "C" fn yio_host_new() -> *mut HostHandle {
     })
 }
 
-/// null-safe 释放宿主句柄。挂接中的 Stage 仍持 Rc 克隆，资源随最后一个引用释放。
+/// 可传空句柄。最后一个宿主或舞台引用释放后，资源随之回收。
 #[no_mangle]
 pub extern "C" fn yio_host_free(h: *mut HostHandle) {
     ffi_guard((), || {
@@ -42,8 +33,7 @@ pub extern "C" fn yio_host_free(h: *mut HostHandle) {
     })
 }
 
-/// 挂外部宿主建 Stage（多 Stage 共享一份资源驻留）。失败返回 null。
-/// 老入口 `yio_stage_new` 等价「自建独占宿主」——单 Stage 用法不变。
+/// 创建与宿主共用字体、包及图集的舞台。失败返回空指针。
 #[no_mangle]
 pub extern "C" fn yio_stage_new_bound(h: *mut HostHandle, w: f32, hgt: f32) -> *mut StageHandle {
     ffi_guard(std::ptr::null_mut(), || {
@@ -71,8 +61,7 @@ pub extern "C" fn yio_stage_new_bound(h: *mut HostHandle, w: f32, hgt: f32) -> *
     })
 }
 
-/// 宿主级字体注册（签名/语义同 `yio_stage_register_font`，落共享宿主）。
-/// 返回 0=成功，-1=错误。
+/// 非零 is_default 将字体设为宿主的默认字体。返回 0 表示成功，-1 表示失败。
 #[no_mangle]
 pub extern "C" fn yio_host_register_font(
     h: *mut HostHandle,
@@ -101,7 +90,7 @@ pub extern "C" fn yio_host_register_font(
     })
 }
 
-/// 宿主级回退链（签名/语义同 `yio_stage_set_fallback_families`，落共享宿主）。
+/// 用换行分隔 UTF-8 字体族名，空列表清除回退链。
 #[no_mangle]
 pub extern "C" fn yio_host_set_fallback_families(
     h: *mut HostHandle,
@@ -132,9 +121,7 @@ pub extern "C" fn yio_host_set_fallback_families(
     })
 }
 
-/// 宿主级包装载（签名/语义同 `yio_stage_load_package`，落共享宿主）。
-/// 0=ok；1=TooOld；2=TooNew；-1=其他 err。版本记录由 core 侧写入宿主
-/// （`yio_stage_last_pkg_load_version` 对共享宿主同样可见）。
+/// 返回 0 表示成功，1 表示包格式太旧，2 表示太新，-1 表示其他错误。
 #[no_mangle]
 pub extern "C" fn yio_host_load_package(
     h: *mut HostHandle,
@@ -165,7 +152,7 @@ pub extern "C" fn yio_host_load_package(
     })
 }
 
-/// 宿主级图尺寸批量注入（签名/语义同 `yio_stage_set_image_sizes`，落共享宿主）。
+/// paths 是 count 个以 NUL 结束的 UTF-8 路径，宽和高按相同下标对应。
 #[no_mangle]
 pub extern "C" fn yio_host_set_image_sizes(
     h: *mut HostHandle,
@@ -200,7 +187,7 @@ pub extern "C" fn yio_host_set_image_sizes(
     })
 }
 
-/// 宿主级 glyph atlas 脏页拉取（签名/语义同 `yio_stage_font_atlas_dirty_pages`）。
+/// 返回实际写入的页号数。结果等于容量时请扩大缓冲区重读。
 #[no_mangle]
 pub extern "C" fn yio_host_font_atlas_dirty_pages(
     h: *const HostHandle,
@@ -224,7 +211,7 @@ pub extern "C" fn yio_host_font_atlas_dirty_pages(
     })
 }
 
-/// 宿主级 glyph atlas 页像素拉取（签名/语义同 `yio_stage_font_atlas_page`，双调法）。
+/// 传零容量查询 R8 像素的字节数。缓冲区足够时写入像素和尺寸，无此页返回 0。
 #[no_mangle]
 pub extern "C" fn yio_host_font_atlas_page(
     h: *const HostHandle,
@@ -239,7 +226,6 @@ pub extern "C" fn yio_host_font_atlas_page(
             return 0;
         }
         let host = unsafe { (*h).host.clone() };
-        // 先探所需大小（传空 buf，不碰 out_buf 指针）
         let needed = {
             let host = host.borrow();
             let (_, pw, ph) = host.glyph_atlas.page_bytes(page);
@@ -275,7 +261,7 @@ pub extern "C" fn yio_host_font_atlas_page(
     })
 }
 
-/// 宿主级清脏页（签名/语义同 `yio_stage_font_atlas_clear_dirty`）。
+/// 仅在宿主的脏页全部上传后调用。
 #[no_mangle]
 pub extern "C" fn yio_host_font_atlas_clear_dirty(h: *mut HostHandle) {
     ffi_guard((), || {

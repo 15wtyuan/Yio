@@ -1,23 +1,11 @@
-//! 控件状态面：ProgressBar/Slider 的 value/max/step、Toggle/Radio 的 checked、
-//! Dropdown/TabList 的选中态、NumberField 数值读写（含派生字符串读的公共骨架）。
+//! 控件状态接口。除单独注明的返回值外，读写成功返回 0，句柄、控件类型或参数无效返回 -1。
 
 use yio_core::scene::node::{ControlState, EditState};
 use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
 
-// 业务读写 ProgressBar/Slider 的 value/max、Toggle/Radio 的 checked，
-// 以及运行时高频 transform（拖拽 thumb）。所有 getter 走 return-code + out-param
-// （rc=0 严格意味 *out 已填；非 0 = err），避免 enum 判别值 0 与哨兵撞。
-//
-// 实现走「clone ControlState → 改字段 → re-ensure」模式：ControlTable 是 HashMap，
-// 原地改需 &mut 借出后写回不便，clone 后整覆盖更直捷且 ControlState 小（克隆成本低）。
-// 非语义适用（如 Progress 的 min/step）→ -1，不静默降级。
-
-/// 设控件 value（ProgressBar / Slider）。ProgressBar clamp [0, max]；
-/// Slider clamp [min, max] 并按 step 量化。非 value 控件 / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 数值限制在控件的最小值与最大值之间。滑块还按步长取整。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_value(
     h: *mut StageHandle,
@@ -44,9 +32,6 @@ pub extern "C" fn yio_stage_set_control_value(
                 indeterminate,
                 ..
             } => {
-                // 存储的 min/max 来自 ControlInit（instantiate sanitize 到 min≤max）或
-                // set_control_min/max（各自 guard），但 FFI 边界纵深守卫：min>max 会让
-                // clamp panic（镜像 Slider arm 的 lo/hi 交换守卫）。
                 let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
                 let clamped = value.clamp(lo, hi);
                 ControlState::Progress {
@@ -63,7 +48,6 @@ pub extern "C" fn yio_stage_set_control_value(
                 dragging,
                 ..
             } => {
-                // 同上：clamp(min,max) 在 min>max 时 panic，FFI 边界纵深守卫。
                 let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
                 let clamped = value.clamp(lo, hi);
                 let quantized = if step > 0.0 {
@@ -71,8 +55,7 @@ pub extern "C" fn yio_stage_set_control_value(
                 } else {
                     clamped
                 };
-                // 量化可能把值推过 hi（如 lo=0,hi=100,step=6,v=100 → 102），
-                // 重新 clamp 回 [lo,hi]，保证不违反区间契约。
+                // 步长取整可能越过上界，须再次限制范围。
                 let quantized = quantized.clamp(lo, hi);
                 ControlState::Slider {
                     value: quantized,
@@ -89,10 +72,6 @@ pub extern "C" fn yio_stage_set_control_value(
     })
 }
 
-/// 读控件 value（ProgressBar / Slider）。rc=0 且 *out 已填；非 value 控件 / null out /
-/// 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_value(
     h: *const StageHandle,
@@ -117,9 +96,6 @@ pub extern "C" fn yio_stage_get_control_value(
     })
 }
 
-/// 设控件 checked（Toggle / Radio）。非 check 控件 / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_checked(
     h: *mut StageHandle,
@@ -149,10 +125,6 @@ pub extern "C" fn yio_stage_set_control_checked(
     })
 }
 
-/// 读控件 checked（Toggle / Radio）。rc=0 且 *out 已填；非 check 控件 / null out /
-/// 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_checked(
     h: *const StageHandle,
@@ -177,9 +149,6 @@ pub extern "C" fn yio_stage_get_control_checked(
     })
 }
 
-/// 设控件 max（ProgressBar / Slider / NumberField）。null 句柄 / 非值控件 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_max(h: *mut StageHandle, node_id: u64, max: f32) -> i32 {
     ffi_guard(-1, || {
@@ -202,10 +171,7 @@ pub extern "C" fn yio_stage_set_control_max(h: *mut StageHandle, node_id: u64, m
                 indeterminate,
                 ..
             } => {
-                // Progress 的区间守卫与 Slider 同口径：f32::clamp 在 min > max 时 panic，
-                // FFI 不可因 caller 输入 abort 宿主进程（max.max(min) 守卫）。
                 let max = max.max(min);
-                // 改 max 后把 value 重新 clamp 进新区间（避免 value > max 的悬空态）
                 let value = value.clamp(min, max);
                 ControlState::Progress {
                     value,
@@ -223,7 +189,6 @@ pub extern "C" fn yio_stage_set_control_max(h: *mut StageHandle, node_id: u64, m
             } => {
                 let max = max.max(min);
                 let clamped = value.clamp(min, max);
-                // 改 max 后重新量化（与 set_control_value 同口径，维持 step 对齐不变量）。
                 let value = if step > 0.0 {
                     ((clamped - min) / step).round() * step + min
                 } else {
@@ -258,9 +223,6 @@ pub extern "C" fn yio_stage_set_control_max(h: *mut StageHandle, node_id: u64, m
     })
 }
 
-/// 读控件 max（ProgressBar / Slider / NumberField）。非值控件 / null out / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_max(
     h: *const StageHandle,
@@ -289,10 +251,7 @@ pub extern "C" fn yio_stage_get_control_max(
     })
 }
 
-/// 设控件 min（ProgressBar / Slider / NumberField）。null 句柄 / 节点缺失 → -1。
-/// 改 min 后 value 重新 clamp。
-///
-/// **常驻（不 gate）。**
+/// 改变边界时同步调整控件值。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_min(h: *mut StageHandle, node_id: u64, min: f32) -> i32 {
     ffi_guard(-1, || {
@@ -361,9 +320,6 @@ pub extern "C" fn yio_stage_set_control_min(h: *mut StageHandle, node_id: u64, m
     })
 }
 
-/// 读控件 min（ProgressBar / Slider / NumberField）。非数值控件 / null out / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_min(
     h: *const StageHandle,
@@ -392,11 +348,7 @@ pub extern "C" fn yio_stage_get_control_min(
     })
 }
 
-/// 设控件 step（Slider / NumberField；ProgressBar 无 step 语义 → -1）。
-/// null 句柄 / 节点缺失 → -1。改 step 不重量化 value（对齐 Slider arm：量化只在
-/// set value 时发生，改步长只影响后续写入）。
-///
-/// **常驻（不 gate）。**
+/// 滑块和数字输入框使用此步长，0 表示连续取值。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_step(h: *mut StageHandle, node_id: u64, step: f32) -> i32 {
     ffi_guard(-1, || {
@@ -420,8 +372,6 @@ pub extern "C" fn yio_stage_set_control_step(h: *mut StageHandle, node_id: u64, 
                 dragging,
                 ..
             } => {
-                // step 语义为正（量化步长）：负值/NaN 无意义，拒绝而非存脏（下游 step>0.0
-                // 守卫虽不 panic，但存负 step 会让 set_control_value 的量化分支走错路径）。
                 if !step.is_finite() || step < 0.0 {
                     return -1;
                 }
@@ -434,7 +384,6 @@ pub extern "C" fn yio_stage_set_control_step(h: *mut StageHandle, node_id: u64, 
                 }
             }
             ControlState::NumberField { edit, min, max, .. } => {
-                // 同 Slider：负 / NaN 拒绝（set_number_value 的量化分支同样假设 step>0）。
                 if !step.is_finite() || step < 0.0 {
                     return -1;
                 }
@@ -452,15 +401,11 @@ pub extern "C" fn yio_stage_set_control_step(h: *mut StageHandle, node_id: u64, 
     })
 }
 
-/// NumberField value 文本按 [min,max] 重约束：parse → clamp → step 量化 → re-format 写回
-/// （与 set_number_value 同口径，value 在 NumberField 存文本）。改界后 value 可能越出新区间，
-/// 必须重写文本保持一致；文本非数值（用户手输中）时不动 value——界只约束后续写入。
-/// value 长度变化后 cursor/anchor 收缩到新 len（字节偏移不可越界）。
+/// 调整边界后同步更新数值文本和光标。保留用户正在输入的非数值文本。
 fn renumber_edit_value(edit: &mut EditState, min: f32, max: f32, step: f32) {
     let Ok(v) = edit.value.parse::<f32>() else {
         return;
     };
-    // clamp：min>max 时 swap，保 clamp 闭区间不 panic（同 set_number_value 纵深守卫）。
     let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
     let quantized = if step > 0.0 {
         ((v.clamp(lo, hi) - lo) / step).round() * step + lo
@@ -472,9 +417,6 @@ fn renumber_edit_value(edit: &mut EditState, min: f32, max: f32, step: f32) {
     edit.anchor = edit.anchor.min(edit.value.len());
 }
 
-/// 读控件 step（Slider / NumberField）。非数值控件 / null out / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_step(
     h: *const StageHandle,
@@ -499,10 +441,6 @@ pub extern "C" fn yio_stage_get_control_step(
     })
 }
 
-/// 读 ProgressBar indeterminate（不确定进度态）。非 Progress / null out / 节点缺失 → -1。
-/// 纯状态位（视觉由作者 CSS 表达，core 不做 marquee 渲染）。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_indeterminate(
     h: *const StageHandle,
@@ -527,10 +465,7 @@ pub extern "C" fn yio_stage_get_control_indeterminate(
     })
 }
 
-/// 设 ProgressBar indeterminate。写状态位（value/max 不动——不确定态下 value 语义由
-/// caller 自定，CSS 视觉切换走作者选择器）。非 Progress / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
+/// 仅改变不确定进度的状态，具体表现由样式定义。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_control_indeterminate(
     h: *mut StageHandle,
@@ -545,7 +480,6 @@ pub extern "C" fn yio_stage_set_control_indeterminate(
         let Some(scene) = sh.stage.scene.as_mut() else {
             return -1;
         };
-        // 原地改（get_mut），不重建 ControlState（保 variant 口径，同 set_number_value）。
         match scene.controls.get_mut(NodeId(node_id)) {
             Some(ControlState::Progress { indeterminate, .. }) => {
                 *indeterminate = v != 0;
@@ -556,11 +490,7 @@ pub extern "C" fn yio_stage_set_control_indeterminate(
     })
 }
 
-/// 读 RadioButton 分组名（HTML name 语义：同名组互斥，打包期从 data-name bake）。
-/// return-code + out-param（ptr+len）双调法，同 get_control_text：buf_cap 足够 → rc=0；
-/// 不够 → rc=-2 + *out_len=所需（caller 扩容重调）；非 Radio / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 读取单选组名的 UTF-8 字节。缓冲区不足时返回 -2 并写入所需字节数。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_radio_name(
     h: *const StageHandle,
@@ -598,12 +528,7 @@ pub extern "C" fn yio_stage_get_radio_name(
     })
 }
 
-/// 读 Dropdown 当前选中项的 value（`value` 属性优先，缺席回落该项文本——HTML 语义）。
-/// return-code + out-param（ptr+len）双调法，同 get_radio_name：buf_cap 足够 → rc=0；
-/// 不够 → rc=-2 + *out_len=所需；非 Dropdown / null 句柄 → -1；无选项（value 为 null
-/// 语义）→ rc=1（*out_len=0，不写 buf）。
-///
-/// **常驻（不 gate）。**
+/// 读取选中项的 value，缺省时使用选项文本。没有选项返回 1，容量不足返回 -2 并写入所需字节数。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_dropdown_selected_value(
     h: *const StageHandle,
@@ -629,10 +554,7 @@ pub extern "C" fn yio_stage_get_dropdown_selected_value(
     })
 }
 
-/// 读单个 option 的 value（同 dropdown_selected_value 的 fallback 语义，按 option
-/// 自身序号取）。双调法同上；非 option / 上溯无 Dropdown / null 句柄 → -1。
-///
-/// **常驻（不 gate）。**
+/// 返回选项的 value 或选项文本。容量不足时返回 -2 并写入所需字节数。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_option_value(
     h: *const StageHandle,
@@ -655,10 +577,7 @@ pub extern "C" fn yio_stage_get_option_value(
     })
 }
 
-/// option 是否为所属 Dropdown 的当前选中项（合成：序号 == 父 selected_index）。
-/// 1=选中，0=未选中，-1=非 option / 上溯无 Dropdown / null 句柄。
-///
-/// **常驻（不 gate）。**
+/// 选中返回 1，未选中返回 0，节点无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_is_option_selected(h: *const StageHandle, node_id: u64) -> i32 {
     ffi_guard(-1, || {
@@ -677,10 +596,7 @@ pub extern "C" fn yio_stage_is_option_selected(h: *const StageHandle, node_id: u
     })
 }
 
-/// option 在其所属 Dropdown 的声明序（0 基，与 selected_index / 键盘 seek 同口径）。
-/// -1 = 非 option / 上溯无 Dropdown / null 句柄。
-///
-/// **常驻（不 gate）。**
+/// 返回选项在所属下拉框中的零基索引，无效时返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_option_index(h: *const StageHandle, node_id: u64) -> i32 {
     ffi_guard(-1, || {
@@ -698,10 +614,7 @@ pub extern "C" fn yio_stage_get_option_index(h: *const StageHandle, node_id: u64
     })
 }
 
-/// tab 是否为所属 TabList 的当前激活项（合成：序号 == 父 selected_index，与
-/// aria-selected 派生同源）。1=激活，0=未激活，-1=非 tab / 上溯无 TabList / null 句柄。
-///
-/// **常驻（不 gate）。**
+/// 选中返回 1，未选中返回 0，节点无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_is_tab_selected(h: *const StageHandle, node_id: u64) -> i32 {
     ffi_guard(-1, || {
@@ -720,8 +633,6 @@ pub extern "C" fn yio_stage_is_tab_selected(h: *const StageHandle, node_id: u64)
     })
 }
 
-/// 控件派生字符串读的公共骨架：校验句柄 + 取 scene + 跑派生闭包。
-/// Ok(Some(v)) = 有值（由调用方写 buf）；Ok(None) = 语义空值；Err(rc) = 直接返回的错码。
 fn read_control_string(
     h: *const StageHandle,
     node_id: u64,
@@ -740,7 +651,6 @@ fn read_control_string(
     Ok(f(scene, NodeId(node_id)))
 }
 
-/// 把派生字符串写进 out（ptr+len 双调法收尾）：够 → rc=0；不够 → rc=-2 + *out_len=所需。
 fn write_out_string(v: &str, out: *mut u8, buf_cap: usize, out_len: *mut usize) -> i32 {
     let bytes = v.as_bytes();
     let needed = bytes.len();
@@ -759,10 +669,6 @@ fn write_out_string(v: &str, out: *mut u8, buf_cap: usize, out_len: *mut usize) 
     0
 }
 
-/// 读 Dropdown 当前选中项索引（`ControlState::Dropdown.selected_index`）。
-/// 非 Dropdown / null 句柄 / 节点缺失 / null out → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_dropdown_selected_index(
     h: *const StageHandle,
@@ -787,11 +693,7 @@ pub extern "C" fn yio_stage_get_dropdown_selected_index(
     })
 }
 
-/// 设 Dropdown 选中项。置 `value_lock=true` 防本轮 cascade 回写（popup option 子项的
-/// selected 类规则在 rematch 阶段读 value_lock 跳过回写）。事件发射（EVT_SELECTION_CHANGED）
-/// 在 tick，非此处——照 ValueChanged 模式。非 Dropdown / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
+/// 显式设置的选中项优先于样式重算。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_dropdown_selected_index(
     h: *mut StageHandle,
@@ -821,10 +723,6 @@ pub extern "C" fn yio_stage_set_dropdown_selected_index(
     })
 }
 
-/// 读 TabList 当前选中项索引（`ControlState::TabList.selected_index`）。
-/// 非 TabList / null 句柄 / 节点缺失 / null out → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_tablist_selected_index(
     h: *const StageHandle,
@@ -849,11 +747,6 @@ pub extern "C" fn yio_stage_get_tablist_selected_index(
     })
 }
 
-/// 设 TabList 选中项。TabList 无 `value_lock`（aria-selected 是只读合成属性，无 cascade
-/// 回写环，与 Dropdown 不同）。事件发射（EVT_SELECTION_CHANGED）在 tick（on_pointer_down/键盘），
-/// 非此处——本 setter 仅 host 驱动的程序化改态。非 TabList / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_tablist_selected_index(
     h: *mut StageHandle,
@@ -879,10 +772,6 @@ pub extern "C" fn yio_stage_set_tablist_selected_index(
     })
 }
 
-/// 读 Dropdown popup 是否展开（`ControlState::Dropdown.open`）。
-/// 非 Dropdown / null 句柄 / 节点缺失 / null out → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_get_dropdown_open(
     h: *const StageHandle,
@@ -907,9 +796,6 @@ pub extern "C" fn yio_stage_get_dropdown_open(
     })
 }
 
-/// 设 Dropdown popup 展开态。非 Dropdown / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
 #[no_mangle]
 pub extern "C" fn yio_stage_set_dropdown_open(h: *mut StageHandle, node_id: u64, open: u8) -> i32 {
     ffi_guard(-1, || {
@@ -931,10 +817,7 @@ pub extern "C" fn yio_stage_set_dropdown_open(h: *mut StageHandle, node_id: u64,
     })
 }
 
-/// 读 NumberField 数值（解析 `EditState.value` 文本→f32）。解析失败 / 非 NumberField /
-/// null 句柄 / 节点缺失 / null out → -1。
-///
-/// **常驻（不 gate）。**
+/// 正在输入的文本无法解析为数值时返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_number_value(
     h: *const StageHandle,
@@ -962,13 +845,7 @@ pub extern "C" fn yio_stage_get_number_value(
     })
 }
 
-/// 设 NumberField 数值：先 clamp[min,max]（纵深守卫 min>max 不 panic），再 step 量化对齐
-/// （step>0 时 round((v-min)/step)*step+min，量化后重 clamp 回区间），最后把量化值格式化为
-/// 文本写回 `EditState.value`（保持 value 文本与数值约束一致，与 Slider set_control_value
-/// 同口径，只是 Slider 存 f32 而 NumberField 存文本）。step<=0 跳过量化。
-/// 非 NumberField / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
+/// 按范围和步长调整数值，再写回数字输入框。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_number_value(h: *mut StageHandle, node_id: u64, value: f32) -> i32 {
     ffi_guard(-1, || {
@@ -990,7 +867,6 @@ pub extern "C" fn yio_stage_set_number_value(h: *mut StageHandle, node_id: u64, 
     })
 }
 
-/// NumberField 文本格式化：整数去 `.0` 尾，保留小数。避免 EditState.value 出现 "8.0"。
 fn format_number(v: f32) -> String {
     if v.fract() == 0.0 && v.is_finite() {
         format!("{:.0}", v)
@@ -1005,11 +881,7 @@ fn format_number(v: f32) -> String {
     }
 }
 
-/// 读 TabList 激活模型（公共 TabList.Activation 的后端）。out：1 = manual（方向键只移
-/// 焦点、Enter/Space 提交），0 = automatic（缺省，焦点跟随选中）。非 TabList /
-/// null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
+/// 手动激活写入 1，自动激活写入 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_tab_activation(
     h: *const StageHandle,
@@ -1031,11 +903,7 @@ pub extern "C" fn yio_stage_get_tab_activation(
     })
 }
 
-/// 设 TabList 激活模型（HTML `data-activation="manual"` 属性的运行时面）。
-/// manual=true：方向键只移焦点、Enter/Space 才提交选中；false：automatic（缺省）。
-/// 非 TabList / null 句柄 / 节点缺失 → -1。
-///
-/// **常驻（不 gate）。**
+/// 手动模式由方向键移动焦点，Enter 或空格选中。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_tab_activation(
     h: *mut StageHandle,
@@ -1055,15 +923,7 @@ pub extern "C" fn yio_stage_set_tab_activation(
     })
 }
 
-// ===== Tree（role=tree/treeitem，#8）=====
-// 程序化读写面。事件（SelectionChanged/ExpandChanged）在 tick 交互路径发射
-//（on_pointer_down / on_tree_key），本组 setter 是 host 驱动改态不发事件——
-// 与 TabList setter 同哲学（见 yio_stage_set_tablist_selected_index 注释）。
-
-/// 读 Tree 当前选中项节点 id。out 恒写（0 = 无选中）。rc：0=有选中、1=无选中、
-/// -1=非 Tree / null 句柄 / 节点缺失 / null out。
-///
-/// **常驻（不 gate）。**
+/// 成功返回 0。没有选中项时写入 0 并返回 1，控件无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_tree_selected(
     h: *const StageHandle,
@@ -1092,10 +952,7 @@ pub extern "C" fn yio_stage_get_tree_selected(
     })
 }
 
-/// 设 Tree 选中项（程序化，不发 SelectionChanged）。item 须是本 tree 子树内的
-/// treeitem（按文档序校验），否则 -1（静默选中他树条目是最隐蔽的串台）。
-///
-/// **常驻（不 gate）。**
+/// 仅接受当前树中的条目。程序设置选中项时不派发选择事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_tree_selected(
     h: *mut StageHandle,
@@ -1131,11 +988,7 @@ pub extern "C" fn yio_stage_set_tree_selected(
     })
 }
 
-/// 读 treeitem 展开态（branch）。leaf treeitem 虽持 TreeItem 态（指针激活目标解析
-/// 用），expanded 仅对 branch 有语义——非 branch / 无态 / null → -1（C# IsBranch 即
-/// 靠本 rc 区分 branch：leaf 恒 -1）。
-///
-/// **常驻（不 gate）。**
+/// 仅分支条目有展开状态，叶节点返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_treeitem_expanded(
     h: *const StageHandle,
@@ -1163,10 +1016,7 @@ pub extern "C" fn yio_stage_get_treeitem_expanded(
     })
 }
 
-/// 设 treeitem 展开态（branch，程序化，不发 ExpandChanged）。非 branch → -1
-/// （leaf 持态但无折叠语义；C# Expanded setter 靠 -1 抛 InvalidOperationException）。
-///
-/// **常驻（不 gate）。**
+/// 程序设置展开状态时不派发展开事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_treeitem_expanded(
     h: *mut StageHandle,
@@ -1194,10 +1044,7 @@ pub extern "C" fn yio_stage_set_treeitem_expanded(
     })
 }
 
-/// 全部 branch 条目统一展开/折叠（ExpandAll/CollapseAll 的 core 面，程序化批量，
-/// 不发事件）。空树 / 无 branch 也算成功（幂等）。非 Tree → -1。
-///
-/// **常驻（不 gate）。**
+/// 批量更新分支状态，不派发逐个条目的展开事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_tree_set_all_expanded(
     h: *mut StageHandle,

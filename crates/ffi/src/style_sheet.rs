@@ -1,18 +1,7 @@
-//! 运行时 CSS 注入与 custom props FFI（#11 StyleSheet 逃生舱 + SetVar/RemoveVar）。
-//!
-//! Add 的解析在 FFI 层做（fence `parse_runtime_css`——core 不能依赖 fence，依赖方向
-//! core ← fence）；解析产物是 core 已有的 `DynamicRule` 结构，经 Stage 注入全局规则
-//! 表（rematch 每帧全量 → 下一帧生效）。解析失败走句柄上的 last-error blob（消息 +
-//! 行列，C# 抛 UIStyleException），复用 dump/warnings 的「Rust 拥有、调用方拉取」
-//! 缓存模式。
-
 use crate::{ffi_guard, StageHandle};
 use yio_core::scene::node::NodeId;
 
-/// 注入一段运行时 CSS（UIContext.StyleSheet.Add）。css = UTF-8 字节。
-///
-/// 返回：0 = ok（\*out_set_id 写入撤销句柄）；1 = 解析失败（yio_stage_style_sheet_last_error
-/// 读消息/行列，句柄无效）；-1 = 基础设施错（null 句柄/无 scene/非 UTF-8）。
+/// 成功时写入规则组 ID 并返回 0。CSS 解析错误返回 1，可用 last_error 查询位置。输入或场景无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_style_sheet_add(
     h: *mut StageHandle,
@@ -51,7 +40,7 @@ pub extern "C" fn yio_stage_style_sheet_add(
     })
 }
 
-/// 撤销一批注入规则（Add 返回句柄的 Dispose）。set_id 无效 / 基础设施错 → -1；ok → 0。
+/// 删除指定规则组，无效 ID 返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_style_sheet_remove(h: *mut StageHandle, set_id: u64) -> i32 {
     ffi_guard(-1, || {
@@ -66,7 +55,7 @@ pub extern "C" fn yio_stage_style_sheet_remove(h: *mut StageHandle, set_id: u64)
     })
 }
 
-/// 清空全部运行时注入规则（StyleSheet.Clear；pkg 规则不动）。ok → 0；基础设施错 → -1。
+/// 清空运行时添加的规则，保留来自包的规则。
 #[no_mangle]
 pub extern "C" fn yio_stage_style_sheet_clear(h: *mut StageHandle) -> i32 {
     ffi_guard(-1, || {
@@ -78,8 +67,7 @@ pub extern "C" fn yio_stage_style_sheet_clear(h: *mut StageHandle) -> i32 {
     })
 }
 
-/// 读最近一次 Add 解析失败的信息（NUL 结尾 UTF-8；无失败记录返空串）。
-/// out_line/out_col 可为 null（只取消息）。返回指针由 StageHandle 拥有，下次 Add 失败前有效。
+/// 返回最近一次解析错误的 NUL 结尾 UTF-8 消息。舞台持有缓冲区，下一次解析错误时覆盖。行列从 1 起算，输出指针可为空。
 #[no_mangle]
 pub extern "C" fn yio_stage_style_sheet_last_error(
     h: *mut StageHandle,
@@ -101,8 +89,7 @@ pub extern "C" fn yio_stage_style_sheet_last_error(
     })
 }
 
-/// 运行时 SetVar（#11）。name/value = UTF-8 字节。name 须 `--` 前缀（custom prop 命名域）。
-/// 0 = ok；-1 = 基础设施错 / 名字非法 / 节点不 live。
+/// 名称和值为 UTF-8，自定义属性名以两个连字符开头。
 #[no_mangle]
 pub extern "C" fn yio_stage_node_set_var(
     h: *mut StageHandle,
@@ -134,8 +121,7 @@ pub extern "C" fn yio_stage_node_set_var(
     })
 }
 
-/// 运行时 RemoveVar（#11，撤销 SetVar 条目回落 CSS 声明值）。name = UTF-8 字节。
-/// 0 = ok（含未设过 no-op）；-1 = 基础设施错 / 节点不 live。
+/// 移除该节点的变量覆盖，恢复级联值。
 #[no_mangle]
 pub extern "C" fn yio_stage_node_remove_var(
     h: *mut StageHandle,

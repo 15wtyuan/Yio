@@ -1,11 +1,8 @@
-//! 帧输出面：tick、帧 blob 借出、场景 dump、运行时警告/缺字诊断拉取、
-//! 测试 pkg 构造与堆分配 bytes 释放。
-
 use std::ffi::CString;
 
 use crate::{blob, ffi_guard, StageHandle};
 
-/// 跑一帧 tick_and_render → build_blob 写入缓存。dt 累积进 time_s（双击窗口，C# 传 unscaledDeltaTime）。
+/// dt 以秒计。推进舞台后，上一帧借出的绘制数据和事件失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_tick(h: *mut StageHandle, dt: f32) {
     ffi_guard((), || {
@@ -19,8 +16,6 @@ pub extern "C" fn yio_stage_tick(h: *mut StageHandle, dt: f32) {
         let frame = sh
             .stage
             .tick_with_clipboard(&crate::clipboard::HostClipboard);
-        // parked slot keepalive 需读 scene（list 池状态）——tick 产完 FrameData 后 scene 可重新不可变借用。
-        // scene=None（load 前）：仍产结构合法的空 blob（node_count=0），与旧行为逐字节一致。
         let empty;
         let scene = match sh.stage.scene.as_ref() {
             Some(s) => s,
@@ -33,8 +28,7 @@ pub extern "C" fn yio_stage_tick(h: *mut StageHandle, dt: f32) {
     })
 }
 
-/// 借出最近一帧 blob：写 len 到 out_len，返回 Rust 拥有缓存指针（下 tick 失效）。
-/// null 句柄或未 tick 过返回 null + len=0。
+/// 借用最近一帧的字节直到下次 tick 或舞台释放。无可用帧时返回空指针和长度 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_borrow_frame(h: *mut StageHandle, out_len: *mut usize) -> *const u8 {
     ffi_guard(std::ptr::null(), || {
@@ -45,8 +39,6 @@ pub extern "C" fn yio_stage_borrow_frame(h: *mut StageHandle, out_len: *mut usiz
             return std::ptr::null();
         }
         let sh = unsafe { &*h };
-        // 未 tick 过：frame_blob 是空 Vec，as_ptr() 返回非空悬挂哨兵（违反"未 tick→null"契约）。
-        // 显式判空 → null + len=0，与 null-handle 分支一致。
         if sh.frame_blob.is_empty() {
             if !out_len.is_null() {
                 unsafe { *out_len = 0 };
@@ -60,7 +52,7 @@ pub extern "C" fn yio_stage_borrow_frame(h: *mut StageHandle, out_len: *mut usiz
     })
 }
 
-/// dump 整树 JSON（调试）。返 Rust 拥有的 UTF-8 C 串 + len；下 tick 失效。
+/// 返回舞台持有的 UTF-8 JSON，长度包含结尾 NUL。下次 dump_scene 或舞台释放后指针失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_dump_scene(h: *mut StageHandle, out_len: *mut usize) -> *const u8 {
     ffi_guard(std::ptr::null(), || {
@@ -81,8 +73,7 @@ pub extern "C" fn yio_stage_dump_scene(h: *mut StageHandle, out_len: *mut usize)
     })
 }
 
-/// Drain runtime warnings as newline-separated UTF-8. An empty queue yields null
-/// and a zero length. Copy the bytes before the next drain on this stage.
+/// 取走按换行分隔的 UTF-8 警告。空队列返回空指针和长度 0。下次读取或舞台释放后指针失效。
 #[no_mangle]
 pub extern "C" fn yio_stage_take_warnings(h: *mut StageHandle, out_len: *mut usize) -> *const u8 {
     ffi_guard(std::ptr::null(), || {
@@ -99,8 +90,7 @@ pub extern "C" fn yio_stage_take_warnings(h: *mut StageHandle, out_len: *mut usi
             unsafe { *out_len = 0 };
             return std::ptr::null();
         }
-        // 分条截断内嵌 NUL（而非整串丢弃）：任一条含 NUL 时 join+CString::new 整体失败，
-        // 旧兜底静默吞掉全部警告——逐条截到 NUL 前再拼，坏一条不殃及其余。
+        // 逐条截断内嵌 NUL，避免一条警告使整批日志丢失。
         let sanitized: Vec<String> = warnings
             .iter()
             .map(|w| w.split('\0').next().unwrap_or_default().to_string())
@@ -112,12 +102,7 @@ pub extern "C" fn yio_stage_take_warnings(h: *mut StageHandle, out_len: *mut usi
     })
 }
 
-/// 构造最小测试包（headless test fixture helper）。
-/// 组件名=comp_spec UTF-8 前缀（取 comp_len 长度），含两个 Container 节点：根容器 + 子容器 id="badge"（2-node，配合 self-exclusive 子树查找）。
-/// 返 pkg bytes 指针+长度；失败返 null（空字符串/格式错）。
-/// 调用方用完后调 yio_bytes_free 释放。
-///
-/// **测试 helper（不 gate）。**
+/// 生成一个测试组件包。成功返回的缓冲区须用 yio_bytes_free 释放。
 #[no_mangle]
 pub extern "C" fn yio_make_test_pkg(
     comp: *const u8,
@@ -195,10 +180,7 @@ pub extern "C" fn yio_make_test_pkg(
     })
 }
 
-/// 取走缺字诊断报告（tofu 取证）：shaping 全链（主字体+回退）缺字记录，每行一条
-/// （family + 字符 + 码位 + 修法）。返回堆分配 UTF-8 buffer（含尾部 NUL），调用方用
-/// `yio_bytes_free` 释放；无新记录 → null（*out_len=0）。会话级去重（同 family+char
-/// 只报一次），pending 累积不丢。宿主每帧 tick 后调。
+/// 取走缺字记录。长度含结尾 NUL，调用方须用 yio_bytes_free 释放。没有新记录时返回空指针。
 #[no_mangle]
 pub extern "C" fn yio_stage_take_missing_glyphs(
     h: *mut StageHandle,
@@ -224,7 +206,7 @@ pub extern "C" fn yio_stage_take_missing_glyphs(
     })
 }
 
-/// 释放 yio_make_test_pkg 返回的 bytes。
+/// 使用原始指针和返回的长度，释放由此库分配的输出缓冲区。
 #[no_mangle]
 pub extern "C" fn yio_bytes_free(ptr: *mut u8, len: usize) {
     ffi_guard((), || {
@@ -236,11 +218,7 @@ pub extern "C" fn yio_bytes_free(ptr: *mut u8, len: usize) {
     })
 }
 
-/// dump 可读树视图（#85）：每节点一行 `tag#id.class (x,y,w,h)` + 文本
-/// （font/行高乘数/行数/内容摘要）与滚动（viewport/content/overlap/pos/物理）
-/// 关键 resolved 值，ASCII 树缩进表父子——AI 代理与人都比深嵌套 JSON 好读。
-/// filter = UTF-8 子串（指针+len），null/len=0 = 全量；只出 id/class 命中的子树。
-/// 返 Rust 拥有的 UTF-8 C 串 + len（StageHandle 持有，下次调用覆盖）。
+/// 按 id 或 class 子串筛选子树，空筛选返回全树。返回值含结尾 NUL，借用至下次 dump_tree 或舞台释放。
 #[no_mangle]
 pub extern "C" fn yio_stage_dump_tree(
     h: *mut StageHandle,

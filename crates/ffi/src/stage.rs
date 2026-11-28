@@ -1,14 +1,10 @@
-//! Stage 生命周期与全局面：创建/释放、root_size、分辨率适配数学、字体注册与回退链、
-//! 包装载/卸载/实例化、全局 shutdown。
-
 use std::ffi::CString;
 
 use yio_core::stage::Stage;
 
 use crate::{ffi_guard, StageHandle};
 
-/// 创建 Stage 句柄（不收字体路径）。字体由 yio_stage_register_font 单独注册。
-/// 失败返回 null（当前 Stage::new 不返回 Err，保留 null 分支以保持对称）。
+/// 创建独立舞台。句柄由调用方用 yio_stage_free 释放。
 #[no_mangle]
 pub extern "C" fn yio_stage_new(w: f32, h: f32) -> *mut StageHandle {
     ffi_guard(std::ptr::null_mut(), || {
@@ -32,11 +28,7 @@ pub extern "C" fn yio_stage_new(w: f32, h: f32) -> *mut StageHandle {
     })
 }
 
-/// 改画布尺寸（分辨率适配 / 窗口 resize / 横竖屏切换）。solve 每帧跑，改完下帧
-/// 布局即按新 root_size 重排（vw/vh/% 跟随）。返回 0=成功，-1=错误（null 句柄 /
-/// 非有限 / ≤0，失败时保持原值不动）。
-///
-/// **常驻（不 gate）。**
+/// 新尺寸以设计像素计，下次布局生效。无效尺寸返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_root_size(h: *mut StageHandle, w: f32, hgt: f32) -> i32 {
     ffi_guard(-1, || {
@@ -51,13 +43,7 @@ pub extern "C" fn yio_stage_set_root_size(h: *mut StageHandle, w: f32, hgt: f32)
     })
 }
 
-/// 分辨率适配数学（纯函数，无句柄——引擎集成层每帧/屏幕变化时调）。
-/// mode: 0=letterbox（contain 黑边）/ 1=fit-width（宽锚重排）/ 2=fit-height（高锚重排）。
-/// 结果（#[repr(C)] AdaptResult：scale/root_w/root_h/offset_x/offset_y，5×f32）
-/// 写入 out 指向的缓冲。返回 0=成功，-1=错误（null out / 未知 mode）。
-/// safe 传 (0,0,0,0) 或零宽高矩形 = 全屏（编辑器防御）。
-///
-/// **常驻（不 gate）。**
+/// mode 取 0（留黑边）、1（适配宽度）或 2（适配高度）。安全区为空时使用全屏。无效 mode 或空输出返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_compute_adaptation(
     design_w: f32,
@@ -89,14 +75,7 @@ pub extern "C" fn yio_compute_adaptation(
     })
 }
 
-/// 设 Stage 的 viewport inset——`env(safe-area-inset-*)` 的取值源。入参 = 适配
-/// 三件套（`yio_compute_adaptation` 的 scale/offset）+ 屏幕 safe 矩形（屏幕 px，
-/// top-down 原点），core 内算 root 屏幕矩形与 unsafe 区的交叠深度（三模式同公式：
-/// Fit 贴物理边 → 真实 inset；Letterbox root 全在 safe 内 → 恒 0）再除 scale 折
-/// design px——换算单源在 Rust，各引擎宿主只转发数字。返回 0=成功，-1=错误
-/// （null 句柄 / scale 非有限或 ≤0）。
-///
-/// **常驻（不 gate）。**
+/// 安全区和适配偏移均使用左上原点的屏幕像素。CSS 安全区内边距换算为设计像素。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_safe_area(
     h: *mut StageHandle,
@@ -117,8 +96,6 @@ pub extern "C" fn yio_stage_set_safe_area(
         }
         let sh = unsafe { &mut *h };
         let (root_w, root_h) = sh.stage.root_size;
-        // root 屏幕矩形（design × scale + 平移）与 safe 矩形的边距；负值钳 0 =
-        // 该边 root 未伸进 unsafe 区（Letterbox 全边如此 → 全 0，不重复让位）。
         let clamp = |v: f32| v.max(0.0) / scale;
         let insets = [
             clamp(safe_y - adapt_off_y),
@@ -133,8 +110,7 @@ pub extern "C" fn yio_stage_set_safe_area(
     })
 }
 
-/// 注册字体进 Stage 字体表。family = UTF-8 字符串（指针+len），bytes = ttf/ttc/otf 字节数据。
-/// is_default: 0=否，非 0=是（设定为默认 fallback 字体）。返回 0=成功，-1=错误（null 句柄/非 UTF-8 family/字体解析失败）。
+/// family 为 UTF-8，bytes 为字体数据。非零 is_default 将该字体设为默认字体。无效输入返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_register_font(
     h: *mut StageHandle,
@@ -162,10 +138,7 @@ pub extern "C" fn yio_stage_register_font(
     })
 }
 
-/// 设全局字体回退链。text = UTF-8 字符串，family 名以 `\n` 分隔（如 "wqy-microhei\nLXGWWenKai"）。
-/// 空/全空白 = 清空回退（退回单字体）。未 register 的 family 静默跳过。返回 0=成功，-1=错误。
-/// 主字体缺字时按序 probe 回退链，首个含该字的补上（RmlUi fallback 模型）。
-/// source-agnostic：后端把系统字体 register 进来后，其 family 名同样填这里即可。
+/// 按换行分隔字体族，顺序决定缺字回退次序。空输入清除回退链，未注册的字体族会跳过。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_fallback_families(
     h: *mut StageHandle,
@@ -194,7 +167,7 @@ pub extern "C" fn yio_stage_set_fallback_families(
     })
 }
 
-/// null-safe 释放 Stage 句柄。
+/// 释放舞台及其借出的缓冲区。可以传空句柄。
 #[no_mangle]
 pub extern "C" fn yio_stage_free(h: *mut StageHandle) {
     ffi_guard((), || {
@@ -207,10 +180,7 @@ pub extern "C" fn yio_stage_free(h: *mut StageHandle) {
     })
 }
 
-/// Register a binary package under its UTF-8 name. Returns 0 on success, 1 for an old
-/// format, 2 for a newer format, or -1 for invalid input. On a version mismatch, compare
-/// `yio_stage_last_pkg_load_version` with `yio_pkg_format_version`.
-/// The caller creates a scene before instantiating its registered components.
+/// 二进制包按 UTF-8 名称注册。返回 0 表示成功，1 表示格式太旧，2 表示格式太新，-1 表示输入无效。
 #[no_mangle]
 pub extern "C" fn yio_stage_load_package(
     h: *mut StageHandle,
@@ -239,9 +209,7 @@ pub extern "C" fn yio_stage_load_package(
     })
 }
 
-/// 最近一次 load_package 失败的 pkg 声明格式版本（0=无/非版本错）。
-/// 配合 `yio_stage_load_package` 返回码 1/2 使用。共享宿主下宿主级装载
-/// （`yio_host_load_package`）的版本记录也在此可见。
+/// 最近一次加载失败的包格式版本，0 表示该错误与版本无关。
 #[no_mangle]
 pub extern "C" fn yio_stage_last_pkg_load_version(h: *const StageHandle) -> u32 {
     ffi_guard(0, || {
@@ -252,15 +220,12 @@ pub extern "C" fn yio_stage_last_pkg_load_version(h: *const StageHandle) -> u32 
     })
 }
 
-/// 运行时（本 dll）支持的 pkg 格式版本。pkg 错配诊断用。
 #[no_mangle]
 pub extern "C" fn yio_pkg_format_version() -> u32 {
     yio_core::asset::PKG_FORMAT_VERSION
 }
 
-/// 卸载包：从 Rust stage 移除模板注册（prefab 删除语义——已实例化活节点不受影响）。
-/// atlas 纹理/字体不在此列（workspace 级共享 / driver 级注册，皆不隶属包）。
-/// 0=ok；-1=err（null 句柄 / 非 UTF-8 / 包未加载）。
+/// 卸载模板后，已创建的节点和舞台共享的字体、图集仍可使用。
 #[no_mangle]
 pub extern "C" fn yio_stage_unload_package(
     h: *mut StageHandle,
@@ -284,11 +249,7 @@ pub extern "C" fn yio_stage_unload_package(
     })
 }
 
-/// 从包克隆一个组件进当前 scene，返组件根 NodeId（u64）。
-/// pkg/comp = UTF-8 字节（指针+len）。失败返 u64::MAX（INVALID，同 create_root 失败语义）。
-/// scene 必须已存在（create_root 先建），否则 Err→sentinel。null 句柄 → sentinel。
-///
-/// **常驻（不 gate）。**包装 `Stage::instantiate(pkg, comp)`（spec §4.2/§4.4）。
+/// 在已有场景中实例化组件，成功返回根节点 ID，失败返回 u64::MAX。
 #[no_mangle]
 pub extern "C" fn yio_stage_instantiate(
     h: *mut StageHandle,
@@ -319,13 +280,6 @@ pub extern "C" fn yio_stage_instantiate(
     })
 }
 
-/// 全局 shutdown（Domain reload hook）。C# `YioStage.ResetStatics`（SubsystemRegistration）调用。
-///
-/// 当前核心无全局 native 态——Stage 是 per-handle（`yio_stage_free` drop 全部 Stage 拥有的内存），
-/// 故本函数 near-no-op。但 hook 必须存在：将来引入全局 texture/font registry（进程级单例缓存）时，
-/// 此处自动成为清理入口，无需再改 C# 接线。
-///
-/// 字体字节不泄漏（宿主分离后已修）：`Font` 持回收哨兵，drop 时收回 `Box::leak`
-/// 的字节；FontTable 归属 ResourceHost（`yio_host_free` / 最后一个挂接 Stage 释放）。
+/// 保留的 ABI 入口。舞台与共享资源宿主各自管理生命周期。
 #[no_mangle]
 pub extern "C" fn yio_shutdown() {}

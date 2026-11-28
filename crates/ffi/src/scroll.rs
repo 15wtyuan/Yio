@@ -1,12 +1,8 @@
-//! 滚动面：编程滚动位置（含缓动）、虚拟列表 content_size override 注入/清除、
-//! scroll_pos 读取。
-
 use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
 
-/// 编程滚动到指定位置。非 scroll 容器 / 越界 node → no-op（不 panic）。
-/// animated: u8（0=瞬移 1=缓动 cubic-out）。null 句柄 → no-op。
+/// animated 非零时平滑滚动。目标以设计像素计。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_scroll_pos(
     h: *mut StageHandle,
@@ -26,8 +22,7 @@ pub extern "C" fn yio_stage_set_scroll_pos(
     })
 }
 
-/// driver 注入滚动容器 content_size（虚拟列表）。node 无效/非滚动容器 → no-op。
-/// null 句柄 → no-op（不 panic）。
+/// 覆盖滚动容器的内容尺寸，供虚拟列表表示尚未实例化的行。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_content_size(
     h: *mut StageHandle,
@@ -44,8 +39,6 @@ pub extern "C" fn yio_stage_set_content_size(
     })
 }
 
-/// 清除 driver 注入的 content_size override（列表销毁/退回普通滚动时用）。
-/// null 句柄/无效 node → no-op（不 panic）。
 #[no_mangle]
 pub extern "C" fn yio_stage_clear_content_size_override(h: *mut StageHandle, node_id: u64) {
     ffi_guard((), || {
@@ -57,8 +50,7 @@ pub extern "C" fn yio_stage_clear_content_size_override(h: *mut StageHandle, nod
     })
 }
 
-/// 读 scroll_pos。null 句柄/无效 node → out 填 0（不 panic）。
-/// out_x/out_y 是 out 参数（C# 传 ref float）。
+/// 无对应滚动容器时写入零坐标。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_scroll_pos(
     h: *const StageHandle,
@@ -88,7 +80,7 @@ pub extern "C" fn yio_stage_get_scroll_pos(
     })
 }
 
-/// 读当前吸附页码（#59）。非 snap 容器/无吸附点/无效 node → out 填 -1（不 panic）。
+/// 无吸附页时写入 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_page_index(
     h: *const StageHandle,
@@ -110,8 +102,7 @@ pub extern "C" fn yio_stage_get_page_index(
     })
 }
 
-/// 程序翻页（#59）。index clamp 进吸附点集；非 snap 容器 no-op。animated: u8
-///（0=瞬移 1=缓动）。null 句柄 → no-op。
+/// 页码限定在有效吸附点范围内，非零 animated 表示平滑滚动。
 #[no_mangle]
 pub extern "C" fn yio_stage_scroll_to_page(
     h: *mut StageHandle,

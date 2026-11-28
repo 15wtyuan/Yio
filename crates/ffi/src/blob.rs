@@ -1,21 +1,15 @@
-//! Encodes frame deltas. Changed rows use column offsets; unchanged rows only publish identity.
-//! Mesh vertices are stored relative to the row translation. Optional shader parameters live in a separate arena.
+//! 变化行按列存储，未变化行只写标识以便宿主复用。网格相对于行的平移量，着色器扩展参数单独存放。
 
 use yio_core::render::node::{ChangeLevel, NodePayload, RenderNode};
 use yio_core::render::FrameData;
 use yio_core::scene::node::Scene;
 use yio_core::transform;
 
-/// magic = "YIO1" little-endian（0x59 0x49 0x4F 0x31）。
+/// 小端序的四字节标识 YIO1。
 const MAGIC: u32 = 0x314F4959;
-pub(crate) const VERSION: u32 = 15; // v15：列级增量（Skip 段 + fat arena + mount_id 列）
+pub(crate) const VERSION: u32 = 15;
 
-/// lean 列名 + 每元素字节数（21 列，Skip 之外的全部行；顺序 = header col_offset 序）。
-///   node_id/parent_id 8B（parent_id i64，-1 = 无父）。
-///   path_idx 4B（path 表 1-based 索引，0=纯色无图）。
-///   change_level：0=Skip 1=Header 2=Full（lean 行只会是 1/2；Skip 行在 skip 段）。
-///   mount_id：v15 新增（u64，0=screen；world-space 子树锚标记）。
-///   fat_off：v15 新增（u32，1-based 指向 fat arena entry；0=无胖块）。
+/// 列顺序与帧头的偏移表一一对应，每项宽度以字节计。
 const LEAN_COLUMNS: &[(&str, usize)] = &[
     ("node_id", 8),
     ("parent_id", 8),
@@ -40,7 +34,6 @@ const LEAN_COLUMNS: &[(&str, usize)] = &[
     ("fat_off", 4),
 ];
 
-/// lean 列下标（与 LEAN_COLUMNS 序对齐；emit 与测试共用）。
 pub(crate) const COL_NODE_ID: usize = 0;
 pub(crate) const COL_PARENT_ID: usize = 1;
 pub(crate) const COL_VISIBLE: usize = 2;
@@ -63,33 +56,29 @@ pub(crate) const COL_REUSE_KEY: usize = 18;
 pub(crate) const COL_MOUNT_ID: usize = 19;
 pub(crate) const COL_FAT_OFF: usize = 20;
 
-/// skip 段 entry 字节数：node_id u64 + reuse_key u32 + flags u8 + pad u8×3。
+/// 每项为 u64 节点 ID、u32 复用键、一个标志字节及三个填充字节。
 pub(crate) const SKIP_ENTRY_SIZE: usize = 16;
 
-/// 入口：FrameData（nodes + clip 表）+ Scene（parked slot 池）→ blob 字节。
 pub fn build_blob(frame: &FrameData, scene: &Scene) -> Vec<u8> {
     let nodes = &frame.nodes;
     let clips = &frame.clips;
 
     let num_col_offsets = LEAN_COLUMNS.len();
-    let header_len = 3 * 4 // magic, version, node_count（lean+skip 总数）
-        + 4 // skip_count（v15：skip 段条目数）
-        + num_col_offsets * 4 // lean 列 offset
-        + 2 * 4 // mesh_arena off + len
-        + 2 * 4 // clip_table off + len
-        + 2 * 4 // path_table off + len
-        + 2 * 4; // fat_arena off + len（v15）
+    let header_len = 3 * 4 // magic、版本与节点总数
+        + 4 // 未变化行数
+        + num_col_offsets * 4 // 各列的偏移
+        + 2 * 4 // 网格区的偏移与长度
+        + 2 * 4 // 裁剪表的偏移与长度
+        + 2 * 4 // 路径表的偏移与长度
+        + 2 * 4; // 扩展参数区的偏移与长度
 
-    // v7：path string table arena——per-frame 归一化图片 path 表。
-    //   layout: path_count:u32 后跟 count × {path_len:u32, path_bytes:u8[path_len]}。
-    //   path_idx（列值）1-based 索引此表：idx=0=纯色无图。
+    // 路径索引从 1 开始，0 保留给纯色网格。路径长度以 UTF-8 字节计。
     let mut path_table_buf: Vec<u8> = Vec::new();
-    path_table_buf.extend_from_slice(&0u32.to_le_bytes()); // path_count 占位，build 末回填
+    path_table_buf.extend_from_slice(&0u32.to_le_bytes());
     let mut path_index: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
 
     let mut mesh_arena: Vec<u8> = Vec::new();
     let mut fat_arena: Vec<u8> = Vec::new();
-    // skip 段：{node_id u64, reuse_key u32, flags u8, pad 3}×count。
     let mut skip_buf: Vec<u8> = Vec::new();
     let mut col_bufs: Vec<Vec<u8>> = (0..num_col_offsets).map(|_| Vec::new()).collect();
 
@@ -105,22 +94,11 @@ pub fn build_blob(frame: &FrameData, scene: &Scene) -> Vec<u8> {
         );
     }
 
-    // parked keepalive 段：每个休眠 slot 的渲染子树（根 + 后代）都发一条极简条目
-    // （进 skip 段，flags bit1=parked）。slot 根 reuse_key 是出生即定的永久 ordinal；
-    // 后代 reuse_key=0（后端按 node_id 保留）。
-    //
-    // 契约注意：skip 条目的 flags bit0 与 lean 行 visible 列**不同义**——lean 的
-    // visible=0 = 本帧隐藏（后端 SetActive(false)）；skip 条目只表「对象在、沿用上帧
-    // 态」（bit0 现保留恒 0，后端不读）。Skip 行的隐藏态由后端对象的上帧状态延续，
-    // 不经本段传递。
-    //
-    // 子树全发（非仅根）：slot park 时 display:none 剪整子树，若只保根，后代 GO（文本
-    // mesh 等）被 stale 销毁，reactivate 重建——每帧滚动 churn（item 闪没 + 掉帧）。
-    // 注意：scene.lists 是 HashMap，迭代顺序跨帧不保证——skip 段排列无稳定序（无需）。
+    // 休眠列表行及其后代仍需发送标识，否则宿主会释放可复用的绘制对象。
     for (slot_node, reuse_key) in scene.parked_keepalive_nodes() {
         skip_buf.extend_from_slice(&slot_node.0.to_le_bytes());
         skip_buf.extend_from_slice(&reuse_key.to_le_bytes());
-        skip_buf.push(0b10); // bit1=parked（bit0 保留恒 0，见上方契约注意）
+        skip_buf.push(0b10);
         skip_buf.extend_from_slice(&[0u8; 3]);
     }
     let skip_count = (skip_buf.len() / SKIP_ENTRY_SIZE) as u32;
@@ -131,20 +109,10 @@ pub fn build_blob(frame: &FrameData, scene: &Scene) -> Vec<u8> {
         col_offsets.push(off as u32);
         off += buf.len();
     }
-    // 四 arena 顺序布局：mesh → clip → path → fat → skip。
     let mesh_arena_off = off as u32;
     let mesh_arena_len = mesh_arena.len() as u32;
     let clip_table_off = mesh_arena_off + mesh_arena_len;
-    // clip 表（多 entry，#52）= clip_count:u32 + entries[count × 92B] + poly_arena。
-    // entry 布局（定长 92B，小端）：
-    //   context_id u32 | flags u32 | inv_frame 6×f32 | rect w,h 2×f32 |
-    //   radii 8×f32（4 角 (rx,ry)，无圆角全零）| circle cx,cy,r 3×f32 |
-    //   poly_count u32 | poly_off u32（poly_arena 内字节偏移，0 = 无）
-    // flags：bit0 = rect 测试生效（overflow 裁剪）；bit1 = radii 非零；bit2 =
-    // shape 生效，shape kind 在 bits 8..=15（0 = circle，1 = polygon）。
-    // 同一 context 的全部链 entry 同 context_id（多 entry 交集语义，见
-    // core render::ClipEntry 文档）；poly_arena 紧随 entries，段内偏移由 entry
-    // 指向。只含 mask_context>0 的层级（context==0 = 无 clip，永不入表）。
+    // 裁剪表以条目数开头，后接定长条目和共享的多边形顶点区。
     const CLIP_ENTRY_SIZE: u32 = 92;
     let clip_count: u32 = clips.len() as u32;
     let mut clip_table_buf: Vec<u8> = Vec::new();
@@ -207,13 +175,12 @@ pub fn build_blob(frame: &FrameData, scene: &Scene) -> Vec<u8> {
     let path_count = path_index.len() as u32;
     path_table_buf[0..4].copy_from_slice(&path_count.to_le_bytes());
     let path_table_off = clip_table_off + clip_table_len;
-    let path_table_len = path_table_buf.len() as u32; // 4 + Σ(4 + path_len)；无 path 时 = 4
+    let path_table_len = path_table_buf.len() as u32;
 
     let fat_arena_off = path_table_off + path_table_len;
     let fat_arena_len = fat_arena.len() as u32;
-    // skip 段位置 = fat_arena 末尾（off/len 不入 header——由 skip_count × 16B 换算）。
+    // 未变化行紧跟扩展参数区，无独立偏移字段，其长度由 skip_count 决定。
 
-    // lean 行数由 node_id 列长换算（Skip 行不进列）；node_count = lean + skip 总数。
     let lean_rows = col_bufs[COL_NODE_ID].len() / 8;
     let node_count = lean_rows as u32 + skip_count;
 
@@ -244,8 +211,6 @@ pub fn build_blob(frame: &FrameData, scene: &Scene) -> Vec<u8> {
     out
 }
 
-/// 单 render 节点序列化：Skip → skip 段极简条目；Header/Full → lean 列
-/// （mesh/fat 落对应 arena）。列写入顺序与 LEAN_COLUMNS 对齐。
 #[allow(clippy::too_many_arguments)]
 fn emit_render_node(
     rn: &RenderNode,
@@ -260,7 +225,7 @@ fn emit_render_node(
     if level == ChangeLevel::Skip {
         skip_buf.extend_from_slice(&rn.node_id.to_le_bytes());
         skip_buf.extend_from_slice(&rn.reuse_key.to_le_bytes());
-        // flags：bit0=渲染可见（Skip 行未变，沿用后端上帧状态——写 0），bit1=parked。
+        // 未变化的行沿用上一帧的可见性，只有休眠的列表行才写入 0b10。
         skip_buf.push(0);
         skip_buf.extend_from_slice(&[0u8; 3]);
         return;
@@ -285,8 +250,7 @@ fn emit_render_node(
     c[COL_M_TY].extend_from_slice(&rn.world_matrix[5].to_le_bytes());
     c[COL_CHANGE_LEVEL].push(level as u8);
     c[COL_REUSE_KEY].extend_from_slice(&rn.reuse_key.to_le_bytes());
-    // v15→C8 接线：mount_id（world-space 子树锚槽位，0=screen；RenderNode.mount_root_id
-    // 由 driver 分配的 u32 槽位零扩进 u64 列）。C# MirrorPool 按此路由 SetParent。
+    // 槽位 0 表示屏幕空间，其他值由宿主映射至挂载容器。
     c[COL_MOUNT_ID].extend_from_slice(&(rn.mount_root_id as u64).to_le_bytes());
 
     let NodePayload::Mesh {
@@ -307,8 +271,7 @@ fn emit_render_node(
         c[COL_PATH_IDX].extend_from_slice(&path_idx.to_le_bytes());
         c[COL_PROGRAM].push(*program as u8);
         if level == ChangeLevel::Full {
-            // v4：re-base 顶点两路径。纯平移 → 减 (tx,ty) 得本地；
-            // 非纯平移 → 顶点已 box 本地 → 不减。
+            // 纯平移行的顶点仍在世界坐标中，写出前须减去位移。其余顶点已经在局部坐标中。
             let pure = transform::is_pure_translation(&rn.world_matrix);
             let (tx, ty) = if pure {
                 (rn.world_matrix[4], rn.world_matrix[5])
@@ -327,7 +290,7 @@ fn emit_render_node(
                 mesh_arena.extend_from_slice(&u[1].to_le_bytes());
             }
             for col in colors {
-                // alpha 剥离：colors 原样写，节点 alpha 走 _Alpha uniform（C# SetPropertyBlock）。
+                // 节点透明度由着色器单独应用，此处保留原始顶点色。
                 mesh_arena.extend_from_slice(&col[0].to_le_bytes());
                 mesh_arena.extend_from_slice(&col[1].to_le_bytes());
                 mesh_arena.extend_from_slice(&col[2].to_le_bytes());
@@ -340,13 +303,12 @@ fn emit_render_node(
             c[COL_MESH_OFF].extend_from_slice(&seg_off.to_le_bytes());
             c[COL_MESH_LEN].extend_from_slice(&seg_len.to_le_bytes());
         } else {
-            // HEADER：不写 mesh arena（省带宽），off/len 占位 0。
             c[COL_MESH_OFF].extend_from_slice(&0u32.to_le_bytes());
             c[COL_MESH_LEN].extend_from_slice(&0u32.to_le_bytes());
         }
     }
 
-    // 胖参数块：字节全零 = 不进 arena（C# 按 program 门控读取，无该 program 不读）。
+    // 全零参数块省略，宿主通过掩码确定存在哪些参数。
     let effect_bytes = rn.effect.to_bytes();
     let shadow_bytes = shadow_params_bytes(&rn.shadow_params);
     let grad_bytes = rn.gradient.to_bytes();
@@ -356,7 +318,7 @@ fn emit_render_node(
     let has_shadow = shadow_bytes.iter().any(|&b| b != 0);
     let has_grad = grad_bytes.iter().any(|&b| b != 0);
     if has_cm || has_effect || has_shadow || has_grad {
-        let off = fat_arena.len() as u32 + 1; // 1-based（0=无）
+        let off = fat_arena.len() as u32 + 1; // 偏移从 1 起算，0 表示无参数。
         let mut mask = 0u8;
         if has_cm {
             mask |= 0b0001;
@@ -389,7 +351,6 @@ fn emit_render_node(
     }
 }
 
-/// [f32;6] → 24B little-endian。
 fn shadow_params_bytes(p: &[f32; 6]) -> [u8; 24] {
     let mut out = [0u8; 24];
     for (i, &v) in p.iter().enumerate() {
@@ -398,7 +359,6 @@ fn shadow_params_bytes(p: &[f32; 6]) -> [u8; 24] {
     out
 }
 
-/// [f32;20] → 80B little-endian。
 fn matrix_bytes(m: &[f32; 20]) -> [u8; 80] {
     let mut out = [0u8; 80];
     for (i, &v) in m.iter().enumerate() {
@@ -407,10 +367,6 @@ fn matrix_bytes(m: &[f32; 20]) -> [u8; 80] {
     out
 }
 
-/// v7：把 path intern 进 path string table arena，返回 1-based 索引。
-/// 同 path 复用同一 idx（去重；path_index map 跨整帧 build）。
-/// path_table_buf 布局：path_count:u32（首 4B，build 末回填）后跟
-///   count × {path_len:u32, path_bytes:u8[path_len]}（length-prefixed UTF-8）。
 fn intern_path(
     path_table_buf: &mut Vec<u8>,
     path_index: &mut std::collections::HashMap<String, u32>,
@@ -419,7 +375,7 @@ fn intern_path(
     if let Some(&idx) = path_index.get(path) {
         return idx;
     }
-    let idx = (path_index.len() + 1) as u32; // 1-based：首条 path → idx=1
+    let idx = (path_index.len() + 1) as u32;
     let bytes = path.as_bytes();
     path_table_buf.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
     path_table_buf.extend_from_slice(bytes);
