@@ -17,22 +17,7 @@ use node::*;
 
 use taffy::style::LengthPercentage;
 
-/// 合成 RenderNode 的 tag 字节（NodeId bits[63:56]，真实节点恒 0）标签区分配总表。
-///
-/// 每个合成层产一个独立 RenderNode（独立 draw call），其 node_id =
-/// `(primary & LOW_56_BITS) | (tag_byte << 56)`，tag 字节编码层类型 + 层内 idx：
-/// - 0：真实节点（tag 恒 0——合成 id 与真 id 靠 tag 位型天然区分，无碰撞可能）。
-/// - 1..=15：文本跨页子页（sub_page 号）。
-/// - 16：V scrollbar thumb、17：H scrollbar thumb（`scroll.rs` 的 V/H_THUMB_FLAG）。
-/// - 32..=34：TextField 编辑反馈（光标/选区/composition，`TF_*_SYNTH_BYTE`）。
-/// - 35：文本控件文字主体 mesh（`TF_TEXT_SYNTH_BYTE`）。
-/// - 36..=43：inset box-shadow（36+idx，最多 8 层/primary，画在 primary 之上、子节点之下）。
-/// - 44..=47：outer box-shadow（44+idx，最多 4 层/primary，画在 primary 之下）。
-/// - 232..=255：行内图（retired RichText，`INLINE_IMG_SYNTH_ID_BASE`，留 compound-bundle）。
-///
-/// 选 tag 字节编码（非 bit flag）的理由：outer/inset 多层需在 id 内编码层内 idx
-/// 以保证唯一——bit flag 无法编 idx。历史：u32 时代 tag 挤在 bits[31:24]、真实节点
-/// index 被迫 < 4096（有 panic 兜底）；u64 拓宽后 idx 全宽 32 bit，该上限不复存在。
+// The high byte identifies drawing layers belonging to the same scene node.
 const LOW_56_BITS: u64 = 0x00FF_FFFF_FFFF_FFFF;
 const FRONT_SHADOW_SYNTH_BYTE: u64 = 36;
 const BACK_SHADOW_SYNTH_BYTE: u64 = 44;
@@ -69,17 +54,7 @@ pub(crate) fn is_shadow_synth(node_id: u64) -> bool {
     is_front_shadow_synth(node_id) || is_back_shadow_synth(node_id)
 }
 
-/// 富文本行内图（inline `<img>`）合成 node_id 子页基址。每个行内图一个独立 RenderNode
-/// （image shader + image_path=src），须叠在 primary 文字层之上：sort_key 由
-/// `propagate_inline_image_sort_keys` 设为 primary 文字层 max + img_idx + 1。
-/// tag byte = (1000 + idx) & 0xFF = 232..=255，不与跨页子页（1..=15）或 box-shadow
-/// synth（36..=47）撞——靠 `inline_image_pairs` 显式配对传播 sort_key，不凭 tag 判别。
-#[allow(dead_code)] // RichText retired; kept for compound-bundle text model.
-pub(crate) const INLINE_IMG_SYNTH_ID_BASE: u64 = 1000;
-
-/// Font-atlas image_path for a given page index. Consumed verbatim by the
-/// Unity backend's SpriteResolver. This string format is an ABI-level contract
-/// across the FFI boundary — changing it here requires changing the C# side too.
+/// Shared with FontAtlasPath.Format in the managed renderer.
 pub(crate) fn font_atlas_path(page: usize) -> String {
     format!("yio://font-atlas/p{page}")
 }
@@ -541,7 +516,6 @@ pub fn build_render_nodes_cached(
     let mut nodes = Vec::with_capacity(plan.main.len());
     let mut id_to_pos = std::collections::HashMap::with_capacity(plan.main.len());
     let mut back_layer_pairs = Vec::new();
-    let mut inline_image_pairs = Vec::new();
     let mut ph_reuse = std::collections::HashMap::with_capacity(nodes.capacity());
     cache.entries.retain(|id, _| {
         scene.get(*id).is_some() && plan.item(*id).is_some_and(|i| i.overlay.is_none())
@@ -575,14 +549,12 @@ pub fn build_render_nodes_cached(
                 }
                 id_to_pos.insert(n.id, base + entry.primary_idx);
                 back_layer_pairs.extend_from_slice(&entry.back_pairs);
-                inline_image_pairs.extend_from_slice(&entry.inline_pairs);
                 continue;
             }
         }
         cache.misses += 1;
         let before = nodes.len();
         let pairs_before = back_layer_pairs.len();
-        let inline_before = inline_image_pairs.len();
         // 主 DFS 走正常路径：register_id_map=true（登记 id_to_pos 供 assign_sort_keys /
         // NativeHost FFI 查询）。open popup 子树末尾另走 render_one_node(register=false) +
         // 浮层 sort_key/mask 重赋（见下方 popup 追加块）。
@@ -622,7 +594,6 @@ pub fn build_render_nodes_cached(
                 nodes: emitted,
                 primary_idx,
                 back_pairs: back_layer_pairs[pairs_before..].to_vec(),
-                inline_pairs: inline_image_pairs[inline_before..].to_vec(),
                 phs,
             },
         );
@@ -642,7 +613,6 @@ pub fn build_render_nodes_cached(
     propagate_back_shadow_sort_keys(&mut nodes, &back_layer_pairs);
     // box-shadow synth 节点继承 primary 的 mask_context（overflow 裁剪传播）。
     propagate_shadow_mask_context(&mut nodes);
-    propagate_inline_image_sort_keys(&mut nodes, &inline_image_pairs);
     batch::reorder_for_batching(scene, &mut nodes);
     // A control's draw row is also its stable host handle.
     let control_ids = plan
@@ -787,43 +757,15 @@ pub fn build_render_nodes_cached(
     )
 }
 
-/// 合成 node_id：为跨页 text 子页生成区别于主节点的 id。
-/// 编码：bits[63:56] = 子页号（1..=255），bits[55:0] = primary_id 全低位。
-/// 真实节点 tag 恒 0，合成子页 tag ≥ 1——位型天然区分，无碰撞可能（u32 时代
-/// index < 4096 的硬上限随 u64 拓宽消灭）。
 fn synth_text_node_id(primary_id: u64, sub_page: u64) -> u64 {
     (primary_id & LOW_56_BITS) | ((sub_page & 0xFF) << 56)
 }
 
-// TextField 编辑反馈 mesh（光标 / 选区背景 / composition 下划线）的合成 node_id 标签。
-// 这些 mesh 与背景框、文字 mesh 共属同一节点，但必须各有独立 node_id——否则 dirty
-// hash 表（new_hashes，以 node_id 为键）会因键碰撞只保留其一的 hash，导致增量更新
-// 漏检。此处用独立合成 id 规避。
-//
-// 这些 mesh 是逐帧重算的动态反馈（光标闪烁、选区随拖拽变），绝不能与静态背景/文字
-// 合批——否则（1）光标闪烁会连累背景每帧重传；（2）cursor 与 composition 变化节奏
-// 不同，合批会让 composition 的 node_id 随光标可见性跳变，dirty-tracking 抖动。故
-// [`is_tf_edit_synth`] 在 batch/merge 里显式排除它们（靠显式谓词，不靠 tag 滥位）。
-//
-// tag byte 取值约束（须同时满足）：
-//   1. 不在 text 跨页子页范围（1..=15），否则 is_text_sub_page 误判；
-//   2. 不在 box-shadow synth 区间（36..=47），否则 is_shadow_synth 误排除合批；
-//   3. 不与 retired INLINE_IMG_SYNTH_ID_BASE（tag 232..=255）撞。
-// 选 32/33/34，满足全部约束；is_text_sub_page / is_shadow_synth 对此区间均返 false。
+// Stable IDs let editing feedback change without invalidating the background mesh.
 const TF_CURSOR_SYNTH_BYTE: u64 = 32;
 const TF_SELECTION_SYNTH_BYTE: u64 = 33;
 const TF_COMPOSITION_SYNTH_BYTE: u64 = 34;
-/// 文字 mesh 合成 id 标签：背景已占真 node_id 时，文字主体 mesh 用此合成 id 区分。
-/// 两类节点复用：
-/// - 文本控件（TextField/TextArea/NumberField）：先 push 背景框 mesh（真 node_id），
-///   再 push 文字 mesh；
-/// - rich-text-block 容器：先 push 背景 mesh（真 node_id），再 push
-///   多 run 文字 mesh。
-/// 若文字也用真 node_id，则 C# MirrorPool 按 node_id 唯一索引 GO 时第二个 mesh 覆盖
-/// 第一个 → 渲染残缺/不可见。
-/// 文字 mesh 改用此合成 id 与背景区分，C# 各自独立 GO；primary 关联仍 = 真节点 id
-///（text_sub_primary_id 可还原），供 sort_key 传播与调试反查。选 35：与子页 1..=15、
-/// box-shadow synth 区间（36..=47）、retired 232..=255 均不撞（同 32..=34 安全区间）。
+// The background already owns the primary ID on a text field or rich-text block.
 const TF_TEXT_SYNTH_BYTE: u64 = 35;
 
 /// 生成 TextField 编辑反馈 mesh 的合成 node_id（tag byte = tag，低 56 位 = primary）。
@@ -847,9 +789,6 @@ pub(crate) fn is_tf_text_synth(node_id: u64) -> bool {
     (node_id >> 56) as u8 == TF_TEXT_SYNTH_BYTE as u8
 }
 
-/// 判断 node_id 是否为跨页 text 子页（tag byte 在 1..=15）。
-/// box-shadow synth（tag 36..=47）和 INLINE_IMG_SYNTH_ID_BASE（tag 232..=255）
-/// 均不在此范围——各自的 propagate 函数单独传播 sort_key，不走子页传播。
 fn is_text_sub_page(node_id: u64) -> bool {
     let page = (node_id >> 56) as u8;
     (1..=15).contains(&page)
@@ -962,59 +901,6 @@ fn propagate_back_shadow_sort_keys(
             // 外阴影继承主节点 mask_context（clip 上下文）：阴影是节点的视觉一部分，
             // overflow 容器裁剪时须与主节点同裁（旧实现 push 时硬编码 0 → 不裁、溢出）。
             nodes[shadow_pos].mask_context = main_mask;
-        }
-    }
-}
-
-/// 富文本行内图合成节点 sort_key 传播：每个行内图叠在 primary 的所有文字层
-/// （base 子页 + div box-shadow back layer）之上。
-///
-/// assign_sort_keys 只给 `id_to_pos` 中的真 scene 节点赋 sort_key；行内图是合成节点
-/// （INLINE_IMG_SYNTH_ID_BASE 子页），不在场景树中，初始 sort_key=0，会被所有真节点
-/// 盖住（行内图"消失"在底色之下）。此函数把行内图 sort_key 设为该 primary 已有最大
-/// sort_key + img_idx + 1，并把后续真节点后移行内图个数，保持单调连续。
-///
-/// 须在 propagate_text_sub_page / box_shadow 之后调用——读取它们产出的最终 sort_key 作为 base。
-/// 处理多 primary 时按 base DESC，避免累积偏移污染。
-fn propagate_inline_image_sort_keys(nodes: &mut [RenderNode], images: &[(u64, u64)]) {
-    if images.is_empty() {
-        return;
-    }
-    // 按 primary 分组行内图（保持声明顺序 = 文本流顺序）。
-    let mut groups: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
-    for &(_main, img_id) in images {
-        let primary = img_id & LOW_56_BITS;
-        groups.entry(primary).or_default().push(img_id);
-    }
-    // base = 该 primary 及其所有合成子节点（子页/shadow/stroke；行内图自身此刻 sk=0）的 max sort_key。
-    let mut entries: Vec<(u32, Vec<u64>)> = groups
-        .into_iter()
-        .map(|(primary, imgs)| {
-            let base = nodes
-                .iter()
-                .filter(|n| (n.node_id & LOW_56_BITS) == primary)
-                .map(|n| n.sort_key)
-                .max()
-                .unwrap_or(0);
-            (base, imgs)
-        })
-        .collect();
-    // 按 base DESC：大 base 先处理，其后续节点后移不影响小 base 的原始值。
-    entries.sort_by_key(|(base, _)| std::cmp::Reverse(*base));
-    for (base, imgs) in &entries {
-        let count = imgs.len() as u32;
-        let img_set: std::collections::HashSet<u64> = imgs.iter().copied().collect();
-        // 后移：sort_key > base 的非本组节点 += count（给行内图腾出 base+1..base+count）。
-        for rn in nodes.iter_mut() {
-            if !img_set.contains(&rn.node_id) && rn.sort_key > *base {
-                rn.sort_key += count;
-            }
-        }
-        // 行内图 sort_key = base + 1 + img_idx（文本流顺序递增）。
-        for (i, &img_id) in imgs.iter().enumerate() {
-            if let Some(pos) = nodes.iter().position(|n| n.node_id == img_id) {
-                nodes[pos].sort_key = base + 1 + i as u32;
-            }
         }
     }
 }

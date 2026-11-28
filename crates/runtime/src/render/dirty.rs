@@ -118,7 +118,7 @@ pub struct RenderBuildCache {
     pub misses: u64,
 }
 
-/// 单 scene 节点的上帧产物（含全部合成层：text 子页 / 外阴影 / 行内图）。
+/// 单 scene 节点的上帧产物（含文字子页和阴影）。
 pub struct CachedNodeBuild {
     pub input_fp: u64,
     /// 该节点产出的全部 RenderNode（顺序 = 产出序）。replay 整段 clone。
@@ -127,8 +127,6 @@ pub struct CachedNodeBuild {
     pub primary_idx: usize,
     /// 外阴影合成对（primary_id, synth_id）——replay 续接 sort 传播。
     pub back_pairs: Vec<(u64, u64)>,
-    /// 富文本行内图合成对。
-    pub inline_pairs: Vec<(u64, u64)>,
     /// 与 nodes 对齐的 payload_hash（存入时算好；命中行 hash 定级 pass 免重算几何 hash）。
     pub phs: Vec<u64>,
 }
