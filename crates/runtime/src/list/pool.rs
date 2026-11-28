@@ -1,20 +1,11 @@
 use crate::scene::node::{NodeId, Scene};
 
-/// reuse_key 编码：高 16 bit = list_ordinal+1（0 保留表“无 key”），低 16 bit = slot_idx。
-/// 恒 ≠ 0（list_ordinal+1 ≥ 1）。场景级全局命名空间（同 ordinal 的 slot 跨帧复用）。
+/// 高 16 位为列表序号加一，低 16 位为行槽位。零值保留给未启用复用的节点。
 pub(super) fn encode_reuse_key(list_ordinal: u32, slot_idx: usize) -> u32 {
     ((list_ordinal + 1) << 16) | ((slot_idx as u32) & 0xFFFF)
 }
 
-/// 按 item_index 升序重排 ul.children 里的 **active** slot。
-///
-/// 池化模型下 slot 永不 detach，unpark 只翻 display + 换绑，节点会留在上次的物理位置。
-/// 而 active slot 由 CSS 流在 head/tail spacer 之间依序排布——`ul.children` 顺序 **即视觉顺序**，
-/// 不重排则被复用的 slot 渲染到错位（滞后的 item 翻到前面）。
-///
-/// parked slot（display:none）不占布局，物理位置任意——统一挡在 active 之后、tail spacer 之前。
-/// head/tail spacer 位置不变（首子 / 末子）；非 slot 的意外子保序附在末尾。
-/// 只改 `children` 排列，parent 不变（无需 remove_child/insert_before 的摘挂往返）。
+/// 可见行按数据索引排列在首尾占位节点之间，休眠行仍挂在列表内。
 pub(super) fn reorder_active_slots(scene: &mut Scene, ul: NodeId) {
     let (head, tail, active_rank, parked): (
         NodeId,
@@ -56,7 +47,6 @@ pub(super) fn reorder_active_slots(scene: &mut Scene, ul: NodeId) {
             others.push(c);
         }
     }
-    // stable sort：同 item_index 的（不应出现）保持原相对序。
     actives.sort_by_key(|c| active_rank[c]);
     let mut new_children = Vec::with_capacity(ul_node.children.len());
     if ul_node.children.contains(&head) {

@@ -7,7 +7,6 @@ fn test_font() -> Font {
     Font::from_bytes(crate::test_fonts::DEJAVU.to_vec()).unwrap()
 }
 
-/// 用默认字体建单行左对齐无换行约束的 TextLayout。
 fn make_layout(text: &str, font: &Font) -> TextLayout {
     measure_text(
         text,
@@ -48,7 +47,6 @@ fn line_byte_ranges_multiline_includes_newline_bytes() {
     let font = test_font();
     let layout = make_layout("ab\ncd", &font);
     let ranges = line_byte_ranges(&layout, "ab\ncd");
-    // measure_text 把 \n 合进前一行（带 .notdef glyph），故首行含 3 字形（a,b,\n）。
     assert_eq!(ranges.len(), 2, "two lines → 2 ranges");
     assert_eq!(ranges[0].0, 0, "first line starts at 0");
     assert_eq!(ranges[1].1, 5, "last line ends at total bytes(5)");
@@ -57,9 +55,8 @@ fn line_byte_ranges_multiline_includes_newline_bytes() {
 
 #[test]
 fn line_byte_ranges_cjk_multi_byte() {
-    // CJK chars (each 3 bytes in UTF-8) exercise the len_utf8() path.
     let font = test_font();
-    let layout = make_layout("\u{4f60}\u{597d}", &font); // 你好
+    let layout = make_layout("\u{4f60}\u{597d}", &font);
     let ranges = line_byte_ranges(&layout, "\u{4f60}\u{597d}");
     assert_eq!(ranges, vec![(0, 6)], "2 CJK chars → [(0, 6)]");
 }
@@ -107,12 +104,9 @@ fn cursor_pixel_x_end_equals_total_advances() {
 
 #[test]
 fn cursor_pixel_x_multiline_boundary_offset_to_line1() {
-    // offset at first byte of line 1 must resolve to line 1, not line 0.
     let font = test_font();
     let layout = make_layout("ab\ncd", &font);
     let ranges = line_byte_ranges(&layout, "ab\ncd");
-    // ranges 大约 [(0,3),(3,5)] — 首行含 a,b,\n；次行 c,d。
-    // offset=3 是 line 1 的首字节 (c)，必须返回 line_index=1。
     let (_x, li) = cursor_pixel_x(&layout, &ranges, 3);
     assert_eq!(li, 1, "offset 3 (first byte of line 1) → line_index 1");
     let (_, li0) = cursor_pixel_x(&layout, &ranges, 0);
@@ -136,21 +130,18 @@ fn cursor_pixel_x_first_glyph_advance_matches_glyph() {
 
 #[test]
 fn cursor_pixel_x_cjk_mid_char() {
-    // CJK 3-byte chars – offset 3 falls between the two chars.
     let font = test_font();
-    let layout = make_layout("\u{4f60}\u{597d}", &font); // 你好
+    let layout = make_layout("\u{4f60}\u{597d}", &font);
     let ranges = line_byte_ranges(&layout, "\u{4f60}\u{597d}");
     let total: f32 = layout.lines[0].runs[0]
         .glyphs
         .iter()
         .map(|g| g.advance)
         .sum();
-    // offset=3 → between 你 and 好
     let (x3, li3) = cursor_pixel_x(&layout, &ranges, 3);
     assert_eq!(li3, 0, "single line → line 0");
     assert!(x3 > 0.0, "offset 3 x ({x3}) > 0");
     assert!(x3 < total, "offset 3 x ({x3}) < total ({total})");
-    // offset=6 → end
     let (x6, _) = cursor_pixel_x(&layout, &ranges, 6);
     assert!(
         (x6 - total).abs() < 0.001,
@@ -193,7 +184,6 @@ fn hit_byte_offset_midpoint_snaps_before_vs_after() {
         0,
         "left of mid→byte 0"
     );
-    // At/after midpoint of first glyph → offset 1
     assert_eq!(
         hit_byte_offset(&layout, &ranges, mid_a, 0.0),
         1,

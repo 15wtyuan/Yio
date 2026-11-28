@@ -9,10 +9,8 @@ use crate::style::dynamic::{
 use crate::style::resolved::ResolvedStyle;
 use taffy::style::FlexDirection;
 
-/// 辅助：建带子树的 pkg（comp1 = root(Container) + child(Container)）。
 fn make_test_pkg_with_subtree() -> Vec<u8> {
     let mut root_style = ResolvedStyle::default();
-    // 给 root 显式尺寸，便于后续断言可扩展（此处仅验结构）
     crate::scene::dynamic::apply_css(&mut root_style, "width:100px;height:100px");
     let nodes = [
         TemplateNode {
@@ -63,7 +61,6 @@ fn make_test_pkg_with_subtree() -> Vec<u8> {
     crate::asset::write_package(&input)
 }
 
-/// 辅助：建单节点控件 pkg（tabindex=None，模拟 HTML 未写 tabindex）。
 fn make_control_pkg(kind: NodeKind, control_init: crate::asset::ControlInit) -> Vec<u8> {
     let nodes = [TemplateNode {
         kind,
@@ -94,10 +91,6 @@ fn make_control_pkg(kind: NodeKind, control_init: crate::asset::ControlInit) -> 
 
 #[test]
 fn instantiate_focusable_control_gets_default_tabindex_zero() {
-    // HTML/ARIA 语义：可聚焦控件（input/textarea/select/button 及 role=textbox/spinbutton/
-    // slider/switch/radio/combobox）隐式 tabindex=0。pkg 里 tabindex=None（HTML 未写）时，
-    // runtime 应补默认 Some(0)，否则 click-to-focus / Tab 链无法命中控件
-    // （showcase NumberField 点击不进输入模式根因）。
     let pkg = make_control_pkg(
         NodeKind::NumberField,
         crate::asset::ControlInit::NumberField {
@@ -127,7 +120,6 @@ fn instantiate_focusable_control_gets_default_tabindex_zero() {
 
 #[test]
 fn instantiate_explicit_tabindex_minus_one_is_respected() {
-    // 显式 tabindex="-1" 不被默认覆盖（作者明确排除出 Tab 链 / click-to-focus）。
     let nodes = [TemplateNode {
         kind: NodeKind::NumberField,
         style: ResolvedStyle::default(),
@@ -178,7 +170,6 @@ fn instantiate_explicit_tabindex_minus_one_is_respected() {
 
 #[test]
 fn instantiate_non_focusable_progress_stays_no_tabindex() {
-    // ProgressBar 只读不可聚焦 → 不补默认 tabindex。
     let pkg = make_control_pkg(
         NodeKind::ProgressBar,
         crate::asset::ControlInit::Progress {
@@ -208,9 +199,7 @@ fn instantiate_clones_subtree_returns_orphan_root() {
         .unwrap();
     let root = s.instantiate("bag", "comp1").unwrap();
     let scene = s.scene.as_ref().unwrap();
-    // 组件根 parent = None（孤立）
     assert!(scene.get(root).unwrap().parent.is_none(), "孤立根");
-    // comp1 含 root + child → 子树串好（root.children 含 child）
     assert_eq!(scene.get(root).unwrap().children.len(), 1, "root 有 1 子");
     let child = scene.get(root).unwrap().children[0];
     assert_eq!(
@@ -218,7 +207,6 @@ fn instantiate_clones_subtree_returns_orphan_root() {
         Some(root),
         "child.parent=root"
     );
-    // scene 节点数 = create_root 的 1 + 组件的 2 = 3
     assert_eq!(scene.nodes.len(), 3, "scene 多了组件的 2 节点");
 }
 
@@ -312,11 +300,9 @@ fn instantiate_multi_instance_independent() {
     let i1 = s.instantiate("bag", "comp1").unwrap();
     let i2 = s.instantiate("bag", "comp1").unwrap();
     assert_ne!(i1, i2, "两实例不同 NodeId");
-    // 两实例都孤立，各自独立子树
     let scene = s.scene.as_ref().unwrap();
     assert!(scene.get(i1).unwrap().parent.is_none(), "i1 孤立");
     assert!(scene.get(i2).unwrap().parent.is_none(), "i2 孤立");
-    // 各自的 child 不同（独立子树，不串）
     let c1 = scene.get(i1).unwrap().children[0];
     let c2 = scene.get(i2).unwrap().children[0];
     assert_ne!(c1, c2, "两实例的 child 不同");
@@ -328,7 +314,6 @@ fn instantiate_multi_instance_independent() {
 fn instantiate_missing_pkg_or_comp_errors() {
     let mut s = Stage::new_for_test();
     s.create_root("div", "").unwrap();
-    // 用 load_package_tests 的 make_test_pkg（单组件 c1）——这里内联一个最小 pkg
     let nodes = [TemplateNode {
         kind: NodeKind::Container,
         style: ResolvedStyle::default(),
@@ -361,10 +346,6 @@ fn instantiate_missing_pkg_or_comp_errors() {
 
 #[test]
 fn instantiate_corrupt_parent_idx_returns_err_not_panic() {
-    // no-panic 契约：FFI 可达的 instantiate 不能因 corrupt pkg panic。
-    // parent_idx 越界前向引用（child 引用不存在的 node 2）违反"parent_idx < i 且 < len"不变量——
-    // 当前实现 `id_map[pidx]`（pidx 越界）会 index-out-of-bounds panic，必须改成返 Err。
-    // node[0]=root（write_package 的 debug_assert 只查 node[0]，node[1] 的 corrupt parent_idx 透传）。
     let mut s = Stage::new_for_test();
     s.create_root("div", "").unwrap();
     let nodes = [
@@ -391,7 +372,7 @@ fn instantiate_corrupt_parent_idx_returns_err_not_panic() {
         TemplateNode {
             kind: NodeKind::Container,
             style: ResolvedStyle::default(),
-            parent_idx: Some(2), // 越界前向引用（只有 2 节点，index 0/1）
+            parent_idx: Some(2),
             classes: vec![],
             id_attr: None,
             draggable: false,
@@ -424,25 +405,14 @@ fn instantiate_corrupt_parent_idx_returns_err_not_panic() {
 
 #[test]
 fn instantiate_without_scene_errors() {
-    // scene 必须已存在（create_root 建过），否则 Err
     let mut s = Stage::new((200.0, 200.0)).unwrap();
     s.register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
-    // 不调 create_root，scene = None
     s.load_package("bag", &make_test_pkg_with_subtree())
         .unwrap();
     assert!(s.instantiate("bag", "comp1").is_err(), "无 scene → Err");
 }
 
-// 背景（坑）：旧实现把模板规则 push 进全局 scene.dynamic_rules 且不清理、去重只比 selector。
-// 导致 home 的 `.root{column}` 残留污染后实例化的 settings 的 `.root{row}`——
-// 两个组件 selector 相同（都 `.root`）但 declaration 不同，被错误去重丢弃，
-// settings 的 .root 被 rematch 成 column（上下布局）。
-//
-// 修复后：规则带 scope_root（实例根），rematch 按 scope 过滤 + 后代选择器不穿透边界。
-// 切页（remove + instantiate）不再跨组件污染。
-
-/// 测试用 selector 构造器：支持单个 `.class` / `tag` / `tag.class`。
 fn single_selector(raw: &str) -> ParsedSelector {
     let mut c = Compound {
         tag: None,
@@ -458,7 +428,6 @@ fn single_selector(raw: &str) -> ParsedSelector {
         part: None,
     };
     let mut rest = raw;
-    // tag（开头非 . # 的字母段）
     if let Some(end) = rest.find(['.', '#']) {
         if end > 0 {
             c.tag = Some(rest[..end].to_string());
@@ -480,8 +449,6 @@ fn single_selector(raw: &str) -> ParsedSelector {
             rest = &rest[1..];
         }
     }
-    // specificity = (id 数, class 数, tag 数)——与生产 Specificity struct 同口径。
-    // 旧实现把 id 混进 class 位（class_count 含 id），掩盖 id vs class 的优先级排序 bug。
     let id_count = c.id.is_some() as u32;
     let class_count = c.classes.len() as u32;
     let tag_count = c.tag.is_some() as u32;
@@ -502,7 +469,6 @@ fn class_rule(class: &str, prop: &str, val: &str) -> DynamicRule {
     }
 }
 
-/// 建一个单根组件 pkg：根 Container 带 class `root`，附一条 `.root` 规则。
 fn pkg_with_root_rule(pkg_name: &str, flex_dir_val: &str) -> (String, Vec<u8>) {
     let mut root_style = ResolvedStyle::default();
     crate::scene::dynamic::apply_css(&mut root_style, "display:flex");
@@ -537,8 +503,6 @@ fn pkg_with_root_rule(pkg_name: &str, flex_dir_val: &str) -> (String, Vec<u8>) {
 
 #[test]
 fn dynamic_rules_scoped_switch_page_no_leak() {
-    // 复现总坑：home 的 `.root{column}` 不应泄漏到后实例化的 settings 的 `.root{row}`。
-    // 两个组件 .root selector 相同但 declaration 不同——必须各自隔离。
     let (_, home_pkg) = pkg_with_root_rule("home", "column");
     let (_, settings_pkg) = pkg_with_root_rule("settings", "row");
     let mut s = Stage::new((400.0, 400.0)).unwrap();
@@ -548,7 +512,6 @@ fn dynamic_rules_scoped_switch_page_no_leak() {
     s.load_package("settings", &settings_pkg).unwrap();
     let doc = s.create_root("div", "").unwrap();
 
-    // 1. 实例化 home，跑几帧
     let home = s.instantiate("home", "home").unwrap();
     crate::scene::dynamic::append_child(s.scene.as_mut().unwrap(), doc, home).unwrap();
     s.tick_and_render();
@@ -565,13 +528,11 @@ fn dynamic_rules_scoped_switch_page_no_leak() {
         "home .root 应是 column"
     );
 
-    // 2. 切页：删 home，实例化 settings
     s.remove_node(home);
     let settings = s.instantiate("settings", "settings").unwrap();
     crate::scene::dynamic::append_child(s.scene.as_mut().unwrap(), doc, settings).unwrap();
     s.tick_and_render();
 
-    // 3. settings 的 .root 必须是 row（不被 home 的 column 污染）
     assert_eq!(
         s.scene
             .as_ref()
@@ -588,10 +549,6 @@ fn dynamic_rules_scoped_switch_page_no_leak() {
 
 #[test]
 fn dynamic_rules_descendant_selector_not_cross_scope() {
-    // 父组件的 `.a .b`（后代选择器）不应穿透子组件边界命中子组件内的 .b。
-    // 父 `.outer{...}` 包一个子组件实例，子组件内有 `.inner`。
-    // 规则 `.outer .inner`（scope=父）不应命中子组件内的 .inner（scope=子根）。
-    // 这里用两套规则验证：父的 `.outer .leaf` 后代规则只命中父自己的 .leaf，不命中子的 .leaf。
     let mut outer_style = ResolvedStyle::default();
     crate::scene::dynamic::apply_css(&mut outer_style, "display:flex");
     let outer_nodes = [
@@ -638,7 +595,6 @@ fn dynamic_rules_descendant_selector_not_cross_scope() {
     ];
     let outer_rules = crate::style::dynamic::DynamicRuleTable {
         rules: vec![DynamicRule {
-            // 后代选择器 `.outer .leaf`：两 compound
             selector: ParsedSelector {
                 raw: ".outer .leaf".to_string(),
                 compound: vec![
@@ -657,7 +613,6 @@ fn dynamic_rules_descendant_selector_not_cross_scope() {
             }],
         }],
     };
-    // 子组件：只有 `.leaf`（不含 .outer）
     let inner_nodes = [TemplateNode {
         kind: NodeKind::Container,
         style: ResolvedStyle::default(),
@@ -693,16 +648,13 @@ fn dynamic_rules_descendant_selector_not_cross_scope() {
     s.load_package("p", &pkg).unwrap();
     let doc = s.create_root("div", "").unwrap();
 
-    // 父实例化 → 子嵌套进父
     let outer = s.instantiate("p", "outer").unwrap();
     crate::scene::dynamic::append_child(s.scene.as_mut().unwrap(), doc, outer).unwrap();
     let inner = s.instantiate("p", "inner").unwrap();
-    // 把子挂到父的 .leaf 节点下（模拟嵌套组件）
     let outer_leaf = s.scene.as_ref().unwrap().get(outer).unwrap().children[0];
     crate::scene::dynamic::append_child(s.scene.as_mut().unwrap(), outer_leaf, inner).unwrap();
     s.tick_and_render();
 
-    // 父的 .leaf（outer_leaf）应命中 `.outer .leaf`（红）；子的 .leaf（inner 根）不应命中（透明）
     assert_eq!(
         s.scene
             .as_ref()
@@ -729,13 +681,8 @@ fn dynamic_rules_descendant_selector_not_cross_scope() {
 
 #[test]
 fn instantiate_reparents_dropdown_options_into_listbox() {
-    // 生产路径回归：模板里作者写 `<div role=combobox><div role=listbox><div role=option>A
-    // </div>...</div></div>`，经 load_package + instantiate 后，option 须是
-    // listbox 的直接子（不是 combobox 的直接子）。这是 listbox 浮层能渲染 option 列表的前提
-    //（render 末尾追加从 listbox 根 DFS）。core 不再注入结构——作者写的即运行时结构。
     use crate::asset::ControlInit;
     use crate::scene::control::{find_child_by_role_recursive, ROLE_LISTBOX};
-    // 模板：[0]=combobox(Dropdown), [1]=listbox(role=listbox), [2..]=option 在 listbox 内。
     let nodes = [
         TemplateNode {
             kind: NodeKind::Dropdown,
@@ -760,7 +707,6 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
             custom_tag: None,
             component_scope: false,
         },
-        // listbox role 子（作者写的弹出列表容器）。
         TemplateNode {
             kind: NodeKind::Container,
             style: ResolvedStyle::default(),
@@ -790,9 +736,6 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
             draggable: false,
             disabled: false,
             tabindex: None,
-            // OptionItem.content 不跨 pkg 往返（asset 序列化只为 TextNode/Image 存 content/src），
-            // 故生产路径把 option 文本放在子 TextNode（`<div role=option><span>A</span></div>`），
-            // nth_option_text 经 collect_subtree_text 收集。这里复刻该结构。
             content: None,
             src: None,
             href: None,
@@ -804,7 +747,6 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
             custom_tag: None,
             component_scope: false,
         },
-        // option A 的文本子节点（parent = option index 2）。
         TemplateNode {
             kind: NodeKind::TextNode,
             style: ResolvedStyle::default(),
@@ -915,7 +857,6 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
     s.load_package("bag", &pkg).unwrap();
     let sel = s.instantiate("bag", "dropdown").unwrap();
     let scene = s.scene.as_ref().unwrap();
-    // combobox 的直接 OptionItem 子须为 0（option 在 listbox 内，不是 combobox 直接子）。
     let direct_opts: Vec<_> = scene
         .get(sel)
         .unwrap()
@@ -928,7 +869,6 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
         direct_opts.is_empty(),
         "instantiate 后 combobox 无 OptionItem 直接子（全在 listbox 内）"
     );
-    // listbox 含 3 个 option，保声明顺序 A/B/C。
     let popup = find_child_by_role_recursive(scene, sel, ROLE_LISTBOX).expect("listbox present");
     let popup_opts: Vec<_> = scene
         .get(popup)
@@ -939,7 +879,6 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
         .filter(|&c| scene.get(c).is_some_and(|n| n.kind == NodeKind::OptionItem))
         .collect();
     assert_eq!(popup_opts.len(), 3, "listbox 含 3 个 option");
-    // 经 nth_option_text（扫 listbox 子节点 + collect_subtree_text）验证 option 文本可取、保序。
     assert_eq!(
         crate::scene::control::nth_option_text(scene, sel, 0).as_deref(),
         Some("A"),
@@ -955,13 +894,11 @@ fn instantiate_reparents_dropdown_options_into_listbox() {
         Some("C"),
         "第 2 个 option 文本 = C"
     );
-    // parent 指针指向 listbox。
     for &o in &popup_opts {
         assert_eq!(scene.get(o).unwrap().parent, Some(popup));
     }
 }
 
-/// 辅助：建带 role/data-slot 的 pkg（comp = root(role=slider) + thumb(data-slot=thumb)）。
 fn make_test_pkg_with_roles() -> Vec<u8> {
     let nodes = [
         TemplateNode {
@@ -1012,9 +949,6 @@ fn make_test_pkg_with_roles() -> Vec<u8> {
     crate::asset::write_package(&input)
 }
 
-/// instantiate 把 TemplateNode.role/data_slot 填进 Scene.roles side table（稀疏）。
-/// role 驱动后续语义分派 + find_child_by_role/slot 查表。data-slot 映射成 slots 的 key
-/// （slots["thumb"]=""，find_child_by_slot 比对 key 是否存在）。
 #[test]
 fn instantiate_fills_roles_side_table_from_template() {
     let mut s = Stage::new_for_test();
@@ -1023,13 +957,11 @@ fn instantiate_fills_roles_side_table_from_template() {
     let root = s.instantiate("bag", "comp").unwrap();
     let scene = s.scene.as_ref().unwrap();
     let thumb = scene.get(root).unwrap().children[0];
-    // root 带 role=slider
     assert_eq!(scene.roles.role_of(root), Some("slider"));
     assert!(
         scene.roles.slot_of(root, "thumb").is_none(),
         "root has no data-slot"
     );
-    // thumb 带 data-slot=thumb → slots["thumb"]=""（key=slot 名，值空串占位）
     assert!(scene.roles.role_of(thumb).is_none(), "thumb has no role");
     assert!(
         scene.roles.slot_of(thumb, "thumb").is_some(),
@@ -1037,7 +969,6 @@ fn instantiate_fills_roles_side_table_from_template() {
     );
 }
 
-/// instantiate 后 remove_node 联动清 RoleTable 槽，防悬空 NodeId 残留。
 #[test]
 fn remove_node_clears_roles_side_table() {
     let mut s = Stage::new_for_test();
@@ -1048,16 +979,12 @@ fn remove_node_clears_roles_side_table() {
     let thumb = scene.get(root).unwrap().children[0];
     assert!(scene.roles.get(root).is_some(), "root role 在表");
     assert!(scene.roles.get(thumb).is_some(), "thumb slot 在表");
-    // 删 root（递归删 thumb 子树）→ 两槽都清。
     s.remove_node(root);
     let scene = s.scene.as_ref().unwrap();
     assert!(scene.roles.get(root).is_none(), "删后 root role 清了");
     assert!(scene.roles.get(thumb).is_none(), "删后 thumb slot 清了");
 }
 
-/// ControlInit::TabList{selected_index} 经 create_node_from_template 映射成
-/// ControlState::TabList{selected_index}（usize，u32→usize 转换）。镜像 Dropdown
-/// 同类映射的测试模式。
 #[test]
 fn instantiate_tablist_control_init_maps_to_state() {
     use crate::scene::node::ControlState;
@@ -1085,9 +1012,6 @@ fn instantiate_tablist_control_init_maps_to_state() {
     );
 }
 
-/// instantiate 把 TemplateNode.aria_controls 拷进 RoleInfo.aria_controls（运行时
-/// TabList tab→panel 跨树关联的字符串）。本测试手灌 TemplateNode.aria_controls=Some
-/// 验 instantiate 拷贝路径。
 #[test]
 fn instantiate_copies_aria_controls_into_role_info() {
     let nodes = [TemplateNode {
@@ -1131,10 +1055,6 @@ fn instantiate_copies_aria_controls_into_role_info() {
     );
 }
 
-/// attrs β 运行时关联（#8/#22）：`aria-labelledby`（IDREF 列表，空格分隔）经
-/// instantiate 入 RoleInfo.attrs 仓后，`Scene::attr_idrefs` 逐 id 本作用域解析到
-/// 节点——与 aria-controls 同一条解析路（labelledby 现无业务消费方，机制在此
-/// 锁死，消费方出现即接线）。
 #[test]
 fn attr_idrefs_resolves_labelledby_targets() {
     fn plain_container() -> TemplateNode {
@@ -1200,14 +1120,9 @@ fn attr_idrefs_resolves_labelledby_targets() {
         vec!["label-a", "label-b"],
         "labelledby IDREF 列表按序解析到目标节点"
     );
-    // 无该属性 / 无 RoleInfo 条目 → 空列表（不 panic）。
     assert!(scene.attr_idrefs(resolved[1], "aria-labelledby").is_empty());
 }
 
-// 树形：root(0, SCOPE_ROOT) + host(1, component_scope + custom_tag + class card-host)
-// + inner(2, class gic-body)。页面规则包装 scope_root=root；展开域规则锚 host。
-
-/// 组件展开域测试 pkg：页面规则 + 锚定规则都参数化，覆盖隔离正反面。
 fn component_scope_pkg(page_rules: &[DynamicRule], scope_rules: &[DynamicRule]) -> Vec<u8> {
     let root_node = TemplateNode {
         kind: NodeKind::Container,
@@ -1287,7 +1202,6 @@ fn component_scope_pkg(page_rules: &[DynamicRule], scope_rules: &[DynamicRule]) 
     crate::asset::write_package_with_scopes(&input, &scopes)
 }
 
-/// 建 stage + instantiate，返回 (Stage, 实例根, host, inner)。
 fn component_scope_stage4(
     page_rules: &[DynamicRule],
     scope_rules: &[DynamicRule],
@@ -1302,8 +1216,6 @@ fn component_scope_stage4(
     (s, root, host, inner)
 }
 
-/// host 打三重标记：SCOPE_ROOT（后代 CSS 边界）+ LOOKUP_SCOPE（查找边界）
-/// + HOST_IN_PARENT_SCOPE（自身归外层页面作用域）。
 #[test]
 fn instantiate_marks_component_host_scope_flags() {
     let (s, root, host, _) = component_scope_stage4(&[], &[]);
@@ -1318,7 +1230,6 @@ fn instantiate_marks_component_host_scope_flags() {
     assert!(flags.contains(NodeFlags::SCOPE_ROOT));
     assert!(flags.contains(NodeFlags::LOOKUP_SCOPE));
     assert!(flags.contains(NodeFlags::HOST_IN_PARENT_SCOPE));
-    // 实例根照旧只有 SCOPE_ROOT|LOOKUP_SCOPE（无 HOST_IN_PARENT_SCOPE）
     let rf = s
         .scene
         .as_ref()
@@ -1331,7 +1242,6 @@ fn instantiate_marks_component_host_scope_flags() {
     assert!(!rf.contains(NodeFlags::HOST_IN_PARENT_SCOPE));
 }
 
-/// custom_tag 从 TemplateNode 拷进 live Node（FFI get_custom_tag / rematch tag 选择器用）。
 #[test]
 fn instantiate_copies_custom_tag() {
     let (s, _root, host, inner) = component_scope_stage4(&[], &[]);
@@ -1340,11 +1250,9 @@ fn instantiate_copies_custom_tag() {
         scene.get(host).unwrap().custom_tag.as_deref(),
         Some("game-item-card")
     );
-    // 内部子非 CustomElement → None
     assert!(scene.get(inner).unwrap().custom_tag.is_none());
 }
 
-/// 展开域锚定规则进 scene.dynamic_rules，scope_root = host NodeId（不是实例根）。
 #[test]
 fn component_scope_rules_anchor_to_host() {
     let (s, root, host, _) = component_scope_stage4(
@@ -1358,11 +1266,8 @@ fn component_scope_rules_anchor_to_host() {
     assert_eq!(host_anchored, 1, "scope rule anchors scope_root=host");
 }
 
-/// 页面规则样式化 host 本体（HOST_IN_PARENT_SCOPE：host 归页面作用域），
-/// 且组件锚定规则不落在 host 上（shadow 规则不样式化 host，同 DOM :host 才行）。
 #[test]
 fn page_rules_style_host_but_scope_rules_do_not() {
-    // 页面规则 .card-host 绿 + 锚定规则 .card-host 蓝（锚 host）——host 只吃页面绿
     let (mut s, _root, host, _) = component_scope_stage4(
         &[class_rule("card-host", "background-color", "#00ff00")],
         &[class_rule("card-host", "background-color", "#0000ff")],
@@ -1383,10 +1288,8 @@ fn page_rules_style_host_but_scope_rules_do_not() {
     );
 }
 
-/// 展开域内部子被锚定规则样式化（蓝），页面规则穿透不进（隔离正面 + 反面）。
 #[test]
 fn scope_rules_style_internals_page_rules_isolated() {
-    // 正面：锚定 .gic-body 蓝 → inner 蓝
     let (mut s, _root, _host, inner) = component_scope_stage4(
         &[],
         &[class_rule("gic-body", "background-color", "#0000ff")],
@@ -1406,7 +1309,6 @@ fn scope_rules_style_internals_page_rules_isolated() {
         "anchored rule styles internals"
     );
 
-    // 反面：页面 .gic-body 红（scope_root=实例根）→ inner 不命中（scope=host ≠ root）
     let (mut s2, _r2, _h2, inner2) = component_scope_stage4(
         &[class_rule("gic-body", "background-color", "#ff0000")],
         &[],
@@ -1423,7 +1325,6 @@ fn scope_rules_style_internals_page_rules_isolated() {
     assert_eq!(bg2, None, "page rule must NOT pierce component boundary");
 }
 
-/// clone_subtree 保真组件展开域：scope 三标记 + custom_tag 拷贝，锚定规则重锚到克隆 host。
 #[test]
 fn clone_subtree_preserves_component_scope() {
     let (mut s, root, host_orig, _) = component_scope_stage4(
@@ -1433,7 +1334,6 @@ fn clone_subtree_preserves_component_scope() {
     let clone_root = s.clone_subtree(root).unwrap();
     let host_clone = s.scene.as_ref().unwrap().get(clone_root).unwrap().children[0];
     assert_ne!(host_orig, host_clone, "clone host is a distinct node");
-    // 标记 + custom_tag
     let flags = s
         .scene
         .as_ref()
@@ -1454,7 +1354,6 @@ fn clone_subtree_preserves_component_scope() {
             .as_deref(),
         Some("game-item-card")
     );
-    // 锚定规则重锚：克隆 host 有自己的规则副本，与源实例隔离
     let entries = &s.scene.as_ref().unwrap().dynamic_rules.entries;
     assert!(
         entries.iter().any(|e| e.scope_root == host_clone),
@@ -1466,11 +1365,8 @@ fn clone_subtree_preserves_component_scope() {
     );
 }
 
-/// L3 查找边界：页面级 find_node_by_id_in_subtree 不穿透组件展开域内部；
-/// host 自身 id 可命中；host 内部 Get 照常。find_node_by_id_in_own_scope 多实例不串。
 #[test]
 fn lookup_boundary_l3_component_scope() {
-    // 组件树带 id：host id="card"，inner id="inner-badge"
     let page_rules: Vec<DynamicRule> = vec![];
     let scope_rules: Vec<DynamicRule> = vec![];
     let mut s = Stage::new_for_test();
@@ -1483,19 +1379,16 @@ fn lookup_boundary_l3_component_scope() {
     s.scene.as_mut().unwrap().get_mut(host).unwrap().id_attr = Some("card".into());
     s.scene.as_mut().unwrap().get_mut(inner).unwrap().id_attr = Some("inner-badge".into());
     let scene = s.scene.as_ref().unwrap();
-    // 页面级：host 自身可命中（Shadow DOM：host 在 light tree）
     assert_eq!(
         scene.find_node_by_id_in_subtree(root, "card"),
         Some(host),
         "host itself is page-visible"
     );
-    // 页面级：内部 id 不穿透
     assert_eq!(
         scene.find_node_by_id_in_subtree(root, "inner-badge"),
         None,
         "page-level find must NOT pierce component host"
     );
-    // host 内部：正常命中
     assert_eq!(
         scene.find_node_by_id_in_subtree(host, "inner-badge"),
         Some(inner),
@@ -1503,8 +1396,6 @@ fn lookup_boundary_l3_component_scope() {
     );
 }
 
-/// find_node_by_id_in_own_scope 多实例不串：同模板两实例共享内部 id，
-/// 各自从 host 解析命中本实例的节点（aria-controls 的多实例安全地基）。
 #[test]
 fn own_scope_lookup_multi_instance_no_cross_talk() {
     let mut s = Stage::new_for_test();
@@ -1527,7 +1418,6 @@ fn own_scope_lookup_multi_instance_no_cross_talk() {
     };
     let scene = s.scene.as_ref().unwrap();
     let host2 = scene.get(root2).unwrap().children[0];
-    // 从实例 2 的 host 解析 "dup-badge" → 实例 2 的 inner（不是全局首匹配的实例 1）
     assert_eq!(
         scene.find_node_by_id_in_own_scope(host2, "dup-badge"),
         Some(scene.get(host2).unwrap().children[0]),
@@ -1538,8 +1428,6 @@ fn own_scope_lookup_multi_instance_no_cross_talk() {
 
 #[test]
 fn unload_package_removes_templates_but_not_instances() {
-    // prefab 删除语义：卸载移除模板注册（再 instantiate 报错），已实例化活节点不受影响；
-    // 未加载卸载 → Err；重载同名包 → 恢复可用（新实例 NodeId 不同）。
     let pkg = make_test_pkg_with_subtree();
     let mut s = Stage::new_for_test();
     s.create_root("div", "").unwrap();
@@ -1566,15 +1454,6 @@ fn unload_package_removes_templates_but_not_instances() {
     assert_ne!(inst, inst2, "reloaded package instantiates fresh nodes");
 }
 
-/// 组件 `<style>` 规则必须能样式化 slot 投射的 light 子（「投影归属」语义：
-/// 给投影内容写样式写在组件文件里）。
-///
-/// 复现结构（skill-slot 投影）：host(.slot-cost) ← 投影 .slot-cost-row span ← 空 .qis span。
-/// 打包期投影 span 在页面宇宙被烘 rich_text_block（页面侧分类看不到组件 CSS 的
-/// display:flex）；运行时组件锚定规则 .slot-cost-row{display:flex} 命中后，display
-/// 必须把该节点切回 flex 容器（架构不变量：display 选择布局 Strategy），.qis 成为
-/// 可定尺寸的 flex item——否则折叠进 inline flow 恒零尺寸不可见（C# 内联绕法之所以
-/// "生效"正是绕过了折叠的 taffy 直写，两条通道行为不一致）。
 #[test]
 fn component_scoped_rules_style_projected_children() {
     let nodes = [
@@ -1614,7 +1493,6 @@ fn component_scoped_rules_style_projected_children() {
             role: None,
             data_slot: None,
             attrs: vec![],
-            // 页面侧分类所烘（span 默认 rich_text；分类时看不到组件规则 display:flex）。
             rich_text_block: true,
             custom_tag: None,
             component_scope: false,
@@ -1669,13 +1547,11 @@ fn component_scoped_rules_style_projected_children() {
     let scene = s.scene.as_ref().unwrap();
     let row = scene.get(host).unwrap().children[0];
     let qis = scene.get(row).unwrap().children[0];
-    // 1. 组件锚定规则命中投影子（scope_root=host，投影子 scope=host）。
     assert_eq!(
         scene.get(row).unwrap().style.taffy_style.display,
         taffy::Display::Flex,
         "组件规则 .slot-cost-row{{display:flex}} 应命中投影 span"
     );
-    // 2. display:flex 切换布局 Strategy：不折叠，.qis 成为可定尺寸 flex item。
     let r = &scene.get(qis).unwrap().layout_rect;
     assert!(
         (r.w - 10.0).abs() < 0.01 && (r.h - 10.0).abs() < 0.01,
@@ -1683,10 +1559,6 @@ fn component_scoped_rules_style_projected_children() {
     );
 }
 
-/// HTML disabled 属性链（#93 验收回归：禁用按钮悬停仍手型）：`<button disabled>`
-/// 过围栏但运行时无人消费——现在 TemplateNode.disabled（flags bit 0x08）经
-/// write→load 往返存活，instantiate 置 NodeFlags::DISABLED（click 抑制 / active
-/// 截断 / :disabled 伪类 / 光标 affordance 全走既有 disabled 语义）。
 #[test]
 fn instantiate_maps_html_disabled_to_node_flag() {
     let mut btn_style = ResolvedStyle::default();
@@ -1728,7 +1600,6 @@ fn instantiate_maps_html_disabled_to_node_flag() {
     );
 }
 
-/// disabled 位 roundtrip 对称性：不写的包读出 false（旧 v47 包位恒 0 的兼容口径）。
 #[test]
 fn pkg_disabled_bit_defaults_false() {
     let nodes = [TemplateNode {
@@ -1761,7 +1632,6 @@ fn pkg_disabled_bit_defaults_false() {
     assert!(!tn.disabled, "未声明的 disabled 位读出 false");
 }
 
-/// 切换选中项时，新旧标签都需要使样式和渲染缓存失效。
 #[test]
 fn tablist_arrow_selection_flips_aria_selected_both_directions() {
     let tablist_style = {
@@ -1819,7 +1689,6 @@ fn tablist_arrow_selection_flips_aria_selected_both_directions() {
     ];
     let rules = crate::style::dynamic::DynamicRuleTable {
         rules: vec![DynamicRule {
-            // 属性选择器手构（core 测试不依赖 fence 解析器）：.t[aria-selected="true"]。
             selector: ParsedSelector {
                 raw: ".t[aria-selected=\"true\"]".to_string(),
                 compound: vec![Compound {
@@ -1880,7 +1749,6 @@ fn tablist_arrow_selection_flips_aria_selected_both_directions() {
             "初始 t1 未选中无背景"
         );
     }
-    // 聚焦 t0 → 右方向键（automatic：选中即时移动到 t1）。
     s.request_focus(t0);
     s.tick_and_render();
     s.set_key_input(&[crate::input::KeyEvent {

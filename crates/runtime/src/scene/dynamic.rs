@@ -62,7 +62,6 @@ pub fn create_node_from_template(
     scene.spawn(Node::styled(kind, style), initial.as_ref())
 }
 
-/// 改 Text 节点 content + 标 dirty_text。非 Text 节点 → Err。
 pub fn set_text(scene: &mut Scene, node: NodeId, text: &str) -> Result<(), String> {
     match scene.get(node).map(|n| n.kind) {
         None => return Err("set_text: node not live".into()),
@@ -74,12 +73,9 @@ pub fn set_text(scene: &mut Scene, node: NodeId, text: &str) -> Result<(), Strin
     Ok(())
 }
 
-/// 运行时渲染隐藏开关（世界锚点出屏自动隐藏）。与 display:none 正交：不影响布局/
-/// 命中，只控渲染行 visible 位（后端保留镜像对象、SetActive(false)）。node 不 live → Err。
+/// 设置绘制行的可见性。节点仍参与布局和输入。
 pub fn set_node_render_hidden(scene: &mut Scene, node: NodeId, hidden: bool) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
-    // 幂等短路：同值重复写不 bump render_input_version。世界锚点路径每帧对屏内节点
-    // 调 SetNodeRenderVisible(true)——bump 会让增量渲染指纹每帧 miss（缓存全失效 churn）。
     if n.render_hidden == hidden {
         return Ok(());
     }
@@ -88,7 +84,6 @@ pub fn set_node_render_hidden(scene: &mut Scene, node: NodeId, hidden: bool) -> 
     Ok(())
 }
 
-/// 改 Image 节点 src + 标 dirty_mesh。非 Image 节点 → Err。
 pub fn set_src(scene: &mut Scene, node: NodeId, src: &str) -> Result<(), String> {
     match scene.get(node).map(|n| n.kind) {
         None => return Err("set_src: node not live".into()),
@@ -102,20 +97,7 @@ pub fn set_src(scene: &mut Scene, node: NodeId, src: &str) -> Result<(), String>
     Ok(())
 }
 
-/// 写 inline override（便签层）：把 CSS 声明应用到 `inline_override` 字段，并把每个
-/// 成功 apply 的 prop 对应 bit OR 进 `inline_set`。下帧 rematch 在动态规则之后应用，
-/// 故 inline 优先级最高（> 动态规则 > base_style）。node 不 live → Err。
-///
-/// 复用 `apply_decl`（apply_css 同路径，不依赖 parse feature）。多次 set 同 prop 累加
-/// （bit 幂等 OR，值覆盖）。
-///
-/// **bit 检查前置：** 不在 `inline_bit` 表的 prop（transform/filter/
-/// border/padding-top/flex-grow/background-image/order/pointer-events/aspect-ratio 等
-/// 约 20 个——它们走别的运行时路径或不在 NodeStyle 表面）**完全不写** `inline_override`，
-/// 避免 ghost state（写字段但不置 bit → rematch `apply_inline_override` 不拷该字段 →
-/// override 静默丢失；若后续 set 同族 longhand 置 bit，还会读到写字段时的旧 ghost 值）。
-/// 语义上这些 prop 对便签层"不可表达"，等价于 apply_decl 返 false——不进 inline_override，
-/// 不污染字段。
+/// 只写入行内覆盖支持的属性。先检查属性位，避免后续操作意外应用先前忽略的值。
 pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
     for decl in css.split(';') {
@@ -129,8 +111,6 @@ pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result
                 if apply_decl(&mut n.inline_override, prop, val.trim()) {
                     n.inline_set.0 |= bit;
                 }
-                // display:flex 策略翻转（与 rematch 侧同语义）：显式 flex 声明把
-                // rich_text_block 折叠切回 flex 容器布局。
                 if prop == "display" && n.inline_override.display_mode == DisplayMode::Flex {
                     n.rich_text_block = false;
                 }
@@ -141,9 +121,7 @@ pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result
     Ok(())
 }
 
-/// 清 inline override 的某 prop bit（值保留在 `inline_override`，但下次 rematch 不再应用）。
-/// 下帧 rematch 回落到 base_style / 动态规则值。prop 不可 inline（不在 `inline_bit` 表）
-/// 时为 no-op（仍返 Ok，便于调用方无需判）。node 不 live → Err。
+/// 撤销行内覆盖后，下一次匹配会恢复样式表的值。
 pub fn unset_inline_override(scene: &mut Scene, node: NodeId, prop: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
     if let Some(bit) = inline_bit(prop) {
@@ -153,11 +131,7 @@ pub fn unset_inline_override(scene: &mut Scene, node: NodeId, prop: &str) -> Res
     Ok(())
 }
 
-/// 写节点用户态 Transform（public-api Transform API 的 core 端落点）。
-///
-/// 写 `node.user_transform`，不触发 layout solve——`compute_world_transforms` 在世界矩阵
-/// 累计时并入（同 CSS transform：渲染/命中层）。供高频拖拽（slider thumb）等运行时定位用：
-/// 每帧写一次、下帧 compute 读取，避开 solve 开销。node 不 live → Err。
+/// 用户变换在计算世界矩阵时叠加，布局尺寸保持原值。
 pub fn set_user_transform(
     scene: &mut Scene,
     node: NodeId,
@@ -169,24 +143,14 @@ pub fn set_user_transform(
     Ok(())
 }
 
-/// 读节点子节点数。node 不 live（已删 / 未建）→ None。
-///
-/// 给 C# 投影层 Container.Children / Get<T> 提供只读遍历入口。
 pub fn get_child_count(scene: &Scene, node: NodeId) -> Option<usize> {
     scene.get(node).map(|n| n.children.len())
 }
 
-/// 读节点子节点列表（clone，调用方拿到独立 Vec）。node 不 live → None。
-/// 叶子节点 → Some(vec![])（空 Vec，不是 None——区分"节点存在但无子" vs "节点不存在"）。
-///
-/// 给 C# 投影层 Container.Children / Get<T> 提供只读遍历入口。
 pub fn get_children(scene: &Scene, node: NodeId) -> Option<Vec<NodeId>> {
     scene.get(node).map(|n| n.children.clone())
 }
 
-/// 加 class。重复名不重复 push。node 不 live → Err。标 dirty_mesh 触发下帧 rematch。
-///
-/// 给 C# 投影层 ClassList.Add 铺路（class 变化影响 cascade，须触发 rematch）。
 pub fn add_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
     if !n.classes.iter().any(|c| c == name) {
@@ -196,9 +160,6 @@ pub fn add_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), Stri
     Ok(())
 }
 
-/// 移除 class（全部匹配）。node 不 live → Err。标 dirty_mesh。
-///
-/// 给 C# 投影层 ClassList.Remove 铺路（class 变化影响 cascade，须触发 rematch）。
 pub fn remove_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
     n.classes.retain(|c| c != name);
@@ -206,16 +167,11 @@ pub fn remove_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), S
     Ok(())
 }
 
-/// 查询 class 是否存在。node 不 live → None。
-///
-/// 给 C# 投影层 ClassList.Contains 铺路（只读查询，不改 dirty）。
 pub fn has_class(scene: &Scene, node: NodeId, name: &str) -> Option<bool> {
     scene.get(node).map(|n| n.classes.iter().any(|c| c == name))
 }
 
-/// 注入一批运行时全局规则（StyleSheet.Add 通道，#11）。规则由 FFI 层用 fence 解析
-/// （core 不依赖 fence——方向 core ← fence），此处只收结构。返回句柄 id（Dispose 按
-/// 此撤销）。rematch 每帧全量跑 → 注入自然下一帧生效，无 dirty 机制。
+/// 注册一组跨组件的运行时规则，返回用于整组撤销的句柄。
 pub fn style_sheet_add(scene: &mut Scene, rules: Vec<crate::style::dynamic::DynamicRule>) -> u64 {
     let id = scene.next_rule_set_id.max(1);
     scene.next_rule_set_id = id + 1;
@@ -225,21 +181,18 @@ pub fn style_sheet_add(scene: &mut Scene, rules: Vec<crate::style::dynamic::Dyna
     id
 }
 
-/// 撤销一批注入规则（StyleSheet.Add 返回句柄的 Dispose）。句柄不存在 → false。
 pub fn style_sheet_remove(scene: &mut Scene, set_id: u64) -> bool {
     let before = scene.runtime_rule_sets.len();
     scene.runtime_rule_sets.retain(|rs| rs.id != set_id);
     before != scene.runtime_rule_sets.len()
 }
 
-/// 清空全部运行时注入规则（StyleSheet.Clear）。pkg 规则不受影响。
+/// 清空游戏注入的规则，保留包内样式表。
 pub fn style_sheet_clear(scene: &mut Scene) {
     scene.runtime_rule_sets.clear();
 }
 
-/// 运行时 SetVar（#11）：写 custom prop 最高优先级层。name 须 `--` 前缀（CSS 自定义
-/// 属性命名域，其他名字 Err——SetVar 管的就是 --*）；同名重复设 = 覆盖。node 不
-/// live → Err。rematch 下一帧生效（var 消费面全树重算）。
+/// 在节点上设置自定义属性。名字须以双连字符开头。
 pub fn node_set_var(
     scene: &mut Scene,
     node: NodeId,
@@ -262,8 +215,6 @@ pub fn node_set_var(
     Ok(())
 }
 
-/// 运行时 RemoveVar（#11）：撤销 SetVar 条目、回落 CSS 声明值（行内/规则）。未设过
-/// no-op。node 不 live → Err（与 SetVar 对称；条目级缺失不是错误）。
 pub fn node_remove_var(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), String> {
     if scene.get(node).is_none() {
         return Err("node not live".to_string());
@@ -274,9 +225,7 @@ pub fn node_remove_var(scene: &mut Scene, node: NodeId, name: &str) -> Result<()
     Ok(())
 }
 
-/// 设渲染复用键（虚拟列表 slot 用）。node 无效 → no-op（不 panic）。
-/// 顺手 bump render_input_version：reuse_key 是缓存行的输出字段（blob reuse_key 列），
-/// The reuse key participates in cached host draw rows.
+/// 复用键会进入宿主绘制行，变更时须使该行的缓存失效。
 pub fn set_reuse_key(scene: &mut Scene, node: NodeId, key: u32) {
     if let Some(n) = scene.get_mut(node) {
         n.reuse_key = key;
@@ -291,7 +240,6 @@ mod tests {
     use crate::style::resolved::ResolvedStyle;
     use crate::tween::{Ease, TweenManager, TweenProp, TweenSpec};
 
-    /// 建 3 层树：root → child → grandchild。用 Scene::build（不依赖动态建树 API）。
     fn build_3level() -> (Scene, NodeId, NodeId, NodeId) {
         let entries: Vec<(
             Option<usize>,
@@ -301,7 +249,7 @@ mod tests {
             Option<String>,
             bool,
             Option<i32>,
-            Option<String>, // data_controller
+            Option<String>,
             Option<String>,
             Option<String>,
         )> = vec![
@@ -351,18 +299,13 @@ mod tests {
 
     #[test]
     fn get_children_returns_node_children() {
-        // build_3level: root → child → grand。覆盖中间节点（1 子）/ 叶子（0 子）/ 不存在节点。
         let (scene, root, child, grand) = build_3level();
-        // root 有 1 子（child）
         assert_eq!(get_child_count(&scene, root), Some(1));
         assert_eq!(get_children(&scene, root), Some(vec![child]));
-        // child 有 1 子（grand）—— 中间节点
         assert_eq!(get_child_count(&scene, child), Some(1));
         assert_eq!(get_children(&scene, child), Some(vec![grand]));
-        // grand 是叶子 → 空 Vec（不是 None）
         assert_eq!(get_child_count(&scene, grand), Some(0));
         assert_eq!(get_children(&scene, grand), Some(vec![]));
-        // 不存在节点 → None（slotmap 查不到）
         assert_eq!(get_child_count(&scene, NodeId(0xFFFF_FFFF)), None);
         assert_eq!(get_children(&scene, NodeId(0xFFFF_FFFF)), None);
     }
@@ -378,7 +321,6 @@ mod tests {
         );
         remove_class(&mut scene, root, "active").unwrap();
         assert!(!has_class(&scene, root, "active").unwrap());
-        // 重复 add 不重复 push
         add_class(&mut scene, root, "x").unwrap();
         add_class(&mut scene, root, "x").unwrap();
         assert_eq!(
@@ -391,7 +333,6 @@ mod tests {
                 .count(),
             1
         );
-        // 不存在节点 → Err / None
         assert!(add_class(&mut scene, NodeId(0xFFFF_FFFF), "y").is_err());
         assert_eq!(has_class(&scene, NodeId(0xFFFF_FFFF), "y"), None);
     }
@@ -400,7 +341,6 @@ mod tests {
     fn remove_node_clears_anim_scroll_and_kills_tween() {
         let (mut scene, root, child, _grand) = build_3level();
         let mut tweens = TweenManager::new();
-        // 给 child 灌 anim/scroll/tween
         scene.anim.ensure(child).opacity = Some(0.5);
         scene.scroll.ensure(child);
         tweens.tween(
@@ -422,7 +362,6 @@ mod tests {
                 shadow: None,
             },
         );
-        // 删 child
         remove_node(&mut scene, &mut tweens, child);
         assert!(scene.anim.get(child).is_none(), "anim 清");
         assert!(scene.scroll.get(child).is_none(), "scroll 清");
@@ -445,9 +384,7 @@ mod tests {
     fn remove_node_recurses_children() {
         let (mut scene, root, child, grand) = build_3level();
         let mut tweens = TweenManager::new();
-        // 给 grand 灌 anim
         scene.anim.ensure(grand).opacity = Some(0.5);
-        // 删 root → 递归删 child + grand
         remove_node(&mut scene, &mut tweens, root);
         assert!(scene.get(root).is_none(), "root 删");
         assert!(scene.get(child).is_none(), "子递归删");
@@ -458,7 +395,6 @@ mod tests {
 
     #[test]
     fn remove_node_from_middle_clears_subtree_and_keeps_siblings() {
-        // root → [a, b, c]；删 b → a/c 保留，b 子树（b → bchild）递归删。
         let entries: Vec<(
             Option<usize>,
             NodeKind,
@@ -467,7 +403,7 @@ mod tests {
             Option<String>,
             bool,
             Option<i32>,
-            Option<String>, // data_controller
+            Option<String>,
             Option<String>,
             Option<String>,
         )> = vec![
@@ -558,7 +494,6 @@ mod tests {
     fn remove_node_already_removed_is_noop() {
         let (mut scene, root, child, _grand) = build_3level();
         let mut tweens = TweenManager::new();
-        // 删 child 两次：第二次 no-op（不 panic）
         remove_node(&mut scene, &mut tweens, child);
         remove_node(&mut scene, &mut tweens, child);
         assert!(scene.get(child).is_none());
@@ -567,7 +502,6 @@ mod tests {
 
     #[test]
     fn remove_node_clears_focused_node() {
-        // 删焦点节点后 focused_node 应联动清（防 FOCUS_OUT 带 stale node_id）。
         let (mut scene, root, child, _grand) = build_3level();
         let mut tweens = TweenManager::new();
         scene.focused_node = Some(child);
@@ -579,7 +513,6 @@ mod tests {
 
     #[test]
     fn remove_node_keeps_focused_node_when_other_deleted() {
-        // 焦点是 root，删非焦点 child → focused_node 不变（指向 root 仍 live）。
         let (mut scene, root, child, _grand) = build_3level();
         let mut tweens = TweenManager::new();
         scene.focused_node = Some(root);
@@ -593,7 +526,6 @@ mod tests {
 
     #[test]
     fn remove_node_recursion_clears_focused_child() {
-        // 递归删子时，若子是焦点也要清（root 删 → grand 是焦点 → focused_node 清）。
         let (mut scene, root, _child, grand) = build_3level();
         let mut tweens = TweenManager::new();
         scene.focused_node = Some(grand);
@@ -601,15 +533,12 @@ mod tests {
         assert_eq!(scene.focused_node, None, "递归删焦点子 → focused_node 清");
     }
 
-    /// 收口对直测：free 清四张 Vec 索引表 + 稀疏表；alloc 在复用槽上兜底再清
-    /// （防上游漏调 free 时残留进新节点）。
     #[test]
     fn free_and_alloc_node_slot_clear_vec_side_tables() {
         let mut scene = empty_scene();
-        let a = create_node(&mut scene, "span", "").unwrap(); // TextNode → 内容表 seed
+        let a = create_node(&mut scene, "span", "").unwrap();
         let idx = a.index();
         scene.text_contents.insert(a, "残留".into());
-        // 模拟运行时态：非 identity world 矩阵 / 非 0 sort_key / 命中过的 measure 缓存。
         scene
             .world_transforms
             .resize(idx + 1, crate::transform::IDENTITY);
@@ -632,7 +561,6 @@ mod tests {
         );
         assert!(!scene.text_contents.contains_key(&a), "free 清文本内容表");
 
-        // 模拟绕过 free 的路径（有人直接删 slotmap 条目），alloc 仍须把槽清成初值。
         scene.world_transforms[idx] = [2.0, 0.0, 0.0, 2.0, 9.0, 9.0];
         scene.node_sort_keys[idx] = 7;
         scene.alloc_node_slot(a, NodeKind::Container);
@@ -644,7 +572,6 @@ mod tests {
         assert_eq!(scene.node_sort_keys[idx], 0, "alloc 兜底清 sort_key");
     }
 
-    /// remove_node 走收口：删节点后 Vec 索引表无残留；槽位复用起活的新节点读到初值。
     #[test]
     fn remove_node_clears_vec_side_tables_for_reuse() {
         let (mut scene, _root, child, _grand) = build_3level();
@@ -663,7 +590,6 @@ mod tests {
         assert_eq!(scene.node_sort_keys[idx], 0);
         assert!(scene.text_measure_cache[idx].is_none());
 
-        // 槽位复用（无论落哪个空槽）：新节点在首个 compute 前读到的都是初值。
         let new_id = create_node(&mut scene, "div", "").unwrap();
         let nidx = new_id.index();
         assert_eq!(scene.world_transforms[nidx], crate::transform::IDENTITY);
@@ -673,7 +599,6 @@ mod tests {
 
     #[test]
     fn remove_node_slot_reuse_invalidates_old_nodeid() {
-        // 删后槽位可复用：被删 NodeId 失效（gen++），新 insert 复用槽位但 NodeId 不同。
         let (mut scene, root, child, _grand) = build_3level();
         let mut tweens = TweenManager::new();
         let child_id_old = child;
@@ -704,7 +629,7 @@ mod tests {
     #[test]
     fn kind_from_tag_unknown_returns_err() {
         assert!(kind_from_tag("ul").is_err());
-        assert!(kind_from_tag("l-container").is_err()); // 不在围栏白名单内，与 div 同映射冗余
+        assert!(kind_from_tag("l-container").is_err());
         assert!(kind_from_tag("").is_err());
     }
 
@@ -721,7 +646,6 @@ mod tests {
     #[test]
     fn apply_css_ignores_empty_and_malformed() {
         let mut s = ResolvedStyle::default();
-        // 空串 / 纯空白 / 无冒号 / 空声明 → 不 panic，不误改
         apply_css(&mut s, "");
         apply_css(&mut s, "   ;  ; ");
         apply_css(&mut s, "noscolon");
@@ -754,16 +678,12 @@ mod tests {
             n.base_style.taffy_style.size.width,
             Dimension::length(100.0)
         );
-        // style 初始 = base_style.clone()
         assert_eq!(n.style, n.base_style);
         assert!(n.dirty_mesh, "新建节点 dirty_mesh=true");
     }
 
     #[test]
     fn create_node_applies_schema_display_default() {
-        // 新范式：未声明 display 的元素按 tag 的 DisplayDefault 铺底（对齐打包器 css_resolve）。
-        // div 是 block 标签 → display_mode=Block + taffy display=Block（不是旧范式的 Flex）。
-        // 运行时 create_node 必须复刻 css_resolve 的 schema 铺底，否则动态建的 div 会是 Flex。
         use crate::style::resolved::DisplayMode;
         let mut scene = empty_scene();
         let div = create_node(&mut scene, "div", "").unwrap();
@@ -778,7 +698,6 @@ mod tests {
             taffy::Display::Block,
             "taffy display 也要 Block"
         );
-        // button/img 是 inline tag → 运行时映射成 Flex（taffy 兼容，同 css_resolve）。
         let btn = create_node(&mut scene, "button", "").unwrap();
         assert_eq!(
             scene.get(btn).unwrap().base_style.display_mode,
@@ -813,7 +732,6 @@ mod tests {
 
     #[test]
     fn create_node_from_template_uses_baked_style() {
-        // instantiate 调用的节点构造（不含 bake 后的 kind+style），不涉及 CSS 解析。
         let mut scene = empty_scene();
         let mut style = ResolvedStyle::default();
         apply_css(
@@ -863,8 +781,6 @@ mod tests {
 
     #[test]
     fn create_node_from_template_control_init_fills_side_table() {
-        // 传 control_init 的控件节点：side table 填充发生，但子节点不再注入（控件视觉结构由
-        // 作者按 role/data-slot 自写，core 只填 ControlState + 后续 sync_control_visuals）。
         let mut scene = empty_scene();
         let id = create_node_from_template(
             &mut scene,
@@ -889,7 +805,6 @@ mod tests {
 
     #[test]
     fn create_node_from_template_no_control_init_injects_nothing() {
-        // control_init=None 的节点不填 side table、不注入子节点（控件路径全不走）。
         let mut scene = empty_scene();
         let id = create_node_from_template(
             &mut scene,
@@ -927,7 +842,6 @@ mod tests {
         let root = create_root(&mut scene, "div", "").unwrap();
         let child = create_node(&mut scene, "div", "").unwrap();
         append_child(&mut scene, root, child).unwrap();
-        // 二次挂同一对 → 幂等 no-op（不报错，children 不重复）
         append_child(&mut scene, root, child).unwrap();
         assert_eq!(scene.get(root).unwrap().children.len(), 1);
     }
@@ -939,7 +853,6 @@ mod tests {
         let b = create_node(&mut scene, "div", "").unwrap();
         let c = create_node(&mut scene, "div", "").unwrap();
         append_child(&mut scene, a, c).unwrap();
-        // c 已有父 a → 挂到 b 应报错
         let err = append_child(&mut scene, b, c);
         assert!(err.is_err(), "child 已有父 → Err");
     }
@@ -953,7 +866,6 @@ mod tests {
         let c = create_node(&mut scene, "div", "").unwrap();
         append_child(&mut scene, root, a).unwrap();
         append_child(&mut scene, root, b).unwrap();
-        // 在 a 之前插 c → [c, a, b]
         insert_before(&mut scene, root, c, a).unwrap();
         assert_eq!(scene.get(root).unwrap().children, vec![c, a, b]);
         assert_eq!(scene.get(c).unwrap().parent, Some(root));
@@ -966,7 +878,6 @@ mod tests {
         let a = create_node(&mut scene, "div", "").unwrap();
         let b = create_node(&mut scene, "div", "").unwrap();
         append_child(&mut scene, root, a).unwrap();
-        // ref=INVALID → 末尾追加
         insert_before(&mut scene, root, b, NodeId::INVALID).unwrap();
         assert_eq!(scene.get(root).unwrap().children, vec![a, b]);
     }
@@ -977,7 +888,6 @@ mod tests {
         let root = create_root(&mut scene, "div", "").unwrap();
         let a = create_node(&mut scene, "div", "").unwrap();
         append_child(&mut scene, root, a).unwrap();
-        // 造一个 valid 但不在 root.children 的 NodeId 作 ref
         let orphan = create_node(&mut scene, "div", "").unwrap();
         let new_child = create_node(&mut scene, "div", "").unwrap();
         let err = insert_before(&mut scene, root, new_child, orphan);
@@ -1001,15 +911,12 @@ mod tests {
 
     #[test]
     fn remove_child_rejects_non_direct_child() {
-        // 直系子校验：b 的真实 parent 是 root，remove_child(a, b) 应 Err，
-        // 且不动 b.parent / a.children / root.children（防误断真实父子关系）。
         let mut scene = empty_scene();
         let root = create_root(&mut scene, "div", "").unwrap();
         let a = create_node(&mut scene, "div", "").unwrap();
         let b = create_node(&mut scene, "div", "").unwrap();
         append_child(&mut scene, root, a).unwrap();
         append_child(&mut scene, root, b).unwrap();
-        // b 的 parent 是 root，不是 a → remove_child(a, b) 应 Err。
         let err = remove_child(&mut scene, a, b);
         assert!(err.is_err(), "remove_child on non-direct child must error");
         assert_eq!(
@@ -1031,7 +938,6 @@ mod tests {
     fn set_text_changes_content_and_marks_dirty() {
         let mut scene = empty_scene();
         let t = create_node(&mut scene, "span", "").unwrap();
-        // create_node 时 dirty_text=true（Text 节点），先清掉验 set_text 重标
         scene.get_mut(t).unwrap().dirty_text = false;
         set_text(&mut scene, t, "hello").unwrap();
         assert!(scene.get(t).unwrap().dirty_text);
@@ -1070,7 +976,6 @@ mod tests {
 
     #[test]
     fn create_node_id_is_live_via_get() {
-        // slotmap insert 返回的 NodeId 经 from_key 转换，Scene::get 能查到（to_key roundtrip）
         let mut scene = empty_scene();
         let id = create_node(&mut scene, "div", "").unwrap();
         assert!(scene.get(id).is_some(), "create_node 返回的 NodeId live");
@@ -1092,10 +997,7 @@ mod tests {
 
     #[test]
     fn create_node_resizes_parallel_arrays_on_slotmap_expansion() {
-        // 动态 create_node 后 parallel arrays (text_layouts)
-        // 必须对齐 slotmap capacity，否则后续按 NodeId.index() 访问会越界 panic。
         let mut scene = empty_scene();
-        // 创建大量节点确保触发 slotmap 容量增长（初始 capacity 较小）。
         let mut ids = Vec::new();
         for _ in 0..64 {
             let id = create_node(&mut scene, "div", "").unwrap();
@@ -1107,7 +1009,6 @@ mod tests {
             );
             ids.push(id);
         }
-        // 最终 arrays 至少为 capacity+1（1 基索引，idx 0 占位）
         let cap = scene.nodes.capacity();
         assert!(
             scene.text_layouts.len() > cap,
@@ -1140,8 +1041,6 @@ mod tests {
 
     #[test]
     fn clone_subtree_copies_structure_text_image_classes() {
-        // clone_subtree 返游离新根：深拷结构 + text_contents + image_srcs + classes，
-        // 新根 parent=None（不挂树，调用方负责 append）。文本/图片内容映射到新 NodeId。
         let mut s = crate::stage::Stage::new_for_test();
         let root = s.create_root("div", "").unwrap();
         let img = s.create_node("img", "").unwrap();
@@ -1159,7 +1058,6 @@ mod tests {
         );
         assert_eq!(scene.get(cloned).unwrap().children.len(), 2);
         assert_ne!(cloned, root, "新 NodeId 不同于源");
-        // image_srcs 映射到新 NodeId（按 kind 找到对应 img 子节点）
         let cloned_kids: Vec<_> = scene.get(cloned).unwrap().children.clone();
         let img_child = cloned_kids
             .iter()
@@ -1170,7 +1068,6 @@ mod tests {
             scene.image_srcs.get(&img_child).map(|s| s.as_str()),
             Some("icon.png")
         );
-        // text_contents 映射到新 NodeId（按 kind 找到对应 span 子节点）
         let txt_child = cloned_kids
             .iter()
             .copied()
@@ -1184,13 +1081,6 @@ mod tests {
 
     #[test]
     fn clone_subtree_skips_runtime_side_tables() {
-        // side table 判定：运行时状态（scroll/anim/tween/EditState）
-        // 不深拷——克隆根是干净模板，调用方按需重设。
-        //
-        // 非平凡设置：create_root("div","overflow:auto") 只写 CSS，不预填 ScrollTable
-        // （HashMap 懒初始化，仅 layout/refresh 调 ensure 时填）。若源根无 scroll 条目，
-        // 旧断言 unwrap_or(true) 恒过——拷 scroll 的错误实现也通过（None→默认条目→0.0）。
-        // 故显式给源根灌非零 scroll_pos，使断言能区分 skip（clone=None）vs copy（Some+42.0）。
         let mut s = crate::stage::Stage::new_for_test();
         let root = s.create_root("div", "overflow:auto").unwrap();
         {
@@ -1199,8 +1089,6 @@ mod tests {
             st.scroll_pos = (0.0, 42.0);
         }
         let cloned = s.clone_subtree(root).unwrap();
-        // 克隆根不得有 scroll state：clone_node_recursive 从不调 ensure，运行时状态零拷贝。
-        // 比旧"scroll_pos 归零"更严——拷实现会把 42.0 带过来导致 Some → 断言失败。
         assert!(
             s.scene.as_ref().unwrap().scroll.get(cloned).is_none(),
             "scroll 运行时状态不得克隆"
@@ -1209,13 +1097,8 @@ mod tests {
 
     #[test]
     fn clone_subtree_propagates_role_table() {
-        // 回归：clone_node_recursive 必须复制 RoleTable 条目。list item 模板里的
-        // role/slot 标注（如 progressbar 的 fill 部件）若不随克隆迁移 → 部件定位失败 →
-        // 渲染回退默认（fill 撑满 100% 而非按 value 宽）。复刻 instantiate 从模板填
-        // RoleTable 的路径（stage.rs：role/data-slot → RoleTable.insert）。
         let mut s = crate::stage::Stage::new_for_test();
         let root = s.create_root("div", "").unwrap();
-        // 作者写的控件视觉结构：root → bar(role=progressbar) → fill(data-slot=fill)。
         let bar = s.create_node("div", "").unwrap();
         s.append_child(root, bar).unwrap();
         let fill = s.create_node("div", "").unwrap();
@@ -1241,7 +1124,6 @@ mod tests {
         }
         let cloned = s.clone_subtree(root).unwrap();
         let scene = s.scene.as_ref().unwrap();
-        // 结构同源：克隆子树的 bar/fill 按 DFS 序定位（root → bar → fill）。
         let cloned_bar = scene.get(cloned).unwrap().children[0];
         let cloned_fill = scene.get(cloned_bar).unwrap().children[0];
         let bar_info = scene.roles.get(cloned_bar).expect("克隆节点 role 条目存在");
@@ -1255,7 +1137,6 @@ mod tests {
                 .contains_key("fill"),
             "data-slot 条目复制到克隆节点"
         );
-        // 源条目未丢失（克隆不是移动）。
         let src_bar = scene.get(root).unwrap().children[0];
         assert!(scene.roles.get(src_bar).is_some(), "源 role 条目未丢失");
     }

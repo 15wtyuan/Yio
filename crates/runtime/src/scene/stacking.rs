@@ -171,22 +171,18 @@ mod tests {
     use crate::scene::node::{Node, Scene};
     use crate::style::resolved::{DisplayMode, LocalTransform, PositionDeclared};
 
-    /// from_nodes 无删除：values() 迭代序 = 插入序，node.id 即构造时的 vec 序。
     fn ids_in_order(scene: &Scene) -> Vec<NodeId> {
         scene.nodes.values().map(|n| n.id).collect()
     }
 
-    /// #100 精确形状：absolute z0 底图 + static 顶栏（文本 static、图标 opacity .65）。
-    /// 浏览器：图标（opacity SC，z0 层树序在底图后）画在底图之上、文本沉 static 层。
-    /// 逐父排序的旧实现：整个 static 顶栏（含图标）沉底——两端分歧实锤。
     #[test]
     fn opacity_descendant_hoists_above_positioned_underlay() {
         let mut paper = Node::default();
-        paper.style.position_declared = PositionDeclared::Absolute; // z 未声明 → z:auto
-        let topbar = Node::default(); // static
-        let text = Node::default(); // static
+        paper.style.position_declared = PositionDeclared::Absolute;
+        let topbar = Node::default();
+        let text = Node::default();
         let mut icon = Node::default();
-        icon.style.opacity = 0.65; // opacity<1 → SC，画 z0 层
+        icon.style.opacity = 0.65;
         let scene = Scene::from_nodes(
             vec![Node::default(), paper, topbar, text, icon],
             vec![(0, 1), (0, 2), (2, 3), (2, 4)],
@@ -200,14 +196,13 @@ mod tests {
         );
     }
 
-    /// 嵌套在 static 子树里的 positioned 后代同样上提（任意深度，不限直接子级）。
     #[test]
     fn positioned_descendant_of_static_subtree_hoists() {
         let mut underlay = Node::default();
         underlay.style.position_declared = PositionDeclared::Absolute;
-        let wrapper = Node::default(); // static 中间层
+        let wrapper = Node::default();
         let mut rel_child = Node::default();
-        rel_child.style.position_declared = PositionDeclared::Relative; // z:auto
+        rel_child.style.position_declared = PositionDeclared::Relative;
         let scene = Scene::from_nodes(
             vec![Node::default(), underlay, wrapper, rel_child],
             vec![(0, 1), (0, 2), (2, 3)],
@@ -221,8 +216,6 @@ mod tests {
         );
     }
 
-    /// SC 边界包含：opacity 组内的 z:5 子不越过组边界（子树整体移动不变量）——
-    /// 组画在 z0 层，外部 z:1 兄弟照常在正 z 层盖住整组。
     #[test]
     fn stacking_context_contains_inner_positive_z() {
         let mut fade_group = Node::default();
@@ -250,10 +243,9 @@ mod tests {
         );
     }
 
-    /// 负 z 的 SC 沉到全部 static 之下（任意深度嵌套同理）。
     #[test]
     fn negative_z_sinks_below_statics() {
-        let wrapper = Node::default(); // static
+        let wrapper = Node::default();
         let mut neg = Node::default();
         neg.style.position_declared = PositionDeclared::Relative;
         neg.style.z_index = -1;
@@ -276,11 +268,8 @@ mod tests {
         );
     }
 
-    /// z 排序矩阵迁移自 paint_order_children 时代：z 升序稳定、#96 形状
-    /// （positioned 盖 static）、声明 z:0 抬层。
     #[test]
     fn z_sort_matrix_and_css_tiers() {
-        // (a) z 升序稳定：a(0) b(2) c(1) → statics[a] 后 pos[c, b]
         let scene = Scene::from_nodes(
             {
                 let mut b = Node::default();
@@ -295,7 +284,6 @@ mod tests {
         let order = paint_order(&scene, scene.roots[0], &|_| true);
         assert_eq!(order, vec![v[0], v[1], v[3], v[2]]);
 
-        // (b) #96 形状：absolute 底图（z 未声明）盖住 static 内容
         let scene = Scene::from_nodes(
             {
                 let mut paper = Node::default();
@@ -308,7 +296,6 @@ mod tests {
         let order = paint_order(&scene, scene.roots[0], &|_| true);
         assert_eq!(order, vec![v[0], v[2], v[1]]);
 
-        // (c) 声明 z:0（未定位）抬到 static 之上
         let scene = Scene::from_nodes(
             {
                 let mut declared0 = Node::default();
@@ -322,15 +309,13 @@ mod tests {
         assert_eq!(order, vec![v[0], v[2], v[1]]);
     }
 
-    /// `order` 属性改 flex 兄弟的画序（order-modified tree order，浏览器同序）；
-    /// block 父不受影响。
     #[test]
     fn order_property_reorders_flex_siblings_only() {
         let a = Node::default();
         let mut b = Node::default();
         b.style.order = -1;
         let scene = Scene::from_nodes(
-            vec![Node::default(), a, b], // 缺省 display = Flex
+            vec![Node::default(), a, b], // 默认节点在此充当 flex 父容器。
             vec![(0, 1), (0, 2)],
         );
         let v = ids_in_order(&scene);
@@ -356,7 +341,6 @@ mod tests {
         );
     }
 
-    /// transform / filter 也创建 SC 上提 z0 层（与 opacity 同一档）。
     #[test]
     fn transform_and_filter_hoist_like_opacity() {
         let mut root = Node::default();
@@ -383,15 +367,13 @@ mod tests {
         );
     }
 
-    /// include 剪枝：false 的节点整棵子树不进画序（render 侧 display:none/popup
-    /// 口径，hit 侧 world_transforms 缺席守卫）。
     #[test]
     fn include_filter_prunes_subtree() {
         let scene = Scene::from_nodes(
             vec![
                 Node::default(),
-                Node::default(), // 1 visible
-                Node::default(), // 2 剪掉（含子 3）
+                Node::default(),
+                Node::default(),
                 Node::default(),
             ],
             vec![(0, 1), (0, 2), (2, 3)],
@@ -400,7 +382,7 @@ mod tests {
         let order = paint_order(
             &scene,
             scene.roots[0],
-            &|id| id != v[2], // 剪掉 hidden_subtree 整棵（含 child）
+            &|id| id != v[2], // 节点 3 是被过滤节点的子节点。
         );
         assert_eq!(
             order,
@@ -409,7 +391,6 @@ mod tests {
         );
     }
 
-    /// 动画覆写的 opacity 也驱动 SC 判定（fade-in 到 1.0 的那一帧起不再上提）。
     #[test]
     fn animated_opacity_drives_stacking() {
         let mut scene = Scene::from_nodes(
@@ -417,16 +398,14 @@ mod tests {
                 let mut underlay = Node::default();
                 underlay.style.position_declared = PositionDeclared::Absolute;
                 let mut icon = Node::default();
-                icon.style.opacity = 1.0; // CSS 声明不透明
+                icon.style.opacity = 1.0;
                 vec![Node::default(), underlay, icon]
             },
             vec![(0, 1), (0, 2)],
         );
         let v = ids_in_order(&scene);
-        // 无动画：icon static，沉底图之下
         let order = paint_order(&scene, scene.roots[0], &|_| true);
         assert_eq!(order, vec![v[0], v[2], v[1]]);
-        // 动画覆写 0.5：icon 成 SC 上提
         scene.anim.ensure(v[2]).opacity = Some(0.5);
         let order = paint_order(&scene, scene.roots[0], &|_| true);
         assert_eq!(order, vec![v[0], v[1], v[2]]);

@@ -85,8 +85,6 @@ pub(crate) fn on_tablist_key(
         (taffy::FlexDirection::Column, KEY_DOWN) => 1,
         (taffy::FlexDirection::ColumnReverse, KEY_UP) => 1,
         (taffy::FlexDirection::ColumnReverse, KEY_DOWN) => -1,
-        // manual 模式的提交键：焦点在 tab 上才消费（焦点在 tablist 后代非 tab 节点上
-        // 时 Enter 是普通 keydown，不误吞——如 tab 内嵌输入框）。
         (.., KEY_RETURN) | (.., KEY_SPACE) if manual => {
             return match focused_tab_index(scene, tablist) {
                 Some(idx) => {
@@ -96,11 +94,10 @@ pub(crate) fn on_tablist_key(
                 None => false,
             }
         }
-        _ => return false, // 跨轴键 / 非路由键 → 不路由
+        _ => return false,
     };
     let seed = focused_tab_index(scene, tablist).unwrap_or(current);
     let index = seed.saturating_add_signed(delta);
-    // At either end focus stays on the last available tab in that direction.
     let Some((target_idx, target)) = tabs(scene, tablist)
         .enumerate()
         .take(index.saturating_add(1))
@@ -109,15 +106,12 @@ pub(crate) fn on_tablist_key(
         return false;
     };
     if !manual {
-        // automatic：焦点跟随选中（WAI-ARIA automatic activation）。
         set_tablist_selected_index(scene, tablist, target_idx, out);
     }
-    // 两模型共同：焦点移到目标 tab（manual 只做这步；automatic 与选中同步）。
     focus_node(scene, Some(target), out);
     true
 }
 
-/// 焦点节点若是本 tablist 的 tab → 其序号。焦点不在 tab 上 / 属其它 tablist / 无焦点 → None。
 fn focused_tab_index(scene: &Scene, tablist: NodeId) -> Option<usize> {
     let (owner, idx) = tab_index(scene, scene.focused_node?)?;
     (owner == tablist).then_some(idx)

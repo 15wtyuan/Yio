@@ -5,11 +5,11 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum AdaptMode {
-    /// contain：完整可见，safe 区内居中，留 letterbox 黑边
+    /// 在安全区内居中，保持设计宽高比。
     Letterbox = 0,
-    /// 宽锚：宽 = 设计宽，高重排（竖屏异形高常用）
+    /// 固定设计宽度，高度随屏幕变化。
     FitWidth = 1,
-    /// 高锚：高 = 设计高，宽重排（横屏带鱼屏常用）
+    /// 固定设计高度，宽度随屏幕变化。
     FitHeight = 2,
 }
 
@@ -59,7 +59,6 @@ pub fn compute(
     match mode {
         AdaptMode::Letterbox => {
             let scale = (saw / dw).min(sah / dh);
-            // rendered span（dw*scale × dh*scale）在 safe 矩形内居中
             let off_x = sx + (saw - dw * scale) * 0.5;
             let off_y = sy + (sah - dh * scale) * 0.5;
             AdaptResult {
@@ -101,7 +100,6 @@ mod tests {
 
     #[test]
     fn letterbox_equal_aspect_scales_uniformly() {
-        // 设计 1080×1920 → 屏 1440×2560（等比 4:3×2）：整体放大，无黑边偏移
         let r = compute(
             (1080.0, 1920.0),
             (1440.0, 2560.0),
@@ -115,7 +113,6 @@ mod tests {
 
     #[test]
     fn letterbox_wider_screen_pillars() {
-        // 设计 1920×1080 → 屏 2560×1080：高受限 scale=1，左右各 320 黑边
         let r = compute(
             (1920.0, 1080.0),
             (2560.0, 1080.0),
@@ -129,7 +126,6 @@ mod tests {
 
     #[test]
     fn fit_width_taller_root_no_bars() {
-        // 设计 1080×1920 → 屏 1080×2340：宽锚 scale=1，root 高变 2340（重排），无偏移
         let r = compute(
             (1080.0, 1920.0),
             (1080.0, 2340.0),
@@ -143,8 +139,6 @@ mod tests {
 
     #[test]
     fn fit_width_shorter_root_squeezes() {
-        // 设计 1080×1920 → 屏 1080×1600（更矮）：root 高 1600 < 设计 1920——
-        // 写死 px 的页面可能溢出，flex/vh 声明收缩。这是 Fit 语义（重排非裁切）。
         let r = compute(
             (1080.0, 1920.0),
             (1080.0, 1600.0),
@@ -157,7 +151,6 @@ mod tests {
 
     #[test]
     fn fit_height_wider_root() {
-        // 设计 1920×1080 → 带鱼屏 2560×1080：高锚 scale=1，root 宽 2560
         let r = compute(
             (1920.0, 1080.0),
             (2560.0, 1080.0),
@@ -170,8 +163,6 @@ mod tests {
 
     #[test]
     fn fit_modes_scale_with_nonunit_ratio() {
-        // 设计 1080×1920 → 屏 1170×2532（iPhone 逻辑分辨率）：FitWidth scale=1170/1080，
-        // root 高 = 2532/scale ≈ 2337.8（>1920，多出空间交给重排）
         let r = compute(
             (1080.0, 1920.0),
             (1170.0, 2532.0),
@@ -185,9 +176,6 @@ mod tests {
 
     #[test]
     fn fit_modes_ignore_safe_area() {
-        // 刘海屏：safe=(0,132,1080,2208)（顶部 132px 状态栏）→ Fit 模式贴物理边：
-        // root 高按整屏 2340 算、offset=(0,0)，132px 带被 root 覆盖，避让交给
-        // CSS env(safe-area-inset-*)（Stage viewport inset 通道）。
         let r = compute(
             (1080.0, 1920.0),
             (1080.0, 2340.0),
@@ -210,7 +198,6 @@ mod tests {
 
     #[test]
     fn letterbox_centers_inside_safe_area() {
-        // letterbox 的 contain 框 = safe 矩形：span 在 safe 内居中
         let r = compute(
             (1920.0, 1080.0),
             (2560.0, 1200.0),
@@ -224,7 +211,6 @@ mod tests {
 
     #[test]
     fn zero_safe_area_falls_back_to_full_screen() {
-        // Fit 模式已不吃 safe，回退门只有 Letterbox 消费——挂 Letterbox 验。
         let r = compute(
             (1080.0, 1920.0),
             (1080.0, 2340.0),

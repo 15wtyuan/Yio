@@ -5,7 +5,6 @@ use crate::scene::node::NodeFlags;
 
 #[test]
 fn role_table_get_insert_remove() {
-    // 稀疏 side table：空 info 不入表，role_of/slot_of 查无槽节点返 None。
     let mut t = RoleTable::default();
     let id = NodeId(7);
     assert!(t.get(id).is_none());
@@ -18,7 +17,6 @@ fn role_table_get_insert_remove() {
     t.insert(id, info.clone());
     assert_eq!(t.role_of(id), Some("slider"));
     assert_eq!(t.slot_of(id, "thumb"), Some(""));
-    // 空 info 不入表（保持稀疏：普通 div 无 role/data-slot 不占槽）。
     t.insert(NodeId(8), RoleInfo::default());
     assert!(t.get(NodeId(8)).is_none());
     t.remove(id);
@@ -36,8 +34,6 @@ fn lookup_scope_flag_exists_distinct_from_scope_root() {
 
 #[test]
 fn find_by_id_attr_global_match_unaffected_by_flag_split() {
-    // 不引入 scoped find（slot 边界由 list.rs 处理），只拆 flag。
-    // 锁定：增加 LOOKUP_SCOPE 后全局首匹配不变。
     use crate::scene::dynamic;
     let mut scene = Scene::default();
     let root = dynamic::create_root(&mut scene, "div", "").unwrap();
@@ -100,7 +96,6 @@ fn find_node_by_id_in_subtree_returns_none_for_foreign() {
     let child = dynamic::create_node(&mut scene, "div", "").unwrap();
     dynamic::append_child(&mut scene, root, child).unwrap();
     scene.get_mut(child).unwrap().id_attr = Some("badge".into());
-    // badge 在 root 子树内但不在 other_root（独立根）子树内。
     let other_root = dynamic::create_root(&mut scene, "div", "").unwrap();
     assert_eq!(
         scene.find_node_by_id_in_subtree(other_root, "badge"),
@@ -129,7 +124,6 @@ fn find_node_by_id_in_subtree_n_slots_same_internal_id() {
         dynamic::append_child(&mut scene, root, slot).unwrap();
         slots.push((slot, badge));
     }
-    // each slot's subtree should find its own badge
     for &(slot, badge) in &slots {
         assert_eq!(
             scene.find_node_by_id_in_subtree(slot, "badge"),
@@ -141,12 +135,6 @@ fn find_node_by_id_in_subtree_n_slots_same_internal_id() {
     assert_ne!(slots[1].1, slots[2].1);
 }
 
-/// 不变式回归守卫：public 语义树 ≠ internal taffy/render 树。
-/// rich-text-block 容器的 inline 子（TextNode / span=TextElement）在 solve 期被折出 taffy
-/// （`layout::solve::build` 对 rich_text_block 不递归子进 taffy → 它们 layout_rect 塌成 0），
-/// 但仍留在 Scene 树里——故 `find_node_by_id_in_subtree` 仍能按 id 找到 span，`Get<T>("id")`
-/// 语义不破。此前仅 `dump_rich_text` example 证据此性质，此处固化为自动测试防回归
-/// （若有人在折叠路径上误从 `scene.children` 移除 inline 子，此测试即失败）。
 #[test]
 fn rich_text_block_inline_children_remain_in_scene_tree_after_solve() {
     use crate::text::layout::FontTable;
@@ -156,9 +144,6 @@ fn rich_text_block_inline_children_remain_in_scene_tree_after_solve() {
         .register("DejaVu", bytes, true)
         .expect("DejaVu fixture 字体注册");
 
-    // 结构（镜像 rich_compile 的 span_text_run_source_is_span_not_textnode）。
-    //   0:root(Container) > 1:div(rich_text_block) > 2:TextNode "hello "（直接 inline 子）
-    //                                              > 3:span(TextElement, id="x") > 4:TextNode "world"
     let mk = |kind: NodeKind| Node {
         kind,
         ..Default::default()
@@ -178,20 +163,18 @@ fn rich_text_block_inline_children_remain_in_scene_tree_after_solve() {
         vec![(0, 1), (1, 2), (1, 3), (3, 4)],
     );
     let root = scene.roots[0];
-    let div = scene.get(root).unwrap().children[0]; // node 1
-    let outer_tn = scene.get(div).unwrap().children[0]; // node 2
-    let span = scene.get(div).unwrap().children[1]; // node 3（TextElement）
-    let inner_tn = *scene.get(span).unwrap().children.first().unwrap(); // node 4
+    let div = scene.get(root).unwrap().children[0];
+    let outer_tn = scene.get(div).unwrap().children[0];
+    let span = scene.get(div).unwrap().children[1];
+    let inner_tn = *scene.get(span).unwrap().children.first().unwrap();
     scene.text_contents.insert(outer_tn, "hello ".into());
     scene.text_contents.insert(inner_tn, "world".into());
     scene.get_mut(span).unwrap().id_attr = Some("x".into());
     scene.get_mut(div).unwrap().rich_text_block = true;
 
-    // solve：rich_text_block → build 不递归 inline 子进 taffy → 它们 layout_rect 保持 0。
     let image_sizes: crate::layout::ImageSizeTable = std::collections::HashMap::new();
     crate::layout::solve(&mut scene, &fonts, (200.0, 1000.0), [0.0; 4], &image_sizes);
 
-    // 折叠证据：span 及其内外 TextNode layout_rect 塌成 0（不在 taffy 树里 = 无独立几何）。
     let span_rect = scene.get(span).unwrap().layout_rect;
     assert!(
         span_rect.w.abs() < 0.1 && span_rect.h.abs() < 0.1,
@@ -205,7 +188,6 @@ fn rich_text_block_inline_children_remain_in_scene_tree_after_solve() {
         outer_tn_rect
     );
 
-    // 不变式：尽管被折出 taffy/render，inline span 仍在 Scene 树里 → find 仍命中。
     assert_eq!(
         scene.find_node_by_id_in_subtree(div, "x"),
         Some(span),
@@ -215,7 +197,6 @@ fn rich_text_block_inline_children_remain_in_scene_tree_after_solve() {
 
 #[test]
 fn node_id_index_and_gen_decode() {
-    // 位型：index = bits[31:0]（低 32 位），gen = bits[55:32]（u32 时代 idx 高 20/gen 低 12）。
     let id = NodeId((7u64 << 32) | 5);
     assert_eq!(id.index(), 5, "index = bits[31:0]");
     assert_eq!(id.gen(), 7, "gen = bits[55:32]");
@@ -289,10 +270,9 @@ fn scene_nodes_is_slotmap_and_get_by_id() {
 
 #[test]
 fn scene_from_nodes_helper_builds_tree() {
-    // test helper：从 Vec<Node> 建 Scene（替代字面量）
     let root = Node::default();
     let child = Node::default();
-    let scene = Scene::from_nodes(vec![root, child], vec![(0, 1)]); // (parent_idx, child_idx)
+    let scene = Scene::from_nodes(vec![root, child], vec![(0, 1)]);
     assert_eq!(scene.nodes.len(), 2);
     assert_eq!(scene.roots.len(), 1, "root 无 parent → roots 1 个");
     let root_id = scene.roots[0];
@@ -304,7 +284,6 @@ fn scene_from_nodes_helper_builds_tree() {
 
 #[test]
 fn node_id_from_key_to_key_roundtrip() {
-    // 验证 NodeId ↔ DefaultKey 桥接 roundtrip（version=1，无删除）
     let entries: Vec<(
         Option<usize>,
         NodeKind,
@@ -334,15 +313,13 @@ fn node_id_from_key_to_key_roundtrip() {
         scene.nodes.get(id.to_key()).is_some(),
         "to_key 重构的 key 能查到节点"
     );
-    // index = slotmap idx = 1（slotmap free_head 从 1 起，idx 0 是 sentinel）
+    // slotmap 把槽位 0 留作哨兵。
     assert_eq!(id.index(), 1, "首节点 slotmap idx=1");
     assert_eq!(id.gen(), 1, "version=1（无删除）");
 }
 
 #[test]
 fn node_id_index_capacity_32bit() {
-    // index 全宽 32 bit（bits[31:0]）。u32 时代 idx 曾挤高 20 bit（上限 1048575），
-    // u64 拓宽后与 slotmap idx 同宽，该上限不复存在。
     let max_idx = u32::MAX as u64;
     let id = NodeId(max_idx);
     assert_eq!(id.index(), max_idx as usize);
@@ -357,7 +334,6 @@ fn node_has_runtime_state_fields_default() {
     assert!(!n.interaction.flags.contains(NodeFlags::DISABLED));
     assert!(n.classes.is_empty());
     assert!(n.id_attr.is_none());
-    // base_style 与 style 初始相同（Default）
     assert_eq!(n.base_style, n.style);
 }
 
@@ -532,8 +508,6 @@ fn scene_build_7tuple_sets_tabindex() {
 
 #[test]
 fn scene_build_constructs_tree_without_parse() {
-    // 手搓 entries：root Container + 一个 Text 子（parent=Some(0)）。
-    // 手搓 scene，证明 Scene::build 独立于打包期解析（read_package 依赖此）。
     let root_style = ResolvedStyle::default();
     let text_style = ResolvedStyle::default();
     let entries: Vec<(
@@ -594,7 +568,6 @@ fn scene_build_constructs_tree_without_parse() {
         "text content via side table"
     );
 
-    // overflow Hidden → clip slot 派生
     let mut of = ResolvedStyle::default();
     of.overflow_x = OverflowMode::Hidden;
     of.overflow_y = OverflowMode::Hidden;
@@ -618,7 +591,6 @@ fn scene_build_constructs_tree_without_parse() {
 
 #[test]
 fn build_clip_rect_slot_for_scroll_auto_and_single_axis() {
-    // overflow != Visible（任一轴）→ clip slot。覆盖 scroll/auto/单轴。
     for (x, y, desc) in [
         (OverflowMode::Scroll, OverflowMode::Scroll, "scroll 双轴"),
         (OverflowMode::Auto, OverflowMode::Auto, "auto 双轴"),
@@ -650,7 +622,6 @@ fn build_clip_rect_slot_for_scroll_auto_and_single_axis() {
             desc
         );
     }
-    // 双轴 Visible → 无 clip slot（对照）
     let mut vis = ResolvedStyle::default();
     vis.overflow_x = OverflowMode::Visible;
     vis.overflow_y = OverflowMode::Visible;
@@ -672,8 +643,6 @@ fn build_clip_rect_slot_for_scroll_auto_and_single_axis() {
     );
 }
 
-/// AnimTable 用 HashMap<NodeId, NodeAnim>。测试一律用 slotmap 分配的真实 NodeId
-/// + 生产路径写法（ensure(id)），不用字面量 NodeId(N) 撑表。
 fn anim_scene_one_node() -> (Scene, NodeId) {
     let sc = Scene::build(&[(
         None,
@@ -698,7 +667,6 @@ fn animtable_hashmap_get_ensure_clear() {
     assert!(t.get(id).is_none(), "未 ensure → get None");
     t.ensure(id).opacity = Some(0.5);
     assert_eq!(t.get(id).unwrap().opacity, Some(0.5));
-    // 全默认的 NodeAnim（ensure 后未写任何通道）→ get 返 None（is_empty 过滤）
     let other = {
         let sc = Scene::build(&[
             (
@@ -728,7 +696,6 @@ fn animtable_hashmap_get_ensure_clear() {
         ]);
         sc.roots[0]
     };
-    // 注：other 是另一 scene 的 NodeId，此处仅验证 ensure 后未写 → get None
     let mut t2 = AnimTable::default();
     t2.ensure(other);
     assert!(
@@ -760,9 +727,6 @@ fn animtable_clear_prop_all_variants() {
     a.transform = Some(crate::transform::from_scale(2.0, 2.0));
     a.bg_color = Some([1.0; 4]);
     a.text_color = Some([2.0; 4]);
-    // 注：clear_prop 后断言用 t.0.get(&id)（绕过 get 的 is_empty 过滤），
-    // 因逐通道清到全 None 时 get 会返 None，但条目本身仍在（clear_node 才 remove）。
-    // macro：每次展开独立借用，避免闭包持借冲突 clear_prop 的 &mut。
     macro_rules! raw {
         () => {
             t.0.get(&id).expect("条目存在（clear_prop 不 remove）")
@@ -773,7 +737,6 @@ fn animtable_clear_prop_all_variants() {
     assert!(raw!().transform.is_some(), "opacity 清了，transform 保留");
     t.clear_prop(id, crate::tween::TweenProp::Translate);
     assert!(raw!().transform.is_none(), "Translate 清 transform");
-    // 重新写 transform 再清 Scale/Rotation
     t.ensure(id).transform = Some(crate::transform::from_scale(2.0, 2.0));
     t.clear_prop(id, crate::tween::TweenProp::Scale);
     assert!(raw!().transform.is_none(), "Scale 清 transform");
@@ -784,12 +747,10 @@ fn animtable_clear_prop_all_variants() {
     assert!(raw!().bg_color.is_none(), "清 bg_color");
     t.clear_prop(id, crate::tween::TweenProp::TextColor);
     assert!(raw!().text_color.is_none(), "清 text_color");
-    // 全清后 → is_empty → get None（条目仍在，但 get 过滤掉）
     assert!(
         t.get(id).is_none(),
         "全通道清后 get 返 None（is_empty 过滤）"
     );
-    // clear_node 才真正 remove
     t.clear_node(id);
     assert!(!t.0.contains_key(&id), "clear_node 后 HashMap 无条目");
 }
@@ -804,7 +765,6 @@ fn nodeanim_is_empty_default_true() {
     .is_empty());
 }
 
-/// NodeKind 所有变体的 bincode 序列化往返稳定（pkg.bin 跨版本兼容性门）。
 #[test]
 fn node_kind_all_variants_bincode_roundtrip() {
     let all = [
@@ -834,15 +794,11 @@ fn node_kind_all_variants_bincode_roundtrip() {
     }
 }
 
-/// Unit-variant enum bincode 序列化为 4 字节（bincode 默认 FixintEncoding：u32 判别值）。
-/// pkg.bin 实际不走 bincode（手动编码），这里只验证 serde derive 的稳定性。
 #[test]
 fn node_kind_unit_variant_is_one_byte() {
     assert_eq!(bincode::serialize(&NodeKind::Container).unwrap().len(), 4);
 }
 
-/// Node.inline_override / inline_set 便签层基础设施。
-/// 默认 Node 无 inline override——inline_set 全 0、inline_override 全默认。
 #[test]
 fn node_inline_override_defaults_empty() {
     let n = Node::default();
@@ -850,12 +806,9 @@ fn node_inline_override_defaults_empty() {
         n.inline_set.0, 0,
         "inline_set 默认空（无任何 inline override）"
     );
-    // inline_override 全默认 = 与 ResolvedStyle::default() 等价（无字段被显式设值）。
     assert_eq!(n.inline_override, ResolvedStyle::default());
 }
 
-/// instantiate 把打包期 `ControlInit` 映射填进运行时 `Scene.controls` side table。
-/// ProgressBar：value/max/indeterminate 原样透传。
 #[test]
 fn instantiate_fills_control_state_progress_from_init() {
     let mut scene = Scene::default();
@@ -885,7 +838,6 @@ fn instantiate_fills_control_state_progress_from_init() {
     );
 }
 
-/// Toggle：checked 原样透传。
 #[test]
 fn instantiate_fills_control_state_toggle_from_init() {
     let mut scene = Scene::default();
@@ -902,7 +854,6 @@ fn instantiate_fills_control_state_toggle_from_init() {
     );
 }
 
-/// Radio：checked + name 原样透传。
 #[test]
 fn instantiate_fills_control_state_radio_from_init() {
     let mut scene = Scene::default();
@@ -925,8 +876,6 @@ fn instantiate_fills_control_state_radio_from_init() {
     }
 }
 
-/// Slider：value/min/max/step 透传，且 `dragging` 初始为 false（运行时独有，
-/// 不进 pkg，故 `ControlInit` 无此字段——instantiate 必须补默认 false）。
 #[test]
 fn instantiate_fills_control_state_slider_dragging_false() {
     let mut scene = Scene::default();
@@ -957,7 +906,6 @@ fn instantiate_fills_control_state_slider_dragging_false() {
     );
 }
 
-/// 非控件节点（control_init=None）不建 controls 槽——get 返 None，渲染/交互按无控件处理。
 #[test]
 fn instantiate_no_control_state_for_non_control_node() {
     let mut scene = Scene::default();
@@ -1012,8 +960,6 @@ fn control_state_number_field_variant() {
     ));
 }
 
-/// TextField：value/placeholder/max_length/readonly 透传进 EditState，cursor/anchor
-/// 初始化为 value.len()（光标在文本末尾），composition 初始 None，视觉标记为可见。
 #[test]
 fn instantiate_fills_textfield_edit_state_from_init() {
     let mut scene = Scene::default();
@@ -1050,22 +996,16 @@ fn instantiate_fills_textfield_edit_state_from_init() {
 #[test]
 #[should_panic(expected = "NodeId generation overflow")]
 fn node_id_gen_overflow_panics_instead_of_aliasing() {
-    // 烧穿 12-bit generation：同槽 insert/remove 循环到版本回卷点，from_key 必须
-    // 显式 panic（静默回卷 = 幽灵死节点：id 字段与槽位真实版本不符，get 永久 miss，
-    // rematch 等全量遍历每帧炸「live node」）。
     let mut scene = Scene::default();
     loop {
         let key = scene.nodes.insert(Node::default());
-        let _ = NodeId::from_key(key); // 超限时 panic
+        let _ = NodeId::from_key(key);
         scene.nodes.remove(key);
     }
 }
 
 #[test]
 fn removed_nodes_queue_records_subtree_frees_in_order_and_drains() {
-    // 死亡通知队列（RegisterComponent OnDisconnected 数据源）：子树删除的每个
-    // 后代都经 free_node_slot 单一漏斗入队，顺序 = 释放顺序（递归先删子 → 叶先
-    // 于祖先）；drain 取走后清空，二次 drain 空。建树不入队。
     use crate::scene::dynamic;
     let mut scene = Scene::default();
     let root = dynamic::create_root(&mut scene, "div", "").unwrap();

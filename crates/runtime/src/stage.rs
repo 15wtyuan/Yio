@@ -7,24 +7,19 @@ use frame::{FocusChange, FrameHistory, FrameInput};
 use crate::scene::node::{NodeFlags, NodeId, Rect, Scene};
 use crate::style::resolved::OverflowMode;
 
-// 宿主经 Stage 命名空间消费光标决策（FFI 返回判别值）；裸 use 已在上方供本模块用。
 pub use crate::input::CursorIntent;
 
-/// transition 自动提交 tween 的 tag（rematch 检测通道变化 → drain kill 旧 + 提交新）。
-/// 区分 driver 主动注册的 tween（caller-supplied u32 tag）——使 transition 完成事件可识别。
-/// 选 0xFFFF_FFFE 哨兵（接近 u32 上限，避开常见 driver 小整数 tag）。
+/// 留给 CSS 过渡的补间标签，宿主用它识别过渡完成事件。
 const TRANSITION_TAG: u32 = 0xFFFF_FFFE;
 
-/// `Stage::measure_text` 的输出：布局前纯文本预估（无节点、不进树）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextMetrics {
     pub width: f32,
     pub height: f32,
-    /// 断行后的行数（不换行测量恒 1，空文本 0）。
+    /// 空文本为 0 行。
     pub line_count: u32,
 }
 
-/// `Stage::measure_text` 的错误（FFI 判别码 -2/-3 的来源）。
 #[derive(Debug, Clone, PartialEq)]
 pub enum MeasureTextError {
     UnknownFamily(String),
@@ -82,9 +77,7 @@ impl Stage {
         )
     }
 
-    /// 挂外部宿主建 Stage（多 Stage 共享一份资源驻留）。宿主生命周期由调用方管理
-    /// （FFI：`yio_host_new`/`yio_host_free`）；Stage drop 只放 Rc 引用，最后一个
-    /// 引用者 drop 时资源释放。`new` = 自建独占宿主的等价便捷入口。
+    /// 多个舞台可以共享同一宿主的资源。最后一个引用释放时才释放资源。
     pub fn new_bound(
         host: std::rc::Rc<std::cell::RefCell<crate::host::ResourceHost>>,
         root_size: (f32, f32),
@@ -106,9 +99,7 @@ impl Stage {
         })
     }
 
-    /// 注册字体进宿主字体表（共享宿主 = 所有挂接 Stage 可见）。is_default=true 设为
-    /// 默认（measure 的 fallback）。FFI 层在首次 tick 前必须注册至少一个 default 字体，
-    /// 否则 measure 时 select panic。注册表变更走 generation 失效钩（见 ResourceHost）。
+    /// 注册的字体对共享同一宿主的舞台可见。
     pub fn register_font(
         &mut self,
         family: &str,
@@ -120,9 +111,6 @@ impl Stage {
             .register_font(family, bytes, is_default)
     }
 
-    /// 运行时改画布尺寸（分辨率适配 / 窗口 resize / 横竖屏切换）。solve 每帧跑
-    /// （taffy 树重建），改完下帧布局即按新 root_size 重排——vw/vh 声明与 % 自动跟随。
-    /// 拒绝非有限或 ≤0（保持原值不动，Err 由 FFI 转 -1）。
     pub fn set_root_size(&mut self, w: f32, h: f32) -> Result<(), String> {
         if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
             return Err(format!("set_root_size: invalid size {w}x{h}"));
@@ -131,10 +119,7 @@ impl Stage {
         Ok(())
     }
 
-    /// 设 viewport inset（env(safe-area-inset-*) 的值，design px [top,right,bottom,left]）。
-    /// FFI `yio_stage_set_safe_area` 按适配结果算好后走这里；拒绝非有限或负值
-    /// （语义上 inset 是深度，不为负）。设完下帧 rematch/propagate + solve 即生效
-    /// （env() 声明跟随，无需显式触发）。
+    /// 安全区内边距按上、右、下、左排列，单位为设计像素。
     pub fn set_safe_insets(&mut self, insets: [f32; 4]) -> Result<(), String> {
         if insets.iter().any(|v| !v.is_finite() || *v < 0.0) {
             return Err(format!("set_safe_insets: invalid insets {insets:?}"));
@@ -143,29 +128,19 @@ impl Stage {
         Ok(())
     }
 
-    /// 设全局字体回退链。families 须已 register（未注册的 FontTable 内部跳过）。
-    /// 主字体缺字时按序 probe 这些 family，首个含该字的补上（RmlUi fallback 模型）。
-    /// 空切片清空回退（退回单字体）。source-agnostic：只收 family 名，后端把系统字体
-    /// register 进来后照样能用——核心不问字体来源。
+    /// 主字体缺字时按此顺序尝试已注册的字体。
     pub fn set_fallback_families(&mut self, families: &[String]) {
         let mut host = self.host.borrow_mut();
         host.bump_generation();
         host.fonts.set_fallback_families(families);
     }
 
-    /// 取走缺字诊断报告（tofu 取证）：pick 全链缺字的 (family, char)，会话级去重。
-    /// 宿主每帧 tick 后调（隔帧也不丢——pending 累积，去重集会话级持久）。
+    /// 取走自上次读取以来的缺字报告。同一字体和字符只报告一次。
     pub fn take_missing_glyph_reports(&mut self) -> Vec<String> {
         self.host.borrow_mut().fonts.take_missing_glyph_reports()
     }
 
-    /// 无节点纯文本测量：字符串 + 字体 + 字号 → 宽高 + 行数。布局前预估用
-    /// （tips 预分行 / 飘字宽估 / 按钮自适应宽——消灭业务侧手数字数）。
-    ///
-    /// `max_width <= 0` 不换行（单行宽度）；`> 0` 按该宽断行。断行与 solve 内
-    /// 文本测量走同一条 `measure_text`，预估即所见。行高按 normal（字号 ×
-    /// NORMAL_LINE_HEIGHT）、字距 0、常规字重——与缺省样式节点一致。
-    /// family 未注册 → Err（不静默 fallback 到默认字体：拿错字体估宽没有意义）。
+    /// 以布局使用的字体度量估算纯文本尺寸。max_width 为正时按给定宽度断行。
     pub fn measure_text(
         &self,
         text: &str,
@@ -216,7 +191,7 @@ impl Stage {
         crate::host::load_package_into(&mut self.host.borrow_mut(), name, bytes)
     }
 
-    /// 最近一次 load_package 失败的 pkg 声明格式版本（0=无/非版本错）。配 FFI 返回码 1/2。
+    /// 返回最近一次版本不匹配的包所声明的格式版本。0 表示没有记录。
     pub fn last_pkg_load_version(&self) -> u32 {
         self.host.borrow().last_pkg_load_version
     }
@@ -231,8 +206,6 @@ impl Stage {
             .ok_or_else(|| format!("package `{name}` is not loaded"))
     }
 
-    /// 查图尺寸（path → (w, h) 像素）。供 layout/render 用。
-    /// path 缺失或 w/h=0 → None（调用方 fallback 64×64）。
     pub fn image_size(&self, path: &str) -> Option<(u32, u32)> {
         self.host
             .borrow()
@@ -242,8 +215,7 @@ impl Stage {
             .filter(|(w, h)| *w != 0 && *h != 0)
     }
 
-    /// 批量灌图尺寸（后端读所有 atlas.json 合并后一次性推入）。
-    /// 覆盖式合并：同 path 后写赢。上万条也是 O(n) HashMap 插入，启动一次调用。
+    /// 同路径的后一次登记会替换原尺寸。其他图片不受影响。
     pub fn set_image_sizes(&mut self, sizes: &[(String, u32, u32)]) {
         let mut host = self.host.borrow_mut();
         host.bump_generation();
@@ -252,13 +224,12 @@ impl Stage {
         }
     }
 
-    /// 缓存本帧指针输入（tick 前调；覆盖式——每帧全量替换 pending_input）。
+    /// 替换下一次 tick 要处理的指针事件。
     pub fn set_input(&mut self, events: &[PointerEvent]) {
         self.input.pointers.clear();
         self.input.pointers.extend_from_slice(events);
     }
 
-    /// 业务设节点 disabled（伪类源 + active/click 抑制）。悬空 NodeId 静默跳过。
     pub fn set_node_disabled(&mut self, node_id: NodeId, disabled: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
@@ -271,10 +242,7 @@ impl Stage {
         }
     }
 
-    /// 业务设节点 touchable（CSS `pointer-events` 的运行时面：false = 本节点不参与
-    /// 命中，子节点照常可命中——透传语义同 CSS）。写两处：interaction.touchable 是
-    /// hit_test 的判据（立即生效）；base_style.touchable 是 rematch 的重起源（不写则
-    /// 下次伪类重匹配会把它冲回打包期 CSS 值）。悬空 NodeId 静默跳过。
+    /// 只切换此节点是否参与命中，子节点可独立接收输入。
     pub fn set_node_touchable(&mut self, node_id: NodeId, touchable: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
@@ -284,11 +252,7 @@ impl Stage {
         }
     }
 
-    /// 业务设节点运行时可获焦性（公共 Node.Focusable 后端）。true → tabindex=Some(0)
-    /// （进 Tab 链 0 组，DOM native 序）；false → Some(-1)（Tab 链/点击聚焦排除；编程
-    /// `request_focus` 不查 tabindex，仍可强制聚焦——DOM tabindex=-1 语义）。只写
-    /// interaction：rematch 无 tabindex 通道（规则层不重起源），运行时值不被伪类
-    /// 重匹配冲掉。悬空 NodeId 静默跳过。
+    /// 显式指定节点是否加入 Tab 导航顺序，覆盖控件类型的默认值。
     pub fn set_node_focusable(&mut self, node_id: NodeId, focusable: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
@@ -297,10 +261,6 @@ impl Stage {
         }
     }
 
-    /// 业务设节点 draggable（公共 Node.Draggable 的后端；HTML `draggable` 属性的
-    /// 运行时面）。true = 节点参与 drag_target 候选（pointer-down 后 DragStart/Move/End
-    /// 事件链的使能开关）。只写 interaction：draggable 无 rematch 通道（规则层不
-    /// 重起源），运行时值不被伪类重匹配冲掉。悬空 NodeId 静默跳过。
     pub fn set_node_draggable(&mut self, node_id: NodeId, draggable: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
@@ -309,10 +269,7 @@ impl Stage {
         }
     }
 
-    /// 业务设 TabList 激活模型（公共 TabList.Activation 的后端；HTML
-    /// `data-activation="manual"` 属性的运行时面）。true = manual（方向键只移焦点、
-    /// Enter/Space 提交选中）；false = automatic（缺省，焦点跟随选中即时提交）。
-    /// 返回是否生效（非 TabList 控件态 / 悬空 NodeId → false）。
+    /// 手动激活时，方向键只移动标签焦点，提交键切换面板。
     pub fn set_tab_activation(&mut self, node_id: NodeId, manual: bool) -> bool {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(crate::scene::node::ControlState::TabList {
@@ -326,8 +283,6 @@ impl Stage {
         false
     }
 
-    /// 读 TabList 激活模型（manual=true / automatic=false）。非 TabList 控件态 /
-    /// 悬空 NodeId → None。
     pub fn get_tab_activation(&self, node_id: NodeId) -> Option<bool> {
         self.scene
             .as_ref()
@@ -339,22 +294,18 @@ impl Stage {
             })
     }
 
-    /// 按 CSS id 属性查节点（首个匹配）。无 scene / 无匹配 → None。
-    /// 供 FFI find_node_by_id：业务用 id 定位节点（注册 listener / 设 disabled）。
     pub fn find_node_by_id(&self, id: &str) -> Option<NodeId> {
         self.scene.as_ref().and_then(|s| s.find_by_id_attr(id))
     }
 
-    /// 在 root 子树内 DFS 查找 id 属性匹配的首个节点（self-exclusive：从 root 的直接子开始，
-    /// root 自身 id_attr 不参与匹配，与 DOM querySelectorAll/Query<T> 一致）。
-    /// 供 FFI find_node_by_id_in_subtree：组件/slot 内部作用域 id 查找。
+    /// 查找范围为根的后代，在嵌套组件或列表行的查找边界处停止。
     pub fn find_node_by_id_in_subtree(&self, root: NodeId, id: &str) -> Option<NodeId> {
         self.scene
             .as_ref()
             .and_then(|s| s.find_node_by_id_in_subtree(root, id))
     }
 
-    /// UI 挡住时游戏不响应点击。委托 PointerState（任一活跃槽命中非根）。
+    /// 活跃指针命中非根 UI 节点时为真。
     pub fn is_pointer_on_ui(&self) -> bool {
         match &self.scene {
             None => false,
@@ -362,8 +313,6 @@ impl Stage {
         }
     }
 
-    /// 软件指针形态决策（#93）。逻辑主体在 `PointerState::cursor_intent`
-    /// （与 `is_pointer_on_ui` 同款委托模式）；此处为宿主侧稳定入口。
     pub fn cursor_intent(&self) -> CursorIntent {
         match &self.scene {
             None => CursorIntent::Arrow,
@@ -371,11 +320,9 @@ impl Stage {
         }
     }
 
-    /// 加 touch monitor（C# CaptureTouch 后经 FFI 调）。
     pub fn add_touch_monitor(&mut self, touch_id: i32, node: NodeId) {
         self.pointer_state.add_touch_monitor(touch_id, node);
     }
-    /// 移除 touch monitor（C# 主动释放经 FFI 调）。
     pub fn remove_touch_monitor(&mut self, node: NodeId) {
         self.pointer_state.remove_touch_monitor(node);
     }
@@ -391,15 +338,13 @@ impl Stage {
         self.pointer_state.cancel_click(touch_id);
     }
 
-    /// 缓存本帧键盘输入（tick 前调；覆盖式）。
+    /// 替换下一次 tick 要处理的键盘事件。
     pub fn set_key_input(&mut self, keys: &[crate::input::KeyEvent]) {
         self.input.keys.clear();
         self.input.keys.extend_from_slice(keys);
     }
 
-    /// 缓存本帧字符输入（tick 前调；覆盖式）。codepoints 为已 shift-mapped 的 UTF-32。
-    /// 后端把按键事件映射成可打印字符后由此注入；tick 在处理 keydown 后把 codepoints
-    /// 插进聚焦的 TextField/TextArea。非聚焦/非文本控件 → 字符静默丢弃（无副作用）。
+    /// 替换下一次 tick 的文本输入，元素为平台完成修饰键转换后的 Unicode 码点。
     pub fn set_text_input(&mut self, codepoints: &[u32]) {
         self.input.text.clear();
         self.input.text.extend_from_slice(codepoints);
@@ -453,14 +398,11 @@ impl Stage {
         changed
     }
 
-    /// 缓存本帧滚轮输入（tick 前调；**累积式** extend——多组滚轮合并）。
-    /// wire 进 tick 消费（apply_wheel_to_hit）。
+    /// 追加滚轮事件。同一帧内的多次调用都会保留。
     pub fn set_wheel_input(&mut self, events: &[crate::scroll::WheelEvent]) {
         self.input.wheels.extend_from_slice(events);
     }
 
-    /// 编程滚动到指定位置。非 scroll 容器 / 越界 node → no-op（不 panic）。
-    /// animated=false 直接 snap+clamp；true 启 cubic-out tween（调 set_pos）。
     pub fn set_scroll_pos(&mut self, node: NodeId, x: f32, y: f32, animated: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if scene.get(node).is_some() {
@@ -471,13 +413,11 @@ impl Stage {
         }
     }
 
-    /// 读当前吸附页码（#59）。非 snap 容器 / 无吸附点 → -1；越界 node → None。
+    /// 返回最近的吸附页，没有吸附点时为 -1。
     pub fn get_page_index(&self, node: NodeId) -> Option<i32> {
         Some(self.scene.as_ref()?.scroll.get(node)?.page_index())
     }
 
-    /// 程序翻页（#59）。index clamp 进吸附点集范围；非 snap 容器 no-op。
-    /// animated=false 直接落位；true 启 cubic-out tween，落定后 PageChanged。
     pub fn scroll_to_page(&mut self, node: NodeId, index: i32, animated: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if scene.get(node).is_some() {
@@ -488,10 +428,7 @@ impl Stage {
         }
     }
 
-    /// driver 注入滚动容器 content_size（虚拟列表用）。覆盖子节点 AABB 自动算。
-    /// refresh_content_sizes 跳过此容器。node 无效/非滚动容器 → no-op（不 panic）。
-    /// **中间态**：set 后至下次 refresh 前 viewport_size/overlap 为 (0,0)——
-    /// driver 正常流程 set→tick→读，不要在 set 后同帧写 scroll_pos（会被 clamp 到 0）。
+    /// 显式提供内容尺寸后，布局仍会更新视口和可滚范围。
     pub fn set_content_size(&mut self, node: NodeId, w: f32, h: f32) {
         if let Some(scene) = self.scene.as_mut() {
             let n = scene.get(node);
@@ -507,13 +444,11 @@ impl Stage {
             let st = scene.scroll.ensure(node);
             st.content_size = (w, h);
             st.content_size_overridden = true;
-            st.viewport_size = (0.0, 0.0); // refresh 会填
-            st.overlap = (0.0, 0.0); // refresh 会填
+            st.viewport_size = (0.0, 0.0);
+            st.overlap = (0.0, 0.0);
         }
     }
 
-    /// 清除 driver 注入的 content_size override，让核心重回子节点 AABB 自动算。
-    /// 列表销毁 / 退回普通滚动时调。node 无效/非滚动容器 → no-op（不 panic）。
     pub fn clear_content_size_override(&mut self, node: NodeId) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(st) = scene.scroll.get_mut(node) {
@@ -522,23 +457,18 @@ impl Stage {
         }
     }
 
-    /// 读 scroll_pos。node 无效/非滚动容器 → None。
     pub fn get_scroll_pos(&self, node: NodeId) -> Option<(f32, f32)> {
         self.scene.as_ref()?.scroll.get(node).map(|s| s.scroll_pos)
     }
 
-    /// 读节点 layout_rect（solve 产物）。driver 测 itemSize 用。node 无效 → None。
     pub fn get_node_layout_rect(&self, node: NodeId) -> Option<Rect> {
         self.scene.as_ref()?.get(node).map(|n| n.layout_rect)
     }
 
-    /// 节点语义类型（围栏 tag + 结构属性决定，CSS 不改变）。None = 节点不存在。
     pub fn get_node_kind(&self, node: NodeId) -> Option<crate::scene::node::NodeKind> {
         self.scene.as_ref()?.get(node).map(|n| n.kind)
     }
 
-    /// cascade 解析后的非几何样式快照（`Node.style`，rematch 覆写值）。None = 节点不存在。
-    /// 几何（w/h/x/y）走 `get_node_layout_rect`；internal set-ness/复杂视觉不暴露。
     pub fn get_node_computed_style(
         &self,
         node: NodeId,
@@ -549,26 +479,14 @@ impl Stage {
             .map(|n| crate::style::computed::ComputedNodeStyle::from_resolved(&n.style))
     }
 
-    /// 读节点 world transform（compute_world_transforms 产物，全节点含空 div）。
-    /// NativeHost FFI 查询用——merge_meshes 后空 div slot 的 RenderNode 消失，
-    /// 但 world_transforms 保留全节点（与 node_sort_keys 同）。node 无效 / scene 未建 → None。
+    /// 返回最近一次计算的世界矩阵。句柄被回收后无法读取其旧槽位。
     pub fn get_node_world_matrix(&self, node: NodeId) -> Option<crate::transform::Affine2> {
         let scene = self.scene.as_ref()?;
-        scene.get(node)?; // gen 校验（slotmap 代际）；失效 → None
+        scene.get(node)?;
         scene.world_transforms.get(node.index()).copied()
     }
 
-    /// 返回输入法候选窗口定位用的光标世界矩形。
-    ///
-    /// 几何与 render arm 画光标同源：layout 空间 caret = `{rect.x + off_left + cx,
-    /// rect.y + line.y, 1.0, line.height}`，再经节点 world transform 投到世界。display 取
-    /// [`yio_core::scene::control::display_value`]（含 composition 拼接），与 measure 缓存的
-    /// TextLayout 同源；无缓存（首帧/空 value）→ None（后端 fallback 到节点 layout_rect）。
-    ///
-    /// 有 composition 时候选窗锁在 composition 的 display 起点（IME 候选窗锁在 composition，
-    /// 不是原始光标；用 raw `e.cursor` 会因 composition 拼进 display 后光标字节偏移平移而偏早）。
-    ///
-    /// 非文本控件 / 节点无效 / scene 未建 → None。
+    /// 返回输入法候选窗使用的世界坐标矩形。掩码和预编辑状态使用实际显示文本定位。
     pub fn cursor_rect(&self, node: NodeId) -> Option<crate::scene::node::Rect> {
         use crate::render::resolve_lp;
         use crate::scene::control::{display_value_masked, value_to_display_byte};
@@ -582,8 +500,6 @@ impl Stage {
             | ControlState::NumberField { edit: e, .. } => e,
             _ => return None,
         };
-        // display 须与 measure_text_controls 缓存同源（含 composition + 掩码），否则光标字节
-        // 偏移对不上缓存的 ranges。缓存为空（空 value/placeholder/首帧）→ 无法定位，返 None。
         let layout = scene.text_layouts.get(node.index())?.as_ref()?.clone();
         let mask = n.style.text_security.map(crate::scene::control::mask_char);
         let (display, comp_range) = display_value_masked(e, mask);
@@ -591,10 +507,7 @@ impl Stage {
             return None;
         }
         let ranges = line_byte_ranges(&layout, &display);
-        // IME 候选窗锁在 composition 处（而非原始光标字节偏移）——composition 拼进 display 后
-        // 光标的 display 偏移会随 comp.text.len() 平移，按原始 e.cursor 取位会偏早。有
-        // composition 时用其 display 起点（comp_range），无 composition 时退回光标（掩码下经
-        // 字符数换算进 display 字节空间）。
+        // 输入法候选窗定位在预编辑串的起点。
         let cur = match comp_range {
             Some((start, _)) => start,
             None => value_to_display_byte(&e.value, &display, e.cursor),
@@ -608,14 +521,9 @@ impl Stage {
             .get(node.index())
             .copied()
             .unwrap_or(crate::transform::IDENTITY);
-        // 与 render arm 光标（render/mod.rs）同源：纯平移用 wm[4,5] 作 rect 世界原点
-        // （layout_rect 已是绝对 design 坐标，再 apply_point 会双重计数 → x 翻倍，IME 候选窗
-        // 偏到屏外）；scale/rotate 用局部原点（0,0）后 apply_point 投世界（render arm 走 push
-        // 的 wm transform，MirrorPool scale/rotate 进 _ObjectMatrix）。
+        // 这里与绘制光标使用相同的局部原点，否则旋转或缩放后两者会偏离。
         let pure = crate::transform::is_pure_translation(&wm);
         let (rx, ry) = if pure { (wm[4], wm[5]) } else { (0.0, 0.0) };
-        // layout 空间 caret 矩形（与 render arm 同公式）。view_x = 单行水平视口
-        // （光标跟随滚动）——IME 候选窗须跟随可视光标而非 layout 光标。
         let lx = rx + off_left + cx - e.view_x;
         let ly = ry + line.y;
         let lw = 1.0_f32;
@@ -638,17 +546,13 @@ impl Stage {
         })
     }
 
-    /// 读节点 sort_key（assign_sort_keys 在 merge_meshes 前的 DFS 序号快照）。
-    /// NativeHost FFI 查询用——merge 后空 div entry 消失，回 scene.node_sort_keys 兜底。
-    /// node 无效 / scene 未建 → None。
+    /// 返回合批前的绘制顺序，即使节点本身没有独立绘制行也可以读取。
     pub fn get_node_sort_key(&self, node: NodeId) -> Option<u32> {
         let scene = self.scene.as_ref()?;
         scene.get(node)?;
         scene.node_sort_keys.get(node.index()).copied()
     }
 
-    /// 节点可见性：节点存在 + 非 display:none。remove_node / scene 未建 / display:none → false。
-    /// NativeHost FFI 查询用。display 走 taffy::Display（ResolvedStyle.taffy_style.display）。
     pub fn get_node_visible(&self, node: NodeId) -> bool {
         let scene = match self.scene.as_ref() {
             Some(s) => s,
@@ -660,8 +564,6 @@ impl Stage {
         }
     }
 
-    /// 节点 disabled 伪类态（`NodeFlags::DISABLED`）。无 scene / 节点缺失 → false。
-    /// 业务读当前 disabled 态用（伪类级联查询出口，与 `set_node_disabled` 对称）。
     pub fn get_node_disabled(&self, node: NodeId) -> bool {
         let scene = match self.scene.as_ref() {
             Some(s) => s,
@@ -673,7 +575,7 @@ impl Stage {
         }
     }
 
-    /// 拉脏页 page_idx 列表（写入 out，返实际数）。atlas 未用 / 无 scene → 0。
+    /// 返回实际写入 out 的页数，等于缓冲区容量时可能还有更多页。
     pub fn font_atlas_dirty_pages(&self, out: &mut [u32]) -> usize {
         let host = self.host.borrow();
         let dirty = host.glyph_atlas.dirty_pages();
@@ -682,8 +584,7 @@ impl Stage {
         n
     }
 
-    /// 读某页：尺寸 + R8 像素。buf_len 不够返所需大小（双调法），够则写 buf 返字节数。
-    /// 无此页 → 返 0（out_w/out_h 不写）。
+    /// 返回 R8 像素所需的字节数。缓冲区过小时不写数据，不存在的页返回 0。
     pub fn font_atlas_page(
         &self,
         page: u32,
@@ -695,7 +596,7 @@ impl Stage {
         let (bytes, w, h) = host.glyph_atlas.page_bytes(page);
         let needed = (w * h) as usize;
         if out.len() < needed {
-            return needed; // 双调：caller 扩 buf 重调
+            return needed;
         }
         out[..needed].copy_from_slice(bytes);
         *out_w = w;
@@ -703,14 +604,12 @@ impl Stage {
         needed
     }
 
-    /// 清脏页（backend 拉完调）。
+    /// 宿主成功上传全部脏页后再清除标记。
     pub fn font_atlas_clear_dirty(&mut self) {
         self.host.borrow_mut().glyph_atlas.clear_dirty();
     }
 
-    /// 编程聚焦（照 fgui RequestFocus）。强制聚焦任意非 disabled 节点
-    /// （含 tabindex=None/-1——request_focus 是编程 API，不查 tabindex）。
-    /// disabled 拒 / 越界跳过。记 pending_focus_request，下 tick 最前消费（不直接写 last_events）。
+    /// 下一帧聚焦指定节点。可聚焦不在 Tab 序列中的节点，禁用节点除外。
     pub fn request_focus(&mut self, node_id: NodeId) {
         if let Some(scene) = self.scene.as_ref() {
             match scene.get(node_id) {
@@ -724,20 +623,14 @@ impl Stage {
         self.input.focus = FocusChange::To(node_id);
     }
 
-    /// 编程清焦点。记 pending_focus_request = Some(None)，下 tick 消费。
     pub fn blur(&mut self) {
         self.input.focus = FocusChange::Blur;
     }
 
-    /// 注册 tween（spec 形态；链式 builder 见 `tween_builder`）。
-    /// duration<=0 → update 首帧即结束并产 complete。无 scene / 越界 node → update 跳过（不报错）。
     pub fn tween(&mut self, node: NodeId, spec: crate::tween::TweenSpec) {
         self.tweens.tween(node, spec);
     }
 
-    /// 链式 tween builder 入口：
-    /// `stage.tween_builder(node, TweenProp::Opacity).from(&[0.]).to(&[1.]).duration(0.3).start()`
-    /// from/to 取前 `prop_value_size` 个分量（越界分量忽略，长度不足补 0）。
     pub fn tween_builder(
         &mut self,
         node: NodeId,
@@ -750,47 +643,38 @@ impl Stage {
         }
     }
 
-    /// 停该节点该 prop 的 tween（override 保留末值）。
+    /// 停止该属性的补间，保留末次写入的值。
     pub fn kill_tween(&mut self, node: NodeId, prop: crate::tween::TweenProp) {
         self.tweens.kill(node, prop);
     }
 
-    /// 清该节点所有动画 override（回 CSS）。
+    /// 撤销节点的动画覆盖，使样式表的值重新生效。
     pub fn clear_anim(&mut self, node: NodeId) {
         if let Some(scene) = self.scene.as_mut() {
             scene.anim.clear_node(node);
         }
     }
 
-    /// 清该节点某 prop 对应通道（回 CSS）。
     pub fn clear_anim_prop(&mut self, node: NodeId, prop: crate::tween::TweenProp) {
         if let Some(scene) = self.scene.as_mut() {
             scene.anim.clear_prop(node, prop);
         }
     }
 
-    /// 删节点（递归删子 + 联动清 anim/scroll/tween + slotmap remove）。
-    /// NodeId 此后失效（gen++）。无 scene / 失效节点 → no-op。
-    /// 删节点联动清持久附属 map，防悬空 NodeId 残留。
+    /// 递归释放节点及其子树，旧句柄随即失效。
     pub fn remove_node(&mut self, node: NodeId) {
         if let Some(scene) = self.scene.as_mut() {
             crate::scene::dynamic::remove_node(scene, &mut self.tweens, node);
         }
     }
 
-    /// 取走节点死亡通知队列（RegisterComponent OnDisconnected 的数据源；drain 语义：
-    /// 返回全部并清空，顺序 = 释放顺序）。任何删除路径（remove_node / list 槽位换绑 /
-    /// 内部剪枝）产生的死亡都在其中。无 scene → 空表。
+    /// 取走尚未送达宿主的节点释放通知。
     pub fn drain_removed_nodes(&mut self) -> Vec<NodeId> {
         self.scene
             .as_mut()
             .map_or_else(Vec::new, |s| s.take_removed_nodes())
     }
 
-    /// scene 不存在则建空骨架（首次 create_root/create_node 调用时初始化）。
-    /// scene 初始由 create_root 建（load_package 不建 scene）。
-    /// 多次调用幂等（已存在 scene → no-op）。`pub(crate)` 供集成测试直接初始化场景
-    /// （如黄金等价测试需 instantiate 后把孤立根 push 进 scene.roots，不套额外 stage_root）。
     pub(crate) fn ensure_scene(&mut self) {
         if self.scene.is_none() {
             self.scene = Some(crate::scene::node::Scene::default());
@@ -798,29 +682,23 @@ impl Stage {
         }
     }
 
-    /// 建根节点：create_node + roots.push(id)。返回新 NodeId。
-    /// scene 不存在则首次调用建空骨架（scene 初始由 create_root 建）。
     pub fn create_root(&mut self, kind: &str, css: &str) -> Result<NodeId, String> {
         self.ensure_scene();
         let scene = self.scene.as_mut().unwrap();
         crate::scene::dynamic::create_root(scene, kind, css)
     }
 
-    /// 建节点（不挂父）：kind_from_tag + apply_css 填 base_style + slotmap insert。
-    /// 返回新 NodeId，需配合 append_child/insert_before 挂到树。
-    /// scene 不存在则首次调用建空骨架。
     pub fn create_node(&mut self, kind: &str, css: &str) -> Result<NodeId, String> {
         self.ensure_scene();
         let scene = self.scene.as_mut().unwrap();
         crate::scene::dynamic::create_node(scene, kind, css)
     }
 
-    /// 挂子到 parent 末尾。child 必须当前无父。
     pub fn append_child(&mut self, parent: NodeId, child: NodeId) -> Result<(), String> {
         crate::scene::dynamic::append_child(self.scene.as_mut().ok_or("no scene")?, parent, child)
     }
 
-    /// 在 parent.children 中 ref_id 之前插 child。ref_id=INVALID → 末尾追加。
+    /// ref_id 为 INVALID 时追加到末尾。
     pub fn insert_before(
         &mut self,
         parent: NodeId,
@@ -835,17 +713,15 @@ impl Stage {
         )
     }
 
-    /// 摘子（不删节点）：从 parent.children 移除 + child.parent=None。节点仍 live 可重挂。
+    /// 解除父子关系，保留节点及其子树。
     pub fn remove_child(&mut self, parent: NodeId, child: NodeId) -> Result<(), String> {
         crate::scene::dynamic::remove_child(self.scene.as_mut().ok_or("no scene")?, parent, child)
     }
 
-    /// 改 Text 节点 content + 标 dirty_text。
     pub fn set_text(&mut self, node: NodeId, text: &str) -> Result<(), String> {
         crate::scene::dynamic::set_text(self.scene.as_mut().ok_or("no scene")?, node, text)
     }
 
-    /// 重启子树内声明式动画（class 触发 keyframes）。node 不 live → Err。
     pub fn restart_animations(&mut self, node: NodeId) -> Result<(), String> {
         let scene = self.scene.as_mut().ok_or("no scene")?;
         if !scene.nodes.contains_key(node.to_key()) {
@@ -855,13 +731,11 @@ impl Stage {
         Ok(())
     }
 
-    /// 改 Image 节点 src + 标 dirty_mesh。
     pub fn set_src(&mut self, node: NodeId, src: &str) -> Result<(), String> {
         crate::scene::dynamic::set_src(self.scene.as_mut().ok_or("no scene")?, node, src)
     }
 
-    /// 运行时渲染隐藏（世界锚点出屏/相机背后自动隐藏）。与 display:none 正交：不影响
-    /// 布局/命中，只控本节点全部渲染行 visible 位（后端保留镜像对象、SetActive(false)）。
+    /// 控制节点绘制行的可见性，布局和输入仍按原树处理。
     pub fn set_node_render_hidden(&mut self, node: NodeId, hidden: bool) -> Result<(), String> {
         crate::scene::dynamic::set_node_render_hidden(
             self.scene.as_mut().ok_or("no scene")?,
@@ -870,13 +744,8 @@ impl Stage {
         )
     }
 
-    /// world-space 挂载登记（#109 C8）：把 node 子树标记为挂载到业务摆放的 3D 容器。
-    /// slot 由 driver 分配保证唯一（0 = 解除挂载回屏幕空间）；挂载子树渲染行顶点 re-base
-    /// 到挂载根局部系（见 render::mount_rebase），blob mount_id 列写 slot 供后端路由。
-    /// v1 约束（机器门）：挂载子树内禁 Dropdown（浮层臂不参与挂载 re-base，会整层落回
-    /// 屏幕空间）与非 Visible overflow（clip 平面定义在屏幕系，挂到 3D 后无意义——
-    /// render 侧会把挂载行 mask 清 0，这里前置拒绝防「声明的裁剪静默失效」）。
-    /// node 不 live / 无 scene → Err。
+    /// 将子树的绘制行交给宿主的空间挂载槽，槽位 0 表示回到屏幕空间。
+    /// 挂载限制在登记前校验，错误时保留先前的挂载。
     pub fn set_node_mount(&mut self, node: NodeId, slot: u32) -> Result<(), String> {
         let scene = self.scene.as_mut().ok_or("no scene")?;
         if scene.get(node).is_none() {
@@ -915,7 +784,6 @@ impl Stage {
         Ok(())
     }
 
-    /// 写 inline override（便签层，优先级 > 动态规则 > base_style）。node 不 live / 无 scene → Err。
     pub fn set_inline_override(&mut self, node: NodeId, css: &str) -> Result<(), String> {
         crate::scene::dynamic::set_inline_override(
             self.scene.as_mut().ok_or("no scene")?,
@@ -924,7 +792,6 @@ impl Stage {
         )
     }
 
-    /// 清 inline override 的某 prop bit（值保留但下帧 rematch 不再应用）。node 不 live / 无 scene → Err。
     pub fn unset_inline_override(&mut self, node: NodeId, prop: &str) -> Result<(), String> {
         crate::scene::dynamic::unset_inline_override(
             self.scene.as_mut().ok_or("no scene")?,
@@ -933,40 +800,33 @@ impl Stage {
         )
     }
 
-    /// 读节点子节点数。无 scene / 节点不 live → None。
     pub fn get_child_count(&self, node: NodeId) -> Option<usize> {
         self.scene
             .as_ref()
             .and_then(|s| crate::scene::dynamic::get_child_count(s, node))
     }
 
-    /// 读节点子节点列表（clone Vec）。无 scene / 节点不 live → None；叶子 → Some(vec![])。
     pub fn get_children(&self, node: NodeId) -> Option<Vec<NodeId>> {
         self.scene
             .as_ref()
             .and_then(|s| crate::scene::dynamic::get_children(s, node))
     }
 
-    /// 加 class（重复名不重复 push）+ 标 dirty_mesh。node 不 live / 无 scene → Err。
     pub fn add_class(&mut self, node: NodeId, name: &str) -> Result<(), String> {
         crate::scene::dynamic::add_class(self.scene.as_mut().ok_or("no scene")?, node, name)
     }
 
-    /// 移除 class（全部匹配）+ 标 dirty_mesh。node 不 live / 无 scene → Err。
     pub fn remove_class(&mut self, node: NodeId, name: &str) -> Result<(), String> {
         crate::scene::dynamic::remove_class(self.scene.as_mut().ok_or("no scene")?, node, name)
     }
 
-    /// 查询 class 是否存在。无 scene / 节点不 live → None。
     pub fn has_class(&self, node: NodeId, name: &str) -> Option<bool> {
         self.scene
             .as_ref()
             .and_then(|s| crate::scene::dynamic::has_class(s, node, name))
     }
 
-    /// 注入一批运行时全局规则（StyleSheet.Add，#11）。规则结构由 FFI 层解析（fence），
-    /// core 只收 `DynamicRule`。返回撤销句柄 id。scene 不存在则先建空骨架
-    ///（ensure_scene——同 create_root 先例：Add 允许先于 instantiate 调用）。
+    /// 以全局作用域注册一组运行时样式，返回整组撤销所用的句柄。
     pub fn style_sheet_add_rules(
         &mut self,
         rules: Vec<crate::style::dynamic::DynamicRule>,
@@ -978,7 +838,6 @@ impl Stage {
         ))
     }
 
-    /// 撤销一批注入规则（Add 句柄的 Dispose）。句柄不存在 / 无 scene → Err。
     pub fn style_sheet_remove(&mut self, set_id: u64) -> Result<(), String> {
         let removed = crate::scene::dynamic::style_sheet_remove(
             self.scene.as_mut().ok_or("no scene")?,
@@ -991,8 +850,7 @@ impl Stage {
         }
     }
 
-    /// 清空全部运行时注入规则（StyleSheet.Clear；pkg 规则不动）。无 scene = 无可清，
-    /// no-op Ok（Clear 允许任意时序调用）。移除单句柄见 [`Self::style_sheet_remove`]。
+    /// 仅清除游戏注入的全局样式。
     pub fn style_sheet_clear(&mut self) -> Result<(), String> {
         if let Some(scene) = self.scene.as_mut() {
             crate::scene::dynamic::style_sheet_clear(scene);
@@ -1000,7 +858,6 @@ impl Stage {
         Ok(())
     }
 
-    /// 运行时 SetVar（#11，custom prop 最高优先级层）。name 须 `--` 前缀。
     pub fn node_set_var(&mut self, node: NodeId, name: &str, value: &str) -> Result<(), String> {
         crate::scene::dynamic::node_set_var(
             self.scene.as_mut().ok_or("no scene")?,
@@ -1010,12 +867,10 @@ impl Stage {
         )
     }
 
-    /// 运行时 RemoveVar（#11，撤销 SetVar 条目回落 CSS 声明值）。
     pub fn node_remove_var(&mut self, node: NodeId, name: &str) -> Result<(), String> {
         crate::scene::dynamic::node_remove_var(self.scene.as_mut().ok_or("no scene")?, node, name)
     }
 
-    /// 设渲染复用键（虚拟列表 slot）。node 无效 → no-op。
     pub fn set_reuse_key(&mut self, node: NodeId, key: u32) {
         if let Some(scene) = self.scene.as_mut() {
             crate::scene::dynamic::set_reuse_key(scene, node, key);
@@ -1040,8 +895,6 @@ impl Stage {
             .clone_subtree(source)
     }
 
-    /// 测试 helper：建空 scene 的 Stage（不依赖 parse feature）。
-    /// 供动态建树 API 测试用——用 create_root/create_node 返回的 NodeId，不硬编码值。
     #[cfg(test)]
     pub fn new_for_test() -> Self {
         let mut s = Stage::new((200.0, 200.0)).unwrap();
@@ -1051,7 +904,7 @@ impl Stage {
         s
     }
 
-    /// 本帧产出的事件（tick 后读；FFI borrow_events 用）。
+    /// 最近一次 tick 产生的事件。
     pub fn last_events(&self) -> &[UiEvent] {
         &self.last_events
     }
@@ -1062,7 +915,7 @@ impl Stage {
     }
 }
 
-/// 链式 tween builder（`Stage::tween_builder` 的返回值形态）。
+/// 链式配置并提交一个补间动画。
 ///
 /// ```ignore
 /// stage.tween_builder(node, TweenProp::Opacity)
@@ -1073,9 +926,6 @@ impl Stage {
 ///     .tag(7)            // complete 事件按 tag 路由
 ///     .start();
 /// ```
-///
-/// 消费型 builder：每个方法吃 self 返 self，`start()` 提交进 TweenManager 并返 builder
-/// 链结束。from/to 拷贝前 `prop_value_size` 个分量（不足补 0，超出忽略）。
 pub struct TweenBuilder<'a> {
     stage: &'a mut Stage,
     node: NodeId,
@@ -1083,13 +933,11 @@ pub struct TweenBuilder<'a> {
 }
 
 impl<'a> TweenBuilder<'a> {
-    /// 起始值（前 value_size 个分量有效）。
     pub fn from(mut self, start: &[f32]) -> Self {
         self.spec.start = pad_values(start);
         self
     }
 
-    /// 目标值（前 value_size 个分量有效）。
     pub fn to(mut self, end: &[f32]) -> Self {
         self.spec.end = pad_values(end);
         self
@@ -1110,26 +958,24 @@ impl<'a> TweenBuilder<'a> {
         self
     }
 
-    /// repeat = 额外重播次数（0 = 单次）；yoyo = 奇数轮反向（alternate）。
+    /// repeat 指额外播放次数，yoyo 在奇数次重播时反向。
     pub fn repeat(mut self, extra: u32, yoyo: bool) -> Self {
         self.spec.repeat = extra;
         self.spec.yoyo = yoyo;
         self
     }
 
-    /// complete 事件载荷（FFI 事件 touch_id 槽位回传，C# OnComplete 按此路由）。
+    /// 补间完成时随事件返回给调用方的标签。
     pub fn tag(mut self, tag: u32) -> Self {
         self.spec.tag = tag;
         self
     }
 
-    /// 提交（注册进 TweenManager，本帧起生效）。
     pub fn start(self) {
         self.stage.tween(self.node, self.spec);
     }
 }
 
-/// 切片 → TweenValue 8 槽缓冲（不足补 0，超出截断到 8）。
 fn pad_values(v: &[f32]) -> crate::tween::TweenValue {
     let mut buf = [0.0f32; 8];
     let n = v.len().min(8);
@@ -1137,23 +983,15 @@ fn pad_values(v: &[f32]) -> crate::tween::TweenValue {
     buf
 }
 
-/// 动态建树 API 测试（不依赖 parse feature——runtime API 可用性门）。
-/// 用 Stage::new_for_test() 建空 scene，用 create_root/create_node 返回的 NodeId，不硬编码值。
 #[cfg(test)]
 mod dynamic_tests;
 
-/// 资源池测试：load_package 进 packages 字典不建 scene + 多包共存 + 同名替换。
-/// 不依赖 parse feature——用内存 pkg（write_package）。
 #[cfg(test)]
 mod load_package_tests;
 
-/// instantiate 测试：从包克隆组件子树进 scene + 伪类规则合并去重 + 多实例独立。
-/// 不依赖 parse feature——用内存 PackageInput（write_package）。
 #[cfg(test)]
 mod instantiate_tests;
 
-/// 集成测试：运行时灌入 image_sizes → solve 用真实尺寸。
-/// 验证端到端链路：set_image_sizes 灌入 (w,h) → solve 查表算 Image intrinsic（三档：CSS > 真实像素 > 64×64）。
 #[cfg(test)]
 mod image_size_tests;
 
@@ -1191,7 +1029,6 @@ mod tests {
         let single_w = m.width;
         assert!(m.width > 0.0 && m.height > 0.0);
 
-        // 窄约束把 "hello world" 断成两行：行数 2、宽 ≤ 约束、高约两倍单行。
         let m2 = s
             .measure_text("hello world", "dejavu", 16.0, single_w * 0.6)
             .unwrap();
@@ -1200,8 +1037,6 @@ mod tests {
         assert!(m2.height > m.height, "两行高于一行");
     }
 
-    /// 20B 头（magic + version + flags + comp_count + str_count）：版本检查先于 body 解析，
-    /// 烂 body 也能测版本错配分支。
     fn pkg_header_with_version(version: u32) -> Vec<u8> {
         let mut b = Vec::new();
         b.extend_from_slice(&crate::asset::PKG_MAGIC.to_le_bytes());
@@ -1258,12 +1093,9 @@ mod tests {
         assert_eq!(s.get_node_kind(btn), Some(NodeKind::Button));
         assert_eq!(s.get_node_kind(img), Some(NodeKind::Image));
         assert_eq!(s.get_node_kind(sp), Some(NodeKind::TextNode));
-        // 无效句柄 → None（不撞 Container=0）。
         assert_eq!(s.get_node_kind(crate::scene::NodeId::INVALID), None);
     }
 
-    /// 宿主共享契约：同宿主挂两个 Stage，一边 register_font 另一边立即可 measure；
-    /// 字体驻留只有一份（ResourceHost 单实例）；两 Stage 场景互不可见（实例态隔离）。
     #[test]
     fn bound_stages_share_host_resources() {
         let bytes = crate::test_fonts::DEJAVU.to_vec();
@@ -1275,19 +1107,14 @@ mod tests {
             b.measure_text("hi", "dejavu", 16.0, 0.0).is_ok(),
             "宿主字体对后挂的 Stage 可见（共享 FontTable）"
         );
-        // 场景互不可见：a 的 root 不在 b 里。
         let root = a.create_root("div", "").unwrap();
         assert!(
             b.get_node_kind(root).is_none(),
             "树实例隔离——NodeId 不跨 Stage 泄漏"
         );
-        // 宿主引用计数：两 Stage + 本地 host clone 各持一份。
         assert_eq!(std::rc::Rc::strong_count(&host), 3);
     }
 
-    /// 注册表失效钩：字体重注册（同名换 font id）不产生场景 mutation，MeasureContext
-    /// 逐字节不变——若只靠 taffy 值比较，文本永远吃旧缓存。generation 对账后下一 tick
-    /// 必须重测（text_layouts 换新，run 的 font_id 用新注册的 id）。
     #[test]
     fn host_registry_change_forces_text_remeasure() {
         let bytes = crate::test_fonts::DEJAVU.to_vec();
@@ -1301,7 +1128,6 @@ mod tests {
         let font_id_v1 =
             scene.text_layouts[text.index()].as_ref().unwrap().lines[0].runs[0].font_id;
 
-        // 同名重注册：分配新 id（register 覆盖 family，next_id 递增不复用）。
         s.register_font("dejavu", bytes, true).unwrap();
         s.tick_and_render();
         let scene = s.scene.as_ref().unwrap();
@@ -1323,8 +1149,6 @@ mod tests {
         let c = s
             .get_node_computed_style(root)
             .expect("root computed style");
-        // 默认值（不依赖 rematch 时机）：opacity 1.0、div 默认 display Block
-        // （运行时 create_root 复刻 css_resolve 的 tag DisplayDefault 铺底）。精确 cascade 值由专门单测验。
         assert_eq!(c.opacity, 1.0);
         assert_eq!(c.display_mode, DisplayMode::Block);
         assert_eq!(
@@ -1336,14 +1160,10 @@ mod tests {
 
     #[test]
     fn tick_measures_textfield_layout_after_solve() {
-        // TextField TextLayout 应在 tick_and_render 的 solve 后即 measure 并缓存，
-        // 而非推迟到 render 阶段 lazily 计算——光标命中和几何
-        // 在 render 前就需 TextLayout。
         let mut stage = Stage::new((200.0, 100.0)).unwrap();
         stage
             .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
             .unwrap();
-        // 用 create_node_from_template 直接建 TextField（kind_from_tag 白名单不含 input 标签）。
         stage.ensure_scene();
         let scene = stage.scene.as_mut().unwrap();
         let root = crate::scene::dynamic::create_root(scene, "div", "").unwrap();
@@ -1362,7 +1182,6 @@ mod tests {
         );
         crate::scene::dynamic::append_child(scene, root, tf).unwrap();
         stage.tick_and_render();
-        // solve 后 measure_text_controls 已写 text_layouts —— 不应为空。
         let scene = stage.scene.as_ref().unwrap();
         assert!(
             scene.text_layouts[tf.index()].is_some(),
@@ -1372,10 +1191,6 @@ mod tests {
 
     #[test]
     fn tick_empty_textfield_measures_placeholder_height() {
-        // 空 value TextField 用 placeholder 做 layout measure（intrinsic size 含 placeholder
-        // 文字行高，不是 padding-only）。layout measure 闭包缓存 placeholder TextLayout，
-        // render 直接复用（不再 lazy fallback）。这在 pivot 后空 div 形态尤其重要：
-        // 无 measure 则 taffy content=0、高度塌成 padding-only，文字不参与布局。
         let mut stage = Stage::new((200.0, 100.0)).unwrap();
         stage
             .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
@@ -1399,12 +1214,10 @@ mod tests {
         crate::scene::dynamic::append_child(scene, root, tf).unwrap();
         stage.tick_and_render();
         let scene = stage.scene.as_ref().unwrap();
-        // placeholder TextLayout 被缓存（layout measure 用 placeholder 算 intrinsic size）
         assert!(
             scene.text_layouts[tf.index()].is_some(),
             "空 value TextField 应缓存 placeholder TextLayout（layout measure 用它算高度）"
         );
-        // 高度含 placeholder 文字行高（default style padding=0，h≈文字行高 > 0）
         let h = scene.get(tf).unwrap().layout_rect.h;
         assert!(
             h > 1.0,
@@ -1415,9 +1228,6 @@ mod tests {
 
     #[test]
     fn tick_textarea_and_numberfield_measure_intrinsic_height() {
-        // 回归守卫：measure MeasureContext arm 覆盖 TextField | TextArea | NumberField。
-        // tick_empty_textfield_measures_placeholder_height 只测 TextField；TextArea/NumberField
-        // 的 measure arm 若脱落（退回 padding-only 高度），文字不参与布局，本断言即失败。
         let cases: Vec<(
             crate::scene::node::NodeKind,
             crate::asset::ControlInit,

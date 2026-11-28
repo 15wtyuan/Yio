@@ -3,7 +3,6 @@ use crate::style::dynamic::{
     Combinator, Compound, Declaration, DynamicRule, ParsedSelector, Specificity,
 };
 
-/// 辅助：构造一个最小 TemplateNode（默认值）。
 fn tn(kind: NodeKind) -> TemplateNode {
     TemplateNode {
         kind,
@@ -27,19 +26,14 @@ fn tn(kind: NodeKind) -> TemplateNode {
     }
 }
 
-/// 辅助：空 DynamicRuleTable 的稳定引用（避免临时生命周期）。
 fn empty_rules() -> DynamicRuleTable {
     DynamicRuleTable { rules: vec![] }
 }
 
-/// 测试 StringTable 溢出 panic：intern 函数在 string 数达到 u16 上限时 panic（不产坏包）。
-/// 通过写入大量唯一 content 的 Text 节点填充 StringTable。
 #[test]
 #[should_panic(expected = "string table overflow")]
 fn write_package_panics_when_string_table_exhausted() {
-    // StringTable 用 u16 索引 + NULL_IDX(0xFFFF) 哨兵，最多 65535 个不同串。
-    // 超过则索引撞 NULL_IDX（读回空串）/ 回绕到 0（撞首串）——原为静默数据损坏。
-    // write_package 须在打包期就 panic，不产坏包。
+    // 字符串索引 0xffff 表示空值，实际字符串不能占用这个编号。
     let mut nodes = vec![tn(NodeKind::Container)];
     for i in 0..65536u32 {
         nodes.push(TemplateNode {
@@ -72,7 +66,6 @@ fn write_package_panics_when_string_table_exhausted() {
 
 #[test]
 fn write_read_multi_component_roundtrip() {
-    // 两组件：comp1 = root(parent=None) + child；comp2 单节点
     let mut tn_root = tn(NodeKind::Container);
     tn_root.id_attr = Some("r".into());
     let mut tn_child = tn(NodeKind::TextNode);
@@ -105,8 +98,6 @@ fn old_version_pkg_rejected() {
     assert!(matches!(read_package(&old), Err(PkgError::TooOld(_))));
 }
 
-/// v19 pkg（pre-TextField-split schema）一刀切拒载：MIN=MAX=20，无迁移器。
-/// 验证 bump 后旧 fixture/pkg.bin 不会半读半坏（schema 已不兼容）。
 #[test]
 fn v19_pkg_rejected_after_schema_drop() {
     let mut v19 = vec![];
@@ -122,7 +113,7 @@ fn v19_pkg_rejected_after_schema_drop() {
 #[test]
 fn read_rejects_bad_magic() {
     let mut bad = vec![0u8; 20];
-    bad[0..4].copy_from_slice(&0x0D0EA0CFu32.to_le_bytes()); // 任意非 "YPKG" 魔数
+    bad[0..4].copy_from_slice(&0x0D0EA0CFu32.to_le_bytes());
     assert!(matches!(read_package(&bad), Err(PkgError::BadMagic)));
 }
 
@@ -140,7 +131,6 @@ fn read_rejects_too_new_version() {
 
 #[test]
 fn header_is_20_bytes_no_root_size() {
-    // header 20B（magic+version+flags+component_count+string_count），不含 root_w/root_h。
     let nodes = [tn(NodeKind::Container)];
     let rules = empty_rules();
     let input = PackageInput {
@@ -159,8 +149,6 @@ fn header_is_20_bytes_no_root_size() {
 
 #[test]
 fn multi_component_parent_idx_is_component_local() {
-    // 两个组件各 root + child：child parent_idx 应解析为各自组件内 0（局部），
-    // 验证 write 全局化 + read 减 base 转局部。
     let mut root_a = tn(NodeKind::Container);
     root_a.id_attr = Some("a".into());
     let mut child_a = tn(NodeKind::TextNode);
@@ -245,7 +233,6 @@ fn style_blob_roundtrips_baked_resolved_style() {
 
 #[test]
 fn stringtable_dedups_across_components() {
-    // 两组件共用同 content "dup" -> StringTable 去重（string_count=3: "dup","c1","c2"）
     let mut n1 = tn(NodeKind::TextNode);
     n1.content = Some("dup".into());
     n1.id_attr = Some("c1".into());
@@ -279,14 +266,12 @@ fn stringtable_dedups_across_components() {
 fn empty_package_roundtrips() {
     let rules = empty_rules();
     let input = PackageInput { components: vec![] };
-    let _ = &rules; // 占位保持 lifetime 分析简单
+    let _ = &rules;
     let pkg = read_package(&write_package(&input)).unwrap();
     assert_eq!(pkg.components.len(), 0);
     assert_eq!(pkg.name, "");
 }
 
-/// 辅助：计算 ComponentTable 段在 pkg bytes 中的起始 offset。
-/// 布局：Header(20B) + StringTable(每串 u16 len + bytes)。返回 ComponentTable 首字节 offset。
 fn comp_table_offset(bytes: &[u8]) -> usize {
     assert!(bytes.len() >= 20);
     let string_count = u32::from_le_bytes(bytes[16..20].try_into().unwrap()) as usize;
@@ -298,8 +283,6 @@ fn comp_table_offset(bytes: &[u8]) -> usize {
     off
 }
 
-/// 辅助：构造一个 2 组件 pkg（comp_a: root+child，comp_b: root），返回 bytes。
-/// 用于 patch 出 malformed 输入测 read_package 防御。
 fn two_comp_pkg_bytes() -> Vec<u8> {
     let mut root_a = tn(NodeKind::Container);
     root_a.id_attr = Some("a".into());
@@ -315,18 +298,11 @@ fn two_comp_pkg_bytes() -> Vec<u8> {
     write_package(&input)
 }
 
-/// malformed ComponentTable 的 root_node_idx/node_count 越界 → Truncated（不 panic）。
-/// 构造 comp_a 声称 root_node_idx=2, node_count=2，全 NodeBlock 有 3 节点 → slice [2..4] end=4 > 3 越界。
-/// （node_count 不改成 10：那样 total_nodes=11 跑 NodeBlock 循环时先 Truncated 在 node 读，
-///  到不了 comp slice 检查。root=2/count=2 让 total_nodes=3 与实际匹配，专门触发 slice 边界。）
 #[test]
 fn read_rejects_oob_component_slice() {
     let mut bytes = two_comp_pkg_bytes();
     let ct_off = comp_table_offset(&bytes);
-    // ComponentTable 条目 0：name_idx(2) + root_node_idx(4) + node_count(4) + dynamic_len(4)
-    // 篡改 root_node_idx=2（comp_a 原 0），node_count=2（原 2，不变）→ end=4 > 3
     bytes[ct_off + 2..ct_off + 6].copy_from_slice(&2u32.to_le_bytes());
-    // node_count 保持 2（原值），total_nodes = 2 + 1 = 3 == 实际 NodeBlock
     let err = read_package(&bytes).expect_err("oob slice should error");
     assert!(
         matches!(err, PkgError::Truncated("comp_node_slice")),
@@ -334,30 +310,17 @@ fn read_rejects_oob_component_slice() {
     );
 }
 
-/// malformed NodeBlock 的 parent_idx 全局值 < 组件 base → Truncated（不静默 reparent）。
-/// 构造 comp_b（base=2）的 root 节点 parent_idx=0（< 2，跨组件指向 comp_a）→ cross_comp_parent。
 #[test]
 fn read_rejects_cross_component_parent() {
     let bytes = two_comp_pkg_bytes();
-    // 找 comp_b 的 root 节点在 NodeBlock 中的 parent_idx 字段位置。
-    // 布局（v19）：ComponentTable(2 条目 × 14B = 28B) + NodeBlock（无 RichRunsArena 段）。
     let ct_off = comp_table_offset(&bytes);
     let nodeblock_off = ct_off + 2 * 14;
-    // 节点布局（v28）：parent_idx(4) + kind(1) + style_len(4) + style_blob + text_idx(2) + src_idx(2)
-    //   + class_count(2) + class_idx[] + id_idx(2) + flags(1) + tabindex(4)
-    //   固定部分 = 22B + style_blob_len + 2*class_count（v19 删 dc_idx 2B，v18 的 24B 减 2B）。
-    //   v24 加 control_init_len(4) + control_init_blob（None = 1B），故固定部分 +5B。
-    //   v28 加 role_idx(2) + data_slot_idx(2) 于 control_init_blob 后，固定部分再 +4B。
-    //   v29 加 aria_controls_idx(2)（TabList），固定部分再 +2B；v53 换成 attr_count(2)
-    //   + (name_idx,value_idx) 对（零属性节点 +0B，布局同宽——固定部分不变）。
-    //   v35 加 custom_tag_idx(2)（CustomElement 标签），固定部分再 +2B。
-    //   v46 加 href_idx(2)（`<a>` 链接目标），固定部分再 +2B。
+    // 样式数据长度可变，先按包中的长度找到后面的字段。
     let style_len_0 = u32::from_le_bytes(
         bytes[nodeblock_off + 5..nodeblock_off + 9]
             .try_into()
             .unwrap(),
     ) as usize;
-    // class_count 偏移 = node_start + 9 + style_len + 4（跳过 text_idx + src_idx）
     let class_count_0 = u16::from_le_bytes(
         bytes[nodeblock_off + 9 + style_len_0 + 4..nodeblock_off + 11 + style_len_0 + 4]
             .try_into()
@@ -374,7 +337,6 @@ fn read_rejects_cross_component_parent() {
     ) as usize;
     let node1_size = 22 + 2 + style_len_1 + 2 * class_count_1 + 5 + 6 + 2;
     let node2_off = nodeblock_off + node0_size + node1_size;
-    // 篡改节点 2（comp_b root）的 parent_idx 从 -1 → 0（< base=2，跨组件）
     let mut patched = bytes.clone();
     patched[node2_off..node2_off + 4].copy_from_slice(&0i32.to_le_bytes());
     let err = read_package(&patched).expect_err("cross-comp parent should error");
@@ -384,12 +346,10 @@ fn read_rejects_cross_component_parent() {
     );
 }
 
-/// 两个 ComponentTable 条目指向同一 name_idx（同名组件）→ DupComponent（不静默覆盖）。
 #[test]
 fn read_rejects_duplicate_component_name() {
     let mut bytes = two_comp_pkg_bytes();
     let ct_off = comp_table_offset(&bytes);
-    // ComponentTable 条目 1（comp_b）的 name_idx 改为条目 0 的 name_idx → 同名
     let name_idx_0 = u16::from_le_bytes(bytes[ct_off..ct_off + 2].try_into().unwrap());
     bytes[ct_off + 14..ct_off + 16].copy_from_slice(&name_idx_0.to_le_bytes());
     let err = read_package(&bytes).expect_err("dup component name should error");
@@ -399,14 +359,8 @@ fn read_rejects_duplicate_component_name() {
     );
 }
 
-/// NodeBlock 的 kind_tag 字节不在 `NodeKind::from_u8` 判别值范围（≥21）→ BadKind
-/// （不静默塌成 Container）。v17 的 KIND_* 5 常量方案 read 侧用 wildcard fallback 把未知字节
-/// 全塌成 Container（kind collapse）；v18 起 kind_tag = NodeKind 判别值，from_u8 对越界值
-/// 返 None → BadKind。本测试同时正向验证改的是 kind_tag 字节（改成 Button 须读回 Button），
-/// 避免"改错字节却因别的原因碰巧报错"的假阳性。
 #[test]
 fn read_rejects_unknown_kind_tag() {
-    // 单组件单节点（Container, kind_tag=0），便于直接定位 kind_tag 字节。
     let nodes = [tn(NodeKind::Container)];
     let rules = empty_rules();
     let input = PackageInput {
@@ -414,13 +368,9 @@ fn read_rejects_unknown_kind_tag() {
     };
     let bytes = write_package(&input);
 
-    // NodeBlock 紧跟 ComponentTable（每条目 14B）。单组件 → NodeBlock 起点 = ct_off + 14。
     let nodeblock_off = comp_table_offset(&bytes) + 14;
-    // 节点内布局：parent_idx(4) + kind_tag(1) + ... → kind_tag 在 node_start + 4。
     let kind_tag_off = nodeblock_off + 4;
 
-    // 正向 sanity：把 kind_tag 从 0(Container) 改成 3(Button)，read 应回 Button。
-    // 确保改的是 kind_tag 字节；否则下面的 BadKind 断言会"对错原因通过"。
     let mut patched_valid = bytes.clone();
     patched_valid[kind_tag_off] = NodeKind::Button as u8;
     let pkg = read_package(&patched_valid).expect("valid kind_tag must still read");
@@ -430,7 +380,6 @@ fn read_rejects_unknown_kind_tag() {
         "kind_tag offset sanity: patching to Button must read back Button"
     );
 
-    // 24 = from_u8 的首个 None 分支（TreeItem=23 是最后合法判别值，#8）。
     let mut patched_bad = bytes.clone();
     patched_bad[kind_tag_off] = 24;
     let err = read_package(&patched_bad).expect_err("unknown kind_tag must error");
@@ -439,7 +388,6 @@ fn read_rejects_unknown_kind_tag() {
         "expected BadKind(24), got {err:?}"
     );
 
-    // 0xFF = 远超判别值范围，同样必须 BadKind。防 from_u8 回归（如 off-by-one 把 25 误返 Some）。
     let mut patched_ff = bytes.clone();
     patched_ff[kind_tag_off] = 0xFF;
     let err = read_package(&patched_ff).expect_err("0xFF kind_tag must error");
@@ -449,14 +397,11 @@ fn read_rejects_unknown_kind_tag() {
     );
 }
 
-/// write_package 对 nodes[0].parent_idx=Some 的输入触发 debug_assert（spec 约定 nodes[0]=组件根）。
-/// write 输入由打包器控制，违反即打包器 bug；用 debug_assert（release 无代价）。
-/// 测试用 #[should_panic] 验证 debug 构建下触发。
 #[test]
 #[should_panic(expected = "nodes[0] must be root")]
 fn write_rejects_non_root_nodes_zero() {
     let mut root = tn(NodeKind::Container);
-    root.parent_idx = Some(0); // 违反：nodes[0] 必须是组件根（parent=None）
+    root.parent_idx = Some(0);
     let nodes = [root];
     let rules = empty_rules();
     let input = PackageInput {
@@ -465,8 +410,6 @@ fn write_rejects_non_root_nodes_zero() {
     let _ = write_package(&input);
 }
 
-/// TemplateNode content/src 字段经 write_package → read_package 往返稳定。
-/// 这是真实持久化路径（pkg.bin 不是 serde，是手动编码）。
 #[test]
 fn template_node_content_src_roundtrip_via_pkg() {
     let mut text = tn(NodeKind::TextNode);
@@ -513,10 +456,6 @@ fn template_node_content_src_roundtrip_via_pkg() {
     );
 }
 
-/// v18: 20 个非 Container/Button/Image 的 NodeKind 变体经 write_package → read_package
-/// 往返后 kind 不塌成 Container。v17 的 KIND_* 5 常量方案只覆盖 4 种 NodeKind，其余 wildcard
-/// fallback 塌成 Container；v18 用 NodeKind 判别值保真全 23 变体（Container/Button/Image 的
-/// content/src 路径由 template_node_content_src_roundtrip_via_pkg 覆盖，此处不重复）。
 #[test]
 fn v18_nontrivial_nodekinds_roundtrip() {
     let all_kinds = [
@@ -571,9 +510,6 @@ fn v18_nontrivial_nodekinds_roundtrip() {
     }
 }
 
-/// v24: ControlInit 经 bincode serialize/deserialize 往返保真（pkg.bin 里 control_init
-/// 字段就是 Option<ControlInit> 的 bincode blob）。锁定序列化布局稳定性，防后续重构
-/// 悄悄改 variant 载荷形态破坏 pkg.bin 兼容。
 #[test]
 fn pkg_v24_control_init_roundtrip() {
     let init = Some(ControlInit::Progress {
@@ -588,8 +524,6 @@ fn pkg_v24_control_init_roundtrip() {
     assert_eq!(back, init);
 }
 
-/// v24: control_init 经完整 pkg.bin 路径（write_package → read_package）往返保真。
-/// 这是真实持久化路径（pkg.bin 手动编码，非 serde），验证 control_init_blob 段写读一致。
 #[test]
 fn pkg_v24_control_init_roundtrip_via_pkg() {
     let mut node = tn(NodeKind::ProgressBar);
@@ -617,13 +551,11 @@ fn pkg_v24_control_init_roundtrip_via_pkg() {
     );
 }
 
-/// v24: version=23 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=24，无迁移器）。
-/// 验证 bump 后旧 v23 fixture 不会半读半坏（control_init 字段缺失致 bincode 错位）。
 #[test]
 fn pkg_v24_rejects_v23() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&23u32.to_le_bytes()); // v23 < MIN_VERSION=24
+    bad.extend_from_slice(&23u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(23))),
@@ -631,8 +563,6 @@ fn pkg_v24_rejects_v23() {
     );
 }
 
-/// v25: EditInit 经 bincode serialize/deserialize 往返保真。EditInit 是 TextField 和 TextArea
-/// 共用的载荷结构，锁定其序列化布局稳定性，防后续重构破坏 pkg.bin 兼容。
 #[test]
 fn pkg_v25_edit_init_roundtrip() {
     let init = ControlInit::TextField(EditInit {
@@ -646,7 +576,6 @@ fn pkg_v25_edit_init_roundtrip() {
         bincode::deserialize(&bytes).expect("ControlInit::TextField deserializable");
     assert_eq!(init, back);
 
-    // TextArea 同样路径
     let ta = ControlInit::TextArea(EditInit {
         value: "line1\nline2".into(),
         placeholder: "enter text".into(),
@@ -658,14 +587,11 @@ fn pkg_v25_edit_init_roundtrip() {
     assert_eq!(ta, back);
 }
 
-/// v25: version=24 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=25，无迁移器）。
-/// ControlInit 新增 TextField/TextArea 变体改变 bincode layout，旧 v24 fixture 不能
-/// 半读半坏。
 #[test]
 fn pkg_v25_rejects_v24() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&24u32.to_le_bytes()); // v24 < MIN_VERSION=25
+    bad.extend_from_slice(&24u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(24))),
@@ -673,8 +599,6 @@ fn pkg_v25_rejects_v24() {
     );
 }
 
-/// v26: ControlInit::Dropdown 经 bincode serialize/deserialize 往返保真。
-/// 锁定序列化布局稳定性，防后续重构破坏 pkg.bin 兼容。
 #[test]
 fn pkg_v26_dropdown_init_roundtrip() {
     let init = ControlInit::Dropdown {
@@ -687,7 +611,6 @@ fn pkg_v26_dropdown_init_roundtrip() {
     assert_eq!(init, back);
 }
 
-/// v26: ControlInit::NumberField 经 bincode serialize/deserialize 往返保真。
 #[test]
 fn pkg_v26_number_field_init_roundtrip() {
     let init = ControlInit::NumberField {
@@ -707,7 +630,6 @@ fn pkg_v26_number_field_init_roundtrip() {
     assert_eq!(init, back);
 }
 
-/// v26: Dropdown control_init 经完整 pkg.bin 路径往返保真。
 #[test]
 fn pkg_v26_dropdown_init_via_pkg() {
     let mut node = tn(NodeKind::Dropdown);
@@ -731,7 +653,6 @@ fn pkg_v26_dropdown_init_via_pkg() {
     );
 }
 
-/// v26: NumberField control_init 经完整 pkg.bin 路径往返保真。
 #[test]
 fn pkg_v26_number_field_init_via_pkg() {
     let mut node = tn(NodeKind::NumberField);
@@ -769,13 +690,11 @@ fn pkg_v26_number_field_init_via_pkg() {
     );
 }
 
-/// v27: version=26 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=27，无迁移器）。
-/// NodeKind 新增 Template 变体 + template 子树进 pkg，旧 v26 fixture 不能半读半坏。
 #[test]
 fn pkg_v27_rejects_v26() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&26u32.to_le_bytes()); // v26 < MIN_VERSION=27
+    bad.extend_from_slice(&26u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(26))),
@@ -783,10 +702,6 @@ fn pkg_v27_rejects_v26() {
     );
 }
 
-/// v29→v53: role/data-slot/attrs 通用属性仓经完整 pkg.bin 路径（write_package →
-/// read_package）往返保真。attrs 仓（#8/#22）是 TabList panel 关联与 labelledby
-/// 解析的地基：打包期提取白名单 aria 属性，runtime instantiate 拷进 RoleInfo.attrs，
-/// 业务按名取值（tablist 的 aria-controls → find_node_by_id 解析 panel）。
 #[test]
 fn pkg_v29_roundtrip_with_aria_controls() {
     assert_eq!(
@@ -796,7 +711,6 @@ fn pkg_v29_roundtrip_with_aria_controls() {
     let mut node = tn(NodeKind::Container);
     node.role = Some("tab".into());
     node.data_slot = Some("thumb".into());
-    // bridge 产出 name 字典序（aria-controls < aria-labelledby），read 保序往返。
     node.attrs = vec![
         ("aria-controls".into(), "panel-audio".into()),
         ("aria-labelledby".into(), "tab-label".into()),
@@ -819,10 +733,9 @@ fn pkg_v29_roundtrip_with_aria_controls() {
     );
 }
 
-/// v29: 三个字符串列均缺省（None）也须往返保真（NULL_IDX 哨兵路径，多数节点走此分支）。
 #[test]
 fn pkg_v29_roundtrip_without_strings_defaults_none() {
-    let node = tn(NodeKind::Container); // role/data_slot/attrs 均默认空
+    let node = tn(NodeKind::Container);
     let nodes = [node];
     let rules = empty_rules();
     let input = PackageInput {
@@ -841,14 +754,11 @@ fn pkg_v29_roundtrip_without_strings_defaults_none() {
     );
 }
 
-/// v29: version=28 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=29，无迁移器）。
-/// TemplateNode 新增 aria_controls_idx 列改变 NodeBlock 布局，旧 v28 fixture 不能半读半坏
-/// （aria_controls_idx 缺失致后续读错位）。
 #[test]
 fn pkg_v29_rejects_v28() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&28u32.to_le_bytes()); // v28 < MIN_VERSION=29
+    bad.extend_from_slice(&28u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(28))),
@@ -856,9 +766,6 @@ fn pkg_v29_rejects_v28() {
     );
 }
 
-/// v30: keyframes 表（含 hook）+ animation 声明经完整 pkg.bin 路径（write_package →
-/// read_package）往返保真。keyframes 是手动编码段（rule.name / stop.hook 走 StringTable
-/// intern），animation 走 ResolvedStyle bincode blob——两条路径都须保真。
 #[test]
 fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
     assert_eq!(
@@ -871,7 +778,6 @@ fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
     use crate::style::resolved::{
         AnimationDirection, AnimationFillMode, AnimationPlayState, AnimationSpec,
     };
-    // 节点带 animation 声明（fill_mode=Both + iteration_count=None + Step easing）
     let mut node = tn(NodeKind::Container);
     node.style.animation = vec![AnimationSpec {
         name: "fadeIn".into(),
@@ -883,7 +789,6 @@ fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
         timing_function: crate::tween::Ease::Step { start: true },
         play_state: AnimationPlayState::Running,
     }];
-    // 组件 keyframes 表：From → 50%（含 transform + bg_color + hook）→ To
     let kf = [KeyframesRule {
         name: "fadeIn".into(),
         stops: vec![
@@ -898,7 +803,6 @@ fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
             },
             KeyframeStop {
                 selector: KeyframeStopSelector::Percent(50),
-                // v43：translate 是 LenPct（px/pct 分域）——10px/20px + 顺带验 pct 域
                 props: AnimatableProps {
                     transform: Some(TransformAnim {
                         translate: Some([
@@ -951,14 +855,11 @@ fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
     );
 }
 
-/// v31: version=30 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=32，无迁移器）。
-/// Compound 加 pseudo_nth_child 字段改变 dynamic_rules bincode blob 布局，旧 v30 fixture
-/// 不能半读半坏。
 #[test]
 fn pkg_v31_rejects_v30() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&30u32.to_le_bytes()); // v30 < MIN_VERSION=31
+    bad.extend_from_slice(&30u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(30))),
@@ -966,9 +867,6 @@ fn pkg_v31_rejects_v30() {
     );
 }
 
-/// v32: ResolvedStyle.box_shadow 改 Vec<BoxShadow> + BoxShadow 加 blur/inset 字段。
-/// bincode 布局随之变（空 Vec 取代 None，元素增两字段）。锁定新布局的 serialize/deserialize
-/// 保真，防后续重构悄悄改字段顺序/类型破坏 pkg.bin 兼容。
 #[test]
 fn box_shadow_vec_roundtrips_v32() {
     use crate::style::resolved::BoxShadow;
@@ -988,14 +886,11 @@ fn box_shadow_vec_roundtrips_v32() {
     assert_eq!(back.box_shadow[0].blur, 4.0);
 }
 
-/// v32: version=31 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=33，无迁移器）。
-/// ResolvedStyle.box_shadow 从 Option<BoxShadow> 改 Vec<BoxShadow> 改变 style bincode blob
-/// 布局，旧 v31 fixture 不能半读半坏。
 #[test]
 fn pkg_v32_rejects_v31() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&31u32.to_le_bytes()); // v31 < MIN_VERSION=33
+    bad.extend_from_slice(&31u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(31))),
@@ -1003,10 +898,6 @@ fn pkg_v32_rejects_v31() {
     );
 }
 
-/// v46: TemplateNode.href（#74 `<a>` 链接目标）经完整 pkg.bin 路径往返保真；
-/// href 走 StringTable 索引列（同 role/data_slot），None/Some 两条路径都须验证。
-/// 同时锁版本门：v46 是 href 列 + ResolvedStyle.text_decoration 的布局变更，
-/// version=45 的旧包一刀切拒载（TooOld）。
 #[test]
 fn pkg_v46_roundtrip_preserves_link_href() {
     assert_eq!(
@@ -1018,7 +909,7 @@ fn pkg_v46_roundtrip_preserves_link_href() {
     let mut link = tn(NodeKind::Link);
     link.href = Some("open-shop".into());
     link.parent_idx = Some(0);
-    let mut plain = tn(NodeKind::Container); // 无 href 的常态节点。
+    let mut plain = tn(NodeKind::Container);
     plain.parent_idx = Some(0);
     let nodes = [root, link, plain];
     let rules = empty_rules();
@@ -1038,10 +929,9 @@ fn pkg_v46_roundtrip_preserves_link_href() {
         "非 Link 无 href"
     );
 
-    // 旧版本拒载：v45 pkg（无 href 列布局）被 v46 reader 读会串列——一刀切 TooOld。
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&45u32.to_le_bytes()); // v45 < MIN_VERSION=46
+    bad.extend_from_slice(&45u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(45))),
@@ -1049,12 +939,8 @@ fn pkg_v46_roundtrip_preserves_link_href() {
     );
 }
 
-/// v33: TemplateNode.rich_text_block 经完整 pkg.bin 路径（write_package → read_package）
-/// 往返保真。flag 打包进 NodeBlock flags 字节（与 draggable 同字节，bit 0x02），故 true
-/// 与 false 两条路径都须验证（false 是多数节点的常态）。
 #[test]
 fn pkg_v33_roundtrip_preserves_rich_text_block() {
-    // 根节点 rich_text_block=true（rich-text-block 容器根），子节点 flag=false（叶子）。
     let mut root = tn(NodeKind::Container);
     root.rich_text_block = true;
     let mut child = tn(NodeKind::TextNode);
@@ -1077,14 +963,11 @@ fn pkg_v33_roundtrip_preserves_rich_text_block() {
     );
 }
 
-/// v33: version=32 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=33，无迁移器）。
-/// TemplateNode flags 字节新增 rich_text_block 位（bit 0x02），旧 v32 reader 会误读该 bit
-/// 为 draggable 残留 → 不能半读半坏，一刀切拒载。
 #[test]
 fn pkg_v33_rejects_v32() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&32u32.to_le_bytes()); // v32 < MIN_VERSION=33
+    bad.extend_from_slice(&32u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(32))),
@@ -1092,9 +975,6 @@ fn pkg_v33_rejects_v32() {
     );
 }
 
-/// v34: 新 Gradient 模型（linear 多 stop 任意角度 / radial 显式椭圆 + at 负百分比）经完整
-/// pkg.bin 路径（write_package → read_package）往返保真。style_blob 是整个 ResolvedStyle
-/// 的 bincode，Gradient 布局变（Gradient2 → enum）即 pkg bump 根因。
 #[test]
 fn pkg_v34_roundtrip_preserves_gradient() {
     assert_eq!(
@@ -1154,13 +1034,11 @@ fn pkg_v34_roundtrip_preserves_gradient() {
     );
 }
 
-/// v34: version=33 的 pkg 加载报 TooOld（MIN=MAX=34，无迁移器——ResolvedStyle bincode
-/// 布局变，旧 reader 半读半坏不如拒载）。v34 bump 后 showcase 须重打。
 #[test]
 fn pkg_v34_rejects_v33() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&33u32.to_le_bytes()); // v33 < MIN_VERSION=34
+    bad.extend_from_slice(&33u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(33))),
@@ -1168,7 +1046,6 @@ fn pkg_v34_rejects_v33() {
     );
 }
 
-/// v35: 手选 class 选择器（asset 测试无 parse 依赖路径，最小 Compound 构造）。
 fn v35_class_rule(class: &str, prop: &str, val: &str) -> DynamicRule {
     DynamicRule {
         selector: ParsedSelector {
@@ -1195,12 +1072,8 @@ fn v35_class_rule(class: &str, prop: &str, val: &str) -> DynamicRule {
     }
 }
 
-/// v35: TemplateNode.custom_tag / component_scope + ComponentTemplate.component_scopes
-/// 经完整 pkg.bin 路径（write_package_with_scopes → read_package）往返保真。
-/// 这是 Custom Element 打包期展开的数据地基。
 #[test]
 fn pkg_v35_roundtrip_custom_tag_and_scopes() {
-    // 组件树：root(0) + host(1, component_scope + custom_tag) + host 内部子(2)
     let root = tn(NodeKind::Container);
     let mut host = tn(NodeKind::CustomElement);
     host.parent_idx = Some(0);
@@ -1211,7 +1084,6 @@ fn pkg_v35_roundtrip_custom_tag_and_scopes() {
     inner.classes = vec!["gic-body".into()];
     let nodes = [root, host, inner];
     let empty = empty_rules();
-    // 页面规则表（空）+ 展开域锚定规则（组件内部规则，锚 host idx=1）
     let scope_rules = DynamicRuleTable {
         rules: vec![v35_class_rule("gic-body", "background-color", "#ff0000")],
     };
@@ -1240,7 +1112,6 @@ fn pkg_v35_roundtrip_custom_tag_and_scopes() {
     assert_eq!(rules.rules[0].selector.raw, ".gic-body");
 }
 
-/// v35: 无展开域组件（write_package 旧路径）读回空 component_scopes——统一布局 count=0 分支。
 #[test]
 fn pkg_v35_no_scopes_reads_empty() {
     let node = tn(NodeKind::Container);
@@ -1256,7 +1127,6 @@ fn pkg_v35_no_scopes_reads_empty() {
     );
 }
 
-/// v35: 同组件两条展开域 + 第二组件零条（多组件混合布局的 section 顺序正确性）。
 #[test]
 fn pkg_v35_multi_scope_layout() {
     let n0 = tn(NodeKind::Container);
@@ -1296,12 +1166,11 @@ fn pkg_v35_multi_scope_layout() {
     assert!(pkg.components["other"].component_scopes.is_empty());
 }
 
-/// v35: version=34 的 pkg 加载报 TooOld（一刀切升，MIN=MAX=35，无迁移器）。
 #[test]
 fn pkg_v35_rejects_v34() {
     let mut bad = vec![];
     bad.extend_from_slice(&PKG_MAGIC.to_le_bytes());
-    bad.extend_from_slice(&34u32.to_le_bytes()); // v34 < MIN_VERSION=35
+    bad.extend_from_slice(&34u32.to_le_bytes());
     let err = read_package(&bad);
     assert!(
         matches!(err, Err(PkgError::TooOld(34))),
@@ -1309,9 +1178,6 @@ fn pkg_v35_rejects_v34() {
     );
 }
 
-/// MIN_VERSION 必须钉在当前格式版本：每次 bump 都改 bincode 布局（旧包解不动），
-/// MIN 落后会让旧版包漏过版本门、以 Bincode 结构错配炸成无指引的「malformed」
-/// （v48 bump 漏拍 MIN 的实证——0.0.16 起 HeadlessTests 全挂两天才定位）。
 #[test]
 fn min_version_tracks_current() {
     assert_eq!(

@@ -1,5 +1,4 @@
-//! ListView 虚拟化内核：HeightCache + 可见区算法 + slot 池 + spacer 撑高 + anchoring。
-//! side table 模式（照 scroll.rs / EditState），不塞进 Node。
+//! 虚拟列表按可见范围复用行节点，由首尾占位节点保持完整的滚动高度。
 
 #[cfg(test)]
 mod tests;
@@ -18,8 +17,6 @@ mod state;
 mod templates;
 mod viewport;
 
-// 路径稳定：crate 内引用点与外部消费者（FFI/examples）经 `crate::list::X` 取全部导出面
-//（pub use glob 只再导出各子模块的 pub 项）。
 pub use binds::*;
 pub use enter::*;
 pub use execute::*;

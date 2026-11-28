@@ -59,20 +59,18 @@ mod tests {
 
     fn node(id: usize, parent: Option<usize>, rect: Rect) -> Node {
         let mut n = Node::default();
-        n.id = NodeId(id as u64); // from_nodes 覆写；仅占位
-        n.parent = parent.map(|p| NodeId(p as u64)); // from_nodes 覆写；仅用于 scene_with 推 edges
+        n.id = NodeId(id as u64);
+        n.parent = parent.map(|p| NodeId(p as u64));
         n.layout_rect = rect;
         n
     }
 
-    // scroll 容器 helper——overflow_y=Scroll（仅样式标记，scroll 表项由 ensure 注入）。
     fn scroll_node(id: usize, parent: Option<usize>, rect: Rect) -> Node {
         let mut n = node(id, parent, rect);
         n.style.overflow_y = OverflowMode::Scroll;
         n
     }
 
-    // 从 Vec<Node> 建 Scene（parent 字段推 edges）。
     fn scene_with(nodes: Vec<Node>) -> Scene {
         let edges: Vec<(usize, usize)> = nodes
             .iter()
@@ -92,7 +90,6 @@ mod tests {
 
     #[test]
     fn identity_nodes_world_is_translation_to_layout() {
-        // parent identity at (10,20,100,100)；child identity at (15,25,...)（rel 5,5）
         let mut s = scene_with(vec![
             node(
                 0,
@@ -120,7 +117,6 @@ mod tests {
         let rid = root_id(&s);
         let cid = child_id(&s, rid, 0);
         compute_world_transforms(&mut s);
-        // child world = T(10,20) ∘ T(5,5) = T(15,25)；纯平移，apply(0,0)=(15,25)
         let (x, y) = s.world_transforms[cid.index()].apply_point(0.0, 0.0);
         assert!((x - 15.0).abs() < 1e-4 && (y - 25.0).abs() < 1e-4);
         assert!(
@@ -131,7 +127,6 @@ mod tests {
 
     #[test]
     fn child_inherits_parent_rotation() {
-        // parent rotate(90°) at (0,0,100,100)；child identity at (0,0,10,10)
         let mut s = scene_with(vec![
             node(
                 0,
@@ -160,7 +155,6 @@ mod tests {
             matrix: transform::from_rotate(std::f32::consts::FRAC_PI_2),
         };
         compute_world_transforms(&mut s);
-        // child world == parent world（child identity local=identity）
         assert_eq!(
             s.world_transforms[cid.index()],
             s.world_transforms[rid.index()],
@@ -174,7 +168,6 @@ mod tests {
 
     #[test]
     fn skew_composite_propagates_to_child_world() {
-        // parent scale(2,1) at (0,0,100,100)；child rotate(45°) → child world 含剪切
         let mut s = scene_with(vec![
             node(
                 0,
@@ -214,8 +207,6 @@ mod tests {
 
     #[test]
     fn translate_stacks_on_layout_rel() {
-        // parent identity at (0,0,100,100)；child translate(5,0) layout at (10,0)（rel 10,0）
-        // child world.apply(0,0) = (15,0)（rel 10 + translate 5）
         let mut s = scene_with(vec![
             node(
                 0,
@@ -253,7 +244,6 @@ mod tests {
 
     #[test]
     fn anim_transform_override_replaces_css_matrix() {
-        // node CSS transform=identity；anim.transform=scale(2,2) → world 非纯平移（吃 override）
         let mut s = scene_with(vec![node(
             0,
             None,
@@ -276,7 +266,6 @@ mod tests {
 
     #[test]
     fn no_anim_falls_back_to_css_matrix_zero_regression() {
-        // anim 全 None → world == CSS（identity）纯平移到 layout 原点
         let mut s = scene_with(vec![node(
             0,
             None,
@@ -297,10 +286,8 @@ mod tests {
         assert!(s.world_transforms[rid.index()].is_pure_translation());
     }
 
-    // offset 注入——父 scroll_pos 影响 子 world，不影响容器自身。
     #[test]
     fn scroll_offset_applies_to_children_not_container() {
-        // 容器 (0,0,100,100) overflow:scroll；子 (0,0,20,20)；scroll_pos=(0,30)
         let mut s = scene_with(vec![
             scroll_node(
                 0,
@@ -327,13 +314,11 @@ mod tests {
         let cid = child_id(&s, rid, 0);
         s.scroll.ensure(rid).scroll_pos = (0.0, 30.0);
         compute_world_transforms(&mut s);
-        // 容器自身 world.apply(0,0) = (0,0)（容器 world 不含自己 scroll_pos）
         let (cx, cy) = s.world_transforms[rid.index()].apply_point(0.0, 0.0);
         assert!(
             cx.abs() < 1e-3 && cy.abs() < 1e-3,
             "容器自身 world 不吃自己 scroll_pos"
         );
-        // 子 world.apply(0,0) = (0, -30)（含 T(-scroll_pos)）
         let (x, y) = s.world_transforms[cid.index()].apply_point(0.0, 0.0);
         assert!(
             x.abs() < 1e-3 && (y - (-30.0)).abs() < 1e-3,
@@ -343,7 +328,6 @@ mod tests {
 
     #[test]
     fn scroll_pos_zero_is_no_op_zero_regression() {
-        // scroll_pos=(0,0) → world 与无 scroll 表项等价（零回归）
         let nodes = vec![
             node(
                 0,
@@ -368,7 +352,7 @@ mod tests {
         ];
         let mut a = scene_with(nodes.clone());
         let mut b = scene_with(nodes);
-        a.scroll.ensure(root_id(&a)); // scroll_pos=(0,0)
+        a.scroll.ensure(root_id(&a));
         compute_world_transforms(&mut a);
         compute_world_transforms(&mut b);
         assert_eq!(
@@ -377,11 +361,8 @@ mod tests {
         );
     }
 
-    // 嵌套 scroll 累积——3 层 scroll 容器，offset 逐层叠加。
     #[test]
     fn nested_scroll_offsets_accumulate() {
-        // scrollA(0,10) ⊃ scrollB(0,20) ⊃ leaf（均 overflow:scroll）
-        // leaf world.apply(0,0) = (0, -30)（吃 A 的 -10 + B 的 -20，累积）
         let mut s = scene_with(vec![
             scroll_node(
                 0,
@@ -427,12 +408,8 @@ mod tests {
         );
     }
 
-    // set_user_transform 写 node.user_transform；compute_world_transforms 在世界矩阵累计时并入，
-    // **不触发 solve**。供高频拖拽（slider thumb）等运行时定位用。
-
     #[test]
     fn user_transform_offsets_world_without_solve() {
-        // rect (0,0,100,100)；user translate [50,0] → world.apply(0,0) x≈50（未调 solve）
         let mut s = scene_with(vec![node(
             0,
             None,
@@ -463,7 +440,6 @@ mod tests {
 
     #[test]
     fn identity_user_transform_is_no_op_zero_regression() {
-        // identity user_transform（default）→ world 与未设等价（零回归）
         let nodes = vec![node(
             0,
             None,
@@ -488,7 +464,6 @@ mod tests {
 
     #[test]
     fn user_transform_composes_with_css_matrix() {
-        // CSS translate(10,0) + user translate(50,0) → world x≈60（user 叠加于 css 之上）
         let mut s = scene_with(vec![node(
             0,
             None,
@@ -522,13 +497,7 @@ mod tests {
 
     #[test]
     fn user_transform_order_css_outer_user_inner() {
-        // 锁定合成顺序 m = base_m(css) ∘ user_m：点先经 user 再经 css（css 在外层）。
-        // 用 box center 点测（center 经 T(-pivot) 落到原点，绕开 pivot 环绕对算术的干扰）：
-        //   原 center(50,50) → T(-pivot) → (0,0)
-        //   user translate(100,0)：(0,0) → (100,0)
-        //   css rotate(90°)：(100,0) → (0,100)   [rotate90: (x,y)→(-y,x)]
-        //   T(pivot)：(0,100) → (50,150)
-        // 若顺序反（user 在外）：(0,0) → css rotate → (0,0) → user → (100,0) → pivot → (150,50)。不同 → 锁住。
+        // CSS 变换乘在用户变换左侧，因此点先经过用户变换。
         let mut s = scene_with(vec![node(
             0,
             None,
@@ -553,7 +522,6 @@ mod tests {
         )
         .unwrap();
         compute_world_transforms(&mut s);
-        // center(50,50) 经 world 变换应到 (50,150)（见上推导）。
         let (x, y) = s.world_transforms[rid.index()].apply_point(50.0, 50.0);
         assert!(
             (x - 50.0).abs() < 0.1 && (y - 150.0).abs() < 0.1,
@@ -561,12 +529,8 @@ mod tests {
         );
     }
 
-    // transform-origin（#21 CSS 半边）：pivot 从硬编码盒心改为声明解析（default 50% 50%
-    // = 盒心，既有测试全锁零回归）；这里锁「改 origin 真改 pivot」。
     #[test]
     fn transform_origin_moves_rotation_pivot() {
-        // 100×100 盒 rotate(90°)：origin default（50%,50% = 盒心）→ 左上角 (0,0) 映到
-        // (100,0)；origin left top（0,0）→ 绕左上角转，(0,0) 不动。
         let mut s = scene_with(vec![node(
             0,
             None,

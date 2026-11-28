@@ -1,7 +1,6 @@
 //! 整树 JSON dump（调试用）。
 use crate::scene::node::{Node, NodeId, NodeKind, Scene};
 
-/// JSON 字符串转义：处理 `"` → `\"`、`\` → `\\`、控制字符 → `\uXXXX`。
 pub fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -18,11 +17,7 @@ pub fn json_escape(s: &str) -> String {
     out
 }
 
-/// NodeKind → 浏览器侧 `tagName.toLowerCase()` 对应 tag 串（rect-diff 配对语义）。
-/// 与 `dump_scene_json` 的诊断 tag 映射**不同**（TextNode: `#text` vs `span`；ListView:
-/// `ul` vs `div`；CustomElement: `custom` vs `div`）——本函数服务于浏览器 rect 配对
-/// （TextNode 在浏览器 `querySelectorAll('body *')` 无元素，diff.mjs 按 `#text` 过滤），
-/// 诊断 dump 保留自己的近似映射。全部 21 kind 由单测断言覆盖（防漂移）。
+/// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
 pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
     match k {
         NodeKind::Container => "div",
@@ -51,9 +46,6 @@ pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
     }
 }
 
-/// 全部 NodeKind 变体（`showcase/scripts/rect-diff/semantic-tags.json` 导出遍历用）。
-/// 新增变体须同步：`kind_to_html_tag` match（编译器穷尽性强制）+ 本表 + 下方单测的
-/// 逐变体断言。详情见 `kind_to_html_tag_matches_browser_pairing_semantics` 注释。
 pub const ALL_NODE_KINDS: &[NodeKind] = &[
     NodeKind::Container,
     NodeKind::TextNode,
@@ -81,11 +73,7 @@ pub const ALL_NODE_KINDS: &[NodeKind] = &[
     NodeKind::TreeItem,
 ];
 
-/// 整树 JSON：每节点 {node_id, parent, tag, id, classes, kind, layout, world_matrix, visible}。
-/// 文本节点附 `"text"` 块（font-size / 行高（乘数标记，#65 类 `line-height:26` 被当
-/// 26 倍乘数一眼可见）/ 行数 / 每行宽）；滚动容器附 `"scroll"` 块（viewport/content/
-/// overlap/pos/物理，#64 类 overlap=0 秒判）。均为增量字段——rect-diff 的
-/// normalize-dump-scene 只读已知字段，加字段向后安全。
+/// 输出节点的布局、视觉变换和当前交互状态，供宿主诊断。
 pub fn dump_scene_json(scene: &Scene) -> String {
     let mut s = String::from("[");
     for (i, n) in scene.nodes.values().enumerate() {
@@ -125,14 +113,11 @@ pub fn dump_scene_json(scene: &Scene) -> String {
             .map(|c| json_escape(c))
             .collect::<Vec<_>>()
             .join(" ");
-        // world_transforms / anim 按 slotmap idx 索引（idx 从 1 起，数组长 N+1）。
-        // bounds guard：未对齐时 fallback IDENTITY / (false, None)。
         let wm = if n.id.index() < scene.world_transforms.len() {
             &scene.world_transforms[n.id.index()]
         } else {
             &crate::transform::IDENTITY
         };
-        // 诊断：附 anim.transform 是否 Some + opacity 值，定位 tween 是否真写进 anim。
         let (anim_tr, anim_op) = match scene.anim.get(n.id) {
             Some(a) => (a.transform.is_some(), a.opacity),
             None => (false, None),
@@ -140,8 +125,6 @@ pub fn dump_scene_json(scene: &Scene) -> String {
         let op_str = anim_op
             .map(|v| format!("{:.3}", v))
             .unwrap_or_else(|| "null".into());
-        // 文本 resolved 块：solve/render 产出的断行结果（text_layouts 槽）。行高字符串
-        // 用乘数形（"26.00x"）——显式 px 也换算成乘数展示，异常倍数直读可见。
         let text_seg = scene
             .text_layouts
             .get(n.id.index())
@@ -182,7 +165,6 @@ pub fn dump_scene_json(scene: &Scene) -> String {
                     serde_json::Value::Array(rows),serde_json::Value::Array(links),serde_json::Value::Array(images))
             })
             .unwrap_or_default();
-        // 滚动几何块：运行时 scroll 表（无槽 = 非滚动容器，不附）。
         let scroll_seg = scene
             .scroll
             .get(n.id)
@@ -212,7 +194,6 @@ pub fn dump_scene_json(scene: &Scene) -> String {
         s.push_str(&format!(
             r#"{{"node_id":{},"parent":{},"tag":"{}","id":"{}","classes":"{}","kind":"{}","layout":{{"x":{},"y":{},"w":{},"h":{}}},"world_matrix":[{},{},{},{},{},{}],"anim_tr":{},"anim_op":{},"visible":{}{text}{scroll}{list_seg}}}"#,
             n.id.0, n.parent.map(|p| p.0.to_string()).unwrap_or("-1".into()),
-            // CustomElement：tag 用 custom_tag 字面值（rect-diff 与浏览器侧 hyphen 原文配对），无字面值退逆映射。
             match n.kind {
                 NodeKind::CustomElement => {
                     json_escape(n.custom_tag.as_deref().unwrap_or(tag))
@@ -223,7 +204,7 @@ pub fn dump_scene_json(scene: &Scene) -> String {
             n.layout_rect.x, n.layout_rect.y, n.layout_rect.w, n.layout_rect.h,
             wm[0], wm[1], wm[2], wm[3], wm[4], wm[5],
             anim_tr, op_str,
-            true, // visible：无独立 visible 字段，恒 true（clip/touchable 另列）
+            true, // 保留调试格式要求的 visible 字段。
             text = text_seg,
             scroll = scroll_seg,
         ));
@@ -232,10 +213,7 @@ pub fn dump_scene_json(scene: &Scene) -> String {
     s
 }
 
-/// 人类可读树视图（F8 dump 附录；AI 代理是第一读者）：每节点一行
-/// `tag#id.class (x,y,w,h)` + 文本/滚动关键 resolved 值 + 文本内容摘要，
-/// ASCII 树缩进表父子。`filter` = Some(s)：只出 id/class 含 s 的节点子树
-/// （大 UI 不再全量肉眼扫；祖先与后代都命中时只打祖先子树）。None = roots 全量。
+/// 筛选条件匹配多个节点时，只展开最外层匹配的子树。
 pub fn dump_scene_tree(scene: &Scene, filter: Option<&str>) -> String {
     let matches = |n: &Node| match filter {
         Some(f) => {
@@ -244,14 +222,12 @@ pub fn dump_scene_tree(scene: &Scene, filter: Option<&str>) -> String {
         }
         None => true,
     };
-    // 命中集合（NodeId -> bool 经 0 值 vs 节点数比较不必，直接 HashSet）。
     let mut hit: std::collections::HashSet<NodeId> = scene
         .nodes
         .iter()
         .filter(|(_, n)| matches(n))
         .map(|(k, _)| NodeId::from_key(k))
         .collect();
-    // 剔除「祖先也命中」的节点——其子树已含在祖先子树里。
     let dead: Vec<NodeId> = hit
         .iter()
         .copied()
@@ -274,7 +250,6 @@ pub fn dump_scene_tree(scene: &Scene, filter: Option<&str>) -> String {
     } else {
         scene.roots.clone()
     };
-    // 命中子树多棵时按 NodeId 稳定排序（NodeId 无 Ord derive，按内部 u64 排）。
     roots.sort_by_key(|id| id.0);
     if roots.is_empty() {
         return "(no matching nodes)".into();
@@ -289,7 +264,6 @@ pub fn dump_scene_tree(scene: &Scene, filter: Option<&str>) -> String {
     out
 }
 
-/// 递归打子树：`last` = 本层是否末位（└─ vs ├─，前缀纵深 │ 续行）。
 fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut String) {
     let Some(n) = scene.get(*id) else {
         return;
@@ -308,7 +282,6 @@ fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut
     let r = &n.layout_rect;
     let (rx, ry, rw, rh) = (r.x, r.y, r.w, r.h);
     let mut line = format!("{sel} ({rx:.0},{ry:.0},{rw:.0},{rh:.0})");
-    // 文本关键值：font/行高乘数/行数 + 内容摘要（哪段文字断几行一眼可对）。
     if let Some(tl) = scene
         .text_layouts
         .get(n.id.index())
@@ -363,7 +336,6 @@ fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut
     }
 }
 
-/// NodeKind → 树视图 tag（诊断映射，与 dump_scene_json 的 tag 列一致）。
 fn kind_tag(k: NodeKind) -> &'static str {
     match k {
         NodeKind::Container => "div",
@@ -406,7 +378,6 @@ mod tests {
             w: 3.0,
             h: 4.0,
         };
-        // from_nodes 分配 slotmap id（首节点 = NodeId((1<<12)|1)）；world_transforms 空 → IDENTITY。
         let s = Scene::from_nodes(vec![n], vec![]);
         let json = dump_scene_json(&s);
         assert!(json.contains(r#""id":"root""#), "含 id");
@@ -435,9 +406,6 @@ mod tests {
 
     #[test]
     fn kind_to_html_tag_matches_browser_pairing_semantics() {
-        // 逐变体断言 + ALL_NODE_KINDS 全量走查：新增 NodeKind 时 match 因穷尽性编译失败，
-        // 本测试与 ALL_NODE_KINDS 同步补条目（漏登 ALL_NODE_KINDS = tag-map 导出缺行，
-        // rect-diff 配对表 freshness 测试会跟着红）。
         let expected: &[(NodeKind, &str)] = &[
             (NodeKind::Container, "div"),
             (NodeKind::TextNode, "#text"),
@@ -480,7 +448,6 @@ mod tests {
         }
     }
 
-    /// #85：文本节点附 resolved 块（font/行高乘数/行宽），滚动容器附几何块。
     #[test]
     fn dump_json_has_text_and_scroll_blocks() {
         let mut root = Node::default();
@@ -495,13 +462,11 @@ mod tests {
         text.kind = NodeKind::TextElement;
         text.id_attr = Some("body".into());
         text.classes = vec!["desc".into()];
-        // #65 形异常：line-height 26（无单位乘数）→ dump 展示 "26.00x"。
         text.style.line_height = 26.0;
         text.style.font_size = 16.0;
         let mut s = Scene::from_nodes(vec![root, text], vec![(0, 1)]);
         let text_id = s.roots[0];
         let child = s.get(text_id).unwrap().children[0];
-        // 填 text_layouts 槽（solve 产物，这里手工塞两条行）。
         {
             let idx = child.index();
             while s.text_layouts.len() <= idx {
@@ -530,7 +495,6 @@ mod tests {
                 run_rects: vec![],
             });
         }
-        // 填 scroll 槽（refresh_content_sizes 产物）。
         {
             let st = s.scroll.ensure(text_id);
             st.viewport_size = (400.0, 600.0);
@@ -553,7 +517,6 @@ mod tests {
         assert!(json.contains(r#""overlap":[0.0,600.0]"#));
     }
 
-    /// #85：树视图 + 子树过滤（id/class 命中只出该子树；祖先后代都命中去重）。
     #[test]
     fn dump_tree_renders_and_filters() {
         let mut root = Node::default();
@@ -590,7 +553,6 @@ mod tests {
         );
         assert!(tree.contains("    └─ div#leaf"), "孙层缩进：{tree}");
 
-        // 过滤 id="panel" → 只出 panel 子树（root 不含、leaf 在子树内含）。
         let filtered = dump_scene_tree(&s, Some("panel"));
         assert!(
             !filtered.contains("div#root"),
@@ -599,10 +561,8 @@ mod tests {
         assert!(filtered.contains("div#panel"), "{filtered}");
         assert!(filtered.contains("div#leaf"), "子树整体保留：{filtered}");
 
-        // 过滤 class="card" 同样命中 panel。
         assert!(dump_scene_tree(&s, Some("card")).contains("div#panel"));
 
-        // 无命中 → 提示串。
         assert_eq!(dump_scene_tree(&s, Some("zzz")), "(no matching nodes)");
     }
 }

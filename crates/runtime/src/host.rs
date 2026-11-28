@@ -9,7 +9,7 @@ pub struct ResourceHost {
     pub fonts: FontTable,
     pub glyph_atlas: GlyphAtlas,
     pub packages: std::collections::HashMap<String, Package>,
-    /// 最近一次 load_package 版本错配时 pkg 声明的格式版本（0=无记录/非版本错）。
+    /// 最近一次版本不匹配的包所声明的版本。0 表示没有记录。
     pub last_pkg_load_version: u32,
     pub image_sizes: std::collections::HashMap<String, (u32, u32)>,
     /// 宿主资源可以在场景树外更新。舞台通过代数变化使已有测量缓存失效。
@@ -32,7 +32,6 @@ impl ResourceHost {
         Ok(())
     }
 
-    /// 注册表代数 +1（宿主资源构成变化）。实例 tick 前对账。
     pub fn bump_generation(&mut self) {
         self.generation += 1;
     }

@@ -1,13 +1,9 @@
-//! GTween-lite：tween 引擎（TweenManager + Ease/TweenSpec/TweenValue）。
-//! 动 opacity / transform(translate·scale·rotate) / 颜色(bg·text)；支持 delay /
-//! repeat+yoyo 多轮播放；active/pool 双池复用（完成/被杀槽回炉，spawn 零分配稳态）。
-//! replace-override：动画值覆盖 ResolvedStyle 读取点（None 退回 CSS）。
-//! `TweenValue`/`lerp_n` 是 tween 与 keyframes 共享的插值原语（#9 统一）。
+//! 时间驱动的样式补间，与关键帧共用缓动函数和插值规则。
 
 use crate::event::Signal;
 use serde::{Deserialize, Serialize};
 
-/// 可动属性。u8 值与 FFI / C# enum 对齐。
+/// 属性编号属于宿主 ABI。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum TweenProp {
@@ -17,24 +13,17 @@ pub enum TweenProp {
     Rotation = 3,
     BgColor = 4,
     TextColor = 5,
-    /// CSS `transition: transform` 的复合通道：整矩阵 TRS 分解后单 tween 插值
-    ///（不拆 Translate/Scale/Rotation 三 tween——apply 各臂整矩阵覆写会互踩）。
-    /// 追加到末尾保持既有判别值稳定。
+    /// 整个变换用一个补间插值，以免多个通道分别写入同一矩阵。
     Transform = 6,
-    /// #10 layout 动画通道。Width/Height 载荷 = [value, domain_code]（域码为
-    /// LenDomain 判别值，start/end 必须同域——同域保证下 lerp 域码恒等）；
-    /// solve sync 覆写链最末位消费（base → viewport → anim）。
+    /// 宽、高的端点保存值及 CSS 单位编号。两端的单位必须一致。
     Width = 7,
     Height = 8,
-    /// flex-grow 标量（无域）。
     FlexGrow = 9,
-    /// box-shadow 列表通道：值不走 TweenValue（≤12 层×9 分量远超 8 槽），
-    /// 载荷在 `TweenSpec.shadow`（None 视为无效提交，tween() 拒收）。
+    /// 阴影列表独立保存，可变长度的载荷不占用定长数值缓冲区。
     BoxShadow = 10,
 }
 
 impl TweenProp {
-    /// u32 → TweenProp（FFI 校验用）。越界 → None。判别值与 C# enum / FFI u32 对齐。
     pub fn try_from(v: u32) -> Option<Self> {
         match v {
             0 => Some(Self::Opacity),
@@ -53,9 +42,6 @@ impl TweenProp {
     }
 }
 
-/// 每个 prop 的 lerp 分量数（start/end 前 N 个分量有效；Width/Height 的第 2 槽是
-/// 域码——同域保证下 lerp 恒等，apply 端从结果槽位读回）。BoxShadow = 0（列表载荷
-/// 在 shadow 字段，TweenValue 不参与）。
 pub fn prop_value_size(prop: TweenProp) -> u8 {
     match prop {
         TweenProp::Opacity | TweenProp::Rotation | TweenProp::FlexGrow => 1,
@@ -66,23 +52,12 @@ pub fn prop_value_size(prop: TweenProp) -> u8 {
     }
 }
 
-/// CSS 标准 easing 关键字的精确 bezier 等价（CSS Easing Functions Level 1）。
-/// 早期版本用 Quad/Cubic 幂函数近似这些 keyword，现统一为标准 bezier。
+/// CSS 缓动关键字对应的三次贝塞尔控制点。
 pub const EASE_BEZIER: [f32; 4] = [0.25, 0.1, 0.25, 1.0];
 pub const EASE_IN_BEZIER: [f32; 4] = [0.42, 0.0, 1.0, 1.0];
 pub const EASE_OUT_BEZIER: [f32; 4] = [0.0, 0.0, 0.58, 1.0];
 pub const EASE_IN_OUT_BEZIER: [f32; 4] = [0.42, 0.0, 0.58, 1.0];
 
-/// easing 函数全集（CSS 标准 + yio 超集）。u8 判别值与 FFI / C# enum 对齐。
-///
-/// 变体追加纪律：**只从末尾追加**，既有判别值（0..9 keyword + Step）稳定——Ease 走
-/// bincode 进 pkg（variant index = 声明序），中途插入会错读旧包。
-///
-/// - CSS 标准：`linear` / `ease` / `ease-in` / `ease-out` / `ease-in-out`（精确 bezier）、
-///   `cubic-bezier(x1,y1,x2,y2)`（x∈[0,1] 由 parse 侧校验）、`steps` 单步（start/end）。
-/// - yio 超集（fence 认收的非标 keyword，游戏 UI 刚需）：`ease-{in,out,in-out}-{back,
-///   elastic,bounce}` 固定系数族——参数化 elastic（amplitude/period）不做，DSL 侧用
-///   cubic-bezier 近似或运行时 API 表达。
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum Ease {
@@ -96,13 +71,10 @@ pub enum Ease {
     BackIn = 7,
     BackOut = 8,
     BackInOut = 9,
-    /// CSS `steps(start|end)` 阶跃函数。start=true → steps(start)（跳变在区间起点），
-    /// false → steps(end)（末尾跳变）。
     Step {
         start: bool,
     },
-    /// CSS `cubic-bezier(x1,y1,x2,y2)`。x 须 ∈[0,1]（y 不限，可 overshoot）；
-    /// 运行时 Newton 迭代求逆（见 `evaluate`）。
+    /// x 控制点须在 0 到 1 之间；y 允许超出这个范围以表达过冲。
     CubicBezier {
         x1: f32,
         y1: f32,
@@ -117,9 +89,7 @@ pub enum Ease {
     BounceInOut,
 }
 
-/// FFI 侧 Ease 描述（`YioTweenSpec.ease_kind` 值域）。core enum 的带数据变体
-/// （Step/CubicBezier）拆成 kind+params 平面形；与 core 判别值**有意不对齐**
-/// （数据变体无法用单 u32 表达），转换在 `ease_from_ffi`。
+/// 宿主传输函数编号及参数，带参数的变体经 ease_from_ffi 解码。
 pub mod ease_ffi {
     pub const LINEAR: u32 = 0;
     pub const QUAD_IN: u32 = 1;
@@ -143,7 +113,7 @@ pub mod ease_ffi {
     pub const BOUNCE_IN_OUT: u32 = 18;
 }
 
-/// FFI kind+params → core Ease。越界/NaN 参数 → None（FFI 校验用）。
+/// 无法识别的编号或无效控制点返回 None。
 pub fn ease_from_ffi(kind: u32, params: [f32; 4]) -> Option<Ease> {
     use ease_ffi::*;
     Some(match kind {
@@ -177,8 +147,6 @@ pub fn ease_from_ffi(kind: u32, params: [f32; 4]) -> Option<Ease> {
 }
 
 impl Ease {
-    /// u32 → Ease（FFI 校验用）。越界 → None。判别值与 C# enum / FFI u32 对齐。
-    /// 只覆盖无数据变体（0..9）；Step/CubicBezier 走 `ease_from_ffi`。
     pub fn try_from(v: u32) -> Option<Self> {
         match v {
             0 => Some(Self::Linear),
@@ -199,7 +167,7 @@ impl Ease {
 const OVERSHOOT: f32 = 1.70158;
 
 impl Ease {
-    /// t∈[0,dur] → [0,1]。dur<=0 直接返 1（调用方已钳 tt<=dur，这里防除零）。
+    /// 非正时长立即到达终点。过冲曲线允许进度超过 1。
     pub fn evaluate(self, t: f32, dur: f32) -> f32 {
         if dur <= 0.0 {
             return 1.0;
@@ -258,8 +226,6 @@ impl Ease {
                     0.5 * (t * t * ((s + 1.0) * t + s) + 2.0)
                 }
             }
-            // CSS steps()：单步阶跃。steps(start) → t=0 即 1.0；steps(end) → 保持 0.0
-            // 直到 t>=dur 跳 1.0（evaluate 入口已处理 dur<=0 返 1.0）。
             Ease::Step { start } => {
                 if start || t >= dur {
                     1.0
@@ -317,7 +283,6 @@ impl Ease {
     }
 }
 
-/// easeOutBounce（Penner 标准分段，BounceIn/InOut 由它组合）。
 fn bounce_out(p: f32) -> f32 {
     const N1: f32 = 7.5625;
     const D1: f32 = 2.75;
@@ -335,10 +300,7 @@ fn bounce_out(p: f32) -> f32 {
     }
 }
 
-/// cubic-bezier 曲线 y(p)：给定 x 进度 p，解三次 bezier 的 x(u)=p 得参数 u，返 y(u)。
-///
-/// bezier 控制点 (x1,y1)/(x2,y2)（端点固定 (0,0)/(1,1)）。x 单调性由 x1,x2∈[0,1]
-/// 保证（CSS 有效性约束），可用二分兜底。Newton 4 轮 + 二分收敛，足够 f32 精度。
+/// 对给定的横向进度先求曲线参数，再取 y。牛顿迭代失效时改用二分法。
 fn cubic_bezier_y(p: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     if p <= 0.0 {
         return 0.0;
@@ -346,7 +308,6 @@ fn cubic_bezier_y(p: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     if p >= 1.0 {
         return 1.0;
     }
-    // bezier 分量导数：3(1-u)²(x1-0) + 6(1-u)u(x2-x1) + 3u²(1-x2)
     let dx = |u: f32| {
         3.0 * (1.0 - u) * (1.0 - u) * x1
             + 6.0 * (1.0 - u) * u * (x2 - x1)
@@ -356,7 +317,6 @@ fn cubic_bezier_y(p: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
         |u: f32| 3.0 * (1.0 - u) * (1.0 - u) * u * x1 + 3.0 * (1.0 - u) * u * u * x2 + u * u * u;
     let by =
         |u: f32| 3.0 * (1.0 - u) * (1.0 - u) * u * y1 + 3.0 * (1.0 - u) * u * u * y2 + u * u * u;
-    // Newton 迭代
     let mut u = p;
     for _ in 0..4 {
         let x = bx(u) - p;
@@ -366,10 +326,9 @@ fn cubic_bezier_y(p: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
         }
         u -= x / d;
         if !(0.0..=1.0).contains(&u) {
-            break; // 越界交二分兜底
+            break;
         }
     }
-    // 兜底二分（Newton 未收敛/越界时）
     if !(0.0..=1.0).contains(&u) || (bx(u) - p).abs() > 1e-4 {
         let (mut lo, mut hi) = (0.0f32, 1.0f32);
         for _ in 0..24 {
@@ -384,11 +343,9 @@ fn cubic_bezier_y(p: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
     by(u)
 }
 
-/// tween/动画共用的定长插值缓冲（前 `prop_value_size` 个分量有效）。
-/// 8 槽对齐：TRS+百分比扩展（7 分量）与颜色（4）都装得下，余量给未来通道。
+/// 只使用各属性所需的前几个分量。
 pub type TweenValue = [f32; 8];
 
-/// 定长逐分量 lerp（前 n 个）。tween apply 与 keyframes 通道插值共用（插值原语统一）。
 pub fn lerp_n(a: &TweenValue, b: &TweenValue, t: f32, n: usize) -> TweenValue {
     let mut out = [0.0; 8];
     for i in 0..n.min(8) {
@@ -397,8 +354,6 @@ pub fn lerp_n(a: &TweenValue, b: &TweenValue, t: f32, n: usize) -> TweenValue {
     out
 }
 
-/// tween 提交单元（builder/FFI spec 的 core 内形态）。`shadow` 仅 BoxShadow 通道
-/// 使用（其余通道 None）；prop=BoxShadow 且 shadow=None 是无效提交，`tween()` 拒收。
 #[derive(Debug, Clone)]
 pub struct TweenSpec {
     pub prop: TweenProp,
@@ -408,16 +363,14 @@ pub struct TweenSpec {
     pub delay: f32,
     pub duration: f32,
     pub tag: u32,
-    /// 额外重播次数（0 = 单次；总播放 = repeat+1 轮）。
+    /// 额外播放次数，0 表示只播放一遍。
     pub repeat: u32,
-    /// 往返：偶数轮 start→end、奇数轮 end→start（CSS alternate 同义）。
+    /// 奇数次重播时反向。
     pub yoyo: bool,
-    /// box-shadow 双端列表（BoxShadow 通道载荷；Box 包内嵌防 TweenSpec 膨胀）。
     pub shadow: Option<Box<ShadowPair>>,
 }
 
 impl TweenSpec {
-    /// 便捷构造：单次、无 delay、linear、tag=0（builder 各字段覆写）。
     pub fn new(prop: TweenProp, start: TweenValue, end: TweenValue) -> Self {
         Self {
             prop,
@@ -434,27 +387,22 @@ impl TweenSpec {
     }
 }
 
-/// box-shadow 通道的双端列表（tween 与 transition 请求共用形态）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShadowPair {
     pub start: Vec<crate::style::resolved::BoxShadow>,
     pub end: Vec<crate::style::resolved::BoxShadow>,
 }
 
-/// transition 请求（rematch 检测 data-page 通道变化时推入 Scene.pending_transitions；
-/// Stage tick drain 后 kill 旧 tween + 提交新 tween）。
 #[derive(Debug, Clone)]
 pub struct TransitionRequest {
     pub node: crate::scene::node::NodeId,
     pub prop: TweenProp,
-    /// 通道载荷（前 prop_value_size 个分量有效；Transform = [tx,ty,sx,sy,rot]；
-    /// Width/Height = [value, domain_code]）。
+    /// 变换依次存储 tx、ty、sx、sy、旋转角，宽高存储值和单位编号。
     pub start: [f32; 5],
     pub end: [f32; 5],
     pub ease: Ease,
     pub delay: f32,
     pub duration: f32,
-    /// box-shadow 通道的双端列表（其余通道 None）。
     pub shadow: Option<Box<ShadowPair>>,
 }
 
@@ -576,7 +524,6 @@ pub(crate) fn apply(
         TweenProp::Translate => a.transform = Some(transform::from_translate(v[0], v[1])),
         TweenProp::Scale => a.transform = Some(transform::from_scale(v[0], v[1])),
         TweenProp::Rotation => a.transform = Some(transform::from_rotate(v[0])),
-        // TRS 五元组逐分量 lerp 后 SRT 合成（与 keyframe 的 transform 插值同一语义）。
         TweenProp::Transform => {
             a.transform = Some(transform::from_trs(v[0], v[1], v[2], v[3], v[4]))
         }
@@ -585,7 +532,7 @@ pub(crate) fn apply(
         TweenProp::Width | TweenProp::Height => {
             let Some(domain) = crate::scene::animation::LenDomain::try_from_code(v[1] as u32)
             else {
-                return; // 防御：域码非整数/越界（FFI 已拦，这里不 panic）
+                return;
             };
             let len = crate::scene::animation::AnimLen {
                 domain,
@@ -605,10 +552,7 @@ pub(crate) fn apply(
     }
 }
 
-/// box-shadow 列表插值（css-backgrounds-3 / MDN 语义，tween 与 keyframes 共用）：
-/// 短列表末尾补「透明色、零偏移/模糊/spread」空阴影后逐对插值（补齐阴影继承配对
-/// 方的 inset——空阴影无自身几何，inset 由配对实影决定）；**任一实配对 inset 不匹配
-/// → 整表离散**（t<0.5 取 start、否则取 end）。
+/// 较短的列表用同类型的透明阴影补齐。任一对阴影的 inset 不同时整组在中点切换。
 pub fn lerp_shadow_list(
     start: &[crate::style::resolved::BoxShadow],
     end: &[crate::style::resolved::BoxShadow],
@@ -644,7 +588,6 @@ pub fn lerp_shadow_list(
                     x.color = lerp_arr4(x.color, y.color, t);
                     x
                 }
-                // 单端存在 → 与补齐空阴影插值（透明淡入/淡出，浏览器同语义）。
                 (Some(mut x), None) => {
                     let e = null(x.inset);
                     x.ox += (e.ox - x.ox) * t;
@@ -712,8 +655,6 @@ mod tests {
         assert_eq!(prop_value_size(TweenProp::BgColor), 4);
         assert_eq!(prop_value_size(TweenProp::TextColor), 4);
         assert_eq!(prop_value_size(TweenProp::Transform), 5);
-        // #10 layout/box-shadow 通道：Width/Height = 值 + 域码双槽；FlexGrow 标量；
-        // BoxShadow 列表载荷在 shadow 字段（TweenValue 0 槽）。
         assert_eq!(prop_value_size(TweenProp::Width), 2);
         assert_eq!(prop_value_size(TweenProp::Height), 2);
         assert_eq!(prop_value_size(TweenProp::FlexGrow), 1);
@@ -791,21 +732,18 @@ mod tests {
 
     #[test]
     fn ease_step_jumps_at_start_or_end() {
-        // CSS steps()：steps(start) → t=0 即 1.0；steps(end) → 0.0 直到 t>=dur 跳 1.0。
         let dur = 1.0;
         assert_eq!(Ease::Step { start: true }.evaluate(0.0, dur), 1.0);
         assert_eq!(Ease::Step { start: true }.evaluate(0.5, dur), 1.0);
         assert_eq!(Ease::Step { start: false }.evaluate(0.0, dur), 0.0);
         assert_eq!(Ease::Step { start: false }.evaluate(0.5, dur), 0.0);
         assert_eq!(Ease::Step { start: false }.evaluate(dur, dur), 1.0);
-        // dur<=0 入口统一返 1（与其它 ease 一致，防除零）
         assert_eq!(Ease::Step { start: false }.evaluate(0.0, 0.0), 1.0);
     }
 
     #[test]
     fn cubic_bezier_matches_css_reference_values() {
-        // CSS ease（bezier .25,.1,.25,1）的中点参考值 ≈ 0.8024（浏览器实现共识，
-        // Newton+二分混合解在 1e-3 内一致即可——f32 曲线求逆不追求位级对齐）。
+        // CSS 的 ease 曲线在时间过半时约为 0.8024。
         let ease = Ease::CubicBezier {
             x1: 0.25,
             y1: 0.1,
@@ -814,7 +752,6 @@ mod tests {
         };
         let mid = ease.evaluate(0.5, 1.0);
         assert!((mid - 0.8024).abs() < 2e-3, "ease@0.5 ≈ 0.8024, got {mid}");
-        // linear bezier 恒等：bezier(0,0,1,1) == linear
         let lin = Ease::CubicBezier {
             x1: 0.0,
             y1: 0.0,
@@ -829,7 +766,6 @@ mod tests {
 
     #[test]
     fn cubic_bezier_overshoot_y_outside_unit() {
-        // y 分量可越 [0,1]（back 类 overshoot 由 y2>1 表达）。
         let e = Ease::CubicBezier {
             x1: 0.3,
             y1: 1.5,
@@ -845,7 +781,6 @@ mod tests {
 
     #[test]
     fn elastic_bounce_shapes() {
-        // ElasticOut 中段超 1（弹过冲）；BounceOut 值域 [0,1] 且有分段弹跳（非单调）。
         let mut over = false;
         for i in 0..100 {
             if Ease::ElasticOut.evaluate(i as f32 / 100.0, 1.0) > 1.0 {
@@ -860,7 +795,7 @@ mod tests {
             let v = Ease::BounceOut.evaluate(p, 1.0);
             assert!((0.0..=1.0).contains(&v), "BounceOut 值域 [0,1]，got {v}");
             if v < prev {
-                bounced = true; // 出现回落 = 弹跳
+                bounced = true;
             }
             prev = v;
         }
@@ -894,7 +829,6 @@ mod tests {
 
     #[test]
     fn cubic_in_below_linear_below_cubic_out_at_mid() {
-        // t=0.5,dur=1：CubicIn(0.125) < Linear(0.5) < CubicOut(0.875)
         let lin = Ease::Linear.evaluate(0.5, 1.0);
         let cin = Ease::CubicIn.evaluate(0.5, 1.0);
         let cout = Ease::CubicOut.evaluate(0.5, 1.0);
@@ -911,7 +845,6 @@ mod tests {
 
     #[test]
     fn back_out_overshoots_above_1_mid() {
-        // BackOut 中段 >1（overshoot）；约 t≈0.6 处达峰 ~1.1
         let mut max_v = 0.0f32;
         for i in 0..100 {
             let t = i as f32 / 100.0;
@@ -929,7 +862,6 @@ mod tests {
 
     #[test]
     fn back_in_undershoots_below_0_early() {
-        // BackIn 初段 <0（反向 overshoot）
         let v = Ease::BackIn.evaluate(0.1, 1.0);
         assert!(v < 0.0, "BackIn 初段须 <0，得 {}", v);
     }
@@ -938,7 +870,6 @@ mod tests {
     use crate::scene::node::{Node, NodeKind, Rect};
 
     fn one_node_scene() -> (Scene, NodeId) {
-        // 返 (scene, node_id)——NodeId 由 slotmap 分配（首节点 idx=1, version=1）。
         let mut n = Node::default();
         n.kind = NodeKind::Container;
         n.layout_rect = Rect {
@@ -964,7 +895,6 @@ mod tests {
             },
         );
         let mut out = Vec::new();
-        // dt=0.5 → norm=0.5 → opacity=0.5
         mgr.update(0.5, &mut s, &mut out);
         assert!(
             (s.anim.0.get(&nid).unwrap().opacity.unwrap() - 0.5).abs() < 1e-5,
@@ -989,7 +919,7 @@ mod tests {
             },
         );
         let mut out = Vec::new();
-        mgr.update(1.0, &mut s, &mut out); // 恰好结束
+        mgr.update(1.0, &mut s, &mut out);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].kind(), EVT_TWEEN_COMPLETE);
         assert_eq!(
@@ -1011,7 +941,6 @@ mod tests {
 
     #[test]
     fn update_repeat_plays_multiple_cycles() {
-        // repeat=2（共 3 轮）× dur=1：t=0.5 → 第 1 轮中点 0.5；t=3.0 才完成。
         let (mut s, nid) = one_node_scene();
         let mut mgr = TweenManager::new();
         mgr.tween(
@@ -1027,7 +956,7 @@ mod tests {
             (s.anim.0.get(&nid).unwrap().opacity.unwrap() - 0.5).abs() < 1e-5,
             "第 1 轮中点 0.5"
         );
-        mgr.update(2.5, &mut s, &mut out); // tt=3.0 = 完成
+        mgr.update(2.5, &mut s, &mut out);
         assert_eq!(out.len(), 1, "3 轮跑满产 1 次 complete");
         assert!(
             (s.anim.0.get(&nid).unwrap().opacity.unwrap() - 1.0).abs() < 1e-5,
@@ -1037,9 +966,6 @@ mod tests {
 
     #[test]
     fn update_yoyo_alternates_direction() {
-        // yoyo repeat=1（共 2 轮）：第 2 轮（奇数轮）end→start。t=1.5（第 2 轮中点）
-        // → norm = 1-0.5 = 0.5（线性对称看不出）；用 ease 也不对称——线性下值=0.5。
-        // 判据改用边界：t=2.0 完成 → 回到 start（奇数轮终态）。
         let (mut s, nid) = one_node_scene();
         let mut mgr = TweenManager::new();
         mgr.tween(
@@ -1051,13 +977,12 @@ mod tests {
             },
         );
         let mut out = Vec::new();
-        mgr.update(2.0, &mut s, &mut out); // tt=2.0 完成
+        mgr.update(2.0, &mut s, &mut out);
         assert_eq!(out.len(), 1);
         assert!(
             (s.anim.0.get(&nid).unwrap().opacity.unwrap() - 0.0).abs() < 1e-5,
             "yoyo 偶数次轮（repeat=1）末轮奇 → 终态回 start"
         );
-        // 对照：非 yoyo repeat=1 完成在 end
         mgr.tween(
             nid,
             TweenSpec {
@@ -1075,9 +1000,6 @@ mod tests {
 
     #[test]
     fn update_transform_composes_srt_midway() {
-        // Transform 通道半程：TRS 逐分量 lerp 后 SRT 合成。
-        // start = T(0,0)·S(1,1)·R(0)（identity），end = T(10,4)·S(2,1)·R(π/2)。
-        // n=0.5 → T(5,2)·S(1.5,1)·R(π/4)：矩阵 = [c·sx, s·sx, -s·sy, c·sy, tx, ty]。
         let (mut s, nid) = one_node_scene();
         let mut mgr = TweenManager::new();
         mgr.tween(
@@ -1115,13 +1037,13 @@ mod tests {
             },
         );
         let mut out = Vec::new();
-        mgr.update(0.5, &mut s, &mut out); // elapsed 0.5 < delay 1 → 不写
+        mgr.update(0.5, &mut s, &mut out);
         assert!(
             !s.anim.0.contains_key(&nid),
             "delay 内不写 override（HashMap 无条目）"
         );
         assert!(out.is_empty());
-        mgr.update(1.0, &mut s, &mut out); // elapsed 1.5，tt=0.5 → norm=0.5
+        mgr.update(1.0, &mut s, &mut out);
         assert!(
             (s.anim.0.get(&nid).unwrap().opacity.unwrap() - 0.5).abs() < 1e-5,
             "越过 delay 后按 tt 插值"
@@ -1140,7 +1062,7 @@ mod tests {
         mgr.update(0.3, &mut s, &mut out);
         let v = s.anim.0.get(&nid).unwrap().opacity.unwrap();
         mgr.kill(nid, TweenProp::Opacity);
-        mgr.update(0.5, &mut s, &mut out); // kill 后不再推进
+        mgr.update(0.5, &mut s, &mut out);
         assert_eq!(
             s.anim.0.get(&nid).unwrap().opacity.unwrap(),
             v,
@@ -1151,24 +1073,21 @@ mod tests {
 
     #[test]
     fn update_skips_out_of_range_node() {
-        let (mut s, _nid) = one_node_scene(); // 仅 1 节点
+        let (mut s, _nid) = one_node_scene();
         let mut mgr = TweenManager::new();
-        // 构造一个 index 越界的 NodeId：idx=99（远超 nodes.len()=1+1=2）
-        let oob = NodeId(99 | (1 << 32)); // 新位型：index=99, gen=1
+        let oob = NodeId(99 | (1 << 32));
         mgr.tween(
             oob,
             spec(TweenProp::Opacity, [0.0; 5], [1.0, 0.0, 0.0, 0.0, 0.0]),
         );
         let mut out = Vec::new();
-        mgr.update(1.0, &mut s, &mut out); // index 99 越界 → 跳过
+        mgr.update(1.0, &mut s, &mut out);
         assert!(out.is_empty(), "越界 node 不产事件");
     }
 
     #[test]
     fn kill_node_kills_all_tweens_for_node() {
-        // 2 节点 scene：nid 的 2 tween + other 的 1 tween。
         let (mut s, nid) = one_node_scene();
-        // 加第二节点取其 id（不进 roots/children——仅需要一个 live NodeId 喂 tween + update）。
         let other = {
             let mut n = Node::default();
             n.kind = NodeKind::Container;
@@ -1203,8 +1122,6 @@ mod tests {
             mgr.active.iter().any(|t| t.node == other),
             "其他 node tween 不被误杀"
         );
-        // update 后 killed(nid) 的被分流回池；nid 不产 complete（被 kill 不推进）。
-        // other 的 tween 会完成（dur=1.0,dt=1.0）→ 产 complete + 回池。
         let mut out = Vec::new();
         mgr.update(1.0, &mut s, &mut out);
         assert!(
@@ -1297,8 +1214,6 @@ mod tests {
 
     #[test]
     fn lerp_shadow_list_pads_shorter_list_with_transparent_null() {
-        // 1 层 → 2 层：浏览器语义（css-backgrounds-3）——短列表末尾补透明零长空阴影，
-        // 新增层从透明淡入（非跳现）。t=0.5 时第二层 alpha = 0.5、几何 = 端点一半。
         let a = vec![shadow(0.0, 4.0, 8.0, 0.0, 0.0, 0.0, 1.0, false)];
         let b = vec![
             shadow(0.0, 4.0, 8.0, 0.0, 0.0, 0.0, 1.0, false),
@@ -1320,7 +1235,6 @@ mod tests {
 
     #[test]
     fn lerp_shadow_list_discrete_on_inset_mismatch() {
-        // 配对 inset 不匹配 → 整表离散（t<0.5 start / t≥0.5 end）。
         let a = vec![shadow(0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, false)];
         let b = vec![shadow(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, true)];
         let before = lerp_shadow_list(&a, &b, 0.49);
@@ -1337,7 +1251,6 @@ mod tests {
 
     #[test]
     fn lerp_shadow_list_fades_out_to_empty() {
-        // → 空列表（box-shadow:none 端点）：既有层向空阴影插值 = alpha 衰减淡出。
         let a = vec![shadow(0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, false)];
         let mid = lerp_shadow_list(&a, &[], 0.5);
         assert_eq!(mid.len(), 1);
@@ -1346,7 +1259,6 @@ mod tests {
 
     #[test]
     fn update_writes_width_override_with_domain() {
-        // Width tween：载荷 [value, domain_code]（域码 lerp 恒等——同域保证下双端相等）。
         let (mut s, nid) = one_node_scene();
         let mut mgr = TweenManager::new();
         mgr.tween(

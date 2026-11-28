@@ -1,13 +1,8 @@
-//! 2D 仿射矩阵。被 LocalTransform / world_transforms / RenderNode / hit 共用。
-//!
-//! Affine2 = [a, b, c, d, tx, ty]，列主序含义：
-//!   x' = a·x + c·y + tx
-//!   y' = b·x + d·y + ty
-//! 矩阵形如 [[a, c, tx], [b, d, ty], [0, 0, 1]]。
+//! 2D 仿射矩阵由布局、绘制和命中测试共用。
 
 use serde::{Deserialize, Serialize};
 
-/// 2D 仿射 [a,b,c,d,tx,ty]。
+/// 参数顺序为 a、b、c、d、tx、ty。点变换为 (a·x + c·y + tx, b·x + d·y + ty)。
 pub type Affine2 = [f32; 6];
 
 pub const IDENTITY: Affine2 = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -20,26 +15,17 @@ pub fn from_scale(sx: f32, sy: f32) -> Affine2 {
     [sx, 0.0, 0.0, sy, 0.0, 0.0]
 }
 
-/// 绕原点逆时针旋转 rad 弧度的仿射。
-/// x' = cos·x - sin·y, y' = sin·x + cos·y → a=cos,b=sin,c=-sin,d=cos。
 pub fn from_rotate(rad: f32) -> Affine2 {
     let (s, c) = rad.sin_cos();
     [c, s, -s, c, 0.0, 0.0]
 }
 
-/// TRS 直接合成（与 `T ∘ R ∘ S` 逐矩阵乘等价，省两次 mul）。keyframe compose 与
-/// transition transform 插值共用：先 scale、再 rotate、再 translate（SRT）。
 pub fn from_trs(tx: f32, ty: f32, sx: f32, sy: f32, rot: f32) -> Affine2 {
     let (s, c) = rot.sin_cos();
     [c * sx, s * sx, -s * sy, c * sy, tx, ty]
 }
 
-/// 仿射 → TRS 五元组 `[tx, ty, sx, sy, rot]`（`from_trs` 的逆运算）。
-///
-/// 线性部分 L = R(rot)·diag(sx,sy)：sx = |首列| ≥ 0、rot = atan2(b,a)、sy = det/sx
-/// （sy 可为负 = 镜像被编码为负 y 缩放，代数上精确）。围栏 transform 子集
-/// （translate/scale/rotate 复合）的乘积恒可分解；x 轴坍缩（sx≈0，如 scale(0,*)）
-/// 退化返零缩放 + rot=0——插值语义：向坍缩收敛而非产 NaN。
+/// 返回 tx、ty、sx、sy 和弧度旋转角。镜像用负 sy 表示。x 轴退化时保留平移，缩放与旋转归零。
 pub fn decompose_trs(m: &Affine2) -> [f32; 5] {
     let sx = m[0].hypot(m[1]);
     if sx < 1e-9 {
@@ -50,8 +36,7 @@ pub fn decompose_trs(m: &Affine2) -> [f32; 5] {
     [m[4], m[5], sx, det / sx, rot]
 }
 
-/// 矩阵乘 self ∘ other（先应用 other，再应用 self）。
-/// M = self, N = other → M·N（点先经 N 再经 M）。
+/// 组合矩阵先作用右侧变换，再作用左侧变换。
 pub fn mul(self_m: &Affine2, other: &Affine2) -> Affine2 {
     let (a1, b1, c1, d1, tx1, ty1) = (
         self_m[0], self_m[1], self_m[2], self_m[3], self_m[4], self_m[5],
@@ -71,8 +56,7 @@ pub fn apply_point(m: &Affine2, x: f32, y: f32) -> (f32, f32) {
     (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
 }
 
-/// 仿射逆。det≈0（奇异，如 scale(0,*) 动画过零）降级返 IDENTITY——避免 1/det=Inf→NaN
-/// 污染调用方（hit_test 把屏幕点逆投本地 box 比较）；零尺寸节点自然 miss。
+/// 无法求逆时返回单位矩阵。需要区分奇异矩阵时用 try_inverse。
 pub fn inverse(m: &Affine2) -> Affine2 {
     try_inverse(m).unwrap_or(IDENTITY)
 }
@@ -84,7 +68,6 @@ pub(crate) fn try_inverse(m: &Affine2) -> Option<Affine2> {
         return None;
     }
     let inv_det = 1.0 / det;
-    // 线性部分逆 = 1/det · [[d,-c],[-b,a]]；平移部分 = -inv_lin · (tx,ty)
     let inv_a = d * inv_det;
     let inv_b = -b * inv_det;
     let inv_c = -c * inv_det;
@@ -98,19 +81,12 @@ pub fn is_identity(m: &Affine2) -> bool {
     m[0] == 1.0 && m[1] == 0.0 && m[2] == 0.0 && m[3] == 1.0 && m[4] == 0.0 && m[5] == 0.0
 }
 
-/// 是否纯平移（a=1,b=0,c=0,d=1）→ 后端走 TRS 路径、参与 merge。
-/// 用 epsilon 容错（解析/累计浮点误差）。
 pub fn is_pure_translation(m: &Affine2) -> bool {
     const EPS: f32 = 1e-6;
     (m[0] - 1.0).abs() < EPS && m[1].abs() < EPS && m[2].abs() < EPS && (m[3] - 1.0).abs() < EPS
 }
 
-/// 混合长度（CSS `calc(px + %)` 语义的插值形态）：`px + pct/100 × base`。
-///
-/// keyframes transform 的 translate 分量（`translateX(-50%)` 相对自身尺寸）与
-/// `transform-origin` 声明共用：**存储描述符、采样/合成期拿节点尺寸解析**——
-/// 打包期无布局尺寸，px-only 假设会让百分比形静默丢帧（#77）。插值语义 = 两域
-/// 各自线性 lerp（CSS calc 混合插值），解析在值消费端（write_frame / world 累积）。
+/// 像素与百分比独立插值，到使用处才按节点尺寸换算成像素。
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub struct LenPct {
     pub px: f32,
@@ -120,40 +96,23 @@ pub struct LenPct {
 impl LenPct {
     pub const ZERO: LenPct = LenPct { px: 0.0, pct: 0.0 };
 
-    /// 解析为 px（base = 参照尺寸：translate x 用 w、y 用 h；origin 同）。
     pub fn resolve(self, base: f32) -> f32 {
         self.px + self.pct / 100.0 * base
     }
 }
 
-/// 用户态 Transform（public-api Transform API 的 core 端存储）。
-///
-/// 解耦的 translate/scale/rotation（TRS）三元组 + origin（旋转/缩放原点）——供游戏业务
-/// 程序员在用户空间设定位移/缩放/旋转，由 `compute_world_transforms` 在世界矩阵累计时并入，
-/// **不触发 layout solve**（与 CSS transform 同层：渲染/命中层，不进布局）。
-///
-/// 与 `Affine2`（列主序 6 元）的区别：`NodeTransform` 是结构化、可逐字段写的
-/// 用户表面（对齐 C# 投影层 `NodeTransform.Position/Scale/Rotation/Origin`），`Affine2`
-/// 是内部紧凑矩阵。CSS transform 层的 box-center pivot 由 `compute_world_transforms`
-/// 统一环绕（与本结构无关）；本结构的 `origin` 是用户 TRS 自身的旋转/缩放原点。
-///
-/// `Default` = identity（scale=[1,1]，非 derive 的 [0,0]——零缩放会坍缩一切）。
+/// 游戏设置的变换作用于绘制和命中，布局沿用未变换的几何。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct NodeTransform {
-    /// 局部位移（local 坐标系，px）。
     pub translate: [f32; 2],
-    /// 局部缩放。default = [1.0, 1.0]（不缩放）。
     pub scale: [f32; 2],
-    /// 局部旋转（弧度，绕 `origin`——由 `to_matrix` 的 origin 环绕实现）。
+    /// 旋转角以弧度表示。
     pub rotation: f32,
-    /// 旋转/缩放原点（local 坐标系，px）。default = [0.0, 0.0]（左上角）。
-    /// scale/rotate 绕此点：`to_matrix` = T(origin) ∘ [TRS] ∘ T(-origin)。
+    /// 局部缩放和旋转的支点，单位为设计像素。
     pub origin: [f32; 2],
 }
 
 impl Default for NodeTransform {
-    /// identity：scale=[1,1]、translate=[0,0]、rotation=0、origin=[0,0]。
-    /// 注意不用 derive（scale 会变 [0,0]）。
     fn default() -> Self {
         NodeTransform {
             translate: [0.0, 0.0],
@@ -165,10 +124,6 @@ impl Default for NodeTransform {
 }
 
 impl NodeTransform {
-    /// 合成 Affine2。origin=[0,0] 时 = 标准 TRS：T(translate) ∘ R(rotation) ∘ S(scale)
-    /// （点先缩放、再旋转、再平移）。origin≠[0,0] 时 scale/rotate 绕 origin：
-    /// `T(translate) ∘ [T(origin) ∘ R ∘ S ∘ T(-origin)]`——即 TRS 环绕 origin 后再平移。
-    /// CSS box-center pivot 由调用方（compute_world_transforms）在更外层环绕，与本处独立。
     pub fn to_matrix(self) -> Affine2 {
         let t = from_translate(self.translate[0], self.translate[1]);
         let r = from_rotate(self.rotation);
@@ -179,7 +134,6 @@ impl NodeTransform {
     }
 }
 
-/// 给 Affine2 配套的扩展 trait，让调用处写 `m.mul(...)` / `m.apply_point(...)` 更顺。
 pub trait Affine2Ext {
     fn mul(self, other: Affine2) -> Affine2;
     fn apply_point(self, x: f32, y: f32) -> (f32, f32);
@@ -241,9 +195,7 @@ mod tests {
 
     #[test]
     fn mul_compose_translate_then_rotate() {
-        // T(10,0) ∘ R(45°)：先 rotate 再 translate（CSS 右到左：rotate 在右）
         let m = from_translate(10.0, 0.0).mul(from_rotate(FRAC_45));
-        // (1,0) → R(45) → (√2/2,√2/2) → T(10,0) → (10+√2/2, √2/2)
         let (x, y) = m.apply_point(1.0, 0.0);
         assert!((x - (10.0 + std::f32::consts::FRAC_1_SQRT_2)).abs() < 1e-5);
         assert!((y - std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-5);
@@ -263,7 +215,6 @@ mod tests {
 
     #[test]
     fn inverse_of_skew_composite_exists() {
-        // 非均匀缩放 ∘ 旋转 = 剪切矩阵，det≠0 仍可逆
         let skew = from_scale(2.0, 1.0).mul(from_rotate(FRAC_45));
         let (x, y) = skew.apply_point(1.0, 1.0);
         let inv = skew.inverse();
@@ -276,8 +227,6 @@ mod tests {
 
     #[test]
     fn inverse_of_singular_matrix_is_finite() {
-        // scale(0,0) det=0 → 不可逆。原 1/det=Inf→NaN 会污染 hit_test 本地坐标比较；
-        // 须降级返 IDENTITY（有限），让调用方自然 miss（零尺寸节点本不该命中）。
         let m = from_scale(0.0, 0.0);
         let inv = inverse(&m);
         assert!(
@@ -289,7 +238,6 @@ mod tests {
 
     #[test]
     fn trs_decompose_roundtrip() {
-        // 围栏子集的典型复合：T(30,-5) ∘ R(0.7) ∘ S(2, 0.5)——分解须复原五元组。
         let m = from_trs(30.0, -5.0, 2.0, 0.5, 0.7);
         let [tx, ty, sx, sy, rot] = decompose_trs(&m);
         assert!((tx - 30.0).abs() < 1e-5, "tx {tx}");
@@ -301,7 +249,6 @@ mod tests {
 
     #[test]
     fn trs_from_equals_matrix_mul_compose() {
-        // from_trs 与 T∘R∘S 逐矩阵乘恒等（直接合成只是省 mul，不改语义）。
         let direct = from_trs(3.0, 4.0, 2.0, 0.5, 0.9);
         let via_mul = from_translate(3.0, 4.0)
             .mul(from_rotate(0.9))
@@ -311,7 +258,6 @@ mod tests {
 
     #[test]
     fn trs_decompose_reflection_via_negative_sy() {
-        // 镜像 scale(-1, 1)：det<0 → 分解为 R(π)·diag(1,-1)（等价编码，sy<0 承载镜像）。
         let m = from_scale(-1.0, 1.0);
         let [tx, ty, sx, sy, rot] = decompose_trs(&m);
         assert!(tx.abs() < 1e-6 && ty.abs() < 1e-6);
@@ -330,7 +276,6 @@ mod tests {
 
     #[test]
     fn trs_decompose_collapsed_x_axis_is_finite() {
-        // scale(0, 2)：x 轴坍缩 → 退化分支（零缩放 + rot=0），不产 NaN。
         let m = from_scale(0.0, 2.0);
         let t = decompose_trs(&m);
         assert!(t.iter().all(|v| v.is_finite()), "全有限，got {t:?}");
@@ -339,7 +284,6 @@ mod tests {
 
     #[test]
     fn node_transform_default_is_identity() {
-        // Default 须是 identity：scale=[1,1]（非 derive 的 [0,0]——零缩放坍缩一切）。
         let t = super::NodeTransform::default();
         assert_eq!(
             t.to_matrix(),
@@ -362,8 +306,6 @@ mod tests {
 
     #[test]
     fn node_transform_trs_compose() {
-        // TRS: 先 scale(2,1) → 再 rotate(45°) → 再 translate(10,0)。
-        // point (1,0): S → (2,0); R(45) → (2·√2/2, 2·√2/2) = (√2, √2); T(10,0) → (10+√2, √2)
         let t = super::NodeTransform {
             translate: [10.0, 0.0],
             scale: [2.0, 1.0],
@@ -371,15 +313,12 @@ mod tests {
             origin: [0.0, 0.0],
         };
         let (x, y) = t.to_matrix().apply_point(1.0, 0.0);
-        let r2 = std::f32::consts::FRAC_1_SQRT_2 * 2.0; // 2·√2/2 = √2
+        let r2 = std::f32::consts::FRAC_1_SQRT_2 * 2.0;
         assert!((x - (10.0 + r2)).abs() < 1e-5 && (y - r2).abs() < 1e-5);
     }
 
     #[test]
     fn node_transform_origin_is_rotation_pivot() {
-        // origin 是旋转原点：scale/rotate 绕 origin 发生。
-        // scale(2,2) origin=(5,0)：点 (5,0) 在 origin 上 → 不动 (5,0)；点 (6,0) 相对 origin 偏 (1,0)
-        // → scale(2,2) → (2,0) → +origin → (7,0)。
         let t = super::NodeTransform {
             scale: [2.0, 2.0],
             origin: [5.0, 0.0],
@@ -397,14 +336,12 @@ mod tests {
 
     #[test]
     fn node_transform_origin_zero_is_noop_vs_no_origin() {
-        // origin=[0,0] 时 to_matrix 与纯 TRS 等价（origin 两侧 T 为 identity）。
         let with_origin = super::NodeTransform {
             translate: [10.0, 0.0],
             scale: [2.0, 1.0],
             rotation: std::f32::consts::FRAC_PI_4,
             origin: [0.0, 0.0],
         };
-        // 手算纯 TRS（无 origin 环绕）
         let pure = from_translate(10.0, 0.0)
             .mul(from_rotate(std::f32::consts::FRAC_PI_4))
             .mul(from_scale(2.0, 1.0));

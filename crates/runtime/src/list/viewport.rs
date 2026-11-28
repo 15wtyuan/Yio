@@ -1,10 +1,6 @@
 use crate::scene::node::{NodeId, Scene};
 
-/// ListView 的滚动视口来源。**自滚优先**：ul 自身带 ScrollPane（`overflow:auto/scroll`
-/// 直接写在列表上）时用它自己的 scroll_pos/viewport——内容坐标原点就是 ul 内容盒，
-/// 无祖先偏移可扣。否则沿祖先链找最近滚动容器（祖先滚动模式，如 mail 页外层列滚动）。
-/// Some((sy, vh))：pane 视口（vh 可能 0 = 首帧未测，走冷启动）。None = 无任何
-/// ScrollPane → plan_one 退化全量渲染 + 一次性警告（不再返回 (0,0) 假视口静默截断）。
+/// 优先使用列表自身的滚动视口，其次使用最近的滚动祖先。
 pub(super) fn ancestor_scroll_viewport(scene: &Scene, node: NodeId) -> Option<(f32, f32)> {
     use crate::style::resolved::OverflowMode;
     let mut cur = Some(node);
@@ -25,15 +21,13 @@ pub(super) fn ancestor_scroll_viewport(scene: &Scene, node: NodeId) -> Option<(f
     None
 }
 
-/// 每个缺少滚动容器的列表仅向宿主报告一次。
 pub(super) fn warn_no_pane_once(scene: &mut Scene, ul: NodeId) {
     let warned = scene
         .lists
         .get(ul)
         .map(|ls| ls.warned_no_pane)
         .unwrap_or(true);
-    // 首个 plan 可能先于滚动容器 scroll 条目物化（tick 序 plan < rematch < refresh），
-    // 一帧宽限：第二次 plan 起仍无窗才确属配置错、才推警告。
+    // 首次准备可见行时，样式可能尚未建立滚动容器。
     let grace = scene
         .lists
         .get(ul)
@@ -52,8 +46,6 @@ pub(super) fn warn_no_pane_once(scene: &mut Scene, ul: NodeId) {
     }
 }
 
-/// 滚动容器 NodeId（anchoring 补偿 / scroll_to_item 设滚动用）。**自滚优先**
-///（同 [`ancestor_scroll_viewport`]）：ul 自身可滚 → 返回 ul。无则 None。
 pub(super) fn ancestor_pane(scene: &Scene, node: NodeId) -> Option<NodeId> {
     if scene.scroll.get(node).is_some() {
         return Some(node);

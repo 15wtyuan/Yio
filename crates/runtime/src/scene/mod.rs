@@ -1,7 +1,3 @@
-//! Scene 层：持久 Node 树（场景图）。
-//!
-//! 见 `node` 模块（Node 树数据结构 + Scene::build 建树入口）。
-
 pub mod animation;
 pub mod control;
 pub mod dynamic;
