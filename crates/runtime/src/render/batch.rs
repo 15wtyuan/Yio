@@ -176,6 +176,16 @@ pub fn assign_sort_keys(
     positions: &std::collections::HashMap<NodeId, usize>,
     sort_keys: &mut [u32],
 ) -> (Vec<ClipEntry>, Vec<String>) {
+    assign_paint_groups(scene, nodes, positions, sort_keys, |_, row| row..row + 1)
+}
+
+pub(super) fn assign_paint_groups(
+    scene: &Scene,
+    nodes: &mut [RenderNode],
+    positions: &std::collections::HashMap<NodeId, usize>,
+    sort_keys: &mut [u32],
+    emitted: impl Fn(NodeId, usize) -> std::ops::Range<usize>,
+) -> (Vec<ClipEntry>, Vec<String>) {
     let (mut clips, mut warnings) = (Vec::new(), Vec::new());
     assign_clips(
         scene,
@@ -188,11 +198,45 @@ pub fn assign_sort_keys(
     let order = scene.roots.iter().flat_map(|&root| {
         crate::scene::stacking::paint_order(scene, root, &|id| positions.contains_key(&id))
     });
-    for (key, id) in order.enumerate() {
-        nodes[positions[&id]].sort_key = key as u32;
-        sort_keys[id.index()] = key as u32;
+    let mut next_row = 0;
+    for (scene_key, id) in order.enumerate() {
+        let primary = positions[&id];
+        let range = emitted(id, primary);
+        let local_primary = primary - range.start;
+        assign_group_layers(&mut nodes[range], local_primary, &mut next_row);
+        // 命中检测按场景节点排序，宿主还要区分同一节点的各个绘制层。
+        sort_keys[id.index()] = scene_key as u32;
     }
     (clips, warnings)
+}
+
+pub(super) fn assign_group_layers(rows: &mut [RenderNode], primary: usize, next: &mut u32) {
+    if rows.len() == 1 {
+        rows[0].sort_key = *next;
+        *next += 1;
+        return;
+    }
+    let clip = rows[primary].mask_context;
+    // 外阴影按 CSS 声明顺序生成，绘制时先画最底层，再画主体与前景。
+    for (_, row) in rows
+        .iter_mut()
+        .enumerate()
+        .rev()
+        .filter(|(i, row)| *i != primary && super::is_back_shadow_synth(row.node_id))
+    {
+        row.sort_key = *next;
+        row.mask_context = clip;
+        *next += 1;
+    }
+    rows[primary].sort_key = *next;
+    *next += 1;
+    for (i, row) in rows.iter_mut().enumerate() {
+        if i != primary && !super::is_back_shadow_synth(row.node_id) {
+            row.sort_key = *next;
+            row.mask_context = clip;
+            *next += 1;
+        }
+    }
 }
 
 /// 在同一裁剪上下文内调整绘制顺序。文字、阴影和需要独立变换的行会截断重排范围。

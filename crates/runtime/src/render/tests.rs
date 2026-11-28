@@ -2636,7 +2636,7 @@ fn text_sub_pages_reuse_key_is_zero_not_inherited() {
 }
 
 #[test]
-fn propagate_text_sub_page_sort_keys_cumulative_shift_no_ties() {
+fn multiple_text_pages_take_consecutive_paint_slots() {
     use crate::render::node::{BlendMode, ChangeLevel, MaskContext, NodePayload, RenderNode};
 
     let a_id = 0u64;
@@ -2684,12 +2684,10 @@ fn propagate_text_sub_page_sort_keys_cumulative_shift_no_ties() {
         mk_rn(c_id, 4),
     ];
 
-    let mut id_to_pos: std::collections::HashMap<NodeId, usize> = std::collections::HashMap::new();
-    id_to_pos.insert(NodeId(a_id), 0);
-    id_to_pos.insert(NodeId(b_id), 3);
-    id_to_pos.insert(NodeId(c_id), 5);
-
-    propagate_text_sub_page_sort_keys(&mut nodes, &id_to_pos);
+    let mut next = 2;
+    for span in [0..3, 3..5, 5..6] {
+        super::batch::assign_group_layers(&mut nodes[span], 0, &mut next);
+    }
 
     let find = |nid: u64| nodes.iter().find(|n| n.node_id == nid).unwrap().sort_key;
     assert_eq!(find(a_id), 2, "A primary");
@@ -2725,6 +2723,79 @@ fn synth_text_node_id_roundtrip() {
 
     let high_index = 0xFFFF_FFFFu64 | (1 << 32);
     assert!(!is_text_sub_page(high_index), "全宽 index + gen 仍不被误判");
+}
+
+#[test]
+fn cached_layers_follow_stacking_order_and_their_owners_clip() {
+    let rect = Rect {
+        x: 0.,
+        y: 0.,
+        w: 40.,
+        h: 30.,
+    };
+    let mut root = container_node(0, None, rect, None);
+    root.clip_rect = Some(rect);
+    let card = |id, z| {
+        let mut node = container_node(id, Some(0), rect, Some([1.; 4]));
+        node.style.z_index = z;
+        node.style.z_declared = true;
+        assert!(crate::style::mapping::apply_decl(
+            &mut node.style,
+            "box-shadow",
+            "0 1px #000, 0 2px #555, inset 0 1px #888"
+        ));
+        node
+    };
+    let mut upper = card(1, 2);
+    upper.clip_rect = Some(rect);
+    let mut scene = Scene::from_nodes(vec![root, upper, card(2, 1)], vec![(0, 1), (0, 2)]);
+    crate::scene::transform::compute_world_transforms(&mut scene);
+    let root = scene.roots[0];
+    let children = &scene.get(root).unwrap().children;
+    let (upper, lower) = (children[0], children[1]);
+    let mut expected = vec![root.0];
+    for owner in [lower, upper] {
+        expected.extend([
+            back_shadow_id(owner.0, 1),
+            back_shadow_id(owner.0, 0),
+            owner.0,
+            front_shadow_id(owner.0, 0),
+        ]);
+    }
+    let fonts = test_font_table();
+    let mut atlas = test_glyph_atlas();
+    let mut cache = dirty::RenderBuildCache::default();
+    let mut history = std::collections::HashMap::new();
+    for frame_no in 0..2 {
+        let (frame, next_history, keys) = build_render_nodes_cached(
+            &scene,
+            &fonts,
+            &history,
+            &empty_sizes(),
+            &mut atlas,
+            &mut cache,
+            0,
+            frame_no,
+        );
+        assert_eq!(
+            frame
+                .nodes
+                .iter()
+                .map(|row| row.node_id)
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert!(keys[lower.index()] < keys[upper.index()]);
+        let rows = &frame.nodes;
+        assert_ne!(rows[3].mask_context, rows[7].mask_context);
+        for group in [&rows[1..5], &rows[5..9]] {
+            assert!(group
+                .iter()
+                .all(|row| row.mask_context == group[2].mask_context));
+        }
+        history = next_history;
+    }
+    assert_eq!(cache.hits, 3);
 }
 
 #[test]

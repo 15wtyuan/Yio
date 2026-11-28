@@ -416,7 +416,6 @@ pub fn build_render_nodes_cached(
     let plan = plan::PaintPlan::from_scene(scene);
     let mut nodes = Vec::with_capacity(plan.main.len());
     let mut id_to_pos = std::collections::HashMap::with_capacity(plan.main.len());
-    let mut back_layer_pairs = Vec::new();
     let mut ph_reuse = std::collections::HashMap::with_capacity(nodes.capacity());
     cache.entries.retain(|id, _| {
         scene.get(*id).is_some() && plan.item(*id).is_some_and(|i| i.overlay.is_none())
@@ -449,13 +448,12 @@ pub fn build_render_nodes_cached(
                     }
                 }
                 id_to_pos.insert(n.id, base + entry.primary_idx);
-                back_layer_pairs.extend_from_slice(&entry.back_pairs);
                 continue;
             }
         }
         cache.misses += 1;
         let before = nodes.len();
-        let pairs_before = back_layer_pairs.len();
+        let mut back_pairs = Vec::new();
         render_one_node(
             scene,
             n,
@@ -464,7 +462,7 @@ pub fn build_render_nodes_cached(
             atlas,
             &mut nodes,
             &mut id_to_pos,
-            &mut back_layer_pairs,
+            &mut back_pairs,
             true,
             alpha,
             visible,
@@ -476,10 +474,7 @@ pub fn build_render_nodes_cached(
             }
         }
         let emitted = nodes[before..].to_vec();
-        let primary_idx = emitted
-            .iter()
-            .position(|rn| rn.node_id == n.id.0)
-            .unwrap_or(0);
+        let primary_idx = id_to_pos[&id] - before;
         let phs: Vec<u64> = emitted.iter().map(dirty::payload_hash).collect();
         for (rn, &ph) in emitted.iter().zip(phs.iter()) {
             ph_reuse.insert(rn.node_id, ph);
@@ -490,18 +485,23 @@ pub fn build_render_nodes_cached(
                 input_fp: fp,
                 nodes: emitted,
                 primary_idx,
-                back_pairs: back_layer_pairs[pairs_before..].to_vec(),
+                back_pairs,
                 phs,
             },
         );
     }
     let mut sort_keys: Vec<u32> = vec![0u32; scene.nodes.capacity() + 1];
-    let (mut clips, mut clip_warns) =
-        batch::assign_sort_keys(scene, &mut nodes, &id_to_pos, &mut sort_keys);
-    // 场景树只为真实节点分配层序。字形子页和编辑反馈需要从所属节点取得排序与裁剪信息。
-    propagate_text_sub_page_sort_keys(&mut nodes, &id_to_pos);
-    propagate_back_shadow_sort_keys(&mut nodes, &back_layer_pairs);
-    propagate_shadow_mask_context(&mut nodes);
+    let (mut clips, mut clip_warns) = batch::assign_paint_groups(
+        scene,
+        &mut nodes,
+        &id_to_pos,
+        &mut sort_keys,
+        |id, primary| {
+            let entry = &cache.entries[&id];
+            let first = primary - entry.primary_idx;
+            first..first + entry.nodes.len()
+        },
+    );
     batch::reorder_for_batching(scene, &mut nodes);
     // A control's draw row is also its stable host handle.
     let control_ids = plan
@@ -573,7 +573,7 @@ pub fn build_render_nodes_cached(
                 atlas,
                 &mut nodes,
                 &mut positions,
-                &mut back_layer_pairs,
+                &mut Vec::new(),
                 true,
                 item.opacity,
                 item.visible,
@@ -660,11 +660,13 @@ pub(crate) fn is_tf_text_synth(node_id: u64) -> bool {
     (node_id >> 56) as u8 == TF_TEXT_SYNTH_BYTE as u8
 }
 
+#[cfg(test)]
 fn is_text_sub_page(node_id: u64) -> bool {
     let page = (node_id >> 56) as u8;
     (1..=15).contains(&page)
 }
 
+#[cfg(test)]
 fn text_sub_primary_id(node_id: u64) -> u64 {
     node_id & LOW_56_BITS
 }
@@ -672,142 +674,6 @@ fn text_sub_primary_id(node_id: u64) -> u64 {
 /// RmlUi 的阴影近似取 σ = blur / 2，最小值为 0.5 像素，使硬边也有抗锯齿。
 fn shadow_sigma(blur: f32) -> f32 {
     (blur * 0.5).max(0.5)
-}
-
-fn propagate_shadow_mask_context(nodes: &mut [RenderNode]) {
-    if !nodes.iter().any(|n| is_shadow_synth(n.node_id)) {
-        return;
-    }
-    let ctx_by_id: std::collections::HashMap<u64, MaskContext> = nodes
-        .iter()
-        .filter(|n| !is_shadow_synth(n.node_id))
-        .map(|n| (n.node_id, n.mask_context))
-        .collect();
-    for rn in nodes.iter_mut() {
-        if is_shadow_synth(rn.node_id) {
-            let primary = rn.node_id & LOW_56_BITS;
-            if let Some(mc) = ctx_by_id.get(&primary) {
-                rn.mask_context = *mc;
-            }
-        }
-    }
-}
-
-/// 每层外阴影插入所属节点背后，CSS 列表中靠前的阴影更靠近节点。
-fn propagate_back_shadow_sort_keys(
-    nodes: &mut [RenderNode],
-    shadow_pairs: &[(u64, u64)], // 依 CSS 声明顺序存放 (所属节点, 阴影节点)。
-) {
-    if shadow_pairs.is_empty() {
-        return;
-    }
-    let mut groups: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
-    for &(primary, shadow_id) in shadow_pairs {
-        groups.entry(primary).or_default().push(shadow_id);
-    }
-    let mut entries: Vec<(u32, u64, Vec<u64>)> = groups
-        .into_iter()
-        .map(|(primary, shadow_ids)| {
-            let main_sk = nodes
-                .iter()
-                .find(|n| n.node_id == primary)
-                .map(|n| n.sort_key)
-                .unwrap_or(0);
-            (main_sk, primary, shadow_ids)
-        })
-        .collect();
-    entries.sort_by_key(|&(sk, _, _)| std::cmp::Reverse(sk)); // 先移动较大的排序值，才能保留较小值的插入点。
-    for &(main_sk, _primary, ref shadow_ids) in &entries {
-        let b = shadow_ids.len() as u32;
-        let id_set: std::collections::HashSet<u64> = shadow_ids.iter().copied().collect();
-        for rn in nodes.iter_mut() {
-            if !id_set.contains(&rn.node_id) && rn.sort_key >= main_sk {
-                rn.sort_key += b;
-            }
-        }
-    }
-    for &(_main_sk, primary, ref shadow_ids) in &entries {
-        let Some(main_pos) = nodes.iter().position(|n| n.node_id == primary) else {
-            continue;
-        };
-        let main_sk = nodes[main_pos].sort_key;
-        let main_mask = nodes[main_pos].mask_context;
-        for (i, &shadow_id) in shadow_ids.iter().enumerate() {
-            let Some(shadow_pos) = nodes.iter().position(|n| n.node_id == shadow_id) else {
-                continue;
-            };
-            if main_sk > i as u32 {
-                nodes[shadow_pos].sort_key = main_sk - 1 - i as u32;
-            } else {
-                nodes[shadow_pos].sort_key = 0;
-            }
-            nodes[shadow_pos].mask_context = main_mask;
-        }
-    }
-}
-
-/// 按生成顺序将附属绘制行插入主节点之后，同时保留后续真实节点的相对顺序。
-fn propagate_text_sub_page_sort_keys(
-    nodes: &mut [RenderNode],
-    id_to_pos: &std::collections::HashMap<NodeId, usize>,
-) {
-    let mut groups: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
-    let mut synth_pos: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
-    for (i, rn) in nodes.iter().enumerate() {
-        if is_text_sub_page(rn.node_id)
-            || is_tf_text_synth(rn.node_id)
-            || is_tf_edit_synth(rn.node_id)
-            || is_front_shadow_synth(rn.node_id)
-        {
-            let primary = text_sub_primary_id(rn.node_id);
-            groups.entry(primary).or_default().push(rn.node_id);
-            synth_pos.insert(rn.node_id, i);
-        }
-    }
-    if groups.is_empty() {
-        return;
-    }
-    let mut shifts: Vec<(u32, u32)> = groups
-        .iter()
-        .filter_map(|(&primary, synth_ids)| {
-            id_to_pos
-                .get(&NodeId(primary))
-                .map(|&pos| (nodes[pos].sort_key, synth_ids.len() as u32))
-        })
-        .collect();
-    shifts.sort_by_key(|&(sk, _)| sk);
-    // 这里的主节点排序值取自移动前。先补上之前插入的行数。
-    let mut cum_shift: u32 = 0;
-    for (primary_sk, n) in &shifts {
-        let adjusted_sk = *primary_sk + cum_shift;
-        cum_shift += *n;
-        for rn in nodes.iter_mut() {
-            if is_text_sub_page(rn.node_id)
-                || is_tf_text_synth(rn.node_id)
-                || is_tf_edit_synth(rn.node_id)
-                || is_front_shadow_synth(rn.node_id)
-            {
-                continue;
-            }
-            if rn.sort_key > adjusted_sk {
-                rn.sort_key += n;
-            }
-        }
-    }
-    for (&primary, synth_ids) in &groups {
-        let pos = match id_to_pos.get(&NodeId(primary)) {
-            Some(&p) => p,
-            None => continue,
-        };
-        let primary_sk = nodes[pos].sort_key;
-        let primary_mask = nodes[pos].mask_context;
-        for (offset, &synth_id) in synth_ids.iter().enumerate() {
-            if let Some(&i) = synth_pos.get(&synth_id) {
-                nodes[i].sort_key = primary_sk + 1 + offset as u32;
-                nodes[i].mask_context = primary_mask;
-            }
-        }
-    }
 }
 
 /// 读取用于绘制的像素长度。百分比需由布局阶段换算。
