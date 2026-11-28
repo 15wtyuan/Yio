@@ -24,6 +24,36 @@ public partial class ListProbe : Godot.Node
     {
         for (int i=0; i<count; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
     }
+
+    void VerifySelectorLifetime()
+    {
+        using var host = new YioHost(320, 180, stage.Host.Backend);
+        host.Context.LoadPackage("main", stage.ReadBytesFile("ui/main.pkg.bin"));
+        var localList = host.Instantiate("main", "list").Get<ListView>("rows");
+        var template = localList.GetTemplate("short");
+        int calls = 0;
+        localList.TemplateSelector = _ => { calls++; localList.TemplateSelector = null; return null; };
+        localList.ItemCount = 4;
+        Require(calls == 1 && localList.ItemCount == 0, "cancelled selector leaves the original count");
+
+        calls = 0;
+        localList.TemplateSelector = _ => {
+            if (++calls == 1) localList.ItemCount = 2;
+            return template;
+        };
+        localList.ItemCount = 4;
+        Require(calls == 3 && localList.ItemCount == 2, "nested count change supersedes the outer selection");
+
+        calls = 0;
+        localList.TemplateSelector = _ => { calls++; localList.Dispose(); return null; };
+        Require(calls == 1 && localList.IsDisposed && !host.IsDisposed, "disposing the list stops template selection");
+
+        var last = host.Instantiate("main", "list").Get<ListView>("rows");
+        calls = 0;
+        last.TemplateSelector = _ => { calls++; host.Dispose(); return null; };
+        last.ItemCount = 4;
+        Require(calls == 1 && host.IsDisposed && last.IsDisposed, "closing the host stops template selection");
+    }
     static void Require(bool value, string reason)
     {
         if (!value) throw new InvalidOperationException(reason);
@@ -83,6 +113,7 @@ public partial class ListProbe : Godot.Node
         {
             capture=OS.GetCmdlineUserArgs().FirstOrDefault();
             stage=new GodotStageDriver();AddChild(stage);
+            VerifySelectorLifetime();
             var page=stage.Instantiate("main","list");
             pane=page.Get<Yio.Container>("pane");list=page.Get<ListView>("rows");
             selection=page.Get<TextElement>("selection");

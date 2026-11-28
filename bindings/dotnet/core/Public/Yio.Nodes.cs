@@ -2655,6 +2655,7 @@ namespace Yio
         internal Action<ListItem, int> _bindItem;
         UITemplate _itemTemplate;
         Func<int, UITemplate> _templateSelector;
+        ulong _templateSelectionVersion;
 
         /// <summary>首次设置项数会创建可见行。存在多个模板时，须先配置模板或选择器。</summary>
         public int ItemCount
@@ -2666,7 +2667,7 @@ namespace Yio
                 if (value < 0)
                     throw new ArgumentOutOfRangeException(nameof(value), "ItemCount must be non-negative");
                 // 初次进入数据模式时，运行时必须已收到各项的模板选择。
-                EvaluateAndPushTemplates(0, value);
+                if (!TryApplyTemplates(0, value)) return;
                 StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
                 int rc = Native.yio_list_set_item_count(h, _id, value);
                 if (rc == -2)
@@ -2716,25 +2717,28 @@ namespace Yio
                 ThrowIfDisposed();
                 _templateSelector = value;
                 if (_firstItemCountSet && _itemCount > 0)
-                    EvaluateAndPushTemplates(0, _itemCount);
+                    TryApplyTemplates(0, _itemCount);
             }
         }
 
-        void EvaluateAndPushTemplates(int start, int count)
+        bool TryApplyTemplates(int start, int count)
         {
-            var sel = _templateSelector;
-            if (sel == null)
-                return;
-            StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
+            if (IsDisposed || _ctx._stage == IntPtr.Zero) return false;
+            var version = ++_templateSelectionVersion;
+            var select = _templateSelector;
+            if (select == null) return true;
             if (count <= 0)
             {
-                Native.yio_list_set_item_templates(h, _id, start, null, 0);
-                return;
+                Native.yio_list_set_item_templates((StageHandle*)_ctx._stage, _id, start, null, 0);
+                return true;
             }
             ulong[] ids = new ulong[count];
             for (int k = 0; k < count; k++)
             {
-                UITemplate t = sel(start + k);
+                UITemplate t = select(start + k);
+                // A selector may close the stage, dispose this list, or start a newer selection.
+                if (IsDisposed || _ctx._stage == IntPtr.Zero || version != _templateSelectionVersion ||
+                    !ReferenceEquals(select, _templateSelector)) return false;
                 if (t == null)
                     throw new UIContractException(
                         $"TemplateSelector returned null at index {start + k} (node {_id}): " +
@@ -2747,12 +2751,13 @@ namespace Yio
             }
             fixed (ulong* p = ids)
             {
-                int rc = Native.yio_list_set_item_templates(h, _id, start, p, count);
+                int rc = Native.yio_list_set_item_templates((StageHandle*)_ctx._stage, _id, start, p, count);
                 if (rc != 0)
                     throw new UIContractException(
                         $"TemplateSelector push failed (node {_id}, range [{start}, {start + count})): " +
                         "stale template source (node was removed)");
             }
+            return true;
         }
 
         /// <summary>绑定可见行。相同的行节点可能先后代表不同的数据项。</summary>
@@ -2835,7 +2840,7 @@ namespace Yio
                 throw new UIContractException(
                     $"NotifyInserted failed (node {_id}): not a data-driven ListView");
             _itemCount += c;
-            EvaluateAndPushTemplates(i, _itemCount - i);
+            TryApplyTemplates(i, _itemCount - i);
         }
 
         /// <summary>移除从索引 i 起的 c 项。下一帧按剩余数据重新绑定受影响的行。</summary>
@@ -2851,7 +2856,7 @@ namespace Yio
                 throw new UIContractException(
                     $"NotifyRemoved failed (node {_id}): not a data-driven ListView");
             _itemCount -= c;
-            EvaluateAndPushTemplates(i, _itemCount - i);
+            TryApplyTemplates(i, _itemCount - i);
         }
 
         /// <summary>通知列表将一项从索引 f 移到索引 t。</summary>
@@ -2867,7 +2872,7 @@ namespace Yio
                 throw new UIContractException(
                     $"NotifyMoved failed (node {_id}): not a data-driven ListView");
             int lo = f < t ? f : t;
-            EvaluateAndPushTemplates(lo, _itemCount - lo);
+            TryApplyTemplates(lo, _itemCount - lo);
         }
 
         string _exitClass;
