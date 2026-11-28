@@ -67,7 +67,7 @@ public partial class Museum
                     string id = probe.GetProperty("id").GetString();
                     var scope = probe.TryGetProperty("scope", out var owner)
                         ? page.Get<Yio.Node>(owner.GetString()) : page;
-                    var rect = scope.Get<Yio.Node>(id).Geometry.WorldRect;
+                    var rect = (probe.TryGetProperty("pageRoot", out _) ? page : scope.Get<Yio.Node>(id)).Geometry.WorldRect;
                     var reading = new Dictionary<string,object>();
                     if (probe.TryGetProperty("focus", out _))
                         reading["focus"] = stage.Host.Context.FocusedNode?.Id ?? "";

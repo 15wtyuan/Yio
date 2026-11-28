@@ -234,7 +234,9 @@
   ],
   "L01": [
     {"checks":[{"id":"content","size":[276,40]},{"id":"border","size":[240,28]}]},
-    {"click":"variant","checks":[{"id":"content","size":[240,28]},{"id":"border","size":[240,28]}]}
+    {"click":"variant","checks":[{"id":"content","size":[240,28]},{"id":"border","size":[240,28]}]},
+    {"checks":[{"id":"surface","pageRoot":true,"size":[960,640]},{"id":"lo","size":[64,20]},{"id":"hi","size":[128,56]},{"id":"ratio","relative":"bounds","pos":[199,4]},{"id":"ratio","size":[72,36]},{"id":"inside","relative":"pad","pos":[10,2]},{"id":"inside","size":[142,28]}]},
+    {"click":"toggle-limits","checks":[{"id":"lo","size":[80,40]},{"id":"hi","size":[96,32]},{"id":"ratio","relative":"bounds","pos":[183,4]},{"id":"ratio","size":[72,24]}]}
   ],
   "L02": [
     {"checks":[{"id":"follow","relative":"sample","pos":[0,30]},{"id":"fixed","relative":"sample","pos":[84,0]}]},

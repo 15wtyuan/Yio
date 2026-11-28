@@ -7,16 +7,28 @@
 .bar { width:240px; height:28px; padding:4px 16px; border:2px solid #80b6a0; display:flex; align-items:center; background-color:#334c40; }
 .narrow { box-sizing:border-box; border-color:#f0b43c; }
 .variant .reference { box-sizing:border-box; }
+#surface {width:100%; height:100vh; box-sizing:border-box; padding:0 4px;}
+.bounds {display:flex; flex-direction:row; align-items:flex-start; width:320px; height:68px; background-color:#263c34;}
+.lo {width:40px; min-width:64px; height:12px; min-height:20px; background-color:#80b6a0;}
+.hi {width:50%; max-width:128px; height:80px; max-height:56px; background-color:#b6a6c9;}
+.ratio {width:72px; height:auto; aspect-ratio:2 / 1; margin:4px 5px 6px 7px; background-color:#ef896b;}
+.limits .lo {min-width:80px; min-height:40px;}
+.limits .hi {max-width:96px; max-height:32px;}
+.limits .ratio {aspect-ratio:3 / 1;}
+.pad {box-sizing:border-box; width:160px; height:36px; padding:2px 8px 6px 10px; background-color:#364b59;}
+.inside {height:100%; width:auto; background-color:#80b6a0;}
   </style>
 </head><body>
-  <div class="sheet">
+  <div class="sheet" id="surface">
     <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L01</span></div>
     <div class="intro"><div class="heading">尺寸与盒模型</div><div class="caption">相同声明宽度，不同的外边界</div></div>
     <div class="work">
       <div class="work-label">两块的声明宽度均为 240px，左右各有 16px 内边距和 2px 边框。</div>
-      <div id="sample" class="rails"><div id="content" class="bar reference">上块</div><div id="border" class="bar narrow">下块</div></div>
+      <div id="sample" class="rails"><div id="content" class="bar reference">上块</div><div id="border" class="bar narrow">下块</div>
+        <div class="bounds" id="bounds"><div class="lo" id="lo"></div><div class="hi" id="hi"></div><div class="ratio" id="ratio"></div></div>
+        <div class="pad" id="pad"><div class="inside" id="inside"></div></div></div>
     </div>
-    <div class="controls"><button class="action" id="variant">切换上块盒模型</button><button class="link" id="reset">复位</button></div>
-    <div class="notes"><div>上块外宽 276px，下块外宽 240px。把上块切成 border-box，两条右边缘齐平。</div><div class="source">ui/museum/L01.html</div></div>
+    <div class="controls"><button class="action" id="variant">切换上块盒模型</button><button class="link" id="toggle-limits">切换尺寸约束</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>上块外宽 276px，下块外宽 240px。把上块切成 border-box，两条右边缘齐平。下方三个色块依次使用最小尺寸、最大尺寸和纵横比，底条量取四边内距。</div><div class="source">ui/museum/L01.html</div></div>
   </div>
 </body></html>
