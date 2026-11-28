@@ -1,5 +1,3 @@
-// yio preview shell 逻辑（ESM，无构建）。
-// 设备框复用运行时的适配公式。fit 模式改变逻辑视口并触发页面重排。
 "use strict";
 
 const LS = {
@@ -10,9 +8,7 @@ const LS = {
   custom: "yioPreview.customResolutions",
 };
 
-// 内置设备清单：W/H + 安全区四边（px；0 = 无）。safe 值与 env(safe-area-inset-*)
-// 模拟同源（layoutDevice 换算成 design px 注进 iframe CSS 变量），参考线可视化
-// 同一份数据——预览与运行时同公式（core yio_stage_set_safe_area）。
+// 设备尺寸和安全边距均以屏幕像素表示。
 const BUILTIN_PRESETS = [
   { id: "design",     name: "设计分辨率", w: 0,  h: 0,  safe: { top: 0, bottom: 0, left: 0, right: 0 } },
   { id: "iphone-se",  name: "iPhone SE",  w: 375,  h: 664,  safe: { top: 0, bottom: 0, left: 0, right: 0 } },
@@ -29,11 +25,11 @@ const BUILTIN_PRESETS = [
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  api: null,          // /api/workspace.json
+  api: null,
   design: { w: 1920, h: 1080 },
   matchMode: "letterbox",
-  preset: null,       // 当前生效 {name,w,h,safe,custom?}
-  selectedPage: null, // {pkg, name, url}
+  preset: null,
+  selectedPage: null,
 };
 
 function loadCustom() {
@@ -48,9 +44,6 @@ function allPresets() {
   return [design, ...BUILTIN_PRESETS.slice(1), ...loadCustom()];
 }
 
-// ---------------------------------------------------------------------------
-// 初始化
-// ---------------------------------------------------------------------------
 async function init() {
   const api = await fetch("/api/workspace.json").then((r) => r.json());
   state.api = api;
@@ -67,7 +60,6 @@ async function init() {
   buildPresetSelect();
   bindControls();
 
-  // hash 深链（#pkg/page）优先，否则第一个包第一页。
   const fromHash = pageFromHash();
   selectPage(fromHash || firstPage(), { replaceHash: !fromHash });
   applyPreset(savedPresetId());
@@ -89,12 +81,9 @@ function pageFromHash() {
   return null;
 }
 function pageToHash(pg) {
-  if (pg) location.hash = `/${pg.pkg}/${pg.name}`; // 前导 / 防首段被吃
+  if (pg) location.hash = `/${pg.pkg}/${pg.name}`;
 }
 
-// ---------------------------------------------------------------------------
-// 左树
-// ---------------------------------------------------------------------------
 function buildTree() {
   const tree = $("tree");
   tree.textContent = "";
@@ -128,9 +117,6 @@ function selectPage(pg, opts = {}) {
   if (!opts.replaceHash) pageToHash(pg);
 }
 
-// ---------------------------------------------------------------------------
-// 分辨率 / 缩放（与运行时共享适配约定）
-// ---------------------------------------------------------------------------
 function buildPresetSelect() {
   const sel = $("preset");
   sel.textContent = "";
@@ -165,14 +151,8 @@ function layoutDevice() {
   const { w: dw, h: dh } = p.id === "design" ? state.design : p;
   const frame = $("frame"), device = $("device"), scaler = $("device-scale");
   const safe = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, p.safe);
-  // safe 内容框（letterbox 的 contain 框，镜像 core：letterbox 以 safe 矩形为框）。
   const availW = dw - safe.left - safe.right, availH = dh - safe.top - safe.bottom;
 
-  // match_mode 缩放 + root 尺寸（镜像 core adapt::compute）：letterbox=contain
-  // （min，以 safe 框为界），root=设计分辨率；fit-width/fit-height 单轴贴满
-  // （fit 贴物理边，safe 不缩基座——避让走 env()），另一维 root 取设备换算值
-  // ——iframe 按 root 尺寸渲染，切设备框触发真实 reflow（运行时 fit 模式如此，
-  // vw/vh 分母跟随），而非 letterbox 的「锁设计分辨率不 reflow」。
   const sx = dw / state.design.w, sy = dh / state.design.h;
   const scale = state.matchMode === "fit-width" ? sx
     : state.matchMode === "fit-height" ? sy
@@ -180,11 +160,9 @@ function layoutDevice() {
   const rootW = state.matchMode === "fit-height" ? dw / scale : state.design.w;
   const rootH = state.matchMode === "fit-width" ? dh / scale : state.design.h;
 
-  // 观察级缩放（适应窗口）：整个设备框等比缩进 stage 视口，上限 1（不放大——
-  // 放大会糊像素）。transform 不触发 iframe reflow，页内仍按设计分辨率渲染，
-  // 保真语义不变；关闭则回 1:1（像素级检查，stage 恢复滚动）。
+  // 观察缩放只改变设备框在面板中的显示大小，iframe 内仍按设计尺寸布局。
   const stage = $("stage");
-  const PAD = 24; // #stage padding（style.css）
+  const PAD = 24;
   const fit = $("fit-window").checked
     ? Math.min((stage.clientWidth - PAD * 2) / dw, (stage.clientHeight - PAD * 2) / dh, 1)
     : 1;
@@ -198,7 +176,6 @@ function layoutDevice() {
   frame.style.height = rootH + "px";
   frame.style.transform = `scale(${scale})`;
 
-  // letterbox 在 safe 框内居中（黑边；镜像 core 的 safe contain）；fit 贴设备框原点。
   const rx = rootW * scale, ry = rootH * scale;
   const rootL = state.matchMode === "letterbox" ? safe.left + Math.max(0, (availW - rx) / 2) : 0;
   const rootT = state.matchMode === "letterbox" ? safe.top + Math.max(0, (availH - ry) / 2) : 0;
@@ -207,7 +184,6 @@ function layoutDevice() {
 
   $("zoom").textContent = Math.round(scale * 100) + "%";
 
-  // 安全区参考线：开关 + 当前设备数据（四向）。
   const safeOn = $("safe-area").checked;
   $("safe-top").style.height = safe.top + "px";
   $("safe-bottom").style.height = safe.bottom + "px";
@@ -218,10 +194,7 @@ function layoutDevice() {
   $("safe-left").classList.toggle("has", safeOn && safe.left > 0);
   $("safe-right").classList.toggle("has", safeOn && safe.right > 0);
 
-  // env(safe-area-inset-*) 模拟：与 core yio_stage_set_safe_area 同公式——
-  // root（iframe 映射进设备框的矩形）伸进 unsafe 区的深度 / scale = design px。
-  // letterbox root 在 safe 框内 → 恒 0（黑边已让位）；fit 贴物理边 → 真实 inset。
-  // server 已把 env() 改写成 var(--yio-safe-*)，这里注值即生效（与参考线同源）。
+  // 安全区与页面根的交叠先按屏幕像素计算，再换算成 CSS 使用的设计像素。
   const ins = {
     top: Math.max(0, safe.top - rootT) / scale,
     right: Math.max(0, (rootL + rx) - (dw - safe.right)) / scale,
@@ -238,9 +211,6 @@ function layoutDevice() {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 事件
-// ---------------------------------------------------------------------------
 function bindControls() {
   $("preset").addEventListener("change", (e) => {
     if (e.target.value === "_custom") return;
@@ -251,7 +221,7 @@ function bindControls() {
     if (!(w >= 100 && h >= 100)) return;
     state.preset = { id: "_custom", name: `${w}×${h}`, w, h, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
     $("preset").value = "_custom";
-    localStorage.setItem(LS.preset, "design"); // 自定义不持久为默认
+    localStorage.setItem(LS.preset, "design");
     layoutDevice();
   });
   const safeBox = $("safe-area");
@@ -261,7 +231,7 @@ function bindControls() {
     layoutDevice();
   });
   const fitBox = $("fit-window");
-  fitBox.checked = localStorage.getItem(LS.fit) !== "0"; // 默认开
+  fitBox.checked = localStorage.getItem(LS.fit) !== "0";
   fitBox.addEventListener("change", () => {
     localStorage.setItem(LS.fit, fitBox.checked ? "1" : "0");
     layoutDevice();

@@ -1,4 +1,3 @@
-/* yio preview shell —— 深色中性、克制；无构建无依赖。 */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --bg: #17191d; --panel: #1e2127; --line: #2c313a;
@@ -41,8 +40,7 @@ button:hover { border-color: var(--accent); }
            repeating-conic-gradient(#1b1e24 0% 25%, #17191d 0% 50%) 0 0/24px 24px; }
 #device { position: relative; background: #000; box-shadow: 0 0 0 1px var(--line), 0 8px 32px #0009;
           overflow: hidden; }
-/* 观察级缩放层：适应窗口时等比缩小整个设备框（transform 不触发 iframe reflow，
-   页内仍按设计分辨率渲染——保真语义不变）。宽度撑满 #device、内容按 1:1 摆。 */
+/* 缩放外层设备框，保留 iframe 用于布局的视口尺寸。 */
 #device-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #frame { position: absolute; left: 0; top: 0; border: 0; background: #fff;
          transform-origin: 0 0; }

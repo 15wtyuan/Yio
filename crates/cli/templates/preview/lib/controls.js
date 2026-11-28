@@ -1,12 +1,3 @@
-// 控件/交互模拟（框架真相副本，嵌在 yio 二进制里由 preview server 路由供给；
-// 消费侧经 `/yio-preview/lib/controls.js` 导入，不拷贝、跟 CLI 版本走）。
-// 镜像 core 的控件语义（sync_control_visuals 家族）：预览里控件要点得动、状态
-// 要长得对，人类预览才不骗人。作者在 HTML 里写好结构（fill/thumb/listbox/...），
-// 这里只负责驱动。
-
-// role=progressbar → 按 aria-valuenow 驱动 [data-slot=fill] 宽度。口径 = core
-// sync_control_visuals 的 (value-min)/(max-min).clamp(0,1)（ARIA 语义，#97；
-// min 缺省 0 时与 value/max 等价——预览镜像 core）。
 function wireSliders() {
   document.querySelectorAll('[role="slider"]').forEach((slider) => {
     const fill = slider.querySelector('[data-slot="fill"]');
@@ -26,7 +17,6 @@ function wireSliders() {
       if (thumb) {
         const sw = slider.clientWidth || 0;
         const tw = thumb.clientWidth || thumb.offsetWidth || 0;
-        // thumb 垂直居中在轨道上
         thumb.style.position = 'absolute';
         thumb.style.top = '50%';
         thumb.style.transform = 'translateY(-50%)';
@@ -60,13 +50,12 @@ function wireSliders() {
       dragging = false;
       try {
         slider.releasePointerCapture(e.pointerId);
-      } catch (_) { /* 已释放 */ }
+      } catch (_) { /* Pointer capture may have ended before pointerup. */ }
     });
     render();
   });
 }
 
-// role=switch / role=radio → 点击翻转 aria-checked；radio 另清同组（data-name）。
 function wireSwitchesAndRadios() {
   document.querySelectorAll('[role="switch"]').forEach((sw) => {
     sw.addEventListener('click', () => {
@@ -89,8 +78,6 @@ function wireSwitchesAndRadios() {
   });
 }
 
-// role=combobox → 点击/回车开合 aria-expanded；选中项文本写入 [data-slot=value]
-// 并收起。整个 combobox 是点击目标（value 槽是透明覆盖）；点 option 是选择。
 function wireComboboxes() {
   document.querySelectorAll('[role="combobox"]').forEach((cb) => {
     const valueEl = cb.querySelector('[data-slot="value"]');
@@ -115,7 +102,7 @@ function wireComboboxes() {
     };
 
     cb.addEventListener('click', (e) => {
-      if (e.target.closest('[role="option"]')) return; // option 自行处理
+      if (e.target.closest('[role="option"]')) return;
       e.stopPropagation();
       if (cb.getAttribute('aria-expanded') === 'true') close();
       else open();
@@ -129,14 +116,10 @@ function wireComboboxes() {
     document.addEventListener('click', () => {
       if (cb.getAttribute('aria-expanded') === 'true') close();
     });
-    close(); // 起始收起
+    close();
   });
 }
 
-// role=spinbutton（NumberField）→ aria-valuenow 渲染为文本；滚轮/方向键/点按键入
-// 调值，blur/Enter 提交（解析、量化、夹取）。缺省 min/max 无界（镜像 core 的
-// f32::MIN/MAX——旧版缺 aria-valuemax 时 max=0，任何交互都被钳死到 0）；缺省
-// step=0 不量化（core 语义），方向键步进用 1 兜底。
 function wireSpinbuttons() {
   document.querySelectorAll('[role="spinbutton"]').forEach((sb) => {
     const bound = (attr, fallback) => {
@@ -156,8 +139,7 @@ function wireSpinbuttons() {
       const s = read();
       let nv = v;
       if (s.step > 0) {
-        // 量化锚点：有界 min 锚 min（保持旧网格语义），无界退 0——锚 -Infinity
-        // 会把 (v - min) 做成 Infinity、整个量化 NaN。
+        // 有下界时按下界对齐步长，无下界时以零为起点。
         const anchor = Number.isFinite(s.min) ? s.min : 0;
         nv = anchor + Math.round((v - anchor) / s.step) * s.step;
       }
@@ -204,9 +186,6 @@ function wireSpinbuttons() {
   });
 }
 
-// role=textbox → contenteditable 使其可编辑；空文案挂 data-empty（placeholder 由
-// preview-base.css 的 [data-empty]::before 呈现——空 textbox 的占位行高必须与 core
-// 一致，否则 rect-diff 假 diff）。
 function wireTextboxes() {
   document.querySelectorAll('[role="textbox"]').forEach((tb) => {
     tb.setAttribute('contenteditable', 'true');
@@ -219,10 +198,6 @@ function wireTextboxes() {
   });
 }
 
-// role=tab → 激活态应用（与 core sync_control_visuals 同语义）：目标 panel 清
-// inline display 回落作者 CSS（''——不写死 block，作者布局不被覆写），其余
-// 'none' 剪枝。HTML 里非激活 panel 不写 style="display:none"（显隐所有权归控件，
-// 首帧剪枝由本初始化接管）。
 function wireTabs() {
   document.querySelectorAll('[role=tablist]').forEach(list => {
     const tabs = [...list.querySelectorAll('[role=tab]')].filter(t => t.closest('[role=tablist]') === list);
@@ -253,12 +228,6 @@ function wireTabs() {
   });
 }
 
-// role=tree/treeitem → 树语义（镜像 core scene/control/tree，#8）：单击条目 = 选中 +
-// branch 折叠/展开互切；选中/展开/层级是 synth aria（作者 HTML 不写 aria-selected/
-// aria-expanded=false/aria-level——运行时合成），浏览器里由本函数补戳同名属性使
-// [aria-selected]/[aria-expanded]/[aria-level] 选择器与 core 命中一致。
-// 初始态：aria-expanded="true" 的 branch 展开、其余折叠；初始选中 = 首个
-// aria-selected="true" 条目（作者写）或首个条目（缺省，core ControlInit 同语义）。
 function wireTrees() {
   const isItem = (el) => el && el.getAttribute('role') === 'treeitem';
   const directItems = (el) => Array.from(el.children).filter(isItem);
@@ -286,7 +255,6 @@ function wireTrees() {
   };
   document.querySelectorAll('[role="tree"]').forEach((tree) => {
     const items = itemsInOrder(tree);
-    // aria-level 补戳（层级 = 嵌套深度，顶层 = 1——core tree_item_level 同口径）。
     const stampLevel = (el, level) => {
       for (const c of el.children) {
         if (isItem(c)) { c.setAttribute('aria-level', String(level)); stampLevel(c, level + 1); }
@@ -294,15 +262,12 @@ function wireTrees() {
       }
     };
     stampLevel(tree, 1);
-    // 初始选中（作者 aria-selected 或首项）。
     const initial = tree.querySelector('[role="treeitem"][aria-selected="true"]') || items[0];
     if (initial) select(initial);
   });
   document.querySelectorAll('[role="treeitem"]').forEach((item) => {
-    // 初始折叠剪枝（aria-expanded 缺省 = 折叠，core ControlInit 同语义）。
     if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') === 'true');
     item.addEventListener('click', (e) => {
-      // 命中在 label/图标子上也归条目（core find_control_at 上溯同语义）。
       e.stopPropagation();
       select(item);
       if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') !== 'true');
@@ -325,7 +290,6 @@ function wireDialogs() {
   });
 }
 
-// radio data-name 选择器的最小转义（组名是简单标识符场景）。
 function cssEsc(s) {
   return String(s).replace(/["\\]/g, '\\$&');
 }

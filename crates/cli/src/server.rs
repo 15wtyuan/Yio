@@ -175,8 +175,6 @@ fn bind_listener(ui: &Path, explicit: Option<u16>) -> Result<TcpListener, String
     ))
 }
 
-// ---------------------------------------------------------------------------
-// 进程工具（属主追踪 / 强杀）——Windows 主平台，尽力而为
 fn new_token() -> String {
     use std::hash::{BuildHasher, Hasher};
     let mut h = std::collections::hash_map::RandomState::new().build_hasher();
@@ -185,16 +183,11 @@ fn new_token() -> String {
     format!("{:016x}", h.finish())
 }
 
-// ---------------------------------------------------------------------------
-// HTTP server（手搓最小实现：GET/HEAD/POST-shutdown，Connection: close）
-// ---------------------------------------------------------------------------
-
 struct Shared {
     ui: PathBuf,
     ws: yio_project::Manifest,
     token: String,
-    /// 启动时按 ws.fonts 生成的字体样式（#104，快照语义与 ws 一致：改 fonts
-    /// 段重启 preview 生效）。空 = 工作区无可注入字体。
+    /// 预览会话从启动时的字体配置生成样式。
     fonts_css: String,
     last_request: Mutex<Instant>,
     shutdown: AtomicBool,
@@ -237,8 +230,7 @@ fn handle_conn(mut stream: TcpStream, shared: &Shared) {
     let _ = write_response(&mut stream, &req, resp);
 }
 
-/// 读到头部结束（\r\n\r\n）+ 有 Content-Length 时把 body 读完（否则对端可能
-/// 收 RST 而非响应）。上限 64KB 头 / 1MB body，防恶意/异常连接占内存。
+/// 头部与正文可能分批到达，需要读完整个 Content-Length。
 fn read_request(stream: &mut TcpStream) -> Option<Request> {
     let mut buf = Vec::with_capacity(1024);
     let mut chunk = [0u8; 4096];
@@ -299,9 +291,7 @@ struct Response {
     reason: &'static str,
     content_type: String,
     body: Vec<u8>,
-    /// 工作区静态资产的 revalidate 缓存（#96）：`no-cache` + `Last-Modified`。
-    /// None = 恒 no-store（HTML 注入产物与内嵌资产：注入内容依赖外部文件存在性，
-    /// 不能按 mtime 复用）。
+    /// 工作区资源允许按修改时间重新验证，注入了动态内容的 HTML 每次重新生成。
     last_modified: Option<String>,
 }
 
@@ -329,10 +319,6 @@ impl Response {
 }
 
 fn write_response(stream: &mut TcpStream, req: &Request, resp: Response) -> std::io::Result<()> {
-    // #96：静态资产 revalidate 化——no-store 会让 25MB 级工作区字体在每次导航
-    // 全量重传，把 @font-face `font-display: block` 的隐形文字窗拉成常态（布局
-    // 占位在、字形不画、!important 救不了——非级联问题）。no-cache + Last-Modified
-    // + 304 保持「每次校验、改动即刻生效」的活文件语义，只免重传。
     let (status, reason, extra) = if resp.status == 304 {
         let lm = resp.last_modified.as_deref().unwrap_or_default();
         (
@@ -366,7 +352,7 @@ fn write_response(stream: &mut TcpStream, req: &Request, resp: Response) -> std:
 }
 
 fn route(req: &Request, shared: &Shared) -> Response {
-    // Host 白名单：防 DNS rebinding（恶意域名解析到 127.0.0.1 后同源读内容）。
+    // 只接受本机 Host，避免其他站点通过 DNS 重绑定读取工作区。
     let host_ok = req
         .header("host")
         .map(|h| {
@@ -389,8 +375,6 @@ fn route(req: &Request, shared: &Shared) -> Response {
         ("GET", "/shell/style.css") | ("HEAD", "/shell/style.css") => {
             Response::new(200, "OK", "text/css", shell::STYLE_CSS)
         }
-        // A 层库路由（#92）：boot 自动注入引这里；工作区 B 层脚本 import 这些
-        // 绝对 URL——内容嵌在二进制里，与 CLI 版本天然同版本。
         (m, p) if p.starts_with("/yio-preview/lib/") && (m == "GET" || m == "HEAD") => {
             match p.rsplit('/').next().unwrap_or("") {
                 "boot.js" => {
@@ -416,8 +400,6 @@ fn route(req: &Request, shared: &Shared) -> Response {
             }
         }
         ("GET", "/api/workspace.json") => api_workspace(shared),
-        // 组件作用域 CSS（#95 / #94 前半步）：server 用 fence 同一入口抽组件样式，
-        // 双分支改写后供给——客户端 expand.js 只注入本链接，CSS 语义单真相在 Rust。
         (m, p) if p.starts_with("/yio-preview/comp-style/") && (m == "GET" || m == "HEAD") => {
             serve_comp_style(shared, &p["/yio-preview/comp-style/".len()..])
         }
@@ -446,9 +428,6 @@ fn route(req: &Request, shared: &Shared) -> Response {
     }
 }
 
-/// `/api/workspace.json`：外壳左树 + 模拟脚本（组件展开 recipe）的唯一数据源。
-/// 包/页结构用与打包同一套 resolve_html_list（口径不漂移）；组件注册表直接
-/// 复用打包期扫描器（名字 → 源文件路径）。
 fn api_workspace(shared: &Shared) -> Response {
     let ws = &shared.ws;
     let mut packages = Vec::new();
@@ -496,10 +475,6 @@ fn api_workspace(shared: &Shared) -> Response {
     )
 }
 
-/// `/yio-preview/comp-style/<name>.css`：组件样式的浏览器作用域版。fence 同一
-/// 入口（`parse_html_to_ir_named`）抽 `<style>` 文本 + `<link rel=stylesheet>`
-/// 内容，`preview_comp_style::rewrite_component_css` 双分支改写后供给。注册表
-/// 复用打包期扫描器（live 读源——预览哲学：读活文件，不快照打包期解析）。
 fn workspace_text(root: &Path, rel: &str) -> Option<String> {
     let root = root.canonicalize().ok()?;
     let path = root.join(normalize_rel(rel)?).canonicalize().ok()?;
@@ -513,7 +488,6 @@ fn serve_comp_style(shared: &Shared, rest: &str) -> Response {
     let Some(name) = rest.strip_suffix(".css") else {
         return Response::text(404, "Not Found", "expected <name>.css");
     };
-    // 组件名围栏 [a-z0-9-]（注册表入口已验）：内插进改写器的属性选择器前的最后防线。
     if name.is_empty()
         || !name
             .chars()
@@ -567,14 +541,7 @@ fn serve_comp_style(shared: &Shared, rest: &str) -> Response {
     Response::new(200, "OK", "text/css; charset=utf-8", body)
 }
 
-/// serve 工作区文件：路径沙箱（canonicalize 后必须仍在工作区内；拒绝点开头
-/// 路径段）+ HTML 注入两个 ESM 入口（存在才注入）。
-///
-/// 缓存口径（#96）：HTML 恒 no-store（注入产物依赖外部脚本存在性，不能按 mtime
-/// 复用）；其余静态资产（字体/图/CSS/JS）revalidate——`no-cache`、`Last-Modified`、
-/// `If-Modified-Since` 命中即 304。活文件语义不变（每次导航都校验 mtime，改动
-/// 即刻 200 新字节），但免重传——工作区 25MB 级字体在 no-store 下每次导航全量
-/// 重传，把 @font-face `font-display: block` 的隐形文字窗拉成常态。
+/// 解析符号链接后的路径也必须在工作区内。
 fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) -> Response {
     let Some(safe_rel) = normalize_rel(rel) else {
         return Response::text(403, "Forbidden", "path escapes workspace");
@@ -599,7 +566,6 @@ fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) ->
         .and_then(|m| m.modified())
         .ok()
         .map(http_date);
-    // 注入判定按前缀（text/* 已带 charset 后缀，等值比较会漏判）。
     if mime.starts_with("text/html") {
         let mut body = match std::fs::read(&canon) {
             Ok(b) => b,
@@ -616,8 +582,7 @@ fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) ->
         body = inject_preview_scripts(&html, &dir, &stem, fonts_css).into_bytes();
         return Response::new(200, "OK", mime, body);
     }
-    // revalidate：浏览器回传的 If-Modified-Since 与我们发出的 Last-Modified 同源
-    // （浏览器原样回显），字符串等值即命中——省去 HTTP-date 解析。
+    // 浏览器会回传这里生成的 HTTP 日期，直接比较即可验证缓存。
     if let (Some(lm), Some(ims)) = (&mtime, req.header("if-modified-since"))
         && lm == ims
     {
@@ -627,7 +592,6 @@ fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) ->
     }
     let mut resp = match std::fs::read(&canon) {
         Ok(b) => {
-            // 外链 CSS 同 HTML 待遇：env() 改写保真（见 rewrite_env_to_vars）
             let body = if mime.starts_with("text/css") {
                 rewrite_env_to_vars(&crate::components::rewrite_part_pseudo(
                     &String::from_utf8_lossy(&b),
@@ -644,8 +608,6 @@ fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) ->
     resp
 }
 
-/// SystemTime → RFC 7231 HTTP-date（`Sun, 06 Nov 1994 08:49:37 GMT`）。仅服务端
-/// 自产自销（Last-Modified 产出 + 与浏览器回显串等值比较），不解析外来日期。
 fn http_date(t: std::time::SystemTime) -> String {
     let secs = t
         .duration_since(std::time::UNIX_EPOCH)
@@ -653,7 +615,7 @@ fn http_date(t: std::time::SystemTime) -> String {
         .unwrap_or(0);
     let days = (secs / 86_400) as i64;
     let (h, m, s) = ((secs / 3600) % 24, (secs / 60) % 60, secs % 60);
-    // civil_from_days（Howard Hinnant）：天数 → (y, m, d)
+    // 公历换算使用 Howard Hinnant 的 civil_from_days 算法。
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let doe = z - era * 146_097;
@@ -663,7 +625,7 @@ fn http_date(t: std::time::SystemTime) -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let mo = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(mo <= 2);
-    const WEEKDAY: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"]; // 1970-01-01 = 周四
+    const WEEKDAY: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
     const MONTH: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
@@ -679,8 +641,7 @@ fn http_date(t: std::time::SystemTime) -> String {
     )
 }
 
-/// 相对路径规整：URL 解码后逐段校验——拒绝 `..`/反斜杠/点开头段（`.yio`、
-/// `.git` 不可达）。返回以正斜杠重组的工作区相对路径。
+/// 先解码 URL，再校验每个路径段。
 fn normalize_rel(rel: &str) -> Option<String> {
     let mut parts = Vec::new();
     for seg in rel.split('/') {
@@ -705,7 +666,6 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 2 < bytes.len() {
-            // to_digit(16) 对非十六进制字符天然返回 None。
             if let (Some(h), Some(l)) = (
                 (bytes[i + 1] as char).to_digit(16),
                 (bytes[i + 2] as char).to_digit(16),
@@ -723,10 +683,6 @@ fn percent_decode(s: &str) -> String {
 
 fn mime_for(path: &Path) -> String {
     match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
-        // 文本类一律带 charset=utf-8（#92）：浏览器对无 charset 的 text/* 按本地
-        // 传统编码解码，静态中文会乱码；ESM 因规范恒 UTF-8 不受影响——恰好证明
-        // 同一 server 两套解码真相的不一致。application/json 例外：RFC 8259 JSON
-        // 恒 UTF-8 且未定义 charset 参数，fetch/XHR 的 .json() 不看它，带上无效果。
         "html" | "htm" => "text/html; charset=utf-8",
         "js" | "mjs" => "text/javascript; charset=utf-8",
         "css" => "text/css; charset=utf-8",
@@ -746,15 +702,6 @@ fn mime_for(path: &Path) -> String {
     .to_string()
 }
 
-/// 按工作区 fonts 段生成注入页面的字体样式（#104）。每字体一条 `@font-face`，
-/// URL 用 `/ws/` 绝对路径——fonts[].file 是工作区根相对路径，任意页面目录深度
-/// 下都解析到同一文件。`default=true` 的 family 追加一条 `body` 规则：core 里
-/// default 的语义是「未声明 font-family 的文本兜底」，浏览器 UA 默认是系统
-/// serif，不镜像则在「无 font-family 文本」上预览与运行时分叉。
-///
-/// 浏览器吃不了的格式跳过并告警（stderr 进度通道）：`.ttc` 无浏览器支持；
-/// file 缺失（json 与磁盘脱节）同样跳过 + 告警——静默回落系统字体正是 #104
-/// 报的「排版失真且无提示」。
 fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
     let mut css = String::new();
     let mut families = Vec::new();
@@ -811,18 +758,7 @@ fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
     css
 }
 
-/// HTML 注入（#92 分层后的注入约定）：A 层 boot（`/yio-preview/lib/boot.js`，
-/// 组件展开 + 控件语义 + base polyfill）**恒注入**；工作区 B 层
-/// `<包目录>/preview/main.js`（全页）与 `preview/pages/<页stem>.js`（按页）
-/// 存在才追加。module 自带 defer 语义、按注入序执行——boot 先跑（A 层就绪后
-/// B 层才动 DOM）。src 用绝对路径（boot 落 server 根路由）；工作区脚本仍用相对
-/// 路径（浏览器按页面 URL 解析 → 落回本 server 的 /ws/ 下同一目录）。
-/// 字体样式（#104）先插到 `<head>` 开标签后——在页面自身 `<style>`/`<link>`
-/// 之前，页面 CSS 想覆盖默认 family 仍能赢（工作区手写是真相源）。
-/// env(safe-area-inset-*) → var(--yio-safe-*, 0px) 纯文本改写（#110 预览保真）。
-/// 浏览器 env() 原生但恒 0（无 viewport-fit=cover + 无 notch）；不改写则用 env() 的
-/// 页面预览/运行时分叉。外壳按当前设备预设把换算后的 design px 写进 iframe 根的
-/// CSS 变量（与 safe 参考线同一张预设表 = 同源）。只应施于 CSS 文本。
+/// 预览通过 CSS 变量模拟安全区，由设备预设给出四边的实际值。
 pub(crate) fn rewrite_env_to_vars(css: &str) -> String {
     css.replace("env(safe-area-inset-top)", "var(--yio-safe-top, 0px)")
         .replace("env(safe-area-inset-right)", "var(--yio-safe-right, 0px)")
@@ -830,15 +766,12 @@ pub(crate) fn rewrite_env_to_vars(css: &str) -> String {
         .replace("env(safe-area-inset-left)", "var(--yio-safe-left, 0px)")
 }
 
-/// HTML 内的 CSS 片段改写：`<style>` 块内容 + tag 的 `style="..."` 属性值。
-/// 文本节点里的字面 env(...)（如展示 CSS 源码的页面）不动——只动 CSS 上下文。
-/// 朴素假设（与既有 insert_fonts_style 同口径）：合法 HTML 属性值里的 '>' 须转义。
+/// 只改写样式表与行内 style，游戏脚本和页面正文保持原样。
 fn rewrite_env_in_html(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut out = String::with_capacity(html.len());
     let mut i = 0;
     while i < html.len() {
-        // <style ...> 块：内容按 CSS 改写
         if lower[i..].starts_with("<style")
             && let (Some(open_end), Some(close_at)) = (
                 lower[i..].find('>').map(|g| i + g + 1),
@@ -848,10 +781,9 @@ fn rewrite_env_in_html(html: &str) -> String {
         {
             out.push_str(&html[i..open_end]);
             out.push_str(&rewrite_env_to_vars(&html[open_end..close_at]));
-            i = close_at; // 继续扫 </style> 之后的段落
+            i = close_at;
             continue;
         }
-        // 普通段：直通到下一个 '<'
         match html[i..].find('<') {
             None => {
                 out.push_str(&html[i..]);
@@ -864,15 +796,13 @@ fn rewrite_env_in_html(html: &str) -> String {
             }
             _ => {}
         }
-        // 此刻 html[i] == '<'
-        // 普通 tag：整段（到 '>' 含）内改写 style 属性
         match lower[i..].find('>') {
             None => {
                 out.push_str(&html[i..]);
                 return out;
             }
             Some(gt) => {
-                let seg_end = i + gt + 1; // 含 '>'
+                let seg_end = i + gt + 1;
                 out.push_str(&rewrite_env_in_tag(&html[i..seg_end]));
                 i = seg_end;
             }
@@ -881,7 +811,6 @@ fn rewrite_env_in_html(html: &str) -> String {
     out
 }
 
-/// 单个 tag 段（`<div ...>`）内的 style 属性改写。
 fn rewrite_env_in_tag(tag: &str) -> String {
     let lower = tag.to_ascii_lowercase();
     let Some(mut at) = lower.find("style=") else {
@@ -890,12 +819,12 @@ fn rewrite_env_in_tag(tag: &str) -> String {
     let mut out = String::with_capacity(tag.len());
     let mut consumed = 0;
     loop {
-        let val_start = at + 7; // 越过 style= 与引号
+        let val_start = at + 7;
         let Some(q) = tag[..val_start].chars().last() else {
             break;
         };
         if q != '"' && q != '\'' {
-            break; // 无引号属性值（非规范 HTML）：不冒险改写
+            break;
         }
         let Some(rel) = tag[val_start..].find(q) else {
             break;
@@ -913,13 +842,7 @@ fn rewrite_env_in_tag(tag: &str) -> String {
     out
 }
 
-/// ::part 平铺重写（#57 preview 保真）：浏览器预览是平铺 DOM（无 shadow 语义），
-/// `::part(name)` 原生匹配不到任何元素 → 运行时有样式、预览缺样式的分叉。重写为
-/// 平铺等价物：`X::part(name)` → `X [part="name"]`（compound 前缀留作 host 元素，
-/// 目标成为其后代——与运行时「host 展开子树内带 part 属性」同构；嵌套组件过宽
-/// 匹配的分歧预览本就宽松（组件 CSS 全局命中），可接受）。逐字符扫描捕获 name，
-/// 零依赖（本 crate 无 regex）。CSS 外出现 `::part(` 的字符序列不是合法选择器语境，
-/// 整串重写无副作用。
+/// 预览使用普通 DOM，将 ::part 选择器映射到展开组件的标记。
 fn rewrite_part_pseudo_in_html(html: &str) -> String {
     crate::components::rewrite_part_pseudo(html)
 }
@@ -954,9 +877,7 @@ pub fn inject_preview_scripts(html: &str, page_dir: &Path, stem: &str, fonts_css
     }
 }
 
-/// 字体样式插到 `<head>` 开标签之后。注意 `<head` 前缀也匹配 `<header>`——
-/// 须校验后一个字符是 tag 终结（`>` 或空白）。无 head 的退化 HTML 直接前置
-///（CSS 位置无关紧要，只有优先级受文档序影响）。
+/// 工作区字体样式插在页面 CSS 之前，以便设计稿覆盖默认字体。
 fn insert_fonts_style(html: &str, fonts_css: &str) -> String {
     if fonts_css.is_empty() {
         return html.to_string();
@@ -968,8 +889,6 @@ fn insert_fonts_style(html: &str, fonts_css: &str) -> String {
         let at = search_from + pos;
         match lower[at + 5..].chars().next() {
             Some('>') | Some(' ') | Some('\t') | Some('\r') | Some('\n') => {
-                // 开标签内首个 '>' 是其终点（属性值里出现 '>' 在合法 HTML 里
-                // 须转义，不做引号感知）。
                 if let Some(gt) = lower[at..].find('>') {
                     let insert_at = at + gt + 1;
                     let mut out = String::with_capacity(html.len() + style.len());
@@ -979,16 +898,12 @@ fn insert_fonts_style(html: &str, fonts_css: &str) -> String {
                     return out;
                 }
             }
-            _ => {} // <header> 等：继续找下一个 <head 前缀
+            _ => {}
         }
         search_from = at + 5;
     }
     format!("{style}{html}")
 }
-
-// ---------------------------------------------------------------------------
-// 迷你 HTTP 客户端（ping / shutdown 复用检查与 --stop）
-// ---------------------------------------------------------------------------
 
 fn http_call(port: u16, method: &str, path: &str, token: Option<&str>) -> Option<String> {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).ok()?;
@@ -1008,7 +923,6 @@ fn http_call(port: u16, method: &str, path: &str, token: Option<&str>) -> Option
         .map(|b| b.to_string())
 }
 
-/// ping 通则返回 server 的 JSON body（含 token）。
 fn ping(info: &ServerInfo) -> Option<serde_json::Value> {
     let body = http_call(info.port, "GET", "/_yio/ping", None)?;
     serde_json::from_str(&body).ok()
@@ -1018,16 +932,12 @@ fn request_shutdown(info: &ServerInfo) {
     let _ = http_call(info.port, "POST", "/_yio/shutdown", Some(&info.token));
 }
 
-/// 内嵌外壳资产（templates/preview-shell/，手写无构建）。
 mod shell {
     pub const INDEX: &str = include_str!("../templates/preview-shell/index.html");
     pub const APP_JS: &str = include_str!("../templates/preview-shell/app.js");
     pub const STYLE_CSS: &str = include_str!("../templates/preview-shell/style.css");
 }
 
-/// 预览 A 层库（templates/preview/lib/，#92）：boot 引导 / 组件展开 / 控件语义 /
-/// 演示填充 / 结构性 polyfill——「单真相语义」的框架真相副本，经路由
-/// `/yio-preview/lib/*` 供给（与运行二进制天然同版本），工作区不拷贝。
 mod simlib {
     pub const BOOT_JS: &str = concat!(
         include_str!("../templates/nine-slice.js"),
