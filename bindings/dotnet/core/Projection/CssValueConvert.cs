@@ -3,17 +3,7 @@ using System.Globalization;
 
 namespace Yio
 {
-    /// <summary>
-    /// 把 typed 值（frozen 值类型 + NodeStyle enum）转成 core apply_decl 能解析的 CSS 串，
-    /// 供 StyleMirror 的 inline-override flush 路径用。返回 null 表示该值是 Unset 哨兵，
-    /// 调用方应据此跳过该属性（用 unset_inline_override FFI，不写进 CSS）。
-    ///
-    /// 输出的 CSS keyword 必须匹配 core `crates/core/src/style/mapping.rs` `apply_decl` 实际接受的字符串，
-    /// 不是 CSS 标准记忆。两个关键差异已在此处吸收：
-    ///  - Overflow.Clip → "hidden"：Rust OverflowMode 没有 Clip 变体（Hidden 是等价语义），
-    ///    parse_overflow 只认 "hidden" 不认 "clip"。
-    ///  - Thickness 四值序 TRBL：parse_four 解析 [top, right, bottom, left] → YioRect{top, right, bottom, left}。
-    /// </summary>
+    // A null CSS value removes the inline override. Numbers use the CSS decimal separator.
     internal static class CssValueConvert
     {
 
@@ -32,30 +22,22 @@ namespace Yio
         internal static string ToCss(YioColor c)
         {
             if (c.IsUnset) return null;
-            // 8 位 hex（#rrggbbaa）。YioColor 字段是 0–1 float，× 255 后取整 clamp 到 byte。
-            // hex 格式化无 culture 依赖，故插值串无需 InvariantCulture。
             byte r = ClampToByte(c.R);
             byte g = ClampToByte(c.G);
             byte b = ClampToByte(c.B);
             byte a = ClampToByte(c.A);
-            return FormattableString.Invariant($"#{r:x2}{g:x2}{b:x2}{a:x2}");
+            return $"#{r:x2}{g:x2}{b:x2}{a:x2}";
         }
 
         internal static string ToCss(Thickness t)
         {
-            // CSS 四值缩写顺序 TRBL（top right bottom left），匹配 mapping.rs parse_four。
-            string top    = t.Top.ToString(CultureInfo.InvariantCulture);
-            string right  = t.Right.ToString(CultureInfo.InvariantCulture);
-            string bottom = t.Bottom.ToString(CultureInfo.InvariantCulture);
-            string left   = t.Left.ToString(CultureInfo.InvariantCulture);
-            return FormattableString.Invariant($"{top} {right} {bottom} {left}");
+            return FormattableString.Invariant($"{t.Top} {t.Right} {t.Bottom} {t.Left}");
         }
 
         internal static string ToCss(float f) => f.ToString(CultureInfo.InvariantCulture);
 
         // z-index（层叠序）用裸 int：CSS `<integer>`，无单位、允许负值。
         internal static string ToCss(int i) => i.ToString(CultureInfo.InvariantCulture);
-
 
         internal static string ToCss(DisplayMode v) => v switch
         {
@@ -78,9 +60,6 @@ namespace Yio
 
         internal static string ToCss(FlexWrap v) => v switch
         {
-            // 注：core apply_decl "flex-wrap" 只显式认 "wrap"，其余值归 NoWrap——
-            // 即 "wrap-reverse" 经 CSS 回到 core 会变 NoWrap（往返失真，属 core 限制）。
-            // 投影层仍发标准 CSS 串表达 typed 意图，不替 core 静默降级。
             FlexWrap.Unset       => null,
             FlexWrap.NoWrap      => "nowrap",
             FlexWrap.Wrap        => "wrap",
@@ -113,8 +92,7 @@ namespace Yio
 
         internal static string ToCss(Overflow v) => v switch
         {
-            // C# 用 CSS 标准名 Clip，但 core OverflowMode::Hidden 接受 "hidden"，
-            // parse_overflow 无 "clip" 分支——映射到 "hidden" 保往返不丢。
+            // The runtime uses hidden for clipped overflow.
             Overflow.Unset   => null,
             Overflow.Visible => "visible",
             Overflow.Clip    => "hidden",
@@ -125,9 +103,6 @@ namespace Yio
 
         internal static string ToCss(PositionMode v) => v switch
         {
-            // 注：core apply_decl "position" 仅显式认 "absolute"/"relative"，
-            // "static" 落到 `_ => false`（围栏外，整条拒绝）。投影层仍发标准 CSS 串；
-            // Static 是布局默认态，CSS 拒收等于"无操作"，与 typed 语义一致。
             PositionMode.Unset    => null,
             PositionMode.Static   => "static",
             PositionMode.Relative => "relative",
@@ -135,11 +110,10 @@ namespace Yio
             _ => throw BadEnum(v),
         };
 
-
         internal static string ToCss(object value) => value switch
         {
             Length l         => ToCss(l),
-            YioColor c          => ToCss(c),
+            YioColor c       => ToCss(c),
             Thickness t      => ToCss(t),
             float f          => ToCss(f),
             int i            => ToCss(i),
@@ -154,13 +128,9 @@ namespace Yio
             _                => throw new ArgumentException($"unsupported css value type: {value.GetType()}", nameof(value)),
         };
 
-
         private static byte ClampToByte(float f)
         {
-            // Round * 255 后 clamp 到 [0,255] 防 float 越界（>1f / <0f）。
-            // AwayFromZero：50% (0.5 * 255 = 127.5) → 128 = CSS 标准 0x80。
-            int v = (int)Math.Round(f * 255f, MidpointRounding.AwayFromZero);
-            return (byte)Math.Clamp(v, 0, 255);
+            return (byte)MathF.Round(Math.Clamp(f, 0f, 1f) * 255f, MidpointRounding.AwayFromZero);
         }
 
         private static ArgumentException BadEnum<T>(T v) =>

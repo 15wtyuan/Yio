@@ -628,20 +628,7 @@ namespace Yio
         }
     }
 
-    // Style = inline override 层（最高优先级），不是 cascade 读取窗口。
-    // getter 只反映 C# setter 写过的属性；未写过返回 Unset（要 computed 走 Geometry）。
-    // setter 写 Unset = 撤销该属性 inline override，回落 CSS。
-    //
-    // 每个 typed 属性的 setter/getter 走 _mirror（StyleMirror）。CSS prop 名严格对照 core
-    // inline_bit 表（crates/core/src/style/dynamic.rs）+ apply_decl（mapping.rs）——表外的 prop
-    // 经 set_inline_override 会被 bit 检查前置静默丢弃（ghost-state 防护），故本类只接
-    // inline_bit 表内 prop（25 个，z-index 在 u64 位图 bit 32）；SetVar / RemoveVar 暂缓
-    // （core apply_decl 未实现，throw NE + 注释）。
-    /// <summary>
-    /// <summary>
-    /// UIContext.MeasureText 的输出：布局前纯文本预估（无节点、不进树）。
-    /// W/H 像素；LineCount 断行后的行数（不换行测量恒 1，空文本 0）。
-    /// </summary>
+    /// <summary>Measured size in design pixels and the number of lines after wrapping.</summary>
     public readonly struct TextMetrics
     {
         public readonly float W, H;
@@ -725,63 +712,61 @@ namespace Yio
         public float LetterSpacing => _letterSpacing;
     }
 
+    /// <summary>Inline overrides set by the game. Use Node.Computed to read the resolved style.</summary>
     public sealed class NodeStyle
     {
-        // 投影层内部：owner Node + mirror。Node.Style lazy 造时传入 this；StyleMirror 持 owner
-        // 转调 FFI（set/unset_inline_override）需 owner._ctx._stage + owner._id。
         internal readonly Node _owner;
         internal readonly StyleMirror _mirror;
         internal NodeStyle(Node owner) { _owner = owner; _mirror = new StyleMirror(owner); }
 
-        // Length getter：mirror 无 → Length.Unset()（frozen 约定"未写过返 Unset"）。
         public Length Width
         {
-            get => _mirror.IsSet("width") ? _mirror.Get<Length>("width")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("width") ?? Length.Unset();
             set => _mirror.Set("width", value);
         }
         public Length Height
         {
-            get => _mirror.IsSet("height") ? _mirror.Get<Length>("height")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("height") ?? Length.Unset();
             set => _mirror.Set("height", value);
         }
         public Length MinWidth
         {
-            get => _mirror.IsSet("min-width") ? _mirror.Get<Length>("min-width")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("min-width") ?? Length.Unset();
             set => _mirror.Set("min-width", value);
         }
         public Length MaxWidth
         {
-            get => _mirror.IsSet("max-width") ? _mirror.Get<Length>("max-width")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("max-width") ?? Length.Unset();
             set => _mirror.Set("max-width", value);
         }
         public Length MinHeight
         {
-            get => _mirror.IsSet("min-height") ? _mirror.Get<Length>("min-height")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("min-height") ?? Length.Unset();
             set => _mirror.Set("min-height", value);
         }
         public Length MaxHeight
         {
-            get => _mirror.IsSet("max-height") ? _mirror.Get<Length>("max-height")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("max-height") ?? Length.Unset();
             set => _mirror.Set("max-height", value);
         }
         public Length Left
         {
-            get => _mirror.IsSet("left") ? _mirror.Get<Length>("left")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("left") ?? Length.Unset();
             set => _mirror.Set("left", value);
         }
         public Length Top
         {
-            get => _mirror.IsSet("top") ? _mirror.Get<Length>("top")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("top") ?? Length.Unset();
             set => _mirror.Set("top", value);
         }
         public Length Right
         {
-            get => _mirror.IsSet("right") ? _mirror.Get<Length>("right")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("right") ?? Length.Unset();
             set => _mirror.Set("right", value);
         }
         public Length Bottom
         {
-            get => _mirror.IsSet("bottom") ? _mirror.Get<Length>("bottom")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("bottom") ?? Length.Unset();
             set => _mirror.Set("bottom", value);
         }
 
@@ -804,7 +789,7 @@ namespace Yio
         }
         public Length Gap
         {
-            get => _mirror.IsSet("gap") ? _mirror.Get<Length>("gap")!.Value : Length.Unset();
+            get => _mirror.Get<Length>("gap") ?? Length.Unset();
             set => _mirror.Set("gap", value);
         }
 
@@ -885,25 +870,24 @@ namespace Yio
             set => _mirror.Set("z-index", value);
         }
 
-        // SetVar/RemoveVar（--xxx，#11 已接线）：CSS 自定义属性最高优先级层（高于行内 style
-        // 与样式表规则声明），供运行时主题切换。值格式化为 CSS 值字符串过 FFI（core 存
-        // node_vars）；rematch 每帧全量 → 下一帧 var() 消费面生效。RemoveVar 撤销本层条目、
-        // 回落 CSS 声明值。名字须 `--` 前缀（否则 UIContractException）。不进 _mirror
-        //（mirror 是 inline_bit 表内 prop 的便签层，--* 不在其域）。
+        // Custom properties are inherited by descendants. The stage owns their scope and resolution.
         public void SetVar(string n, Length v)
         {
             _owner.ThrowIfDisposed();
-            CallSetVar(n, FormatLength(v));
+            if (v.Unit is not (LengthUnit.Px or LengthUnit.Percent))
+                throw new UIContractException("SetVar(Length) requires Px or Pct");
+            CallSetVar(n, CssValueConvert.ToCss(v));
         }
         public void SetVar(string n, YioColor v)
         {
             _owner.ThrowIfDisposed();
-            CallSetVar(n, FormatColor(v));
+            if (v.IsUnset) throw new UIContractException("SetVar(YioColor) requires a color");
+            CallSetVar(n, CssValueConvert.ToCss(v).ToUpperInvariant());
         }
         public void SetVar(string n, float v)
         {
             _owner.ThrowIfDisposed();
-            CallSetVar(n, v.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            CallSetVar(n, CssValueConvert.ToCss(v));
         }
         public void SetVar(string n, string v)
         {
@@ -946,26 +930,6 @@ namespace Yio
                 rc = Native.yio_stage_node_remove_var(h, owner._id, p, (nuint)nb.Length);
             if (rc != 0)
                 throw new InvalidOperationException("remove_var FFI returned error (stale node).");
-        }
-
-        // Length → CSS 值字符串（Px/Percent 直映；Auto/Unset 不是合法 var 值——
-        // 写它们当契约错抛，静默吞会让主题变量悄悄变空串）。
-        static string FormatLength(Length v)
-        {
-            return v.Unit switch
-            {
-                LengthUnit.Px => v.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "px",
-                LengthUnit.Percent => v.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%",
-                _ => throw new UIContractException("SetVar(Length): Auto/Unset are not var() values — use Px/Pct"),
-            };
-        }
-
-        // YioColor → #RRGGBBAA（fence/core parse_color 认的 hex 形）。
-        static string FormatColor(YioColor c)
-        {
-            if (c.IsUnset) throw new UIContractException("SetVar(YioColor): Unset is not a var() value");
-            static byte F2B(float f) => (byte)(Math.Clamp(f, 0f, 1f) * 255f + 0.5f);
-            return $"#{F2B(c.R):X2}{F2B(c.G):X2}{F2B(c.B):X2}{F2B(c.A):X2}";
         }
     }
 

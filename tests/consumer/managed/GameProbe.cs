@@ -36,6 +36,20 @@ public partial class GameProbe : Godot.Node
             second.Dispose();
             extra.Dispose();
 
+            await Frames(3);
+            var style = button.Style;
+            float authoredWidth = button.Geometry.WorldRect.Width;
+            Require(style.Width.Unit == LengthUnit.Unset, "initial inline width");
+            style.Width = Length.Px(68);
+            style.Width = Length.Px(72);
+            Require(style.Width.Value == 72, "read the pending style");
+            await Frames(3);
+            Require(Math.Abs(button.Geometry.WorldRect.Width - 72) < 0.01, "apply the last width");
+            style.Width = Length.Unset();
+            await Frames(3);
+            Require(style.Width.Unit == LengthUnit.Unset &&
+                    Math.Abs(button.Geometry.WorldRect.Width - authoredWidth) < 0.01, "restore the authored width");
+
             void Collect() { inventory++; label.TextContent = "Items " + inventory; }
             void Retired() { retiredClicks++; }
             int oneShot = 0;
