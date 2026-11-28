@@ -128,6 +128,11 @@ public partial class ListProbe : Godot.Node
             await Picture("returned");
             var json=JsonSerializer.Serialize(new{samples,clicks,removed,exitOpacity=opacity,physicalRows=seen.Count});
             if(capture!=null)File.WriteAllText(Path.Combine(capture,"list.json"),json);
+            Require(State().GetProperty("active").GetArrayLength() > 1, "multiple rows available for refresh");
+            int closingBinds = 0;
+            list.BindItem = (_, _) => { closingBinds++; stage.Host.Dispose(); };
+            list.RefreshItems();
+            Require(closingBinds == 1 && list.IsDisposed, "closing the host stops the current bind batch");
             GD.Print("YIO_LIST_OK "+json);GetTree().Quit();
         }catch(Exception e){GD.PushError(e.ToString());GetTree().Quit(1);}
     }

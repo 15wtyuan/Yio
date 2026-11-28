@@ -93,6 +93,7 @@ namespace Yio
 
             // 在布局前绑定新出现的行，新内容可参与同一帧的尺寸计算。
             _ctx.DrainPendingBinds();
+            if (_stage == null) return;
 
             Native.yio_stage_tick(_stage, dt);
 

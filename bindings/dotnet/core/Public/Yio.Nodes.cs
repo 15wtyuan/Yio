@@ -3695,20 +3695,19 @@ namespace Yio
         /// <summary>逐批分发原生端已排队的列表绑定，单次调用的剩余项留至下次读取。</summary>
         internal void DrainPendingBinds()
         {
-            if (_listViews.Count == 0) return;
-            if (_stage == IntPtr.Zero) return;
-            StageHandle* h = (StageHandle*)_stage.ToPointer();
+            if (_listViews.Count == 0 || _stage == IntPtr.Zero) return;
             const int Cap = 1024;
             ulong* nodes = stackalloc ulong[Cap];
             int* indices = stackalloc int[Cap];
             uint len = 0;
-            int rc = Native.yio_list_take_pending_binds(h, nodes, indices, Cap, &len);
+            int rc = Native.yio_list_take_pending_binds((StageHandle*)_stage, nodes, indices, Cap, &len);
             if (rc != 0) return;
-            for (int i = 0; i < len; i++)
+            // BindItem may synchronously close the host between two rows.
+            for (int i = 0; i < len && _stage != IntPtr.Zero; i++)
             {
                 ulong slotNode = nodes[i];
                 int itemIndex = indices[i];
-                ListView lv = FindListViewAncestor(h, slotNode);
+                ListView lv = FindListViewAncestor(slotNode);
                 if (lv == null || lv._bindItem == null) continue;
                 ListItem item = (ListItem)_registry.GetOrCreate(slotNode);
                 item._index = itemIndex;
@@ -3721,8 +3720,9 @@ namespace Yio
             }
         }
 
-        ListView FindListViewAncestor(StageHandle* h, ulong slotNode)
+        ListView FindListViewAncestor(ulong slotNode)
         {
+            StageHandle* h = (StageHandle*)_stage;
             ulong cur = slotNode;
             for (int i = 0; i < 100_000; i++)
             {
