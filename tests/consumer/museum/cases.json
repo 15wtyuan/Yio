@@ -266,7 +266,24 @@
     {"checks":[{"id":"vw","size":[240,28]},{"id":"vh","size":[160,28]},{"id":"vmin","size":[160,28]},{"id":"vmax","size":[240,28]},{"id":"safe-inner","size":[216,84]}]}
   ],
   "L05": [
-    {"checks":[{"id":"short","size":[200,96]},{"id":"long","size":[200,96]}]}
+    {"checks":[{"id":"short","size":[200,96],"at":[4,4],"color":"80b6a0"},{"id":"long","size":[200,96],"at":[4,4],"color":"80b6a0"},{"id":"rail","at":[3,3],"color":"80b6a0"},{"id":"snap-page","text":"第 1 / 3 页"},{"id":"snap-events","text":"结算 1 次"}]},
+    {"touch":["start","rail",150,23],"checks":[]},
+    {"touch":["move","rail",100,23],"checks":[]},
+    {"touch":["move","rail",35,23],"checks":[]},
+    {"touch":["end","rail",35,23],"wait_ms":1200,"checks":[{"id":"rail","at":[3,3],"color":"f0b43c"},{"id":"snap-page","text":"第 2 / 3 页"},{"id":"snap-offset","text":"180 px"},{"id":"snap-events","text":"结算 2 次"}]},
+    {"click":"next-page","wait_ms":1200,"checks":[{"id":"rail","at":[3,3],"color":"afa6d1"},{"id":"snap-page","text":"第 3 / 3 页"},{"id":"snap-offset","text":"360 px"},{"id":"snap-events","text":"结算 3 次"}]},
+    {"click":"next-page","wait_ms":300,"checks":[{"id":"snap-events","text":"结算 3 次"}]},
+    {"click":"first-page","wait_ms":180,"checks":[{"id":"rail","at":[3,3],"color":"80b6a0"},{"id":"snap-page","text":"第 1 / 3 页"},{"id":"snap-offset","text":"0 px"},{"id":"snap-events","text":"结算 4 次"}]},
+    {"click":"reset","checks":[{"id":"snap-page","text":"第 1 / 3 页"},{"id":"snap-offset","text":"0 px"},{"id":"snap-events","text":"结算 1 次"}]},
+    {"click":"calibrate","checks":[{"id":"snap-first","relative":"rail","pos":[0,0],"size":[120,50]}]},
+    {"click":"next-page","wait_ms":1000,"checks":[{"id":"snap-middle","relative":"rail","pos":[50,0]},{"id":"snap-offset","text":"150 px"},{"id":"snap-events","text":"结算 2 次"}]},
+    {"click":"next-page","wait_ms":1000,"checks":[{"id":"snap-last","relative":"rail","pos":[60,0]},{"id":"snap-offset","text":"220 px"},{"id":"snap-page","text":"第 3 / 3 页"},{"id":"snap-events","text":"结算 3 次"}]},
+    {"wheel":["long",6],"wait_ms":700,"checks":[{"id":"long","at":[100,75],"color":"f0b43c"},{"id":"short","at":[5,4],"color":"80b6a0"},{"id":"sample","at":[210,24],"color":"1f322d"}]},
+    {"touch":["start","short",160,86],"checks":[]},
+    {"touch":["move","short",141,55],"checks":[]},
+    {"touch":["move","short",118,8],"checks":[]},
+    {"touch":["end","short",118,8],"wait_ms":1100,"checks":[{"id":"short","at":[100,86],"color":"f0b43c"},{"id":"long","at":[100,75],"color":"f0b43c"},{"id":"sample","at":[210,24],"color":"1f322d"}]},
+    {"wheel":["long",-6],"wait_ms":700,"checks":[{"id":"long","at":[5,4],"color":"80b6a0"},{"id":"short","at":[100,86],"color":"f0b43c"}]}
   ],
   "A01": [
     {"checks":[{"id":"count","relative":"static-axis","pos":[-49,12],"size":[100,34]},{"id":"state-card","relative":"state-axis","pos":[1,12]},{"id":"frame-card","relative":"frame-axis","pos":[1,12]}]},

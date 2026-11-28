@@ -32,6 +32,16 @@ public partial class Museum
                         Pressed = action == "down" });
                     await Frames();
                 }
+                if (step.TryGetProperty("wheel", out var wheel))
+                {
+                    var box = page.Get<Yio.Node>(wheel[0].GetString()).Geometry.WorldRect;
+                    int turns = wheel[1].GetInt32();
+                    var point = stage.ToViewport(new Vector2(box.X+box.Width/2, box.Y+box.Height/2));
+                    Input.ParseInputEvent(new InputEventMouseButton { Position = point, Pressed = true,
+                        ButtonIndex = turns > 0 ? MouseButton.WheelDown : MouseButton.WheelUp,
+                        Factor = System.Math.Abs(turns) });
+                    await Frames();
+                }
                 if (step.TryGetProperty("touch", out var touch))
                 {
                     string action = touch[0].GetString();
