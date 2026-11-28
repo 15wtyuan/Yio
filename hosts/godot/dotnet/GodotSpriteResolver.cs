@@ -4,51 +4,40 @@ using Godot;
 
 namespace Yio
 {
-    /// <summary>Godot sprite lookup：纹理 RID + 图集内子区 UV + 原始像素尺寸。</summary>
     public struct GodotSpriteLookup
     {
         public Rid Tex;
-        /// <summary>atlas 子区（u0, v0, u1, v1）——C# 侧线性重映射 mesh UV 用。</summary>
+        /// <summary>图集区域的归一化坐标，依次为 u0、v0、u1、v1。</summary>
         public Vector4 UvRect;
         public int OrigW;
         public int OrigH;
         public bool Found;
-        /// <summary>参与闲置回收的图集页键。</summary>
+        /// <summary>仅受闲置回收管理的图片图集页带此键。</summary>
         public (int AtlasIdx, int Page)? PageKey;
     }
 
     public sealed class GodotSpriteResolver
     {
-        /// <summary>按真实时间记录最后一次绘制，不受游戏暂停影响。</summary>
         struct PageEntry
         {
             public ImageTexture Tex;
             public float LastUsed;
         }
 
-        // sprite_key → (atlasIdx, page, uvRect(u0,v0,u1,v1), origW, origH)。所有 atlas 合并一张全局表。
         Dictionary<string, (int atlasIdx, int page, Vector4 uv, int ow, int oh)> _sprites;
-        // 页纹理缓存：(atlasIdx, page) → entry；null = 加载失败已缓存。
         readonly Dictionary<(int, int), PageEntry> _pageCache = new();
-        // 字体图集页：path → 全区域 lookup（RegisterFontAtlasPage 注入，优先于 sprite 表）。
         internal readonly Dictionary<string, Texture2D> SceneTextures = new();
         readonly Dictionary<string, GodotSpriteLookup> _fontPages = new();
-        // 页文件名表：(atlasIdx, page) → png 文件名（懒加载用）。
         List<List<string>> _atlasPages;
-        // 页懒加载委托：pageFileName（如 "icons.png"）→ 纹理。null = 全 miss。
         Func<string, ImageTexture> _loadPage;
-        // miss 去重告警。
         readonly HashSet<string> _warned = new();
         readonly List<(int, int)> _evictScratch = new();
 
-        /// <summary>
-        /// 页纹理逐出宽限期（秒）：一页从最后一次被画起计时，超时即释放（#62
-        /// expireAfterAccess 语义；每次被画续命）。≤0 禁用逐出。
-        /// </summary>
+        /// <summary>按真实时间计算图片图集页的闲置秒数。设为零或负值可关闭回收。</summary>
         public float PageEvictionGraceSeconds { get; set; } = 10f;
-        /// <summary>当前缓存的页纹理数（含未过宽限期的闲置页）。</summary>
+        /// <summary>页缓存条目数，包含已记录的加载失败。</summary>
         public int PagesAlive => _pageCache.Count;
-        /// <summary>会话累计逐出页数。验收读数：逐出后重载应 +1 且不再变。</summary>
+        /// <summary>已回收的图集页总次数。</summary>
         public int PagesEvictedTotal { get; private set; }
 
         public void Init(List<AtlasManifest> atlases, Func<string, ImageTexture> loadPage)
@@ -82,7 +71,7 @@ namespace Yio
         static Vector4 SpriteUvRange(float left, float top, float right, float bottom)
             => new(left, bottom, right, top);
 
-        /// <summary>查 sprite（font 页优先）。miss 返 Found=false（调用方 fallback 白纹理）。</summary>
+        /// <summary>依次查找场景纹理、字体页和图片图集，未命中时 Found 为 false。</summary>
         public GodotSpriteLookup GetSprite(string path)
         {
             if (string.IsNullOrEmpty(path)) return default;
@@ -104,7 +93,7 @@ namespace Yio
                 {
                     look.Tex = tex.GetRid();
                     return look;
-                }                // 页未加载成功：按未命中处理（fallback 白纹理，不崩）。
+                }
                 if (_warned.Add(path))
                     GD.PrintErr($"[GodotSpriteResolver] page texture unavailable for '{path}'");
                 look.Found = false;
@@ -115,14 +104,13 @@ namespace Yio
             return default;
         }
 
-        /// <summary>注册字体图集页（FontAtlasSync sink 调用）：path 全区域命中。</summary>
         public void RegisterFontAtlasPage(string path, ImageTexture tex)
         {
             _fontPages[path] = new GodotSpriteLookup
             {
                 Found = true,
                 Tex = tex.GetRid(),
-                // 字体页整页 [0,1]（blob UV 已是页内归一坐标，无需重映射）。
+                // 字形网格已使用字体页内的归一化 UV。
                 UvRect = new Vector4(0f, 0f, 1f, 1f),
             };
         }
@@ -142,11 +130,10 @@ namespace Yio
                 return false;
             string fileName = _atlasPages[atlasIdx][page];
             tex = _loadPage(fileName);
-            _pageCache[(atlasIdx, page)] = new PageEntry { Tex = tex, LastUsed = NowSeconds }; // null 也缓存（加载失败不重试）
+            _pageCache[(atlasIdx, page)] = new PageEntry { Tex = tex, LastUsed = NowSeconds };  // 缓存失败结果，避免每帧重试。
             return tex != null;
         }
 
-        /// <summary>#62 盖章续命：本页仍被画/被查询（expireAfterAccess 的 access）。</summary>
         public void StampPage((int AtlasIdx, int Page) key)
         {
             if (_pageCache.TryGetValue(key, out var e) && e.Tex != null)
@@ -156,7 +143,6 @@ namespace Yio
             }
         }
 
-        /// <summary>释放超过宽限期的图片图集页。字体图集由后端单独持有。</summary>
         public void Sweep()
         {
             float grace = PageEvictionGraceSeconds;
@@ -181,7 +167,7 @@ namespace Yio
             foreach (var kv in _pageCache)
                 kv.Value.Tex?.Dispose();
             _pageCache.Clear();
-            // 字体页归 backend 拥有（FontAtlasSync sink 建），此处只清表。
+            // 字体页的 ImageTexture 由后端持有和释放。
             _fontPages.Clear();
             _sprites?.Clear();
             SceneTextures.Clear();

@@ -1,21 +1,17 @@
-// 每个镜像持有一个 CanvasItem RID，可在挂载容器之间移动。
-
 using System.Collections.Generic;
 using Godot;
 
 namespace Yio
 {
-    /// <summary>Godot 镜像宿主：CanvasItem 工厂 + 材质面 + clip/逐出心跳（首版 no-op）。</summary>
     public sealed class GodotMirrorHost : IMirrorHost
     {
         internal readonly GodotMaterialCache Materials;
         internal readonly GodotSpriteResolver Sprites;
         internal readonly Rid WhiteTex;
-        // ImageTexture 包装对象必须持引用：只留 RID 的话 C# GC 会释放 native 纹理
-        //（GodotObject 终结器释放 RID——散链接同程序集后全字段持有是铁律）。
+        // 纹理 RID 不持有资源引用，镜像宿主须保留并释放 ImageTexture。
         readonly ImageTexture _whiteTexOwner;
 
-        /// <summary>跨 Stage 排序基址（多 Stage 时由驱动下发；单 Stage 恒 0）。</summary>
+        /// <summary>同一视口内各舞台的绘制顺序偏移。</summary>
         internal int SortBase = 0;
         internal long MeshUploads;
 
@@ -34,36 +30,27 @@ namespace Yio
 
         public bool IsContainerAlive(object container) => container is Rid r && r.IsValid;
 
-        /// <summary>
-        /// clip 链推送：中性 MirrorPool 每帧对 blob 表里每个 ctx 全量重设（idle 全 Skip
-        /// 帧也刷）——经 cache 写该 ctx 的共享 + per-item 材质。
-        /// </summary>
         public void PushClipEntries(uint clipContext, List<ClipEntryView> entries) =>
             Materials.SetClipEntries(clipContext, entries);
 
-        /// <summary>#62 页逐出心跳：每帧扫闲置页（宽限/盖章细节在 resolver）。</summary>
         public void SweepPages() => Sprites?.Sweep();
 
         internal void Dispose()
         {
-            // 经包装对象释放(而非裸 FreeRid)——终结器不再重复释放同一 RID。
             _whiteTexOwner?.Dispose();
         }
     }
 
-    /// <summary>Godot 渲染对象：CanvasItem RID + ArrayMesh 包装。</summary>
     public sealed class GodotMirrorObj : IMirrorObject
     {
         readonly GodotMirrorHost _host;
         readonly Rid _item;
         readonly ArrayMesh _mesh;
-        // draw 命令当前绑定的纹理 RID（变化时 clear+re-add）。default = 未提交。
         Rid _lastTex;
         Rid _parent;
         bool _visible = true;
-        // UpdateHeader 解析的 sprite look——UploadMesh 的 UV 重映射复用（调用序恒 Header 先）。
+        // 先读取帧头中的纹理和图集位置，上传网格时再用它们换算 UV。
         GodotSpriteLookup _look;
-        // #62 本帧绑定的图集页键（null=非页承载：字体页/miss/纯色——不参与续命）。
         (int AtlasIdx, int Page)? _boundPage;
 
         internal GodotMirrorObj(GodotMirrorHost host, object parent)
@@ -76,7 +63,6 @@ namespace Yio
 
         public bool VisuallyActive => _item.IsValid && _visible;
 
-        /// <summary>#62 盖章续命本对象绑定的图集页（无绑定页 no-op；Skip 帧不调用）。</summary>
         public void StampPage()
         {
             if (_boundPage.HasValue && _host.Sprites != null)
@@ -90,15 +76,12 @@ namespace Yio
             RenderingServer.CanvasItemSetVisible(_item, active);
         }
 
-        /// <summary>header 级更新：parent/变换/画序/modulate/材质/纹理。</summary>
         public void UpdateHeader(FrameBlob blob, int i, object parent)
         {
             var p = (Rid)parent;
             if (_parent != p) SetParentRid(p);
 
-            // 完整 world affine → Transform2D（列向量约定：p' = origin + x·xAxis + y·yAxis，
-            // 与 blob 六元组 x'=a·x+c·y+tx / y'=b·x+d·y+ty 逐项对应）。
-            // 顶点已 re-base 到节点本地——矩阵把本地映到 design world（canvas 坐标 1:1）。
+            // 局部顶点经此矩阵进入设计坐标。帧中的 (a,b)、(c,d) 对应 Godot 的两列基向量。
             RenderingServer.CanvasItemSetTransform(_item, new Transform2D(
                 new Vector2(blob.Ma(i), blob.Mb(i)),
                 new Vector2(blob.Mc(i), blob.Md(i)),
@@ -106,7 +89,6 @@ namespace Yio
             RenderingServer.CanvasItemSetDrawIndex(_item, (int)blob.SortKey(i) + _host.SortBase);
             RenderingServer.CanvasItemSetModulate(_item, new Color(1f, 1f, 1f, blob.Alpha(i)));
 
-            // 带实例参数的效果需要独立材质。
             byte prog = blob.Program(i);
             uint maskCtx = blob.MaskContext(i);
             Rid mat;
@@ -122,8 +104,6 @@ namespace Yio
             }
             RenderingServer.CanvasItemSetMaterial(_item, mat);
 
-            // 纹理解析：path_idx → path → sprite（字体页优先）；miss → 白纹理。
-            // 命中页键随 look 刷新（#62：绑定变化即续命语义转移）。
             _look = default;
             _boundPage = null;
             Rid tex = _host.WhiteTex;
@@ -142,8 +122,7 @@ namespace Yio
                 }
             }
 
-            // draw 命令：mesh RID 引用不变——几何更新（FULL）无需重提交；仅纹理变化时
-            // clear + re-add（add_mesh 的 texture 参数绑定 shader 内建 TEXTURE）。
+            // 绘制命令持有同一个网格 RID，只有更换绑定纹理才需要重建命令。
             if (_lastTex != tex)
             {
                 RenderingServer.CanvasItemClear(_item);
@@ -157,7 +136,6 @@ namespace Yio
         int _itemProgram;
         uint _itemClip;
 
-        /// <summary>program 3-7 恒 per-item（core 产 program 即带参数）；1 仅效果非零时。</summary>
         static bool NeedsItemMaterial(FrameBlob blob, int i, byte prog)
         {
             if (prog >= 3 && prog <= 7) return true;
@@ -198,7 +176,7 @@ namespace Yio
             }
             else if (prog == 3 || prog == 4)
             {
-                // 20 float 矩阵拆 3 行 (rgb 行 + 行 offset)——行 0/1/2 各取 cf[0..3]+off 等。
+                // 每个 RGB 输出通道使用矩阵一行的 RGB 系数和第 5 项偏置。
                 float[] cf = blob.ColorMatrix(i);
                 RenderingServer.MaterialSetParam(m, "cf_m0", new Vector4(cf[0], cf[1], cf[2], cf[4]));
                 RenderingServer.MaterialSetParam(m, "cf_m1", new Vector4(cf[5], cf[6], cf[7], cf[9]));
@@ -233,7 +211,6 @@ namespace Yio
             }
         }
 
-        /// <summary>重建 mesh（仅 FULL 行调用）。UV 命中 sprite 时重映射进图集子区。</summary>
         public void UploadMesh(FrameBlob blob, int i)
         {
             var seg = blob.ReadMesh(i);
@@ -250,7 +227,6 @@ namespace Yio
             }
             if (_look.Found)
             {
-                // blob UV 是全图 [0,1]——线性映射进 sprite 子区（对仗 RemapMeshUvToSprite）。
                 float u0 = _look.UvRect.X, v0 = _look.UvRect.Y;
                 float du = _look.UvRect.Z - u0, dv = _look.UvRect.W - v0;
                 for (int v = 0; v < vc; v++)
@@ -270,7 +246,7 @@ namespace Yio
             _host.MeshUploads++;
         }
 
-        /// <summary>#66 剔除补偿：Godot canvas 无 bounds 剔除，空实现（契约允许）。</summary>
+        /// <summary>此后端的 CanvasItem 无需额外扩展网格包围盒。</summary>
         public void CompensateBounds(FrameBlob blob, int i) { }
 
         public void ReparentIfUnder(object container, object root)

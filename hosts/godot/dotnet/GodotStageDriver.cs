@@ -6,7 +6,7 @@ namespace Yio
 {
     public partial class GodotStageDriver : Godot.Node
     {
-        /// <summary>资源目录同时支持项目路径和导出游戏。加载时读取当前构建代。</summary>
+        /// <summary>资源目录留空时，从项目中的 active.json 读取当前构建目录。</summary>
         [Export] public string BundlesRoot = "";
 
         GodotMaterialCache _materials;
@@ -16,8 +16,8 @@ namespace Yio
         YioHost _host;
         string _root;
         Rid _canvas;
-        float _designW, _designH;   // 设计分辨率（manifest 正主；_Ready 解析存底）
-        uint _modeU32;              // 适配模式（0=letterbox 1=fit-width 2=fit-height）
+        float _designW, _designH;
+        uint _modeU32;
 
         public YioHost Host => _host;
         public GodotYioBackend Backend => _host != null ? _backend : null;
@@ -77,7 +77,6 @@ namespace Yio
                 return;
             }
 
-            // manifest 先读（设计分辨率/字体清单正主）。
             RuntimeManifest runtime = null;
             string runtimeJson = ReadTextFile("yio.runtime.json");
             if (!string.IsNullOrEmpty(runtimeJson))
@@ -112,26 +111,21 @@ namespace Yio
             _host.MissingGlyphReport += msg => GD.PrintErr($"[Yio] missing glyphs (tofu):\n{msg}");
             _host.RuntimeWarning += msg => GD.PrintErr($"[Yio] {msg}");
 
-            // 渲染根：canvas 挂当前 viewport（design 坐标 1:1 直投——FRAGCOORD/canvas 均 y-down）。
             _canvas = RenderingServer.CanvasCreate();
             RenderingServer.ViewportAttachCanvas(GetViewport().GetViewportRid(), _canvas);
             _input = new GodotInputCollector();
             _textInput = new GodotTextInput(this);
             _backend.SetRuntimeRoot(_canvas, _input);
 
-            // 适配（三模式策略数学在 Rust——compute_adaptation 单源）：manifest 的
-            // design/match_mode 是正主。1:1 窗口时结果即恒等映射。
             _designW = designW; _designH = designH;
             _modeU32 = Yio.Bindings.YioAdaptMode.FromString(runtime?.match_mode) ?? 0u;
             GetViewport().SizeChanged += RecomputeAdaptation;
             RecomputeAdaptation();
 
-            // 引导序列（引擎无关）：packages → atlas manifests → image sizes。
             var boot = new YioBootstrapper(_host, new BundlesLoadSource(this),
                 msg => GD.PrintErr($"[GodotStageDriver] {msg}"));
             var bootResult = runtime != null ? boot.Boot(runtime) : null;
 
-            // 图集页懒加载（atlas/{page}.png → ImageTexture）。
             _backend.InitSprites(bootResult?.Atlases, pageName =>
             {
                 var bytes = ReadBytesFile($"atlas/{pageName}");
@@ -139,7 +133,6 @@ namespace Yio
                 return bytes != null && img.LoadPngFromBuffer(bytes) == Error.Ok ? ImageTexture.CreateFromImage(img) : null;
             });
 
-            // manifest 字体注册（family/file/default/fallback + 回退链）。
             boot.RegisterFonts(runtime);
 
             RegisterLayer();
@@ -157,8 +150,6 @@ namespace Yio
             if (_ownsInput) _textInput?.Frame();
         }
 
-        /// <summary>引擎事件 → collector 缓冲（CollectInput 帧消费；窗口 top-left y-down
-        /// 与 design 同构，坐标零映射直入）。</summary>
         public override void _Input(InputEvent @event)
         {
             if (_input == null || !IsInputOwner()) return;
@@ -170,7 +161,6 @@ namespace Yio
 
         public override void _Notification(int what)
         {
-            // 窗口 resize → 适配重算（fit 模式画布一维随窗口流动；letterbox 黑边重居中）。
             if (what == NotificationOsImeUpdate && _ownsInput) SetImePreedit(DisplayServer.ImeGetText());
             if (what == NotificationWMWindowFocusOut) { _input?.CancelTouches(); _textInput?.Release(); }
             if (what == NotificationWMSizeChanged)
@@ -212,9 +202,7 @@ namespace Yio
             _input.MapOffX = r.offset_x;
             _input.MapOffY = r.offset_y;
 
-            // canvas 变换：design → screen（含 letterbox 偏移与缩放）。RS per-canvas 版本
-            //（viewport 属性对 RS 直建 canvas 无效——GDScript 探针实验定案；item 变换与
-            // canvas 变换叠加语义 screen = canvasT × itemT × vertex 已实测验证）。
+            // 这里的画布由 RenderingServer 直接创建，视口缩放与偏移须施加到这个画布上。
             var adaptT = new Transform2D(
                 new Vector2(r.scale, 0f), new Vector2(0f, r.scale),
                 new Vector2(r.offset_x, r.offset_y));
@@ -242,7 +230,7 @@ namespace Yio
             _backend = null;
         }
 
-        /// <summary>页面实例化（pkg 必须已在 manifest packages 段——_Ready 已 load）。</summary>
+        /// <summary>从已加载的包实例化组件，失败时记录错误并返回 null。</summary>
         public Container Instantiate(string pkgName, string compPath)
         {
             try { return _host.Instantiate(pkgName, compPath); }

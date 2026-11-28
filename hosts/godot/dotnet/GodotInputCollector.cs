@@ -1,4 +1,3 @@
-// 输入边沿按到达顺序保留到下一次舞台更新。
 using System.Collections.Generic;
 using Godot;
 using Yio.Bindings;
@@ -10,11 +9,10 @@ namespace Yio
         readonly List<PointerEvent> _pointerEdge = new();
         readonly List<KeyEvent> _keys = new();
         readonly List<uint> _text = new();
-        Vector2 _mousePos;                 // 指针位置（design 坐标——入缓冲时已映射）
+        Vector2 _mousePos;  // 入队时已转换为设计坐标。
         float _wheelX, _wheelY;
         readonly Dictionary<int, Vector2> touches = new();
 
-        // 将视口输入映射回布局使用的设计坐标。
         internal float MapScale = 1f;
         internal float MapOffX;
         internal float MapOffY;
@@ -25,7 +23,7 @@ namespace Yio
             return new Vector2((screen.X - MapOffX) / s, (screen.Y - MapOffY) / s);
         }
 
-        /// <summary>Driver._Input 转发入口（帧内可多次，CollectInput 消费清空）。</summary>
+        /// <summary>缓存 Godot 窗口事件，供下一次舞台更新读取。</summary>
         public void OnInputEvent(InputEvent e)
         {
             if (e.Device == InputEvent.DeviceIdEmulation) return;
@@ -79,12 +77,11 @@ namespace Yio
                     {
                         key_code = (uint)code,
                         modifiers = (byte)((k.ShiftPressed ? 1 : 0) | (k.CtrlPressed ? 2 : 0) | (k.AltPressed ? 4 : 0)),
-                        // 系统重复键延续 keydown，字符提交由文本通道负责。
                         is_down = k.Pressed,
                         pad0 = 0, pad1 = 0,
                     });
                 }
-                // 字符通道：keydown 的可打印字符（非 echo——长按不重复插字）。
+                // 系统重复会产生按键事件，文本通道只提交首次按下的字符。
                 bool printable = k.Unicode is >= 0x20 and < 0x7f or >= 0xa0;
                 if (k.Pressed && printable && !k.Echo && !k.CtrlPressed && !k.MetaPressed)
                     _text.Add((uint)k.Unicode);
@@ -115,13 +112,12 @@ namespace Yio
             touches.Clear();
         }
 
-        /// <summary>将缓存的窗口事件投递到舞台。</summary>
         public void Collect(System.IntPtr stage)
         {
             if (stage == System.IntPtr.Zero) return;
             StageHandle* h = (StageHandle*)stage.ToPointer();
 
-            // 指针：边沿事件优先逐条发；无边沿帧发一条 Move（hover 状态机依赖每帧位置）。
+            // 鼠标静止时，控件仍可能移入指针下方，需要逐帧刷新悬停状态。
             if (_pointerEdge.Count > 0)
             {
                 var arr = _pointerEdge.ToArray();
@@ -139,7 +135,6 @@ namespace Yio
                 Native.yio_stage_set_input(h, &ev, 1);
             }
 
-            // 键盘（帧内多条一次发；无事件发空——core 侧无键盘输入）。
             if (_keys.Count > 0)
             {
                 var arr = _keys.ToArray();
@@ -152,7 +147,6 @@ namespace Yio
                 Native.yio_stage_set_key_input(h, null, 0);
             }
 
-            // 文本（UTF-32 码点）。
             if (_text.Count > 0)
             {
                 var arr = _text.ToArray();
@@ -161,7 +155,7 @@ namespace Yio
                 _text.Clear();
             }
 
-            // 滚轮（帧内累积合并；notch 单位——core 每 100 design px/格）。
+            // 滚轮增量以格为单位，由核心换算为滚动距离。
             if (_wheelX != 0f || _wheelY != 0f)
             {
                 var ev = new WheelEvent { x = _mousePos.X, y = _mousePos.Y, delta_x = _wheelX, delta_y = _wheelY };

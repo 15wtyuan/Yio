@@ -11,11 +11,11 @@ namespace Yio
         readonly MirrorPool _pool = new();
         readonly GodotMirrorHost _mirror;
         internal readonly GodotSpriteResolver Sprites = new();
-        Rid _canvas;                       // 屏幕 root canvas（driver 经 SetRuntimeRoot 注入）
-        GodotInputCollector _input;        // Driver 注入（事件缓冲 + 帧消费）
+        Rid _canvas;
+        GodotInputCollector _input;
         byte[] _frameBuf;
-        uint _lastFfiPanicCount;           // FFI panic 兜底计数上次采样
-        // 字体页纹理拥有者（resolver 只存 RID）——Dispose 时统一释放。
+        uint _lastFfiPanicCount;
+        // 后端持有并释放字体页的 ImageTexture，解析器只保存 RID。
         readonly System.Collections.Generic.Dictionary<uint, ImageTexture> _fontPages = new();
 
         public GodotYioBackend(GodotMaterialCache materials)
@@ -23,14 +23,13 @@ namespace Yio
             _mirror = new GodotMirrorHost(materials, Sprites);
         }
 
-        /// <summary>driver 注入渲染根 canvas + 输入采集器（必须在第一次 SyncFrame 前）。</summary>
+        /// <summary>应在同步第一帧前设置舞台画布和输入源。</summary>
         public void SetRuntimeRoot(Rid canvas, GodotInputCollector input)
         {
             _canvas = canvas;
             _input = input;
         }
 
-        /// <summary>图集页懒加载入口（driver 经 InitSprites 注入产物目录）。</summary>
         public void InitSprites(System.Collections.Generic.List<AtlasManifest> atlases,
             Func<string, ImageTexture> loadPage) =>
             Sprites.Init(atlases, loadPage);
@@ -95,7 +94,6 @@ namespace Yio
                 msg => GD.PrintErr($"[GodotYioBackend] {msg}"));
         }
 
-        /// <summary>当前镜像渲染对象数（CI smoke 树级/投影不分叉断言用——两引擎同量级）。</summary>
         internal void SetMount(uint slot, Rid canvas) => _pool.SetMountContainer(slot, canvas);
         internal void ClearMount(uint slot) => _pool.ClearMountContainer(slot, _canvas, _mirror);
 
@@ -106,7 +104,6 @@ namespace Yio
         public long MeshUploads => _mirror.MeshUploads;
         public int VisibleMeshBatches => System.Linq.Enumerable.Count(_pool.Objs, o => ((IMirrorObject)o).VisuallyActive);
 
-        /// <summary>dump 当前镜像池状态（Godot 渲染视角，批 B 验收探针用）。</summary>
         public string DumpMirrorState()
         {
             var sb = new System.Text.StringBuilder();

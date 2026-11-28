@@ -59,8 +59,7 @@ func sprite(key: String) -> AtlasTexture:
 	result.region = Rect2(roundf(item.uv[0]*size.x),roundf(item.uv[1]*size.y),item.orig[0],item.orig[1])
 	return result
 
-# Pass the sprite keys retained by visible pages after replacing a page. AtlasTexture keeps
-# an outstanding caller's texture alive until the last draw using it finishes.
+# AtlasTexture keeps its page alive after eviction as long as a caller holds the sprite.
 func retain_sprites(keys: PackedStringArray) -> void:
 	var keep: Dictionary = {}
 	for key in keys:

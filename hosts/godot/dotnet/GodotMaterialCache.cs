@@ -1,5 +1,3 @@
-// 纹理由 CanvasItem 绑定。材质按着色程序和裁剪上下文复用。
-
 using System.Collections.Generic;
 using Godot;
 
@@ -7,16 +5,14 @@ namespace Yio
 {
     public sealed class GodotMaterialCache
     {
-        const int MaxEntries = 4;        // core render::MAX_CLIP_CHAIN 同值（shader 数组定长）
-        const int PolyVec4PerEntry = 8;  // 每 entry polygon 点槽：16 点 × 2 float = 8 vec4
+        const int MaxEntries = 4;  // 与核心的 MAX_CLIP_CHAIN 和着色器数组长度一致。
+        const int PolyVec4PerEntry = 8;  // 每个 vec4 容纳两个二维顶点。
 
-        // —— 公共 shader 段（拼接进各 program 变体）——
-
-        // 裁剪形状与核心命中测试使用相同坐标。保留顶点色，供后续片元程序采样。
+        // 片元裁剪与核心命中测试都使用设计坐标。
         const string ClipUniforms = @"
 varying vec4 yio_vertex_color;
 void vertex() { yio_vertex_color = COLOR; }
-uniform vec2 yio_adapt_off = vec2(0.0);   // 适配逆映射（driver 设置；1:1 恒等）
+uniform vec2 yio_adapt_off = vec2(0.0);
 uniform float yio_adapt_scale = 1.0;
 uniform vec4 clip_frame0[4];   // (A, C, Tx, shapeKind)
 uniform vec4 clip_frame1[4];   // (B, D, Ty, rectKind)
@@ -24,13 +20,11 @@ uniform vec4 clip_rect[4];     // (w, h, poly_count, _)
 uniform vec4 clip_radii0[4];   // (tl_rx, tl_ry, tr_rx, tr_ry)
 uniform vec4 clip_radii1[4];   // (br_rx, br_ry, bl_rx, bl_ry)
 uniform vec4 clip_circle[4];   // (cx, cy, r, _)
-uniform vec4 clip_poly[32];    // 每 entry 8 vec4 × 2 点
+uniform vec4 clip_poly[32];    // 每个裁剪多边形占 8 个 vec4，每个 vec4 存两个顶点。
 uniform float clip_count;
 ";
         const string ClipApply = @"
-    // designPos：FRAGCOORD 逆映射回 design 坐标（适配开启时 canvas 变换 = design·scale
-    // + offset——FRAGCOORD 是变换后的屏幕像素）。全局 uniform 由 driver 适配重算时设置
-    //（1:1 时为恒等），所有材质共享，无 per-material 传递。
+    // 宿主为每个材质设置视口变换，用它将片元位置还原到裁剪使用的设计坐标。
     vec2 design_pos = (FRAGCOORD.xy - yio_adapt_off) / yio_adapt_scale;
     for (int e = 0; e < 4; e++) {
         if (e >= int(clip_count)) break;
@@ -98,8 +92,6 @@ uniform vec4 cf_m2 = vec4(0.0, 0.0, 1.0, 0.0);
         dot(cf_m2.xyz, COLOR.rgb) + cf_m2.w);
 ";
 
-        // —— 各 program 变体（效果 uniform 段 + 主 fragment）——
-
         const string UnlitCode = @"
 shader_type canvas_item;
 " + ClipUniforms + @"
@@ -166,7 +158,6 @@ void fragment() {
         rgb = mix(rgb, underlay_color2.rgb, ua * (1.0 - a));
         a += ua * (1.0 - a);
     }
-    // outline：居中描边，单坡道（cov = saturate(halfW + 0.5 - |edge|)，带宽精确）。
     if (outline_width > 0.001) {
         float half_w = outline_width * 0.5;
         float cov = clamp(half_w + 0.5 - abs(edge), 0.0, 1.0);
@@ -175,7 +166,6 @@ void fragment() {
         rgb = mix(rgb, outline_color.rgb, oa * (1.0 - a));
         a += oa * (1.0 - a) * clamp(0.5 - edge, 0.0, 1.0);
     }
-    // glow：edge 外晕开，曲线衰减到 glow_ext。
     if (glow_color.a > 0.001) {
         float out_dist = max(-edge, 0.0);
         float glow_ext = max(glow_power, 1.0);
@@ -224,8 +214,7 @@ void fragment() {
 }
 ";
 
-        // box-shadow：圆角矩形 SDF × 0.5·erfc 高斯指示（长尾不截断，贴浏览器柔散）。
-        // UV 由 core 编码为「顶点 − 形状中心」（像素量纲）；inset 翻符号做内阴影。
+        // 阴影的 UV 表示顶点相对形状中心的像素偏移。
         const string ShadowCode = @"
 shader_type canvas_item;
 " + ClipUniforms + @"
@@ -253,9 +242,7 @@ void fragment() {
 }
 ";
 
-        // 背景渐变：UV = box 局部像素坐标（core 编码 raw 直通）；stops 预乘插值反预乘
-        //（CSS 渐变语义，rgba→transparent 无灰边）；末步与 vcol source-over 合成。
-        // 未用槽由 MirrorObj 填「末 stop 色 @pos=1」——段搜索自然退化，无需 count uniform。
+        // 渐变的 UV 是盒内像素坐标。色标按预乘颜色插值，未用的槽填末色。
         const string GradCommon = @"
 uniform float grad_kind = 0.0;
 uniform vec4 grad_geom = vec4(1.0, 0.0, 0.0, 1.0);   // linear: (dir.xy, t0, inv_span)
@@ -326,12 +313,9 @@ void fragment() {
 ";
 
         readonly Shader[] _shaders = new Shader[8];
-        // 材质缓存：key (program, ctx) → RID。ctx=0 无 clip（clip_count=0）。
         readonly Dictionary<(int prog, uint ctx), Rid> _cache = new();
-        // per-ctx clip 链数组（新建材质时带上；SetClipEntries 刷新该 ctx 已缓存实例）。
         readonly Dictionary<uint, ClipArrays> _clipByCtx = new();
-        // per-item 效果材质登记：RID → 所属 ctx（SetClipEntries 刷新时须覆盖——
-        // 这些材质不在 _cache，但节点既带效果又带祖先裁剪时 clip 链同样要新）。
+        // 节点独占的效果材质也要随祖先裁剪链和视口适配更新。
         readonly Dictionary<Rid, uint> _itemMats = new();
 
         Vector2 _viewOffset;
@@ -371,14 +355,10 @@ void fragment() {
                 _shaders[i] = new Shader { Code = codes[i] };
         }
 
-        /// <summary>program 的 Shader 资源（MirrorObj 建 per-item clone 材质用）。</summary>
         public Shader GetShader(int program) =>
             (program >= 0 && program < _shaders.Length) ? _shaders[program] : _shaders[0];
 
-        /// <summary>
-        /// 取 (program, ctx) 材质。共享实例（无 per-item 效果参数的节点用）；
-        /// ctx>0 时材质带该 ctx 的 clip 链（首帧路径：MirrorPool 先 PushClipEntries 后 Get）。
-        /// </summary>
+        /// <summary>返回按着色程序和裁剪上下文共享的材质。上下文 0 表示没有裁剪。</summary>
         public Rid Get(int program, uint maskContext)
         {
             var key = (program, maskContext);
@@ -392,7 +372,7 @@ void fragment() {
             return rid;
         }
 
-        /// <summary>节点独立的效果参数需要独立材质。</summary>
+        /// <summary>创建独占效果材质，节点销毁或更换材质时应调用 ReleaseItemMaterial。</summary>
         public Rid CreateItemMaterial(int program, uint maskContext)
         {
             Rid rid = RenderingServer.MaterialCreate();
@@ -411,7 +391,6 @@ void fragment() {
             RenderingServer.FreeRid(mat);
         }
 
-        /// <summary>更新裁剪链和已使用该链的材质。</summary>
         public void SetClipEntries(uint maskContext, List<ClipEntryView> entries)
         {
             var c = new ClipArrays();
@@ -419,21 +398,20 @@ void fragment() {
             for (int e = 0; e < n; e++)
             {
                 var en = entries[e];
-                // 双独立 kind：frame0.w = shapeKind（0 无 / 1 circle / 2 polygon），
-                // frame1.w = rectKind（0 无 / 1 直角 / 2 圆角）。
+                // 两个 w 分量分别编码形状和矩形裁剪，两种裁剪可以同时生效。
                 float shapeKind = !en.HasShape ? 0f : (en.ShapeKind == 1 ? 2f : 1f);
                 float rectKind = !en.HasRect ? 0f : (en.HasRadii ? 2f : 1f);
                 c.F0[e] = new Vector4(en.A, en.C, en.Tx, shapeKind);
                 c.F1[e] = new Vector4(en.B, en.D, en.Ty, rectKind);
                 c.Rect[e] = new Vector4(en.W, en.H, en.Poly.Length, 0f);
-                // Radii [TL, TR, BR, BL] 各 (rx, ry)：r0 = TL+TR、r1 = BR+BL。
+                // 每个角使用一对半径，从左上角开始顺时针排列。
                 c.R0[e] = new Vector4(en.Radii[0].X, en.Radii[0].Y, en.Radii[1].X, en.Radii[1].Y);
                 c.R1[e] = new Vector4(en.Radii[2].X, en.Radii[2].Y, en.Radii[3].X, en.Radii[3].Y);
                 c.Circ[e] = new Vector4(en.CircleCx, en.CircleCy, en.CircleR, 0f);
                 int slot = e * PolyVec4PerEntry;
                 for (int k = 0; k + 1 < en.Poly.Length && k < PolyVec4PerEntry * 2; k += 2)
                     c.Poly[slot + k / 2] = new Vector4(en.Poly[k].X, en.Poly[k].Y, en.Poly[k + 1].X, en.Poly[k + 1].Y);
-                // 奇数点数：末点重复进尾槽（crossing 判定用 poly_count 截断，重复点不参与）。
+                // 补齐最后一对顶点，着色器按实际顶点数判定包含关系。
                 if ((en.Poly.Length & 1) == 1 && en.Poly.Length <= PolyVec4PerEntry * 2)
                 {
                     var last = en.Poly[en.Poly.Length - 1];
