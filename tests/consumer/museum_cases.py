@@ -20,6 +20,18 @@ def browser_cases(page, home, cases, evidence):
                 page.wait_for_timeout(step["wait_ms"])
             page.evaluate("document.fonts.ready")
             page.evaluate("Promise.all(Array.from(document.images, img => img.decode()))")
+            page.evaluate("""async () => {
+                const urls = new Set();
+                for (const node of document.querySelectorAll('[id]')) {
+                    const match = /^url\\("(.*)"\\)$/.exec(getComputedStyle(node).backgroundImage);
+                    if (match && node.getClientRects().length) urls.add(match[1]);
+                }
+                await Promise.all(Array.from(urls, async url => {
+                    const image = new Image();
+                    image.src = url;
+                    await image.decode();
+                }));
+            }""")
             image = Image.open(io.BytesIO(page.screenshot(path=evidence / f"{specimen}-{len(states)}.png"))).convert("RGB")
             observations = []
             for probe in step["checks"]:

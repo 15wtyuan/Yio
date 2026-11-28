@@ -296,8 +296,16 @@ pub fn keyword_error(prop: &str, value: &str) -> Option<String> {
     let spec = find_css_prop(prop)?;
     if let CssValueParser::Keyword(allowed) = &spec.parser {
         let value = value.trim();
-        if allowed.contains(&value) {
+        if allowed.contains(&value)
+            || (prop == "background-size" && value.split_ascii_whitespace().eq(["100%", "100%"]))
+        {
             return None;
+        }
+        if prop == "background-size" && value == "stretch" {
+            return Some(
+                "background-size:stretch is outside the fence; use 100% 100% to stretch both axes"
+                    .into(),
+            );
         }
         if prop == "display" && value == "inline" {
             return None;

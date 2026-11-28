@@ -347,9 +347,9 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
     },
     CssPropSpec {
         name: "background-size",
-        default: "stretch",
+        default: "auto",
         inherited: false,
-        parser: CssValueParser::Keyword(&["cover", "contain", "100%", "stretch"]),
+        parser: CssValueParser::Keyword(&["auto", "cover", "contain", "100%", "100% 100%"]),
     },
     CssPropSpec {
         name: "background-repeat",

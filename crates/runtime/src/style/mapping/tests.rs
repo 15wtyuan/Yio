@@ -485,16 +485,18 @@ fn apply_background_image_sets_field() {
         "url(icons/home.png)"
     ));
     assert_eq!(s.background_image.as_deref(), Some("icons/home.png"));
-    assert_eq!(s.background_size, BackgroundSize::Stretch);
+    assert_eq!(s.background_size, BackgroundSize::Auto);
 }
 
 #[test]
-fn apply_background_size_three_modes() {
+fn apply_background_size_modes() {
     use crate::style::resolved::BackgroundSize;
     for (val, mode) in [
         ("cover", BackgroundSize::Cover),
         ("contain", BackgroundSize::Contain),
-        ("100%", BackgroundSize::Stretch),
+        ("100%", BackgroundSize::Width),
+        ("auto", BackgroundSize::Auto),
+        ("100%  100%", BackgroundSize::Stretch),
     ] {
         let mut s = ResolvedStyle::default();
         assert!(
@@ -513,7 +515,7 @@ fn apply_background_size_three_modes() {
 #[test]
 fn apply_background_size_invalid_ignored() {
     use crate::style::resolved::BackgroundSize;
-    for val in ["auto", "50px", "100% 50%", "cover contain"] {
+    for val in ["stretch", "50px", "100% 50%", "cover contain"] {
         let mut s = ResolvedStyle::default();
         assert!(
             !apply_decl(&mut s, "background-size", val),
@@ -522,7 +524,7 @@ fn apply_background_size_invalid_ignored() {
         );
         assert_eq!(
             s.background_size,
-            BackgroundSize::Stretch,
+            BackgroundSize::Auto,
             "{} 不改默认",
             val
         );

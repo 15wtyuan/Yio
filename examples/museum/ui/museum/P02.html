@@ -8,19 +8,51 @@
     .fit-fill { object-fit:fill; }
     .fit-contain { object-fit:contain; }
     .fit-cover { object-fit:cover; }
+    .rack { display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; }
+    .background-rack { display:none; }
+    .background .front-rack { display:none; }
+    .background .background-rack { display:flex; }
+    .measure { width:72px; height:72px; background-color:#364b59; background-image:url("../reference/wide.png"); background-repeat:no-repeat; }
+    .bg-width { background-size:100%; }
+    .bg-stretch { background-size:100% 100%; }
+    .bg-cover { background-size:cover; }
+    .bg-contain { background-size:contain; }
+    .tiling { width:54px; height:40px; border-radius:6px; background-color:#364b59; background-image:url("../reference/tile.png"); }
+    .x { background-repeat:repeat-x; }
+    .y { background-repeat:repeat-y; }
+    .once { background-repeat:no-repeat; }
+    .row-label { color:#b5cdb7; font-size:15px; }
+    .background-rack { flex-direction:column; gap:10px; }
   </style>
 </head><body>
   <div class="sheet">
     <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P02</span></div>
     <div class="intro"><div class="heading">位图适配</div><div class="caption">同一张两端异色、中心带圆的位图，装入三个 96 × 96 格位。</div></div>
-    <div class="work"><div class="work-label">前景图 · object-fit</div>
-      <div id="sample" class="samples">
+    <div class="work"><div class="work-label">选择前景图或背景图，比较图案和保留下来的边。</div>
+      <div id="sample"><div class="rack front-rack">
         <div class="column"><img id="fill" class="spec-image fit-fill" src="../reference/wide.png" alt="拉伸"><span>fill</span></div>
         <div class="column"><img id="contain" class="spec-image fit-contain" src="../reference/wide.png" alt="完整显示"><span>contain</span></div>
         <div class="column"><img id="cover" class="spec-image fit-cover" src="../reference/wide.png" alt="居中裁切"><span>cover</span></div>
       </div>
+        <div class="background-rack">
+          <div class="row-label">保持左上角，观察下边缘与圆心。</div>
+          <div class="rack">
+          <div class="column"><div id="bg-width" class="measure bg-width"></div><span>100%</span></div>
+          <div class="column"><div id="bg-stretch" class="measure bg-stretch"></div><span>100% 100%</span></div>
+          <div class="column"><div id="bg-contain" class="measure bg-contain"></div><span>contain</span></div>
+          <div class="column"><div id="bg-cover" class="measure bg-cover"></div><span>cover</span></div>
+          </div>
+          <div class="row-label">同一张 24 × 16 图在四个方向组合中平铺。</div>
+          <div class="rack">
+          <div class="column"><div id="tile-both" class="tiling both"></div><span>repeat</span></div>
+          <div class="column"><div id="tile-x" class="tiling x"></div><span>repeat-x</span></div>
+          <div class="column"><div id="tile-y" class="tiling y"></div><span>repeat-y</span></div>
+          <div class="column"><div id="tile-once" class="tiling once"></div><span>no-repeat</span></div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="controls"><button class="action" id="swap-bitmap">切换宽图 / 高图</button><button class="link" id="reset">复位</button></div>
+    <div class="controls"><button class="action" id="toggle-background">前景 / 背景</button><button class="link" id="swap-bitmap">前景换图</button><button class="link" id="reset">复位</button></div>
     <div class="notes"><div>中格两端齐全，有留白。右格铺满，只保留中心一段。两格的圆形均保持正圆；换图后所有格位外框保持不动。</div><div class="source">ui/museum/P02.html</div></div>
   </div>
 </body></html>

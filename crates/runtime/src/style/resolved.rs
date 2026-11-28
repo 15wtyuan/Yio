@@ -159,14 +159,15 @@ pub enum SnapAlign {
     End = 3,
 }
 
-/// 默认按 Yio 的拉伸模式铺满盒子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum BackgroundSize {
-    #[default]
     Stretch = 0,
     Cover = 1,
     Contain = 2,
+    #[default]
+    Auto = 3,
+    Width = 4,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -865,7 +866,7 @@ impl Default for ResolvedStyle {
             display_mode: DisplayMode::Flex,
             background_color: None,
             background_image: None,
-            background_size: BackgroundSize::Stretch,
+            background_size: BackgroundSize::Auto,
             object_fit: ObjectFit::Fill,
             background_repeat: BackgroundRepeat::Repeat,
             background_gradient: None,
@@ -1106,8 +1107,8 @@ mod tests {
         assert_eq!(s.background_image, None, "默认无背景图");
         assert_eq!(
             s.background_size,
-            BackgroundSize::Stretch,
-            "默认 Stretch（100% 语义）"
+            BackgroundSize::Auto,
+            "使用图像原始尺寸"
         );
     }
 

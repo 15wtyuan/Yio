@@ -22,7 +22,10 @@ fn is_mergeable_mesh(rn: &RenderNode) -> bool {
         && !crate::render::is_tf_edit_synth(rn.node_id)
         && !matches!(
             rn.node_id >> 56,
-            super::REPLACED_BACKGROUND | super::REPLACED_BORDER | super::BORDER_IMAGE_SYNTH_BYTE
+            super::BACKGROUND_GAPS
+                | super::REPLACED_BACKGROUND
+                | super::REPLACED_BORDER
+                | super::BORDER_IMAGE_SYNTH_BYTE
         )
 }
 
@@ -234,7 +237,11 @@ pub(super) fn assign_group_layers(rows: &mut [RenderNode], primary: usize, next:
         row.mask_context = clip;
         *next += 1;
     }
-    for kind in [super::REPLACED_BACKGROUND, super::REPLACED_BORDER] {
+    for kind in [
+        super::BACKGROUND_GAPS,
+        super::REPLACED_BACKGROUND,
+        super::REPLACED_BORDER,
+    ] {
         if let Some(row) = rows.iter_mut().find(|row| row.node_id >> 56 == kind) {
             row.sort_key = *next;
             row.mask_context = clip;
@@ -248,7 +255,7 @@ pub(super) fn assign_group_layers(rows: &mut [RenderNode], primary: usize, next:
             && !super::is_back_shadow_synth(row.node_id)
             && !matches!(
                 row.node_id >> 56,
-                super::REPLACED_BACKGROUND | super::REPLACED_BORDER
+                super::BACKGROUND_GAPS | super::REPLACED_BACKGROUND | super::REPLACED_BORDER
             )
         {
             row.sort_key = *next;

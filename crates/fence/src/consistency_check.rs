@@ -2,7 +2,7 @@
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
-use yio_core::style::resolved::{BackgroundSize, BorderStyle, OverflowMode, ResolvedStyle};
+use yio_core::style::resolved::{BorderStyle, OverflowMode, ResolvedStyle};
 
 fn resolve_lp(lp: taffy::style::LengthPercentage) -> f32 {
     let cl = lp.into_raw();
@@ -19,17 +19,6 @@ fn has_border_width(s: &ResolvedStyle) -> bool {
         || resolve_lp(bw.right) > 0.0
         || resolve_lp(bw.bottom) > 0.0
         || resolve_lp(bw.left) > 0.0
-}
-
-fn has_background_image(s: &ResolvedStyle) -> bool {
-    match &s.background_image {
-        Some(img) => !img.is_empty() && img != "none",
-        None => false,
-    }
-}
-
-fn is_default_bg_size(s: &ResolvedStyle) -> bool {
-    matches!(s.background_size, BackgroundSize::Stretch)
 }
 
 pub fn check_consistency(
@@ -55,19 +44,6 @@ pub fn check_consistency(
                  draws one, so the browser preview will not match the runtime. \
                  Add `border-style:solid` (or use the `border:2px solid <color>` \
                  shorthand) so both render the border consistently."
-                    .to_string(),
-                line_map.source_location(node.span.start, file.to_string()),
-            ));
-        }
-
-        if has_background_image(s) && is_default_bg_size(s) {
-            diags.push(Diagnostic::warning(
-                DiagnosticCode::FenceBgImageWithoutSize,
-                "background-image declared without background-size — the CSS initial \
-                 value is `auto` (natural image size), but Yio defaults to \
-                 `stretch` (fill the box), so the browser preview will not match the \
-                 runtime. Add explicit `background-size` (cover/contain/stretch) so \
-                 both render identically."
                     .to_string(),
                 line_map.source_location(node.span.start, file.to_string()),
             ));
@@ -178,56 +154,6 @@ mod tests {
             "无 border 声明不应发 W1: {:?}",
             r.diagnostics
         );
-    }
-
-    #[test]
-    fn w2_bg_image_without_size_warns() {
-        let html = r#"<div style="background-image:url(a.png)"></div>"#;
-        let r = parse_template(html, "t.html");
-        assert!(
-            has_warning(&r, DiagnosticCode::FenceBgImageWithoutSize),
-            "background-image 无 background-size 应发 W2 warning: {:?}",
-            r.diagnostics
-        );
-    }
-
-    #[test]
-    fn w2_bg_image_with_size_no_warn() {
-        let html = r#"<div style="background-image:url(a.png);background-size:cover"></div>"#;
-        let r = parse_template(html, "t.html");
-        assert!(
-            !has_diag(&r, DiagnosticCode::FenceBgImageWithoutSize),
-            "background-image + size 不应发 W2: {:?}",
-            r.diagnostics
-        );
-    }
-
-    #[test]
-    fn w2_no_bg_image_no_warn() {
-        let html = r#"<div style="background-color:#fff"></div>"#;
-        let r = parse_template(html, "t.html");
-        assert!(
-            !has_diag(&r, DiagnosticCode::FenceBgImageWithoutSize),
-            "无 background-image 不应发 W2: {:?}",
-            r.diagnostics
-        );
-    }
-
-    #[test]
-    fn helpers_detect_declared_values() {
-        let mut s = ResolvedStyle::default();
-        assert!(!has_border_width(&s), "默认无 border-width");
-        assert!(!has_background_image(&s), "默认无 background-image");
-        assert!(is_default_bg_size(&s), "默认 background-size=Stretch");
-
-        s.taffy_style.border = taffy::geometry::Rect::length(3.0_f32);
-        assert!(has_border_width(&s), "四边 3px 应判为有 border-width");
-
-        s.background_image = Some("x.png".into());
-        assert!(has_background_image(&s), "有 url 应判为有 background-image");
-
-        s.background_size = BackgroundSize::Cover;
-        assert!(!is_default_bg_size(&s), "Cover 非默认");
     }
 
     #[test]

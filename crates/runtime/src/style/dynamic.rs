@@ -144,6 +144,9 @@ pub const INLINE_CURSOR: u64 = 1 << 37;
 pub const INLINE_BORDER_IMAGE_SOURCE: u64 = 1 << 40;
 pub const INLINE_BORDER_IMAGE_SLICE: u64 = 1 << 41;
 pub const INLINE_OBJECT_FIT: u64 = 1 << 42;
+pub const INLINE_BACKGROUND_IMAGE: u64 = 1 << 43;
+pub const INLINE_BACKGROUND_SIZE: u64 = 1 << 44;
+pub const INLINE_BACKGROUND_REPEAT: u64 = 1 << 45;
 pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 pub const INLINE_TRANSFORM: u64 = 1 << 46;
@@ -192,6 +195,15 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "right" => Some(INLINE_RIGHT),
         "bottom" => Some(INLINE_BOTTOM),
         "background-color" => Some(INLINE_BACKGROUND_COLOR),
+        "background-size" => Some(INLINE_BACKGROUND_SIZE),
+        "background-image" => Some(INLINE_BACKGROUND_IMAGE),
+        "background-repeat" => Some(INLINE_BACKGROUND_REPEAT),
+        "background" => Some(
+            INLINE_BACKGROUND_COLOR
+                | INLINE_BACKGROUND_IMAGE
+                | INLINE_BACKGROUND_SIZE
+                | INLINE_BACKGROUND_REPEAT,
+        ),
         "opacity" => Some(INLINE_OPACITY),
         "z-index" => Some(INLINE_Z_INDEX),
         "text-decoration" => Some(INLINE_TEXT_DECORATION),
@@ -652,6 +664,10 @@ pub(super) fn apply_inline_override(
         style.viewport.inset[3] = inline.viewport.inset[3];
     }
     cpy!(background_color, INLINE_BACKGROUND_COLOR);
+    cpy!(background_image, INLINE_BACKGROUND_IMAGE);
+    cpy!(background_gradient, INLINE_BACKGROUND_IMAGE);
+    cpy!(background_size, INLINE_BACKGROUND_SIZE);
+    cpy!(background_repeat, INLINE_BACKGROUND_REPEAT);
     cpy!(opacity, INLINE_OPACITY);
     if s & INLINE_Z_INDEX != 0 {
         style.z_index = inline.z_index;

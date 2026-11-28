@@ -23,7 +23,6 @@ pub enum DiagnosticCode {
     FenceBorderWithoutStyle,
     /// 同一批静态声明形成了自定义属性引用环。
     FenceCustomPropCycle,
-    FenceBgImageWithoutSize,
     FenceControlWithoutCss,
     FenceControlChildWithoutCss,
     FenceControlStructureCss,

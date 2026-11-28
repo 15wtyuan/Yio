@@ -25,6 +25,7 @@ const BACK_SHADOW_SYNTH_BYTE: u64 = 44;
 const BORDER_IMAGE_SYNTH_BYTE: u64 = 48;
 const REPLACED_BACKGROUND: u64 = 49;
 const REPLACED_BORDER: u64 = 50;
+const BACKGROUND_GAPS: u64 = 51;
 
 fn front_shadow_id(primary: u64, idx: u32) -> u64 {
     (primary & LOW_56_BITS) | ((FRONT_SHADOW_SYNTH_BYTE + idx as u64) << 56)
@@ -174,28 +175,7 @@ fn build_container_mesh(
     let radii = n.style.border_radius.as_corners(rw, rh);
     let all_zero = radii.iter().all(|&(rx, ry)| rx <= 0.0 || ry <= 0.0);
     let use_gradient = !has_image && !clip_text && n.style.background_gradient.is_some();
-    let draw_rect = if !use_gradient
-        && matches!(
-            n.style.background_size,
-            crate::style::resolved::BackgroundSize::Contain
-        ) {
-        let s = (rect.w / src_w.max(1.0)).min(rect.h / src_h.max(1.0));
-        crate::scene::node::Rect {
-            x: rect.x,
-            y: rect.y,
-            w: src_w.max(1.0) * s,
-            h: src_h.max(1.0) * s,
-        }
-    } else {
-        *rect
-    };
-    // 圆角裁剪使用单张图片。只有直角盒才能沿选定的轴平铺。
-    let repeat = n.style.background_repeat;
-    let do_tile = has_image
-        && !clip_text
-        && all_zero
-        && repeat != crate::style::resolved::BackgroundRepeat::NoRepeat
-        && (draw_rect.w < rect.w - 0.5 || draw_rect.h < rect.h - 0.5);
+    let draw_rect = *rect;
     let grad_params = if use_gradient {
         let g = n
             .style
@@ -219,16 +199,8 @@ fn build_container_mesh(
         && radii.iter().all(|r| *r == radii[0]);
     let mut background = if analytic_fill {
         mesh::rounded_fill(&draw_rect, color, radii[0])
-    } else if do_tile {
-        crate::render::mesh::tile_image(
-            rect,
-            draw_rect.w,
-            draw_rect.h,
-            repeat,
-            color,
-            [u_min[0], u_max[1]],
-            [u_max[0], u_min[1]],
-        )
+    } else if has_image && !clip_text {
+        bitmap::Background::new(*rect, &n.style, (src_w, src_h)).image(&radii, color)
     } else if grad_params.is_some() {
         // 渐变着色器把 UV 作为盒内的像素坐标。
         if all_zero {
@@ -1228,6 +1200,33 @@ fn render_one_node(
     let node_id = n.id.0;
     let parent_id = n.parent.map(|p| p.0);
     let color_tint = anim.and_then(|a| a.text_color).unwrap_or(n.style.color);
+    if let Some(source) = &n.style.background_image {
+        if let Some(color) = anim
+            .and_then(|a| a.bg_color)
+            .or(n.style.background_color)
+            .filter(|c| c[3] > 0. && !n.style.background_clip_text)
+        {
+            let background =
+                bitmap::Background::new(*rect, &n.style, src_size(image_sizes, source));
+            let radii = n.style.border_radius.as_corners(rect.w, rect.h);
+            let (verts, uvs, colors, indices) = background.gaps(&radii, color);
+            if !indices.is_empty() {
+                push_solid_mesh(
+                    visible,
+                    nodes,
+                    tf_synth_id(node_id, BACKGROUND_GAPS),
+                    parent_id,
+                    wm,
+                    alpha,
+                    n.reuse_key,
+                    verts,
+                    uvs,
+                    colors,
+                    indices,
+                );
+            }
+        }
+    }
     if let Some(source) = &n.style.border_image_source {
         let bw = n.style.taffy_style.border;
         let widths = if n.style.border_style == crate::style::resolved::BorderStyle::None {
@@ -1788,11 +1787,16 @@ fn render_one_node(
                 x: field_origin.0 + off_left,
                 y: field_origin.1 + off_top,
                 w: content_w,
-                h: (rect.h - off_top - resolve_lp(s.taffy_style.border.bottom)
-                    - resolve_lp(s.taffy_style.padding.bottom)).max(0.0),
+                h: (rect.h
+                    - off_top
+                    - resolve_lp(s.taffy_style.border.bottom)
+                    - resolve_lp(s.taffy_style.padding.bottom))
+                .max(0.0),
             };
             for row in &mut nodes[first_foreground..] {
-                let NodePayload::Mesh { verts, uvs, colors, .. } = &mut row.payload;
+                let NodePayload::Mesh {
+                    verts, uvs, colors, ..
+                } = &mut row.payload;
                 mesh::clip_editor_quads(verts, uvs, colors, &bounds);
             }
             return;

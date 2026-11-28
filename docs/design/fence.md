@@ -280,7 +280,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 **背景**
 
-`background-color`, `background-image`, `background-size`（`cover` / `contain` / `100%` / `stretch`）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`
+`background-color`, `background-image`, `background-size`（`auto` 原图尺寸、`cover` 等比铺满、`contain` 等比完整显示、`100%` 等比按宽、`100% 100%` 双轴拉伸）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`
 
 `<img>` 使用 `object-fit: fill`（默认）、`contain` 或 `cover`。图像在内容区居中，等比留白和裁切均保留元素的完整命中框。
 
@@ -607,7 +607,6 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 | `FenceLinkOutsideRich` | `<a>` 出现在 rich-text-block 上下文之外（flex 容器 / 裸 block 容器 / `slot` / `template`）（#74）。a 的折叠渲染模型只在 rich inline flow 成立。详见 §2.2 `<a>` 规则 |
 | `FenceLinkInvalidChild` | `<a>` 的子元素不是文本/嵌 `span`（`img-in-a`、`a-in-a` 等）（#74）。详见 §2.2 `<a>` 规则 |
 | `FenceBorderWithoutStyle` | **warning**：`border-width` 已声明但 `border-style` 缺省（CSS initial=none，浏览器不画边框，Yio 会画）；预览 ≠ 运行时 |
-| `FenceBgImageWithoutSize` | **warning**：`background-image` 已声明但 `background-size` 缺省（CSS 默认 auto=原始尺寸，Yio 默认 stretch=拉伸填满）；预览 ≠ 运行时 |
 | `FenceControlWithoutCss` | role 驱动控件（`progressbar`/`slider`/`switch`/`radio`/`spinbutton`/`combobox`）无任何 `<style>` 规则命中。控件不带 UA 默认样式，无 CSS = 运行时空白；须为控件及其 `data-slot` 子节点提供 CSS（详见阶段 6.7） |
 | `FenceControlChildWithoutCss` | 控件的必需子节点（`data-slot=fill`/`thumb`/`value`、`role=listbox`/`option`/`listitem`/`tab`）无任何规则命中——本体命中不证明子部件被样式（隐形滑块头/隐形列表行）。每个实例都查（详见阶段 6.7） |
 | `FenceControlStructureCss` | 控件结构 CSS 契约缺失（当前契约：`combobox` 本体缺 `position:relative`，或其子树内 `role=listbox` 弹层缺 `position:absolute`）。视觉规则命中 ≠ 结构声明齐全，缺锚点/脱流到 PlayMode 才显形；详见阶段 6.7b |

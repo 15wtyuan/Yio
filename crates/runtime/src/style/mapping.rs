@@ -1413,26 +1413,31 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             false
         }
         "background" => {
-            let v = value.trim();
-            if let Some(g) = parse_gradient(v) {
-                style.background_gradient = Some(g);
-                return true;
+            let value = value.trim();
+            let gradient = parse_gradient(value);
+            let image = parse_url(value);
+            let color = parse_color(value);
+            if gradient.is_none()
+                && image.is_none()
+                && color.is_none()
+                && !matches!(value, "transparent" | "none")
+            {
+                return false;
             }
-            if v.starts_with("url(") {
-                style.background_image = parse_url(v);
-                return style.background_image.is_some();
-            }
-            if let Some(c) = parse_color(v) {
-                style.background_color = Some(c);
-                return true;
-            }
-            false
+            style.background_gradient = gradient;
+            style.background_image = image;
+            style.background_color = color;
+            style.background_size = BackgroundSize::Auto;
+            style.background_repeat = crate::style::resolved::BackgroundRepeat::Repeat;
+            true
         }
         "background-size" => {
             style.background_size = match value.trim() {
                 "cover" => BackgroundSize::Cover,
                 "contain" => BackgroundSize::Contain,
-                "100%" | "stretch" => BackgroundSize::Stretch,
+                "auto" => BackgroundSize::Auto,
+                "100%" => BackgroundSize::Width,
+                v if v.split_ascii_whitespace().eq(["100%", "100%"]) => BackgroundSize::Stretch,
                 _ => return false,
             };
             true

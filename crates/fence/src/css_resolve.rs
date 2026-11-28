@@ -158,16 +158,11 @@ pub fn resolve_inline_styles_with_diags(
 
                 if let Some(spec) = find_css_prop(prop) {
                     match &spec.parser {
-                        CssValueParser::Keyword(allowed) => {
-                            if !allowed.contains(&value) {
+                        CssValueParser::Keyword(_) => {
+                            if let Some(message) = crate::value_check::keyword_error(prop, value) {
                                 diagnostics.push(Diagnostic::error(
                                     DiagnosticCode::FenceBadCssValue,
-                                    format!(
-                                        "value \"{}\" is not valid for CSS property \"{}\" (allowed: {})",
-                                        value,
-                                        prop,
-                                        allowed.join(" | ")
-                                    ),
+                                    message,
                                     line_map.source_location(node.span.start, file.to_string()),
                                 ));
                                 continue;
