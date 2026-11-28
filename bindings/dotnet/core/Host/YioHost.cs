@@ -108,12 +108,18 @@ namespace Yio
 
             nuint mgLen = 0;
             byte* mgPtr = Native.yio_stage_take_missing_glyphs(_stage, &mgLen);
-            if (mgPtr != null && mgLen > 0)
+            if (mgPtr != null)
             {
-                int n = (int)mgLen;
-                if (n > 0 && mgPtr[n - 1] == 0) n--;
-                MissingGlyphReport?.Invoke(Encoding.UTF8.GetString(mgPtr, n));
-                Native.yio_bytes_free(mgPtr, mgLen);
+                try
+                {
+                    int n = checked((int)mgLen);
+                    if (n > 0 && mgPtr[n - 1] == 0) n--;
+                    MissingGlyphReport?.Invoke(Encoding.UTF8.GetString(mgPtr, n));
+                }
+                finally
+                {
+                    Native.yio_bytes_free(mgPtr, mgLen);
+                }
             }
 
             nuint warnLen = 0;

@@ -170,13 +170,7 @@ pub extern "C" fn yio_make_test_pkg(
         let pkg = write_package(&PackageInput {
             components: vec![(comp_name, nodes.as_slice(), &rules, &[])],
         });
-        let len = pkg.len();
-        let ptr = pkg.as_ptr() as *mut u8;
-        std::mem::forget(pkg);
-        unsafe {
-            *out_len = len;
-        }
-        ptr
+        export_bytes(pkg, unsafe { &mut *out_len })
     })
 }
 
@@ -198,12 +192,15 @@ pub extern "C" fn yio_stage_take_missing_glyphs(
         }
         let mut s = reports.join("\n");
         s.push('\0');
-        let bytes = s.into_bytes();
-        unsafe { *out_len = bytes.len() };
-        let ptr = bytes.as_ptr() as *mut u8;
-        std::mem::forget(bytes);
-        ptr
+        export_bytes(s.into_bytes(), unsafe { &mut *out_len })
     })
+}
+
+fn export_bytes(bytes: Vec<u8>, out_len: &mut usize) -> *mut u8 {
+    // ABI 只传递长度，释放时须能用它还原分配布局。
+    let bytes = bytes.into_boxed_slice();
+    *out_len = bytes.len();
+    Box::into_raw(bytes) as *mut u8
 }
 
 /// 仅释放 yio_make_test_pkg 或 yio_stage_take_missing_glyphs 移交给调用方的缓冲区。
@@ -212,9 +209,8 @@ pub extern "C" fn yio_stage_take_missing_glyphs(
 pub extern "C" fn yio_bytes_free(ptr: *mut u8, len: usize) {
     ffi_guard((), || {
         if !ptr.is_null() {
-            unsafe {
-                drop(Vec::from_raw_parts(ptr, len, len));
-            }
+            let bytes = std::ptr::slice_from_raw_parts_mut(ptr, len);
+            unsafe { drop(Box::from_raw(bytes)) };
         }
     })
 }

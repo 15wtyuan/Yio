@@ -33,6 +33,40 @@ fn make_test_pkg_bytes(component: &str) -> Vec<u8> {
 }
 
 #[test]
+fn exported_package_can_be_read_and_freed_by_length() {
+    let name = b"panel";
+    let mut len = 0;
+    let ptr = yio_make_test_pkg(name.as_ptr(), name.len(), &mut len);
+    assert!(!ptr.is_null());
+    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let package = yio_core::asset::read_package(bytes).unwrap();
+    yio_bytes_free(ptr, len);
+    assert!(package.components.contains_key("panel"));
+}
+
+#[test]
+fn exported_missing_glyph_report_outlives_its_stage() {
+    let h = stage_new_with_dejavu(200.0, 100.0);
+    let handle = unsafe { &*h };
+    handle
+        .stage
+        .measure_text("中", "DejaVu", 16.0, 0.0)
+        .unwrap();
+    let mut len = 0;
+    let ptr = yio_stage_take_missing_glyphs(h, &mut len);
+    assert!(!ptr.is_null());
+    let mut drained_len = usize::MAX;
+    assert!(yio_stage_take_missing_glyphs(h, &mut drained_len).is_null());
+    assert_eq!(drained_len, 0);
+    yio_stage_free(h);
+
+    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let report = std::ffi::CStr::from_bytes_with_nul(bytes).unwrap();
+    assert!(report.to_str().unwrap().contains("U+4E2D"));
+    yio_bytes_free(ptr, len);
+}
+
+#[test]
 fn load_package_ffi_takes_name() {
     let h = stage_new_with_dejavu(200.0, 100.0);
     assert!(!h.is_null());
