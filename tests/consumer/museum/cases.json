@@ -17,7 +17,16 @@
     {"tap":["sample",72,56],"checks":[{"id":"readout","text":"ink"},{"id":"sample","at":[72,56],"color":"80b6a0"}]},
     {"click":"variant","checks":[{"id":"sample","at":[72,56],"color":"364b59"},{"id":"sample","at":[128,56],"color":"80b6a0"}]},
     {"tap":["sample",84,12],"checks":[{"id":"readout","text":"base"}]},
-    {"tap":["sample",128,56],"checks":[{"id":"readout","text":"ink"}]}
+    {"tap":["sample",128,56],"checks":[{"id":"readout","text":"ink"}]},
+    {"tap":["nested",48,48],"checks":[{"id":"nested","at":[48,48],"color":"ef896b"},{"id":"readout","text":"coral"}]},
+    {"tap":["nested",44,48],"checks":[{"id":"nested","at":[44,48],"color":"364b59"},{"id":"readout","text":"paper"}]},
+    {"tap":["nested",121,48],"checks":[{"id":"nested","at":[121,48],"color":"ef896b"},{"id":"readout","text":"coral"}]},
+    {"tap":["nested",126,48],"checks":[{"id":"nested","at":[126,48],"color":"364b59"},{"id":"readout","text":"paper"}]},
+    {"tap":["nested",96,10],"checks":[{"id":"nested","at":[96,10],"color":"364b59"},{"id":"readout","text":"paper"}]},
+    {"tap":["nested",96,14],"checks":[{"id":"nested","at":[96,14],"color":"ef896b"},{"id":"readout","text":"coral"}]},
+    {"click":"toggle-shift","checks":[{"id":"nested","at":[126,48],"color":"ef896b"}]},
+    {"tap":["nested",126,48],"checks":[{"id":"nested","at":[126,48],"color":"ef896b"},{"id":"readout","text":"coral"}]},
+    {"tap":["nested",148,48],"checks":[{"id":"nested","at":[148,48],"color":"364b59"},{"id":"readout","text":"paper"}]}
   ],
   "C01": [
     {"checks":[{"scope":"sample","id":"ink","at":[4,4],"color":"80b6a0"},{"scope":"second","id":"ink","at":[4,4],"color":"80b6a0"},{"scope":"sample","id":"badge-a","at":[4,4],"color":"70aed4"},{"scope":"second","id":"badge-b","at":[4,4],"color":"ef896b"},{"scope":"third","id":"default-badge","at":[4,4],"color":"b6a6c9"},{"scope":"sample","id":"name-a","text":"薄荷"},{"scope":"second","id":"name-b","text":"珊瑚"},{"scope":"third","id":"default-name","text":"未命名"}]},
