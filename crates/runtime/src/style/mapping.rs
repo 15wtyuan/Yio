@@ -1401,7 +1401,7 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "align-self" => {
-            ts.align_self = Some(parse_align(value));
+            ts.align_self = (value.trim() != "auto").then(|| parse_align(value));
             true
         }
         "align-content" => {

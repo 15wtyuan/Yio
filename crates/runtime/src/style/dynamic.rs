@@ -142,6 +142,7 @@ pub const INLINE_Z_INDEX: u64 = 1 << 32;
 pub const INLINE_TEXT_DECORATION: u64 = 1 << 36;
 pub const INLINE_CURSOR: u64 = 1 << 37;
 pub const INLINE_BOX_SIZING: u64 = 1 << 38;
+pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 
 /// 返回可单独写入或撤销的行内属性位。
 pub fn inline_bit(prop: &str) -> Option<u64> {
@@ -169,6 +170,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "flex-wrap" => Some(INLINE_FLEX_WRAP),
         "justify-content" => Some(INLINE_JUSTIFY_CONTENT),
         "align-items" => Some(INLINE_ALIGN_ITEMS),
+        "align-self" => Some(INLINE_ALIGN_SELF),
         "display" => Some(INLINE_DISPLAY),
         "overflow" => Some(INLINE_OVERFLOW_X | INLINE_OVERFLOW_Y),
         "overflow-x" => Some(INLINE_OVERFLOW_X),
@@ -593,6 +595,7 @@ pub(super) fn apply_inline_override(
     cpy!(taffy_style.flex_wrap, INLINE_FLEX_WRAP);
     cpy!(taffy_style.justify_content, INLINE_JUSTIFY_CONTENT);
     cpy!(taffy_style.align_items, INLINE_ALIGN_ITEMS);
+    cpy!(taffy_style.align_self, INLINE_ALIGN_SELF);
     cpy!(overflow_x, INLINE_OVERFLOW_X);
     cpy!(overflow_y, INLINE_OVERFLOW_Y);
     if s & INLINE_POSITION != 0 {

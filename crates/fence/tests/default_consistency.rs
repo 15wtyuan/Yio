@@ -10,7 +10,6 @@ const REPRESENTATION_DIFF_PROPS: &[&str] = &[
     "justify-content",
     "align-items",
     "align-content",
-    "align-self",
     "font-family",
     "transition",
     "animation-duration",
