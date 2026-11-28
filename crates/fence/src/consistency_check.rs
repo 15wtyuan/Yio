@@ -45,7 +45,6 @@ pub fn check_consistency(
                 line_map.source_location(node.span.start, file.to_string()),
             ));
         }
-
     }
     diags.extend(crate::clip_check::check(tree, rules, file, line_map));
     diags
