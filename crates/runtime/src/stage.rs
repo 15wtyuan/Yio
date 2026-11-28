@@ -78,27 +78,9 @@ impl std::fmt::Display for LoadPkgError {
 /// color，重测自动取新注册表。image_sizes 变更同理影响 Image intrinsic（ctx 会在
 /// sync 重算时自然 diff，这里一并脏化无害——注册表变更是低频事件）。
 fn invalidate_text_after_host_change(scene: &mut Scene) {
-    for slot in scene.text_measure_cache.iter_mut() {
-        *slot = None;
-    }
-    for slot in scene.text_layouts.iter_mut() {
-        *slot = None;
-    }
-    let ids: Vec<Option<(NodeId, taffy::NodeId)>> = scene.layout_cache.ids.clone();
-    let mut to_dirty: Vec<taffy::NodeId> = Vec::new();
-    for (scene_id, taffy_id) in ids.into_iter().flatten() {
-        let is_text = scene
-            .get(scene_id)
-            .map(|n| n.kind == crate::scene::NodeKind::TextNode || n.rich_text_block)
-            .unwrap_or(false);
-        if is_text {
-            to_dirty.push(taffy_id);
-        }
-    }
-    let tree = &mut scene.layout_cache.tree;
-    for taffy_id in to_dirty {
-        let _ = tree.mark_dirty(taffy_id);
-    }
+    scene.text_layouts.fill(None);
+    scene.text_measure_cache.fill(None);
+    scene.layout_cache.invalidate_measurements();
 }
 
 impl Stage {

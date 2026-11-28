@@ -5,6 +5,7 @@ license.workspace = true
 edition = "2021"
 
 [dependencies]
+yio-core.workspace = true
 taffy = { version = "0.14", features = ["serde"] }
 bitflags = { version = "2", features = ["serde"] }
 ttf-parser = "0.20"

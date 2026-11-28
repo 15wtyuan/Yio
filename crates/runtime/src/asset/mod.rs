@@ -156,7 +156,6 @@ pub enum ControlInit {
 }
 
 /// 模板节点：序列化态（instantiate 时 build 成 live Node）。
-/// 与 live Node 区别：无 NodeId（instantiate 时 slotmap 分配）、无 taffy_id（每帧 solve 重建）。
 #[derive(Debug, Clone, Default)]
 pub struct TemplateNode {
     pub kind: NodeKind,

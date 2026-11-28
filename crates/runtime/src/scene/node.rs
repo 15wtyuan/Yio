@@ -1,9 +1,3 @@
-//! Scene 层：持久 Node 树（场景图）。
-//!
-//! Node 树 + 数据结构定义。Scene::build 是建树入口（runtime + 包加载共用）。
-//! layout 层后续往 `taffy_id`/`layout_rect` 写几何；render 层消费
-//! `clip_rect`/`dirty_*`。本模块只管建树 + 初始脏标志。
-
 use crate::style::dynamic::InlineSet;
 use crate::style::resolved::ResolvedStyle;
 use serde::{Deserialize, Serialize};
@@ -300,9 +294,7 @@ pub struct Node {
     pub parent: Option<NodeId>,
     pub kind: NodeKind,
     pub style: ResolvedStyle,
-    /// taffy 节点 id（layout 层建立映射后填）。
-    pub taffy_id: Option<taffy::NodeId>,
-    /// taffy solve 后写（父坐标系）。
+    /// Border box in document coordinates, before visual transforms.
     pub layout_rect: Rect,
     /// overflow:hidden 时为本节点 border 框（Some 占位，值由 layout/render 填）。
     pub clip_rect: Option<Rect>,
@@ -357,7 +349,6 @@ impl Default for Node {
             parent: None,
             kind: NodeKind::default(),
             style: ResolvedStyle::default(),
-            taffy_id: None,
             layout_rect: Rect::default(),
             clip_rect: None,
             children: Vec::new(),

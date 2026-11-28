@@ -87,35 +87,34 @@ impl Page {
 
     pub(super) fn layout(
         &self,
+        graph: &mut crate::box_tree::BoxTree<usize, [f32; 2]>,
         styles: &[ComputedStyle],
         viewport: [f32; 2],
         measured: &[[f32; 2]],
     ) -> Result<Vec<LayoutBox>, String> {
-        if measured.len() != self.elements.len() || styles.len() != self.elements.len() {
+        let count = self.elements.len();
+        if measured.len() != count || styles.len() != count {
             return Err("expected one style and text measurement per element".into());
         }
-        let mut tree: TaffyTree<[f32; 2]> = TaffyTree::new();
-        let mut ids = Vec::with_capacity(styles.len());
-        for (i, (element, style)) in self.elements.iter().zip(styles).enumerate() {
-            let mut layout = style.layout.clone();
-            if i == 0 {
-                // The page's containing block is the host viewport, including its padding.
-                layout.box_sizing = BoxSizing::BorderBox;
-                layout.size = Size {
-                    width: length(viewport[0]),
-                    height: length(viewport[1]),
-                };
+        let mut ids = Vec::with_capacity(count);
+        let mut children = vec![Vec::new(); count];
+        for (index, style) in styles.iter().enumerate() {
+            let mut style = style.layout.clone();
+            if index == 0 {
+                crate::box_tree::fit_viewport(&mut style, viewport);
             }
-            let id = tree
-                .new_leaf_with_context(layout, measured[i])
-                .map_err(|e| e.to_string())?;
-            if let Some(parent) = element.parent {
-                tree.add_child(ids[parent], id).map_err(|e| e.to_string())?;
-            }
+            let id = graph.upsert(index, style, Some(measured[index]));
             ids.push(id);
+            if let Some(parent) = self.elements[index].parent {
+                children[parent].push(id);
+            }
         }
-        tree.compute_layout_with_measure(
-            ids[0],
+        for (&id, children) in ids.iter().zip(&children) {
+            graph.set_children(id, children);
+        }
+        let mut boxes = vec![LayoutBox::default(); count];
+        graph.compute(
+            &ids[..1],
             Size {
                 width: AvailableSpace::Definite(viewport[0]),
                 height: AvailableSpace::Definite(viewport[1]),
@@ -132,19 +131,8 @@ impl Page {
                     },
                 )
             },
-        )
-        .map_err(|e| e.to_string())?;
-        let mut boxes: Vec<LayoutBox> = Vec::with_capacity(ids.len());
-        for (element, id) in self.elements.iter().zip(ids) {
-            let layout = tree.layout(id).map_err(|e| e.to_string())?;
-            let parent = element.parent.map(|p| boxes[p]).unwrap_or_default();
-            boxes.push(LayoutBox {
-                x: parent.x + layout.location.x,
-                y: parent.y + layout.location.y,
-                width: layout.size.width,
-                height: layout.size.height,
-            });
-        }
+            |index, rect| boxes[index] = rect,
+        );
         Ok(boxes)
     }
 }

@@ -899,6 +899,7 @@ dependencies = [
  "taffy",
  "ttf-parser",
  "unicode-linebreak",
+ "yio-core",
 ]
 
 [[package]]

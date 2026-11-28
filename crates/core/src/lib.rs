@@ -1,3 +1,4 @@
+pub mod box_tree;
 mod layout;
 
 pub use layout::{ComputedStyle, LayoutBox};
@@ -139,12 +140,17 @@ impl Page {
 pub struct Document {
     page: Page,
     styles: Vec<ComputedStyle>,
+    boxes: std::cell::RefCell<box_tree::BoxTree<usize, [f32; 2]>>,
 }
 
 impl Document {
     pub fn new(mut page: Page) -> Result<Self, String> {
         let styles = page.prepare()?;
-        Ok(Self { page, styles })
+        Ok(Self {
+            page,
+            styles,
+            boxes: Default::default(),
+        })
     }
 
     pub fn elements(&self) -> impl Iterator<Item = (&Element, &ComputedStyle)> {
@@ -156,7 +162,12 @@ impl Document {
         viewport: [f32; 2],
         measured: &[[f32; 2]],
     ) -> Result<Vec<LayoutBox>, String> {
-        self.page.layout(&self.styles, viewport, measured)
+        self.page.layout(
+            &mut self.boxes.borrow_mut(),
+            &self.styles,
+            viewport,
+            measured,
+        )
     }
 
     pub fn set_text(&mut self, id: &str, value: &str) -> bool {
