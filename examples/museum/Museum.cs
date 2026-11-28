@@ -53,7 +53,6 @@ public partial class Museum : Godot.Node
                 };
             else if (id == "variant")
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle("variant");
-            else if (id.StartsWith("toggle-", StringComparison.Ordinal))
             else if (id == "swap-bitmap")
             {
                 bool tall = false;
@@ -63,6 +62,7 @@ public partial class Museum : Godot.Node
                         image.Src = tall ? "reference/tall.png" : "reference/wide.png";
                 };
             }
+            else if (id.StartsWith("toggle-", StringComparison.Ordinal))
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle(id.Substring(7));
             else if (id == "count")
             {
