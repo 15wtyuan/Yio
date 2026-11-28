@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>P05 · 形状裁剪与命中</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.rack { position:relative; display:flex; width:216px; height:112px; }
+.pad { display:flex; position:absolute; left:0; top:0; width:216px; height:112px; background-color:#364b59; }
+.mask { display:flex; position:absolute; left:24px; top:8px; width:96px; height:96px; clip-path:circle(50%); }
+.mask button { display:flex; width:96px; height:96px; background-color:#80b6a0; }
+.variant .mask { left:80px; clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%); }
+
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P05</span></div>
+    <div class="intro"><div class="heading">形状裁剪与命中</div><div class="caption">在圆与菱形的实际边界内外点击</div></div>
+    <div class="work">
+      <div class="work-label">面板左上角露出底层，正中心露出可点的上层。点击后在下方查看事件目标。</div>
+      <div id="sample" class="rack"><button class="pad" id="log-base"></button><div class="mask"><button id="log-ink"></button></div></div><span id="readout">等待点击</span>
+    </div>
+    <div class="controls"><button class="action" id="variant">移动并改为菱形</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>点绿色区域只记录 ink；点切掉的角或旧位置均记录 base。形状移动时，像素和命中边界一起移动。</div><div class="source">ui/museum/P05.html</div></div>
+  </div>
+</body></html>
