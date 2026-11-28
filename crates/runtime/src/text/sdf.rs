@@ -2,96 +2,102 @@
 
 /// 距离以像素为单位，内部为正，外部为负。宽高为零或长度不符时返回空数组。
 pub fn signed_distance_field(mask: &[u8], w: u32, h: u32) -> Vec<f32> {
-    let n = (w as usize) * (h as usize);
-    if w == 0 || h == 0 || mask.len() != n {
+    let (width, height) = (w as usize, h as usize);
+    if mask.is_empty() || width.checked_mul(height) != Some(mask.len()) {
         return Vec::new();
     }
-    let w = w as usize;
-    let h = h as usize;
-    let mut f_outside = vec![f32::INFINITY; n];
-    let mut f_inside = vec![f32::INFINITY; n];
-    for i in 0..n {
-        if mask[i] != 0 {
-            f_outside[i] = 0.0;
+    let ink = mask[0] != 0;
+    if mask.iter().all(|&value| (value != 0) == ink) {
+        let distance = if ink {
+            f32::INFINITY
         } else {
-            f_inside[i] = 0.0;
-        }
+            f32::NEG_INFINITY
+        };
+        return vec![distance; mask.len()];
     }
-    edt_2d(&mut f_outside, w, h);
-    edt_2d(&mut f_inside, w, h);
-    let mut out = vec![0.0f32; n];
-    for i in 0..n {
-        let d_out = f_outside[i].max(0.0).sqrt();
-        let d_in = f_inside[i].max(0.0).sqrt();
-        out[i] = if mask[i] != 0 { d_in } else { -d_out };
-    }
-    out
-}
 
-/// Felzenszwalb 一维距离变换。各抛物线下包络给出 `min_j(f[j] + (i-j)²)`。
-fn edt_1d(f: &[f32], out: &mut [f32]) {
-    let n = f.len();
-    if n == 0 {
-        return;
-    }
-    let mut v = vec![0usize; n]; // 下包络上各抛物线的索引
-    let mut z = vec![f32::NEG_INFINITY; n + 1]; // 相邻抛物线的分界点
-    z[0] = f32::NEG_INFINITY;
-    z[1] = f32::INFINITY;
-    let mut k = 0usize;
-    for q in 1..n {
-        if f[q].is_infinite() {
-            continue;
+    let mut signed = vec![0.0; mask.len()];
+    let mut horizontal = vec![0; mask.len()];
+    let mut column = Vec::with_capacity(height);
+    for target_ink in [false, true] {
+        for (row, steps) in mask
+            .chunks_exact(width)
+            .zip(horizontal.chunks_exact_mut(width))
+        {
+            nearest_in_row(row, steps, target_ink);
         }
-        let mut s = intersec(f, v[k], q);
-        while s <= z[k] {
-            if k == 0 {
-                break;
+        for x in 0..width {
+            column.clear();
+            for (y, &steps) in horizontal[x..].iter().step_by(width).enumerate() {
+                if steps != u32::MAX {
+                    add_site(&mut column, y, steps);
+                }
             }
-            k -= 1;
-            s = intersec(f, v[k], q);
+            let mut active = 0;
+            for (y, i) in (x..mask.len()).step_by(width).enumerate() {
+                if (mask[i] != 0) == target_ink {
+                    continue;
+                }
+                while active + 1 < column.len() && column[active + 1].start_y < y as f64 {
+                    active += 1;
+                }
+                let site = &column[active];
+                let dy = y.abs_diff(site.y) as f64;
+                let distance = ((dy * dy + site.horizontal_squared) as f32).sqrt();
+                signed[i] = if target_ink { -distance } else { distance };
+            }
         }
-        k += 1;
-        v[k] = q;
-        z[k] = s;
-        z[k + 1] = f32::INFINITY;
     }
-    let mut k = 0usize;
-    #[allow(clippy::needless_range_loop)]
-    for q in 0..n {
-        while z[k + 1] < q as f32 {
-            k += 1;
-        }
-        let dd = q as f32 - v[k] as f32;
-        out[q] = dd * dd + f[v[k]];
+    signed
+}
+
+fn nearest_in_row(row: &[u8], steps: &mut [u32], target_ink: bool) {
+    let mut distance = u32::MAX;
+    for (&pixel, step) in row.iter().zip(steps.iter_mut()) {
+        distance = if (pixel != 0) == target_ink {
+            0
+        } else {
+            distance.saturating_add(1)
+        };
+        *step = distance;
+    }
+    distance = u32::MAX;
+    for (&pixel, step) in row.iter().zip(steps.iter_mut()).rev() {
+        distance = if (pixel != 0) == target_ink {
+            0
+        } else {
+            distance.saturating_add(1)
+        };
+        *step = (*step).min(distance);
     }
 }
 
-fn intersec(f: &[f32], r: usize, q: usize) -> f32 {
-    let fr = f[r];
-    let fq = f[q];
-    ((fq + (q * q) as f32) - (fr + (r * r) as f32)) / (2.0 * (q - r) as f32)
+struct Site {
+    y: usize,
+    horizontal_squared: f64,
+    start_y: f64,
 }
 
-/// 分别沿行和列求一维变换，结果仍为距离的平方。
-fn edt_2d(f: &mut [f32], w: usize, h: usize) {
-    let mut tmp = vec![0.0f32; w];
-    for y in 0..h {
-        let row = &mut f[y * w..y * w + w];
-        edt_1d(row, &mut tmp);
-        row.copy_from_slice(&tmp);
-    }
-    let mut col_in = vec![0.0f32; h];
-    let mut col_out = vec![0.0f32; h];
-    for x in 0..w {
-        for y in 0..h {
-            col_in[y] = f[y * w + x];
+// Felzenszwalb 距离变换按各行平方距离的抛物线下包络，保留能成为最近点的区间。
+fn add_site(column: &mut Vec<Site>, y: usize, steps: u32) {
+    let horizontal_squared = f64::from(steps).powi(2);
+    let mut start_y = f64::NEG_INFINITY;
+    while let Some(previous) = column.last() {
+        let gap = (y - previous.y) as f64;
+        let crossing = previous.y as f64
+            + gap / 2.0
+            + (horizontal_squared - previous.horizontal_squared) / (2.0 * gap);
+        if crossing > previous.start_y {
+            start_y = crossing;
+            break;
         }
-        edt_1d(&col_in, &mut col_out);
-        for y in 0..h {
-            f[y * w + x] = col_out[y];
-        }
+        column.pop();
     }
+    column.push(Site {
+        y,
+        horizontal_squared,
+        start_y,
+    });
 }
 
 /// 将 ±spread 像素映射到 R8，轮廓的零距离位于约 128。
@@ -110,6 +116,33 @@ pub fn decode_distance(u: u8, spread: u32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_masks_match_the_nearest_opposite_pixel() {
+        for (width, height) in [(1usize, 5usize), (5, 1), (2, 4), (3, 3)] {
+            let count = width * height;
+            for bits in 0..(1u32 << count) {
+                let mask: Vec<u8> = (0..count)
+                    .map(|i| if bits & (1 << i) == 0 { 0 } else { 255 })
+                    .collect();
+                let field = signed_distance_field(&mask, width as u32, height as u32);
+                assert_eq!(field.len(), count);
+                for (i, &actual) in field.iter().enumerate() {
+                    let nearest = (0..count)
+                        .filter(|&j| mask[i] != mask[j])
+                        .map(|j| {
+                            let dx = (i % width).abs_diff(j % width);
+                            let dy = (i / width).abs_diff(j / width);
+                            dx * dx + dy * dy
+                        })
+                        .min();
+                    let distance = nearest.map_or(f32::INFINITY, |squared| (squared as f32).sqrt());
+                    let expected = if mask[i] == 0 { -distance } else { distance };
+                    assert_eq!(actual, expected, "{width}×{height} mask={bits:#b} at {i}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn inside_pixels_positive_outside_negative() {
