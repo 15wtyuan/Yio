@@ -9,6 +9,9 @@ S02	keep	api-type	NodeComputedStyle NodeStyle ClassList StyleSheet
 S03	keep	global	--*
 L01	keep	css	width height min-width max-width min-height max-height aspect-ratio padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left
 L01	keep	short	padding margin
+L01	keep	length-unit	px %
+L04	keep	length-unit	vw vh vmin vmax
+L04	keep	environment	safe-area-inset-top safe-area-inset-right safe-area-inset-bottom safe-area-inset-left
 L01	add	css	box-sizing
 L01	add	keyword:box-sizing	content-box border-box
 L02	keep	css	display flex-direction flex-wrap justify-content align-items align-content align-self flex-grow flex-shrink flex-basis gap row-gap column-gap order
@@ -31,6 +34,9 @@ L05	keep	keyword:scroll-snap-align	none start center end
 L05	keep	event	ScrollChanged PageChanged
 P01	keep	css	background-color background-image
 P01	keep	short	background
+P01	keep	gradient	linear-gradient radial-gradient
+P01	keep	radial-extent	closest-side farthest-side closest-corner farthest-corner
+P05	keep	shape	circle polygon
 P02	keep	tag	img
 P02	keep	attr	img:src img:alt img:width img:height
 P02	keep	css	background-size background-repeat

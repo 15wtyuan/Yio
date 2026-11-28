@@ -59,10 +59,20 @@ def source_inventory():
         yield "global", item + "*" if item.endswith("-") else item
 
     value_check = read("crates/fence/src/value_check.rs")
+    sizes = section(value_check, r"const SIZE_UNITS:.*?=\s*&\[(.*?)\];")
+    yield from entries("length-unit", sizes, r'"([^"]+)"')
+    for item in sorted(set(names(value_check, r'"env\((safe-area-inset-[a-z]+)\)"'))):
+        yield "environment", item
+    mapping = read("crates/runtime/src/style/mapping.rs")
+    for family, function in (("gradient", "parse_gradient"), ("shape", "parse_clip_path")):
+        body = section(mapping, rf"pub fn {function}\b.*?\{{(.*?)\n\}}")
+        yield from entries(family, body, r'strip_prefix\("([\w-]+)\("\)')
+    extent = section(mapping, r"fn radial_size_keyword\b.*?\{(.*?)\n\}")
+    yield from entries("radial-extent", extent, r'^\s*"([\w-]+)"\s*=>')
     for family, array in [("filter", "FILTER_FNS"), ("transform", "TRANSFORM_FNS")]:
         values = section(value_check, rf"const {array}:.*?=\s*&\[(.*?)\];")
         yield from entries(family, values, r'"([\w-]+)"')
-    ease = section(read("crates/runtime/src/style/mapping.rs"), r"fn css_ease_keyword\b.*?\{(.*?)\n\}")
+    ease = section(mapping, r"fn css_ease_keyword\b.*?\{(.*?)\n\}")
     yield from entries("ease", ease, r'^\s*"([\w-]+)"\s*=>')
     diagnostic = section(read("crates/fence/src/diagnostic.rs"), r"pub enum DiagnosticCode\s*\{(.*?)\n\}")
     yield from entries("diagnostic", diagnostic, r"^\s*([A-Z]\w*),")
