@@ -129,7 +129,7 @@ fn an_unsupported_channel_in_a_list_rejects_the_package() {
         src: "<style>.card { transition:opacity 1s, margin 1s; }</style><div class=\"card\"></div>"
             .into(),
     }]);
-    let failure = result.err().expect("package must fail");
+    let failure = result.expect_err("package must fail");
     let report = format!("{failure:?}");
     assert!(
         report.contains("bad.html")
