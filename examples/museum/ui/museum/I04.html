@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>I04 · 选中、开关与下拉</title><link rel="stylesheet" href="museum.css"><style>
+  .line {display:flex; flex-direction:row; align-items:center; gap:12px; height:40px;}
+  .name {width:96px; color:#d9ecbf;}
+  .chip {display:flex; justify-content:center; align-items:center; width:88px; height:36px; background-color:#364b59; color:#f0eee6;}
+  .chip[aria-checked="true"] {background-color:#80b6a0; color:#18382b;}
+  .chip[aria-disabled="true"], .option[aria-disabled="true"] {color:#9baca1;}
+  .color {position:relative; width:176px; height:36px; background-color:#364b59;}
+  .color[aria-expanded="true"] {background-color:#b6a6c9;}
+  .color[aria-activedescendant="coral"] {background-color:#ef896b;}
+  .value,.option {display:flex; align-items:center; height:36px; padding-left:12px;}
+  .value {color:#f0eee6;}
+  .options {position:absolute; left:0; top:100%; width:176px; background-color:#29423b;}
+  .option {background-color:#29423b; color:#f0eee6;}
+  .option[aria-selected="true"] {background-color:#80b6a0; color:#18382b;}
+  .rack {height:250px;}
+</style></head><body><div class="sheet"><div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I04</span></div>
+<div class="intro"><div class="heading">选中、开关与下拉</div><div class="caption">空格切换开关，方向键切换单选或浏览列表。回车提交，Esc 取消。</div></div>
+<div class="work rack" id="sample"><div class="line"><span class="name">声音</span><div class="chip" id="sound" role="switch" aria-checked="false">声音</div><span id="switch-reading">关 / 0</span></div>
+<div class="line"><span class="name">方向</span><div class="chip" id="east" role="radio" data-name="route" aria-checked="true">东</div><div class="chip" id="north" role="radio" data-name="route" aria-disabled="true">北 · 封闭</div><div class="chip" id="west" role="radio" data-name="route">西</div><span id="radio-reading">route / east / 0</span></div>
+<div class="line"><span class="name">色签</span><div class="color" id="color" role="combobox"><span data-slot="value" class="value" id="label">薄荷</span><div class="options" role="listbox" id="options"><div class="option" id="mint" role="option" value="mint-green" aria-selected="true">薄荷</div><div class="option" id="sealed" role="option" value="ash" aria-disabled="true">灰 · 封存</div><div class="option" id="coral" role="option" value="coral-red">珊瑚</div></div></div><span id="choice-reading">0 / mint-green / 0</span></div></div>
+<div class="controls"><button class="link" id="reset">复位</button></div><div class="notes"><div>单选组只保留一个选中项。下拉方向键跳过封存色签，取消后恢复打开前的值。</div><div class="source">ui/museum/I04.html</div></div></div></body></html>

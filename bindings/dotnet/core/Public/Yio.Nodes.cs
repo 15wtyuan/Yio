@@ -2052,6 +2052,18 @@ namespace Yio
     {
         internal Dropdown(UIContext ctx, ulong id) : base(ctx, id) { }
 
+        public bool IsOpen
+        {
+            get
+            {
+                ThrowIfDisposed();
+                byte open = 0;
+                if (Native.yio_stage_get_dropdown_open(Handle(), _id, &open) != 0)
+                    throw new InvalidOperationException($"get_dropdown_open failed (node {_id})");
+                return open != 0;
+            }
+        }
+
         public int SelectedIndex
         {
             get { ThrowIfDisposed(); return (int)GetDropdownSelectedIndex(); }

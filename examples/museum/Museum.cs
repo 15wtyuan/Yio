@@ -25,7 +25,11 @@ public partial class Museum : Godot.Node
         if (current == "I07" && ev is InputEventKey { Keycode: Key.M, Pressed: true, Echo: false })
             page.Get<TextElement>("host-keys").TextContent = (++dialogHostKeys).ToString();
         if (current != "home" && ev is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
+        {
+            foreach (var dropdown in page.Query<Dropdown>())
+                if (dropdown.IsOpen) return;
             Open("home");
+        }
     }
 
     void Open(string name)
@@ -52,6 +56,7 @@ public partial class Museum : Godot.Node
             foreach (var link in page.Query<Yio.Link>())
                 link.Clicked += () => page.Get<TextElement>("link-reading").TextContent = $"{++activations} / {link.Href}";
         }
+        if (name == "I04") BindChoiceSpecimen();
         if (name == "I03") BindNumericSpecimen();
         if (name == "C03") BindListSpecimen();
         if (name == "C02") BindClones();

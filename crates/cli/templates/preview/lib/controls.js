@@ -77,67 +77,109 @@ function wireSliders() {
 }
 
 function wireSwitchesAndRadios() {
-  document.querySelectorAll('[role="switch"]').forEach((sw) => {
-    sw.addEventListener('click', () => {
-      const on = sw.getAttribute('aria-checked') === 'true';
-      sw.setAttribute('aria-checked', on ? 'false' : 'true');
-      sw.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  });
-  document.querySelectorAll('[role="radio"]').forEach((radio) => {
-    radio.addEventListener('click', () => {
-      const name = radio.getAttribute('data-name');
-      if (name) {
-        document
-          .querySelectorAll('[role="radio"][data-name="' + cssEsc(name) + '"]')
-          .forEach((s) => s.setAttribute('aria-checked', 'false'));
+  const radios = [...document.querySelectorAll('[role="radio"]')];
+  const group = radio => radios.filter(other => (other.dataset.name || '') === (radio.dataset.name || ''));
+  for (const control of document.querySelectorAll('[role="switch"],[role="radio"]')) {
+    const isRadio = control.getAttribute('role') === 'radio';
+    if (!control.hasAttribute('tabindex')) control.tabIndex = 0;
+    const activate = () => {
+      const checked = control.getAttribute('aria-checked') === 'true';
+      if (isRadio && checked) return;
+      if (isRadio) {
+        for (const other of group(control)) other.setAttribute('aria-checked', String(other === control));
+      } else {
+        control.setAttribute('aria-checked', String(!checked));
       }
-      radio.setAttribute('aria-checked', 'true');
-      radio.dispatchEvent(new Event('change', { bubbles: true }));
+      control.dispatchEvent(new Event('change', {bubbles:true}));
+    };
+    let spacePressed = false;
+    control.addEventListener('click', () => { control.focus(); activate(); });
+    control.addEventListener('blur', () => { spacePressed = false; });
+    control.addEventListener('keydown', event => {
+      if (event.key === ' ') {
+        event.preventDefault();
+        spacePressed = true;
+        return;
+      }
+      if (!isRadio || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const enabled = group(control).filter(other =>
+        !other.closest('[aria-disabled="true"],[disabled]') && other.getClientRects().length);
+      const offset = ['ArrowLeft','ArrowUp'].includes(event.key) ? -1 : 1;
+      const next = enabled[(enabled.indexOf(control) + offset + enabled.length) % enabled.length];
+      next?.click();
     });
-  });
+    control.addEventListener('keyup', event => {
+      if (event.key === ' ' && spacePressed) {
+        event.preventDefault();
+        spacePressed = false;
+        activate();
+      }
+    });
+  }
 }
 
 function wireComboboxes() {
-  document.querySelectorAll('[role="combobox"]').forEach((cb) => {
-    const valueEl = cb.querySelector('[data-slot="value"]');
-    const listbox = cb.querySelector('[role="listbox"]');
-    if (!listbox) return;
+  for (const cb of document.querySelectorAll('[role="combobox"]')) {
+    const list = cb.querySelector('[role="listbox"]');
+    if (!list) continue;
+    const value = cb.querySelector('[data-slot="value"]');
+    const options = [...list.children].filter(child => child.getAttribute('role') === 'option');
+    const disabled = option => !!option.closest('[aria-disabled="true"],[disabled]');
+    let selected = Math.max(0, options.findIndex(option => option.getAttribute('aria-selected') === 'true'));
+    let saved = null;
+    if (!cb.hasAttribute('tabindex')) cb.tabIndex = 0;
 
-    const open = () => {
-      cb.setAttribute('aria-expanded', 'true');
-      listbox.style.display = 'block';
-    };
-    const close = () => {
-      cb.setAttribute('aria-expanded', 'false');
-      listbox.style.display = 'none';
-    };
-    const select = (opt) => {
-      if (valueEl) valueEl.textContent = opt.textContent;
-      cb.querySelectorAll('[role="option"]').forEach((o) => {
-        o.setAttribute('aria-selected', o === opt ? 'true' : 'false');
-      });
-      close();
-      cb.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-
-    cb.addEventListener('click', (e) => {
-      if (e.target.closest('[role="option"]')) return;
-      e.stopPropagation();
-      if (cb.getAttribute('aria-expanded') === 'true') close();
-      else open();
+    function render() {
+      const expanded = saved !== null;
+      cb.setAttribute('aria-expanded', String(expanded));
+      list.style.display = expanded ? 'block' : 'none';
+      for (const [index, option] of options.entries()) option.setAttribute('aria-selected', String(index === selected));
+      if (value) value.textContent = options[selected]?.textContent ?? '';
+      if (expanded && options[selected]?.id) cb.setAttribute('aria-activedescendant', options[selected].id);
+      else cb.removeAttribute('aria-activedescendant');
+    }
+    function open() {
+      cb.focus();
+      saved = selected;
+      render();
+    }
+    function close(commit) {
+      if (saved === null) return;
+      const changed = commit && saved !== selected;
+      if (!commit) selected = saved;
+      saved = null;
+      render();
+      if (changed) cb.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    cb.addEventListener('click', event => {
+      const option = event.target.closest('[role="option"]');
+      if (option && options.includes(option)) {
+        if (!disabled(option)) { selected = options.indexOf(option); close(true); }
+      } else if (!list.contains(event.target)) {
+        if (saved === null) open();
+        else close(false);
+      }
     });
-    listbox.querySelectorAll('[role="option"]').forEach((opt) => {
-      opt.addEventListener('click', (e) => {
-        e.stopPropagation();
-        select(opt);
-      });
+    cb.addEventListener('keydown', event => {
+      const key = event.key;
+      if (!['ArrowDown','ArrowUp','Enter',' ','Escape'].includes(key)) return;
+      if (key === 'Escape' && saved === null) return;
+      event.preventDefault();
+      if (saved === null) open();
+      else if (key === 'Escape') close(false);
+      else if (key === 'Enter' || key === ' ') close(true);
+      else {
+        const step = key === 'ArrowDown' ? 1 : -1;
+        for (let index = selected + step; index >= 0 && index < options.length; index += step) {
+          if (!disabled(options[index])) { selected = index; render(); break; }
+        }
+      }
     });
-    document.addEventListener('click', () => {
-      if (cb.getAttribute('aria-expanded') === 'true') close();
-    });
-    close();
-  });
+    cb.addEventListener('focusout', event => { if (!cb.contains(event.relatedTarget)) close(false); });
+    document.addEventListener('pointerdown', event => { if (!cb.contains(event.target)) close(false); });
+    render();
+  }
 }
 
 function wireSpinbuttons() {

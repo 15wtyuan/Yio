@@ -256,6 +256,9 @@ fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) ->
 
 /// 同名单选按钮跨父节点互斥，只有刚选中的按钮发送状态变化事件。
 fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<UiEvent>) {
+    if matches!(scene.controls.get(id), Some(ControlState::Radio { checked: true, .. })) {
+        return;
+    }
     let others: Vec<NodeId> = scene
         .controls
         .iter()
@@ -273,6 +276,52 @@ fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<UiEve
         *checked = true;
     }
     out.push(UiEvent::new(id, Signal::Checked(true)));
+}
+
+pub(crate) fn on_choice_key(
+    scene: &mut Scene,
+    id: NodeId,
+    key: u32,
+    down: bool,
+    out: &mut Vec<UiEvent>,
+) -> bool {
+    use crate::input::{activation_disabled, focus_node, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_UP};
+    if !matches!(scene.controls.get(id), Some(ControlState::Toggle { .. } | ControlState::Radio { .. })) {
+        return false;
+    }
+    if key == KEY_SPACE {
+        if down {
+            scene.space_pressed_button = Some(id);
+        } else if scene.space_pressed_button.take() == Some(id) {
+            out.extend(on_pointer_down(scene, id, [0.0, 0.0]));
+        }
+        return true;
+    }
+    let Some(ControlState::Radio { name, .. }) = scene.controls.get(id) else { return false };
+    if !down || !matches!(key, KEY_DOWN | KEY_UP | KEY_RIGHT | KEY_LEFT) {
+        return false;
+    }
+    let mut radios = Vec::new();
+    let mut pending: Vec<_> = scene.roots.iter().rev().copied().collect();
+    while let Some(candidate) = pending.pop() {
+        let Some(node) = scene.get(candidate) else { continue };
+        if !crate::scene::stacking::screen_node(scene, node) || activation_disabled(scene, candidate) {
+            continue;
+        }
+        if matches!(scene.controls.get(candidate), Some(ControlState::Radio { name: group, .. }) if group == name) {
+            radios.push(candidate);
+        }
+        pending.extend(node.children.iter().rev().copied());
+    }
+    if let Some(index) = radios.iter().position(|candidate| *candidate == id) {
+        let len = radios.len();
+        let offset = if matches!(key, KEY_UP | KEY_LEFT) { len - 1 } else { 1 };
+        let next = radios[(index + offset) % len];
+        let group = name.clone();
+        focus_node(scene, Some(next), out);
+        select_radio(scene, next, group, out);
+    }
+    true
 }
 
 fn slider_pos_to_value(scene: &Scene, slider: NodeId, pos: [f32; 2]) -> Option<f32> {

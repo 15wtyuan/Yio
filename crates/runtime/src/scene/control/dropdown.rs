@@ -1,8 +1,8 @@
 use crate::event::Signal;
 use crate::event::UiEvent;
-use crate::input::{KEY_DOWN, KEY_ESCAPE, KEY_RETURN, KEY_UP};
+use crate::input::{KEY_DOWN, KEY_ESCAPE, KEY_RETURN, KEY_SPACE, KEY_UP};
 use crate::scene::dynamic::{append_child, remove_child};
-use crate::scene::node::{ControlState, NodeFlags, NodeId, NodeKind, Scene};
+use crate::scene::node::{ControlState, NodeId, NodeKind, Scene};
 
 use super::roles::{find_child_by_role_recursive, ROLE_LISTBOX};
 
@@ -128,9 +128,7 @@ pub(crate) fn dropdown_option_list(scene: &Scene, select: NodeId) -> Vec<(NodeId
                 .is_some_and(|c| c.kind == NodeKind::OptionItem)
         })
         .map(|cid| {
-            let disabled = scene
-                .get(cid)
-                .is_some_and(|n| n.interaction.flags.contains(NodeFlags::DISABLED));
+            let disabled = crate::input::activation_disabled(scene, cid);
             (cid, disabled)
         })
         .collect()
@@ -256,6 +254,10 @@ pub(crate) fn on_dropdown_key(
         Some(ControlState::Dropdown { open: true, .. })
     );
     if !is_open {
+        if matches!(key_code, KEY_DOWN | KEY_UP | KEY_RETURN | KEY_SPACE) {
+            open_dropdown(scene, select);
+            return true;
+        }
         return false;
     }
     match key_code {
@@ -285,7 +287,7 @@ pub(crate) fn on_dropdown_key(
             }
             true
         }
-        KEY_RETURN => {
+        KEY_RETURN | KEY_SPACE => {
             let idx = match scene.controls.get(select) {
                 Some(ControlState::Dropdown { selected_index, .. }) => *selected_index,
                 _ => return true,

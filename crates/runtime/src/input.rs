@@ -321,6 +321,9 @@ pub(crate) fn process_keys_with_clipboard(
             scene.space_pressed_button = None;
             continue;
         }
+        if focused.is_some_and(|id| crate::scene::control::on_choice_key(scene, id, ke.key_code, ke.is_down, out)) {
+            continue;
+        }
         if ke.is_down {
             if let Some(fid) = focused {
                 let kind = scene.get(fid).map(|n| n.kind);
@@ -503,12 +506,7 @@ pub(crate) fn process_keys_with_clipboard(
                         continue;
                     }
                 }
-                let is_open_dropdown = matches!(
-                    scene.controls.get(fid),
-                    Some(ControlState::Dropdown { open: true, .. })
-                );
-                if ke.is_down
-                    && is_open_dropdown
+                if kind == Some(NodeKind::Dropdown)
                     && crate::scene::control::on_dropdown_key(scene, fid, ke.key_code, out)
                 {
                     continue;
