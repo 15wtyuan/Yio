@@ -78,9 +78,16 @@ namespace Yio
             if (nodes.Count == 0) return;
             var stage = (StageHandle*)context._stage;
             var ancestors = new List<ulong>();
-            for (var parent = Native.yio_node_parent(stage, target); parent != Node.RootSentinel;
-                 parent = Native.yio_node_parent(stage, parent))
+            ulong scope = evt is KeyDownEvent or KeyUpEvent or ClickEvent or PointerDownEvent or PointerUpEvent
+                or PointerMoveEvent or DragStartEvent or DragMoveEvent or DragEndEvent or LongPressEvent
+                ? Native.yio_stage_modal_scope(stage,target) : Node.RootSentinel;
+            for (var child = target; child != scope;)
+            {
+                var parent = Native.yio_node_parent(stage,child);
+                if (parent == Node.RootSentinel) break;
                 ancestors.Add(parent);
+                child = parent;
+            }
 
             for (int i = ancestors.Count - 1; i >= 0; i--)
             {

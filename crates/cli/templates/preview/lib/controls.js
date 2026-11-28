@@ -318,18 +318,102 @@ function wireTrees() {
 }
 
 function wireDialogs() {
-  document.querySelectorAll('[data-open-dialog]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const dlg = document.getElementById(btn.getAttribute('data-open-dialog'));
-      if (dlg) dlg.style.display = '';
-    });
-  });
-  document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const dlg = btn.closest('[role="dialog"]');
-      if (dlg) dlg.style.display = 'none';
-    });
-  });
+  const opened = [];
+  const shielded = new Set();
+  const installed = new WeakSet();
+  const scoped = new WeakSet();
+  const heldKeys = new Map();
+  const inputs = ['keydown','keyup','click','pointerdown','pointerup','pointermove','wheel','touchstart','touchend'];
+  const active = () => opened.findLast(state => state.modal)?.dialog;
+  const visible = node => node?.isConnected && !node.hidden && node.getClientRects().length !== 0;
+  function focusables(dialog) {
+    return [...dialog.querySelectorAll('button, input, textarea, a[href], [tabindex]')]
+      .filter(node => node.tabIndex >= 0 && visible(node) && !node.closest('[disabled],[aria-disabled="true"]'))
+      .sort((a,b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+  }
+  function enterFocus(dialog) {
+    const first = focusables(dialog)[0];
+    if (first) first.focus();
+    else {
+      if (!dialog.hasAttribute('tabindex')) dialog.tabIndex = -1;
+      dialog.focus();
+    }
+  }
+  function shield() {
+    const wanted = new Set();
+    for (let child = active(); child?.parentElement && child !== document.body; child = child.parentElement)
+      for (const sibling of child.parentElement.children) if (sibling !== child) wanted.add(sibling);
+    for (const node of shielded) if (!wanted.has(node)) { node.inert = false; shielded.delete(node); }
+    for (const node of wanted) if (!node.inert) { node.inert = true; shielded.add(node); }
+  }
+  function enter(dialog, opener) {
+    const old = opened.findIndex(state => state.dialog === dialog);
+    if (old !== -1) opened.splice(old,1);
+    opened.push({dialog,opener,modal:dialog.getAttribute('aria-modal') === 'true'});
+    shield();
+    enterFocus(dialog);
+  }
+  function leave(dialog) {
+    const index = opened.findIndex(state => state.dialog === dialog);
+    const [state] = index === -1 ? [] : opened.splice(index,1);
+    shield();
+    if (visible(state?.opener) && !state.opener.closest('[inert]')) state.opener.focus();
+    else if (active()) enterFocus(active());
+  }
+  function close(dialog) { dialog.hidden = true; leave(dialog); }
+  function sync() {
+    for (const {dialog} of [...opened].reverse()) if (!visible(dialog)) leave(dialog);
+    for (const dialog of document.querySelectorAll('[role="dialog"]')) {
+      if (!installed.has(dialog)) {
+        installed.add(dialog);
+        for (const type of inputs) dialog.addEventListener(type, e => {
+          if (scoped.has(e) && dialog.getAttribute('aria-modal') === 'true') e.stopPropagation();
+        });
+      }
+      if (dialog.getAttribute('aria-modal') === 'true' && visible(dialog) && !opened.some(s => s.dialog === dialog))
+        enter(dialog, document.activeElement);
+    }
+    if (active()) shield();
+  }
+  for (const type of inputs) document.addEventListener(type, e => {
+    const dialog = active();
+    if (type === 'keyup' && heldKeys.has(e.code)) {
+      const origin = heldKeys.get(e.code); heldKeys.delete(e.code);
+      if (origin !== dialog) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    }
+    if (dialog) {
+      if (!dialog.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (type === 'keydown') {
+        heldKeys.set(e.code,dialog);
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(dialog); return; }
+        if (e.key === 'Tab') {
+          e.preventDefault(); e.stopImmediatePropagation();
+          const options = focusables(dialog);
+          const at = options.indexOf(document.activeElement);
+          const next = e.shiftKey ? (at <= 0 ? options.length-1 : at-1) : (at+1) % options.length;
+          if (options[next]) options[next].focus(); else enterFocus(dialog);
+          return;
+        }
+      }
+      scoped.add(e);
+    }
+    if (type !== 'click') return;
+    const control = e.target.closest?.('button');
+    if (!control || control.closest('[disabled],[aria-disabled="true"]')) return;
+    if (control.hasAttribute('data-open-dialog')) {
+      const scope = control.closest('[data-yio-comp]') || document;
+      const id = control.getAttribute('data-open-dialog');
+      const target = [...scope.querySelectorAll('[role="dialog"][id]')].find(el => el.id === id &&
+        (el.closest('[data-yio-comp]') || document) === scope);
+      if (target) { target.hidden = false; if (visible(target)) enter(target,control); }
+    } else if (control.hasAttribute('data-close-dialog')) {
+      const target = control.closest('[role="dialog"]');
+      if (target) close(target);
+    }
+  },{capture:true,passive:false});
+  document.addEventListener('focusin', e => { const d = active(); if (d && !d.contains(e.target)) enterFocus(d); },true);
+  sync();
+  new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','aria-modal']});
 }
 
 function cssEsc(s) {

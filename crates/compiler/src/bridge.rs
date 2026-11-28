@@ -255,8 +255,19 @@ pub(crate) fn attr(el: &IrElement, name: &str) -> Option<String> {
 }
 
 pub(crate) const ATTR_STORE_WHITELIST: &[&str] = &[
-    "aria-controls", "aria-labelledby", "aria-disabled", "hidden", "part", "readonly", "type",
-    "placeholder", "maxlength", "value"
+    "aria-modal",
+    "data-open-dialog",
+    "data-close-dialog",
+    "aria-controls",
+    "aria-labelledby",
+    "aria-disabled",
+    "hidden",
+    "part",
+    "readonly",
+    "type",
+    "placeholder",
+    "maxlength",
+    "value",
 ];
 
 /// 按属性名排序，让相同输入产生相同的包字节。

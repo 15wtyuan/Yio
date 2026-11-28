@@ -22,6 +22,8 @@ public partial class Museum : Godot.Node
 
     public override void _UnhandledKeyInput(InputEvent ev)
     {
+        if (current == "I07" && ev is InputEventKey { Keycode: Key.M, Pressed: true, Echo: false })
+            page.Get<TextElement>("host-keys").TextContent = (++dialogHostKeys).ToString();
         if (current != "home" && ev is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
             Open("home");
     }
@@ -57,6 +59,7 @@ public partial class Museum : Godot.Node
         if (name == "H02") BindProjectionSpecimen();
         if (name == "H03") BindShaderSpecimen();
         if (name == "A03") BindAnimationSpecimen();
+        if (name == "I07") BindDialogs();
         foreach (var button in page.Query<Yio.Button>())
         {
             string id = button.Id;

@@ -372,7 +372,10 @@ fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
             };
         }
     }
-    if name == "hidden" || name == "aria-disabled" {
+    if matches!(
+        name,
+        "hidden" | "aria-disabled" | "aria-modal" | "data-open-dialog" | "data-close-dialog"
+    ) {
         let value = scene.roles.get(id).and_then(|role| role.attr(name));
         return match a.op {
             AttrOp::Exists => value.is_some(),

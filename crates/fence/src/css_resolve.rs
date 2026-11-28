@@ -76,7 +76,12 @@ pub fn resolve_inline_styles_with_diags(
             }
         }
 
-        if el.attributes.iter().any(|a| a.name == "hidden") {
+        if el.attributes.iter().any(|a| a.name == "hidden")
+            && !el
+                .attributes
+                .iter()
+                .any(|a| a.name == "role" && a.value == "dialog")
+        {
             styles[idx].display_mode = DisplayMode::None;
             styles[idx].taffy_style.display = taffy::Display::None;
         }

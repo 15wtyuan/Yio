@@ -782,6 +782,9 @@ pub fn apply_wheel_to_hit(scene: &mut Scene, w: WheelEvent) {
         } else {
             break;
         }
+        if crate::scene::dialog::active(scene) == Some(id) {
+            break;
+        }
         pane = scene.get_live(id, "scroll/apply_wheel_to_hit").parent;
     }
     if let Some(id) = dead_pane {

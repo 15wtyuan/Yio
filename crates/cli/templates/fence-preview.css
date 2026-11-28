@@ -21,3 +21,5 @@ textarea { resize: none; }
   text-shadow: var(--yio-painted-shadow) !important;
   -webkit-text-fill-color: var(--yio-painted-fill) !important;
 }
+
+[role="dialog"][hidden] { display: none !important; }

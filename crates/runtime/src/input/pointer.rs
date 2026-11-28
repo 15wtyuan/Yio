@@ -77,6 +77,7 @@ fn emit(out: &mut Vec<UiEvent>, id: NodeId, gesture: Gesture, sample: PointerSam
 
 fn nearest_pane(scene: &Scene, start: Option<NodeId>) -> Option<NodeId> {
     ancestors(scene, start)
+        .take_while(|n| crate::scene::dialog::permits(scene, n.id))
         .map(|n| n.id)
         .find(|&id| scroll::effective_axes(scene, id) != (false, false))
 }
@@ -97,6 +98,24 @@ impl Contact {
             contact: self.finger.expect("active contact"),
             position: [self.position.0, self.position.1],
             ..PointerSample::default()
+        }
+    }
+
+    fn isolate_modal(&mut self, scene: &mut Scene) {
+        if crate::scene::dialog::active(scene).is_none() {
+            return;
+        }
+        self.capture
+            .retain(|&id| crate::scene::dialog::permits(scene, id));
+        self.hover
+            .retain(|&id| crate::scene::dialog::permits(scene, id));
+        let outside = self.press.as_ref().is_some_and(|p| {
+            let owner = p.path.first().copied().or_else(|| p.motion.pane());
+            owner.is_some_and(|id| !crate::scene::dialog::permits(scene, id))
+        });
+        if outside {
+            let press = self.press.take().unwrap();
+            press.finish(scene, self.sample(), true, &mut Vec::new());
         }
     }
 
@@ -134,6 +153,9 @@ impl Contact {
         if let Some(prior) = self.press.take() {
             prior.finish(scene, sample, true, out);
             self.capture.clear();
+        }
+        if self.hit.is_none() && crate::scene::dialog::active(scene).is_some() {
+            return;
         }
         if let Some((id, vertical)) = self.hit.and_then(thumb) {
             let rect = if vertical {
@@ -285,6 +307,9 @@ impl Contact {
                         ..button
                     },
                 );
+                if event.button == 0 {
+                    crate::scene::dialog::activate(scene, id, out);
+                }
             } else {
                 self.click = None;
             }
@@ -497,11 +522,13 @@ impl PointerState {
     }
 
     pub fn is_pointer_on_ui(&self, scene: &Scene) -> bool {
-        self.slots
-            .iter()
-            .filter(|s| s.finger.is_some())
-            .filter_map(|s| s.hit)
-            .any(|id| thumb(id).is_some() || scene.get(id).is_some_and(|n| n.parent.is_some()))
+        crate::scene::dialog::active(scene).is_some()
+            || self
+                .slots
+                .iter()
+                .filter(|s| s.finger.is_some())
+                .filter_map(|s| s.hit)
+                .any(|id| thumb(id).is_some() || scene.get(id).is_some_and(|n| n.parent.is_some()))
     }
 
     pub fn cursor_intent(&self, scene: &Scene) -> CursorIntent {
@@ -584,6 +611,7 @@ impl PointerState {
         let now = self.time_s;
         for slot in &mut self.slots {
             let Some(finger) = slot.finger else { continue };
+            slot.isolate_modal(scene);
             if !events.iter().any(|e| e.touch_id == finger) {
                 slot.hit = hit_test(scene, slot.position);
                 slot.update_hover(scene, out);
@@ -594,6 +622,7 @@ impl PointerState {
             let Some(slot) = self.acquire(event.touch_id) else {
                 continue;
             };
+            slot.isolate_modal(scene);
             let previous = slot.position;
             slot.position = (event.x, event.y);
             slot.hit = hit_test(scene, slot.position);

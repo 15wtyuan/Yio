@@ -10,6 +10,9 @@ const MUTABLE_ATTRIBUTES: &[&str] = &[
     "aria-valuenow",
     "aria-activedescendant",
     "hidden",
+    "aria-modal",
+    "data-open-dialog",
+    "data-close-dialog",
     "tabindex",
 ];
 

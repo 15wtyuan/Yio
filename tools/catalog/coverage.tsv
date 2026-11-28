@@ -113,6 +113,7 @@ I06	keep	global	draggable
 I06	keep	attr-value	draggable=true draggable=false
 I06	keep	event	Down Up Move DragStart DragMove DragEnd LongPress
 I07	keep	role	dialog
+I07	keep	control-attr	aria-modal data-open-dialog data-close-dialog
 A01	keep	css	transform transform-origin
 A01	keep	transform	translate translateX translateY rotate scale scaleX scaleY
 A01	keep	api-type	NodeTransform

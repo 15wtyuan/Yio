@@ -30,7 +30,9 @@ pub fn hit_scrollbar_grip(scene: &Scene, point: (f32, f32)) -> Option<(NodeId, u
             } else {
                 return None;
             };
-            if !stacking::on_screen(scene, node.id) {
+            if !crate::scene::dialog::permits(scene, node.id)
+                || !stacking::on_screen(scene, node.id)
+            {
                 return None;
             }
             Some((
@@ -162,6 +164,9 @@ pub fn hit_test(scene: &Scene, point: (f32, f32)) -> Option<NodeId> {
         clip_root: None,
     };
     for root in stacking::open_popup_roots(scene).into_iter().rev() {
+        if !crate::scene::dialog::permits(scene, root) {
+            continue;
+        }
         picker.clip_root = Some(root);
         if let Some(id) = picker.subtree(root) {
             return Some(id);
@@ -177,6 +182,9 @@ pub fn hit_test(scene: &Scene, point: (f32, f32)) -> Option<NodeId> {
         return Some(NodeId(id.0 | flag));
     }
     picker.clip_root = None;
+    if let Some(root) = crate::scene::dialog::active(scene) {
+        return picker.subtree(root);
+    }
     scene
         .roots
         .iter()

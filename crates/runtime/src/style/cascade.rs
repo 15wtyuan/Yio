@@ -208,6 +208,10 @@ fn compute(
             *width = taffy::style::LengthPercentage::length(0.);
         }
     }
+    if crate::scene::dialog::hidden(scene, visit.id) {
+        computed.style.display_mode = DisplayMode::None;
+        computed.style.taffy_style.display = taffy::Display::None;
+    }
     (computed, variables)
 }
 

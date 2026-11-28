@@ -164,6 +164,7 @@ impl Stage {
             self.safe_insets,
             dt,
         );
+        crate::scene::dialog::sync(scene, events);
         events.append(&mut scene.pending_anim_warnings);
 
         let mut host = self.host.borrow_mut();

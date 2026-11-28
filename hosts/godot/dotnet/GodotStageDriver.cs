@@ -153,9 +153,19 @@ namespace Yio
             if (_ownsInput) _textInput?.Frame();
         }
 
+        readonly System.Collections.Generic.HashSet<Godot.Key> _modalKeys = new();
+
         public override void _Input(InputEvent @event)
         {
             if (_input == null || !IsInputOwner()) return;
+            bool modal = _host.HasModalInput;
+            bool captured = false;
+            if (@event is InputEventKey key)
+            {
+                if (key.Pressed && modal) _modalKeys.Add(key.Keycode);
+                if (!key.Pressed) captured = _modalKeys.Remove(key.Keycode);
+            }
+            if (modal || captured) GetViewport().SetInputAsHandled();
             if (_textInput?.HandleInput(@event) == true) return;
             _input?.OnInputEvent(@event);
         }
@@ -166,7 +176,7 @@ namespace Yio
         {
             if (what == NotificationOsImeUpdate && _ownsInput)
                 _textInput?.SetPreedit(DisplayServer.ImeGetText(), DisplayServer.ImeGetSelection().X);
-            if (what == NotificationWMWindowFocusOut) { _input?.CancelTouches(); _textInput?.Release(); }
+            if (what == NotificationWMWindowFocusOut) { _modalKeys.Clear(); _input?.CancelTouches(); _textInput?.Release(); }
             if (what == NotificationWMSizeChanged)
                 RecomputeAdaptation();
         }

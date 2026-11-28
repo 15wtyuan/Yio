@@ -144,7 +144,11 @@ mod pointer;
 pub use pointer::PointerState;
 
 fn ancestors(scene: &Scene, start: Option<NodeId>) -> impl Iterator<Item = &crate::scene::Node> {
-    std::iter::successors(start.and_then(|id| scene.get(id)), |node| {
+    let root = crate::scene::dialog::active(scene);
+    std::iter::successors(start.and_then(|id| scene.get(id)), move |node| {
+        if Some(node.id) == root {
+            return None;
+        }
         scene.get(node.parent?)
     })
 }
@@ -157,7 +161,9 @@ pub(crate) fn activation_disabled(scene: &Scene, id: NodeId) -> bool {
 }
 
 fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
-    crate::scene::stacking::on_screen(scene, id) && !activation_disabled(scene, id)
+    crate::scene::dialog::permits(scene, id)
+        && crate::scene::stacking::on_screen(scene, id)
+        && !activation_disabled(scene, id)
 }
 
 fn close_outside_dropdowns(scene: &mut Scene, hit: Option<NodeId>) {
@@ -177,6 +183,17 @@ fn close_outside_dropdowns(scene: &mut Scene, hit: Option<NodeId>) {
 
 /// 切换焦点时，先通知旧节点失焦，再通知新节点获焦。
 pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<UiEvent>) {
+    if let Some(root) = crate::scene::dialog::active(scene) {
+        if new.is_none_or(|id| !crate::scene::dialog::permits(scene, id)) {
+            if scene
+                .focused_node
+                .is_some_and(|id| crate::scene::dialog::permits(scene, id))
+            {
+                return;
+            }
+            return focus_node(scene, Some(root), out);
+        }
+    }
     let old = scene.focused_node;
     if old == new {
         return;
@@ -198,9 +215,16 @@ pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<U
 }
 
 pub(crate) fn build_tab_chain(scene: &Scene) -> Vec<NodeId> {
+    let roots = crate::scene::dialog::active(scene)
+        .map(|id| vec![id])
+        .unwrap_or_else(|| scene.roots.iter().rev().copied().collect());
+    build_tab_chain_from(scene, roots)
+}
+
+pub(crate) fn build_tab_chain_from(scene: &Scene, mut work: Vec<NodeId>) -> Vec<NodeId> {
     let mut ordered = Vec::new();
     let mut natural = Vec::new();
-    let mut work: Vec<_> = scene.roots.iter().rev().copied().collect();
+
     while let Some(id) = work.pop() {
         let Some(node) = scene.get(id) else { continue };
         if !crate::scene::stacking::screen_node(scene, node)
@@ -264,6 +288,24 @@ pub(crate) fn process_keys_with_clipboard(
     clipboard: &dyn crate::scene::control::Clipboard,
 ) {
     for ke in keys {
+        let modal = crate::scene::dialog::active(scene);
+        if ke.is_down {
+            if let Some(root) = modal {
+                scene.modal_key_owners.insert(ke.key_code, root);
+            }
+        } else if scene
+            .modal_key_owners
+            .remove(&ke.key_code)
+            .is_some_and(|root| modal != Some(root))
+        {
+            continue;
+        }
+        if ke.is_down && ke.key_code == KEY_ESCAPE {
+            if let Some(root) = crate::scene::dialog::active(scene) {
+                crate::scene::dialog::close(scene, root, out);
+                continue;
+            }
+        }
         let focused = scene.focused_node;
         if ke.is_down && ke.key_code == KEY_TAB {
             let chain = build_tab_chain(scene);
@@ -514,10 +556,17 @@ pub(crate) fn process_keys_with_clipboard(
                     _ => false,
                 };
                 if activate {
-                    out.push(UiEvent::new(n, Signal::Pointer(
-                        crate::event::Gesture::Click,
-                        crate::event::PointerSample { contact: -1, ..Default::default() },
-                    )));
+                    out.push(UiEvent::new(
+                        n,
+                        Signal::Pointer(
+                            crate::event::Gesture::Click,
+                            crate::event::PointerSample {
+                                contact: -1,
+                                ..Default::default()
+                            },
+                        ),
+                    ));
+                    crate::scene::dialog::activate(scene, n, out);
                 }
             }
         }

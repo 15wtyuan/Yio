@@ -306,6 +306,12 @@ namespace Yio.Bindings
         internal static extern ulong yio_stage_focused_node(StageHandle* h);
 
         /// <summary>
+        ///  Returns the active modal for a null target (u64::MAX), or the modal ancestor delimiting a target's input route.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_stage_modal_scope", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern ulong yio_stage_modal_scope(StageHandle* h, ulong target);
+
+        /// <summary>
         ///  下一次 tick 清除焦点并派发失焦事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_blur", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]

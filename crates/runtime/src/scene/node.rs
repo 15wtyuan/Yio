@@ -543,33 +543,46 @@ impl RoleInfo {
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct RoleTable(std::collections::HashMap<NodeId, RoleInfo>);
+pub struct RoleTable {
+    entries: std::collections::HashMap<NodeId, RoleInfo>,
+    dialogs: Vec<NodeId>,
+}
 
 impl RoleTable {
     pub fn get(&self, id: NodeId) -> Option<&RoleInfo> {
-        self.0.get(&id)
+        self.entries.get(&id)
     }
     pub fn get_mut(&mut self, id: NodeId) -> Option<&mut RoleInfo> {
-        self.0.get_mut(&id)
+        self.entries.get_mut(&id)
     }
+    pub(crate) fn dialogs(&self) -> &[NodeId] {
+        &self.dialogs
+    }
+
     pub fn insert(&mut self, id: NodeId, info: RoleInfo) {
+        self.dialogs.retain(|node| *node != id);
+        if info.role.as_deref() == Some("dialog") {
+            self.dialogs.push(id);
+        }
         if !info.is_empty() {
-            self.0.insert(id, info);
+            self.entries.insert(id, info);
         }
     }
     pub fn remove(&mut self, id: NodeId) {
-        self.0.remove(&id);
+        self.entries.remove(&id);
+        self.dialogs.retain(|node| *node != id);
     }
     pub fn role_of(&self, id: NodeId) -> Option<&str> {
-        self.0.get(&id).and_then(|i| i.role.as_deref())
+        self.entries.get(&id).and_then(|i| i.role.as_deref())
     }
     pub fn slot_of(&self, id: NodeId, slot: &str) -> Option<&str> {
-        self.0
+        self.entries
             .get(&id)
             .and_then(|i| i.slots.get(slot).map(|s| s.as_str()))
     }
     pub fn clear(&mut self) {
-        self.0.clear();
+        self.entries.clear();
+        self.dialogs.clear();
     }
 }
 
@@ -590,6 +603,8 @@ pub struct Scene {
     /// 节点上由游戏设置的 CSS 变量优先于样式表声明。
     pub node_vars: std::collections::HashMap<NodeId, Vec<(String, String)>>,
     pub focused_node: Option<NodeId>,
+    pub(crate) modal_key_owners: std::collections::HashMap<u32, NodeId>,
+    pub(crate) open_dialogs: Vec<super::dialog::OpenDialog>,
     pub(crate) space_pressed_button: Option<NodeId>,
     /// 按 NodeId 的槽位下标索引。
     pub world_transforms: Vec<crate::transform::Affine2>,

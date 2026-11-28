@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+<title>I07 · 模态确认</title><link rel="stylesheet" href="museum.css">
+<style>
+.bench { display:flex; flex-direction:column; gap:12px; }
+.actions,.meter { position:relative; z-index:0; display:flex; flex-direction:row; gap:8px; }
+.trigger,.minor { display:flex; align-items:center; justify-content:center; padding:0 12px; height:34px; font-size:15px; }
+.trigger { background-color:#c3e1b9; color:#233730; }
+.minor { background-color:#496058; color:#ffffff; }
+.trigger:focus,.minor:focus { border:2px solid #f6ba48; }
+.tray { position:relative; height:122px; background-color:#334740; }
+.panel { position:absolute; z-index:2; top:8px; left:14px; width:280px; padding:12px; display:flex; flex-direction:column; gap:8px; background-color:#e1e9d9; color:#203a30; }
+.hud { background-color:#e1d4b4; }
+.meter { align-items:center; gap:12px; font-size:15px; }
+.value { color:#edbe59; }
+</style></head><body><div class="sheet">
+<div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I07</span></div>
+<div class="intro"><div class="heading">模态确认</div><div class="caption">用相同的背景按钮与 M 键，对比确认框和非模态小窗的输入边界。</div></div>
+<div class="work">
+<div class="actions"><button class="trigger" id="launch" data-open-dialog="question">打开确认框</button><button class="minor" id="launch-hud" data-open-dialog="hud">打开小窗</button><button class="minor" id="background">背景按钮</button></div>
+<div class="tray" id="tray">
+<div class="panel" id="question" role="dialog" aria-modal="true" aria-labelledby="question-title" hidden>
+<span id="question-title">确认丢弃这张卡？</span><div class="actions"><button class="minor" id="cancel" data-close-dialog>取消</button><button class="trigger" id="confirm" data-close-dialog>确认</button></div></div>
+<div class="panel hud" id="hud" role="dialog" aria-modal="false" aria-labelledby="hud-title" hidden>
+<span id="hud-title">非模态记录窗</span><button class="minor" id="close-hud" data-close-dialog>关闭小窗</button></div>
+</div>
+<div class="meter"><span>背景点击</span><span class="value" id="clicks">0</span><span>界面 M 键</span><span class="value" id="ui-keys">0</span><span>游戏 M 键</span><span class="value" id="host-keys">0</span><span>已确认</span><span class="value" id="decisions">0</span></div>
+</div>
+<div class="controls"><button class="link" id="reset">复位</button></div>
+<div class="notes"><div>确认框打开后，Tab 和 Shift + Tab 在两个按钮间循环。Esc 或框内按钮会关闭确认框，并把焦点送回发起按钮。</div><div class="source">ui/museum/I07.html</div></div>
+</div></body></html>

@@ -116,7 +116,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `tree` | Tree | `role=treeitem` 子（任意嵌套深度——嵌套声明 = treeitem 内直接嵌 treeitem，围栏不认 group 包装层）。单选树（焦点移动即选中，APG 单选树模型）；键盘 APG Tree View 核心档：Up/Down 可见项间移动、Right 展开/进首子项、Left 折叠/回父项、Home/End 首末可见项、Enter/Space 激活（选中 + branch 折叠展开互切）。typeahead（APG optional）defer |
 | `treeitem` | TreeItem | 有直接 `role=treeitem` 子 = branch（展开/折叠态，`aria-expanded="true"` 烘焙初值、缺省折叠；无 aria-expanded 的 branch 是合法折叠态）；无 = leaf。选中态从所属 Tree.selected 派生（`aria-selected` synth），初始选中 = 首个 `aria-selected="true"` 条目（无则首项）。branch 的 label 走子元素（wrapper div）——branch 宿主嵌套条目为 block 子，纯文本 label 会触发 `FenceMixedInlineBlock`；leaf 纯文本天然合法。样式钩子：`[aria-selected="true"]`、`[aria-expanded="true"]`、`[aria-level="N"]`（层级结构派生，顶层=1，缩进样式用） |
 | `tabpanel` | Container（`div` tag 回退，非 role 分派） | — |
-| `dialog` | Container（`div` tag 回退，非 role 分派——模态弹层容器） | — |
+| `dialog` | Container。设 `aria-modal="true"` 后限制背景输入和焦点 | — |
 
 控件初始值属性分三类（围栏禁止 `<div>` 上出现 plain 控件属性）：
 
@@ -180,7 +180,7 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `div role=tablist` | TabList |
 | `div role=tab`（或 `button role=tab`） | Tab |
 | `div role=tabpanel` | Container（panel 靠 `aria-controls` 关联，非 role 分派） |
-| `div role=dialog` | Container（模态弹层容器，非 role 分派） |
+| `div role=dialog` | Container，可显式设为模态 |
 | `template` | Template |
 | `slot` | Slot |
 | `tag-name`（含 hyphen） | CustomElement |
@@ -340,6 +340,12 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 > **⚠️ 虚拟化列表禁止 `:nth-child`**：虚拟化 `<ul>`（`role=list`）的 parked slot 留挂 ul 子树（`display:none`），按 CSS 仍计入 child count。`:nth-child` 的序数包含 parked slot → item 序号不可控。用 item-index / `data-*` 属性 + 属性选择器替代（如 `[data-index="0"]`）。
 
 **::part(name) 选择器（#57）**——唯一进围栏的伪元素：页面规则穿组件内容墙命中组件内部带 `part="name"` 的节点。语法 `prefix::part(name)`：compound 前缀（class/tag/伪类等）匹配**组件 host**（host 归页面域，可带 class/id），`::part(name)` 匹配 host 展开子树内带该 part 属性的**目标节点**。约束：必须位于最后一个 compound 的结尾（伪元素后不可再缀，`X::part(a) Y` 越界）；**一层不递归**——嵌套组件内部节点的 host 是嵌套组件自身，外层 `::part()` 不下钻（跨层要组件作者显式中转，`exportparts` 不在子集）；specificity 按 web（part 名属性级 + 伪元素元素级，`.card::part(title)` = (0,2,1)）。运行时注入（`StyleSheet.Add`）同语法可用——运行时规则本就字面穿墙，`::part` 在该通道只是普通匹配臂。预览（浏览器平铺 DOM 无 shadow）由 preview server 把 `::part(n)` 重写为平铺等价 `[part="n"]` 后代选择器，保真不缺样式。**作者规则：part 目标节点的可覆盖属性（color 等）不要写进行内 style**——行内声明按 CSS 语义压过一切 class 含 `::part`（页面侧怎么写都赢不了）；组件默认视觉全走 `<style>` 类，行内只放结构性布局。
+
+**对话框**
+
+`<button data-open-dialog="discard">丢弃</button>` 打开同一模板作用域的 `<div id="discard" role="dialog" aria-modal="true" hidden>`。框内使用 `<button data-close-dialog>取消</button>`。用 HTML 的 `hidden` 指定初始关闭，面板的尺寸、位置、背景和遮罩由页面 CSS 绘制。切换开关时移除或恢复 `hidden`。
+
+模态打开时，焦点进入首个可聚焦控件，空框接收焦点。Tab 与 Shift + Tab 在框内循环。背景点击、触点、滚轮、页面快捷键和 Godot 的未处理输入均被隔离。Esc 或框内关闭按钮会关闭当前模态，焦点归还发起者。省略 `aria-modal` 或写 `aria-modal="false"` 可打开非模态小窗，背景仍可交互。错写对话框 ID、把关闭按钮放到框外，以及错误的 `aria-modal` 值都会阻断构建。
 
 **溢出**
 

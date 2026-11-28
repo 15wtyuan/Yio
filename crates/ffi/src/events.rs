@@ -255,6 +255,22 @@ pub extern "C" fn yio_stage_focused_node(h: *const StageHandle) -> u64 {
     })
 }
 
+/// Returns the active modal for a null target (u64::MAX), or the modal ancestor delimiting a target's input route.
+#[no_mangle]
+pub extern "C" fn yio_stage_modal_scope(h: *const StageHandle, target: u64) -> u64 {
+    ffi_guard(u64::MAX, || {
+        let Some(scene) = (unsafe { h.as_ref() }).and_then(|h| h.stage.scene.as_ref()) else {
+            return u64::MAX;
+        };
+        let root = if target == u64::MAX {
+            yio_core::scene::dialog::active(scene)
+        } else {
+            yio_core::scene::dialog::modal_ancestor(scene, NodeId(target))
+        };
+        root.map_or(u64::MAX, |id| id.0)
+    })
+}
+
 /// 下一次 tick 清除焦点并派发失焦事件。
 #[no_mangle]
 pub extern "C" fn yio_stage_blur(h: *mut StageHandle) -> i32 {
