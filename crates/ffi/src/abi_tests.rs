@@ -1257,6 +1257,35 @@ fn drain_removed_nodes_take_semantics_and_order() {
 }
 
 #[test]
+fn rejected_tree_edits_leave_the_live_hierarchy_intact() {
+    let stage = stage_new_with_dejavu(200.0, 100.0);
+    let root = yio_stage_create_root(stage, b"div".as_ptr(), 3, b"".as_ptr(), 0);
+    let create = || yio_stage_create_node(stage, b"div".as_ptr(), 3, b"".as_ptr(), 0);
+    let branch = create();
+    let leaf = create();
+    let stale = create();
+    assert_eq!(yio_stage_remove_node(stage, stale), 0);
+    let replacement = create();
+    assert_ne!(replacement, stale);
+    assert_eq!(yio_stage_append_child(stage, root, branch), 0);
+    assert_eq!(yio_stage_append_child(stage, branch, leaf), 0);
+
+    assert_ne!(yio_stage_append_child(stage, leaf, root), 0);
+    assert_ne!(yio_stage_append_child(stage, replacement, replacement), 0);
+    assert_ne!(yio_stage_append_child(stage, root, stale), 0);
+    assert_ne!(yio_stage_insert_before(stage, root, stale, branch), 0);
+    assert_ne!(
+        yio_stage_append_child(stage, root, replacement | (1 << 56)),
+        0
+    );
+    assert_eq!(yio_stage_get_child_count(stage, root), 1);
+    assert_eq!(yio_stage_get_child_count(stage, branch), 1);
+    assert_eq!(yio_stage_get_child_count(stage, leaf), 0);
+    assert_eq!(yio_stage_append_child(stage, root, replacement), 0);
+    yio_stage_free(stage);
+}
+
+#[test]
 fn distributed_dotnet_bindings_match_exported_signatures() {
     let generated = include_str!(concat!(env!("OUT_DIR"), "/YioBindings.cs"));
     let distributed = include_str!("../../../bindings/dotnet/native/YioBindings.cs");

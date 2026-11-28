@@ -1257,8 +1257,7 @@ impl Stage {
             // 按 parent_idx 串子树（根 parent_idx=None 不串）
             if let Some(pidx) = tn.parent_idx {
                 let parent = id_map[pidx].expect("parent built before child (parent_idx < i)");
-                scene.get_mut(parent).unwrap().children.push(node_id);
-                scene.get_mut(node_id).unwrap().parent = Some(parent);
+                crate::scene::dynamic::append_child(scene, parent, node_id)?;
             } else {
                 // 组件根（parent_idx=None）——记录返回（多根取最后一个，spec 约定单根组件）
                 root_id = Some(node_id);

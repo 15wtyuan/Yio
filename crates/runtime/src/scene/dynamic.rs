@@ -1,18 +1,4 @@
-//! 动态树操作：运行时删/建/改节点。
-//!
-//! `remove_node`（递归删子 + 联动清 anim/scroll/tween + slotmap remove）+
-//! 动态建树/改树 API：`kind_from_tag` / `apply_css` / `create_node` / `create_root`
-//! / `append_child` / `insert_before` / `remove_child`（摘除不删）/ `set_text` / `set_src`
-//! / `set_inline_override` / `unset_inline_override`（便签层 inline override，rematch 最高优先级）。
-//!
-//! **设计要点**：
-//! - 删节点联动清持久附属 map（anim/scroll remove + tween kill），防悬空 NodeId 残留
-//!   写幽灵槽（HashMap 对任意 NodeId 都能插条目，须显式 remove）。
-//! - 递归删子先 clone children 再递归（避免边迭代边改 slotmap 的借用冲突）。
-//! - slotmap remove 后 NodeId 失效（gen++，Scene::get 返 None），槽位可复用。
-//! - 动态建树复用 `mapping::apply_decl`（runtime 可用，不依赖 parse feature）做 CSS 声明应用，
-//!   复用 dom.rs 围栏白名单语义做 tag→NodeKind（`kind_from_tag`）。
-//! - create_node 填 base_style（源）+ style=base_style.clone()（派生），下帧 rematch 从 base 起算。
+pub use super::tree::{append_child, insert_before, remove_child};
 
 use crate::asset::ControlInit;
 use crate::scene::node::{
@@ -419,70 +405,9 @@ fn clone_node_inner(
     let children = scene.get(src).expect("live src").children.clone();
     for child in children {
         let new_child = clone_node_inner(scene, child, id_map);
-        scene.get_mut(new_id).unwrap().children.push(new_child);
-        scene.get_mut(new_child).unwrap().parent = Some(new_id);
+        append_child(scene, new_id, new_child).expect("new clone is detached");
     }
     new_id
-}
-
-/// 挂子：parent.children 末尾追加 + child.parent = Some(parent)。
-/// child 必须当前无父（先 remove_child 摘除当前父）。重复挂同一父子对幂等（已含则 no-op）。
-pub fn append_child(scene: &mut Scene, parent: NodeId, child: NodeId) -> Result<(), String> {
-    // 先做存在性 + 无父检查（不可变借），drop 后再可变借写。
-    {
-        let p = scene.get(parent).ok_or("parent not live")?;
-        if p.children.contains(&child) {
-            return Ok(());
-        }
-        if scene.get(child).and_then(|c| c.parent).is_some() {
-            return Err("child already has parent（先 remove_child 摘除当前父）".into());
-        }
-    }
-    scene.get_mut(parent).unwrap().children.push(child);
-    scene.get_mut(child).unwrap().parent = Some(parent);
-    Ok(())
-}
-
-/// 插子：在 parent.children 中 ref_id 之前插入 child。ref_id=INVALID → 末尾追加（同 append_child）。
-/// child 必须当前无父。ref_id 必须在 parent.children 中。
-pub fn insert_before(
-    scene: &mut Scene,
-    parent: NodeId,
-    child: NodeId,
-    ref_id: NodeId,
-) -> Result<(), String> {
-    if !ref_id.is_valid() {
-        return append_child(scene, parent, child);
-    }
-    if scene.get(child).and_then(|c| c.parent).is_some() {
-        return Err("child already has parent（先 remove_child 摘除当前父）".into());
-    }
-    let p = scene.get_mut(parent).ok_or("parent not live")?;
-    let pos = p
-        .children
-        .iter()
-        .position(|&c| c == ref_id)
-        .ok_or("ref_id not in parent.children")?;
-    p.children.insert(pos, child);
-    scene.get_mut(child).unwrap().parent = Some(parent);
-    Ok(())
-}
-
-/// 摘子：从 parent.children 移除 child + child.parent = None。
-/// 与 remove_node 不同——节点不删（slotmap 槽保留，NodeId 仍 live），可再挂到别处。
-///
-/// **直系子校验**：child 的真实 parent 必须是传入的 parent，否则 Err。
-/// 原实现无校验——`retain` 对非直系子无效（child 不在 parent.children）但仍清 child.parent，
-/// 误断 child 与其真实 parent 的关系。调用方应先调 `append_child`/`insert_before` 摘除再挂。
-pub fn remove_child(scene: &mut Scene, parent: NodeId, child: NodeId) -> Result<(), String> {
-    let actual_parent = scene.get(child).and_then(|c| c.parent);
-    if actual_parent != Some(parent) {
-        return Err("remove_child: child is not a direct child of parent".into());
-    }
-    let p = scene.get_mut(parent).ok_or("parent not live")?;
-    p.children.retain(|&c| c != child);
-    scene.get_mut(child).unwrap().parent = None;
-    Ok(())
 }
 
 /// 改 Text 节点 content + 标 dirty_text。非 Text 节点 → Err。

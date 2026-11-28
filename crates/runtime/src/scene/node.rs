@@ -107,9 +107,11 @@ impl NodeId {
     /// 重构 slotmap DefaultKey（Scene::get/get_mut 经此桥接）。
     /// slotmap KeyData::from_ffi 强制 version 奇数（与 slotmap 内部一致）。
     pub fn to_key(self) -> DefaultKey {
-        let idx = self.0 & 0xFFFF_FFFF;
-        let version = (self.0 >> 32) & 0xFF_FFFF;
-        DefaultKey::from(KeyData::from_ffi((version << 32) | idx))
+        // SlotMap normalizes even generations to odd. Reject aliases before decoding a host handle.
+        if self.tag_byte() != 0 || self.gen() & 1 == 0 {
+            return DefaultKey::null();
+        }
+        DefaultKey::from(KeyData::from_ffi(self.0))
     }
 }
 
@@ -1033,10 +1035,8 @@ impl Scene {
                 Some(p) => {
                     let child_id = ids[i];
                     let parent_id = ids[*p];
-                    let ck = child_id.to_key();
-                    let pk = parent_id.to_key();
-                    scene.nodes.get_mut(ck).unwrap().parent = Some(parent_id);
-                    scene.nodes.get_mut(pk).unwrap().children.push(child_id);
+                    super::tree::append_child(&mut scene, parent_id, child_id)
+                        .expect("valid scene edge");
                 }
                 None => scene.roots.push(ids[i]),
             }
@@ -1049,7 +1049,9 @@ impl Scene {
     pub fn from_nodes(nodes: Vec<Node>, edges: Vec<(usize, usize)>) -> Scene {
         let mut scene = Scene::default();
         let mut ids: Vec<NodeId> = Vec::with_capacity(nodes.len());
-        for n in nodes {
+        for mut n in nodes {
+            n.parent = None;
+            n.children.clear();
             let kind = n.kind;
             let key = scene.nodes.insert(n);
             let id = NodeId::from_key(key);
@@ -1060,10 +1062,7 @@ impl Scene {
         for (p, c) in edges {
             let pid = ids[p];
             let cid = ids[c];
-            let pk = pid.to_key();
-            let ck = cid.to_key();
-            scene.nodes.get_mut(ck).unwrap().parent = Some(pid);
-            scene.nodes.get_mut(pk).unwrap().children.push(cid);
+            super::tree::append_child(&mut scene, pid, cid).expect("valid scene edge");
         }
         for &id in &ids {
             if scene.nodes.get(id.to_key()).unwrap().parent.is_none() {
