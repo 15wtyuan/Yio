@@ -1,0 +1,114 @@
+{
+  "godotShader": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "bindings": 2
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "bindings": 2
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "bindings": 1
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "bindings": 2
+    }
+  },
+  "browserReference": {
+    "initial": {
+      "hits": "A1/B1",
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ]
+    },
+    "tinted": {
+      "hits": "A1/B1",
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ]
+    },
+    "released": {
+      "hits": "A1/B1",
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ]
+    },
+    "rebound": {
+      "hits": "A1/B1",
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ]
+    }
+  }
+}

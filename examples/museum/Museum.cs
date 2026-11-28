@@ -32,6 +32,7 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "H03") BindShaderSpecimen();
         foreach (var button in page.Query<Yio.Button>())
         {
             string id = button.Id;
