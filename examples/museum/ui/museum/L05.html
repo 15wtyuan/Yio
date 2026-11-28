@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L05 · 分轴滚动</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.ports { display:flex; flex-direction:row; gap:20px; }
+.port { width:200px; height:96px; background-color:#3b5248; }
+.short { overflow:hidden auto; }.long { overflow-x:hidden; overflow-y:auto; }
+.scroll-body { width:246px; height:192px; position:relative; }
+.start,.end { position:absolute; width:196px; height:42px; left:0; display:flex; align-items:center; color:#173325; }
+.start { top:0; background-color:#80b6a0; }.end { bottom:0; background-color:#f0b43c; }
+.spill { position:absolute; left:211px; top:0; width:30px; height:190px; background-color:#ff5656; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L05</span></div>
+    <div class="intro"><div class="heading">分轴滚动</div><div class="caption">overflow 双值与两个长属性</div></div>
+    <div class="work">
+      <div class="work-label">在两扇同样的窗口内分别滚动或斜向拖动。</div>
+      <div id="sample" class="ports"><div id="short" class="port short"><div class="scroll-body"><div class="start">双值简写</div><div class="end">终点</div><div class="spill"></div></div></div><div id="long" class="port long"><div class="scroll-body"><div class="start">分轴长写</div><div class="end">终点</div><div class="spill"></div></div></div></div>
+    </div>
+    <div class="controls"><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>两列的绿色起点都能向上滚出，末尾金色出现。右边红色越界条始终不可见，复位回到开头。</div><div class="source">ui/museum/L05.html</div></div>
+  </div>
+</body></html>

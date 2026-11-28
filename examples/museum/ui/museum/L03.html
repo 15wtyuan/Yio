@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L03 · 定位与层叠</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.stack { display:flex; position:relative; height:124px; width:320px; }
+.plate { position:absolute; display:flex; align-items:center; justify-content:center; width:150px; height:84px; color:#173325; }
+.left { top:4px; left:12px; z-index:1; background-color:#80b6a0; }
+.right { top:32px; left:108px; z-index:2; background-color:#f0b43c; }
+.variant .left { z-index:3; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L03</span></div>
+    <div class="intro"><div class="heading">定位与层叠</div><div class="caption">同一交叠点的绘制与命中</div></div>
+    <div class="work">
+      <div class="work-label">点击金色与绿色色片相交的位置，然后交换层级再点一次。</div>
+      <div class="stack" id="sample"><button class="plate left" id="log-A">A</button><button class="plate right" id="log-B">B</button></div>
+      <span id="readout">等待点击</span>
+    </div>
+    <div class="controls"><button class="action" id="variant">交换层级</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>金色开始时在上方。交换后绿色遮住交叠处，只有当前可见色片收到点击。</div><div class="source">ui/museum/L03.html</div></div>
+  </div>
+</body></html>

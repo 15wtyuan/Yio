@@ -32,11 +32,16 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "H03") BindShaderSpecimen();
         foreach (var button in page.Query<Yio.Button>())
         {
             string id = button.Id;
             if (id.StartsWith("open-", StringComparison.Ordinal))
                 button.Clicked += () => Open(id.Substring(5));
+            else if (id.StartsWith("group-", StringComparison.Ordinal))
+                button.Clicked += () => SelectGroup(id.Substring(6));
+            else if (id.StartsWith("log-", StringComparison.Ordinal))
+                button.Clicked += () => page.Get<TextElement>("readout").TextContent = id.Substring(4);
             else if (id == "reset")
                 button.Clicked += () => Open(name);
             else if (id == "inspect-input")
@@ -59,3 +64,15 @@ public partial class Museum : Godot.Node
         }
     }
 }
+
+    void SelectGroup(string code)
+    {
+        foreach (var family in page.Query(".family"))
+            family.Style.Display = code == "all" || family.Id == "family-" + code
+                ? DisplayMode.Flex : DisplayMode.None;
+        foreach (var tab in page.Query(".filter"))
+        {
+            if (tab.Id == "group-" + code) tab.Classes.Add("chosen");
+            else tab.Classes.Remove("chosen");
+        }
+    }

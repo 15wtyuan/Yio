@@ -15,10 +15,26 @@ public partial class Museum
 
     async Task ClickNode(string id)
     {
-        var rect = page.Get<Yio.Node>(id).Geometry.WorldRect;
+        var node = page.Get<Yio.Node>(id);
+        var bounds = node.Geometry.WorldRect;
+        var visible = GetViewport().GetVisibleRect();
+        var center = stage.ToViewport(new Vector2(bounds.X+bounds.Width/2, bounds.Y+bounds.Height/2));
+        if (!visible.HasPoint(center))
+        {
+            var scroll = page.ScrollPos;
+            page.ScrollTo(new Yio.YioVector2(scroll.X, scroll.Y+bounds.Y-page.Geometry.WorldRect.Y-150),
+                          Yio.ScrollBehavior.Instant);
+            await Frames();
+        }
+        var rect = node.Geometry.WorldRect;
         var p = stage.ToViewport(new Vector2(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
         if (rect.Width <= 0 || !GetViewport().GetVisibleRect().HasPoint(p))
             throw new InvalidOperationException($"Unreachable control {id} at {p}");
+        await TapAt(p);
+    }
+
+    async Task TapAt(Vector2 p)
+    {
         Input.ParseInputEvent(new InputEventMouseMotion { Position = p });
         await Frames();
         foreach (bool pressed in new[] { true, false })
@@ -41,6 +57,7 @@ public partial class Museum
         try
         {
             await Frames(12);
+            await ClickNode("group-S");
             await ClickNode("open-S02");
             var checks = new Dictionary<string, string[]>();
             foreach (string state in new[] { "initial", "selected", "reset" })
@@ -63,8 +80,10 @@ public partial class Museum
             await ClickNode("open-home");
             if (current != "home") throw new InvalidOperationException("Return to catalog failed");
             File.WriteAllText(Path.Combine(directory, "S02.json"), JsonSerializer.Serialize(checks));
+            await ClickNode("group-P");
             await ClickNode("open-P04");
             await AuditBorderImage(directory);
+            await AuditCases(directory);
             await AuditInputs(directory);
             GD.Print("MUSEUM_AUDIT_OK");
             GetTree().Quit();

@@ -12,6 +12,10 @@
 .heading { font-size: 34px; font-weight: 700; }
 .caption { font-size: 17px; color: #495f56; }
 .catalog { display: flex; flex-direction: column; padding: 0 28px 28px; flex-shrink: 0; }
+.filters { display:flex; flex-direction:row; flex-wrap:wrap; gap:6px; padding:0 28px 6px; flex-shrink:0; }
+.filter { display:flex; align-items:center; justify-content:center; padding:0 14px; min-height:38px; background-color:#dfe4d8; color:#324e40; font-size:16px; }
+.filter.chosen { background-color:#285840; color:#ffffff; }
+.family { display:flex; flex-direction:column; flex-shrink:0; }
 .group { font-size: 17px; font-weight: 700; color: #376653; padding: 16px 0 6px; }
 .entry {
   display: flex; flex-direction: row; align-items: center; justify-content: flex-start;

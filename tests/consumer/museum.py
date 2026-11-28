@@ -14,10 +14,12 @@ from xml.sax.saxutils import escape
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from museum_cases import browser_cases, verify_cases
 from museum_input import browser_inputs, compare_inputs
 
 
 REPO = Path(__file__).resolve().parents[2]
+CASES = json.loads((REPO / "tests/consumer/museum/cases.json").read_text(encoding="utf-8"))
 EXPECTED = {
     "initial": ["80b6a0", "80b6a0", "80b6a0"],
     "selected": ["f0b43c", "80b6a0", "80b6a0"],
@@ -101,13 +103,14 @@ def browser_measurements(base, browser_exe, evidence):
         page.locator("#open-home").click()
         page.locator("#open-S02").wait_for()
         border = browser_border_image(page, evidence)
+        extra = browser_cases(page, base + home["url"], CASES, evidence)
         inputs = next(p for p in package["pages"] if p["name"] == "I02")
         browser_inputs(page, base + inputs["url"], evidence)
         version = browser.version
         browser.close()
         if errors:
             raise AssertionError(errors)
-    return results, border, version
+    return results, border, extra, version
 
 
 def main():
@@ -125,6 +128,7 @@ def main():
         shutil.copytree(REPO / "examples/museum", game)
         for probe in (REPO / "tests/consumer/museum").glob("*.cs"):
             shutil.copyfile(probe, game / probe.name)
+        shutil.copyfile(REPO / "tests/consumer/museum/cases.json", game / "MuseumCases.json")
 
         def yio(*cmd):
             return json.loads(run([cli, "--root", game, "--json", *cmd], game))
@@ -147,7 +151,7 @@ def main():
         native = json.loads((godot_dir / "S02.json").read_text())
         base = yio("preview", "--serve", "--port", "0")["url"]
         try:
-            web, web_border, browser = browser_measurements(base, args.browser, browser_dir)
+            web, web_border, web_cases, browser = browser_measurements(base, args.browser, browser_dir)
         finally:
             yio("preview", "--stop")
         for platform, result in (("Godot", native), ("Chromium", web)):
@@ -169,6 +173,14 @@ def main():
         report["godot"]["observed"] = native_border
         report["chromium"]["observed"] = web_border
         (args.evidence / "P04.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        native_cases = json.loads((godot_dir / "cases.json").read_text())
+        verify_cases(CASES, native_cases, "Godot")
+        verify_cases(CASES, web_cases, "Chromium")
+        for id_ in CASES:
+            report.update(specimen=id_, expected=CASES[id_])
+            report["godot"]["observed"] = native_cases[id_]
+            report["chromium"]["observed"] = web_cases[id_]
+            (args.evidence / (id_+".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         compare_inputs(args.evidence, report)
         print(args.evidence)
 

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>S03 · 变量与局部覆盖</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.swatches { --ink:#80b6a0; display:flex; flex-direction:row; gap:12px; }
+.swatches.variant { --ink:#f0b43c; }
+.swatch { display:flex; justify-content:center; align-items:center; width:106px; height:72px; color:#182820; background-color:var(--ink); }
+.local { --ink:#b6a6c9; }
+.fallback { background-color:var(--absent, #ef896b); }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">结构与样式  /  S03</span></div>
+    <div class="intro"><div class="heading">变量与局部覆盖</div><div class="caption">继承、重定义和 var() 回退</div></div>
+    <div class="work">
+      <div class="work-label">第一片取父级色值，第二片在子树覆盖，第三片读取缺省值。</div>
+      <div id="sample" class="swatches"><div class="swatch" id="inherited">继承</div><div class="swatch local" id="local">局部</div><div class="swatch fallback" id="fallback">回退</div></div>
+    </div>
+    <div class="controls"><button class="action" id="variant">切换主题</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>切换主题后，第一片从薄荷色变为金色；第二片保持紫色，第三片保持珊瑚色。</div><div class="source">ui/museum/S03.html</div></div>
+  </div>
+</body></html>

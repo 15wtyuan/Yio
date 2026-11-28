@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L04 · 视口与安全区</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.ruler { display:flex; flex-direction:column; gap:8px; align-items:flex-start; padding-left:env(safe-area-inset-left); }
+.unit { height:28px; color:#152820; text-align:center; }
+.vw { width:25vw; background-color:#80b6a0; }.vh { width:25vh; background-color:#ef896b; }.vmin { width:25vmin; background-color:#f0b43c; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L04</span></div>
+    <div class="intro"><div class="heading">视口与安全区</div><div class="caption">vw、vh、vmin 和安全区坐标</div></div>
+    <div class="work">
+      <div class="work-label">改变窗口宽高，观察三种度量在同一视口上的长度。</div>
+      <div class="ruler" id="sample"><div class="unit vw" id="vw">25vw</div><div class="unit vh" id="vh">25vh</div><div class="unit vmin" id="vmin">25vmin</div></div>
+    </div>
+    <div class="controls"><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>在 960 × 640 的设计视口，上条 240px，中条 160px，下条 160px。改变宽高比，短边条始终随较短的轴。边缘留白遵循设备安全区。</div><div class="source">ui/museum/L04.html</div></div>
+  </div>
+</body></html>

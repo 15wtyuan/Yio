@@ -5,11 +5,36 @@
   <div class="sheet">
     <div class="mast"><span class="brand">Yio 标本馆</span><span class="folio">游戏 UI  /  M2</span></div>
     <div class="intro"><div class="heading">能力目录</div><div class="caption">选择标本，在浏览器与游戏中重复同一组操作。</div></div>
+    <div class="filters">
+      <button id="group-all" class="filter chosen">全部</button>
+      <button id="group-S" class="filter">结构</button>
+      <button id="group-L" class="filter">布局</button>
+      <button id="group-P" class="filter">绘制</button>
+      <button id="group-I" class="filter">输入</button>
+    </div>
     <div class="catalog">
-      <div class="group">结构与样式</div>
-      <button class="entry" id="open-S02"><span class="number">S02</span><span class="entry-name">选择器与层叠</span><span>打开</span></button>
-      <div class="group">图像与绘制</div>
-      <button class="entry" id="open-P04"><span class="number">P04</span><span class="entry-name">九宫格皮肤</span><span>打开</span></button>
+      <div id="family-S" class="family">
+        <div class="group">结构与样式</div>
+        <button class="entry" id="open-S01"><span class="number">S01</span><span class="entry-name">文档外壳与节点</span><span>打开</span></button>
+        <button class="entry" id="open-S02"><span class="number">S02</span><span class="entry-name">选择器与层叠</span><span>打开</span></button>
+        <button class="entry" id="open-S03"><span class="number">S03</span><span class="entry-name">变量与局部覆盖</span><span>打开</span></button>
+      </div>
+      <div id="family-L" class="family">
+        <div class="group">布局与适配</div>
+        <button class="entry" id="open-L01"><span class="number">L01</span><span class="entry-name">尺寸与盒模型</span><span>打开</span></button>
+        <button class="entry" id="open-L02"><span class="number">L02</span><span class="entry-name">Flex 对齐与排列</span><span>打开</span></button>
+        <button class="entry" id="open-L03"><span class="number">L03</span><span class="entry-name">定位与层叠</span><span>打开</span></button>
+        <button class="entry" id="open-L04"><span class="number">L04</span><span class="entry-name">视口与安全区</span><span>打开</span></button>
+        <button class="entry" id="open-L05"><span class="number">L05</span><span class="entry-name">分轴滚动</span><span>打开</span></button>
+      </div>
+      <div id="family-P" class="family">
+        <div class="group">图像与绘制</div>
+        <button class="entry" id="open-P04"><span class="number">P04</span><span class="entry-name">九宫格皮肤</span><span>打开</span></button>
+      </div>
+      <div id="family-I" class="family">
+        <div class="group">输入与控件</div>
+        <button class="entry" id="open-I02"><span class="number">I02</span><span class="entry-name">单行与多行输入</span><span>打开</span></button>
+      </div>
     </div>
   </div>
 </body></html>

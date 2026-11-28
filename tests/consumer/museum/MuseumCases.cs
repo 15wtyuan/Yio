@@ -1,0 +1,64 @@
+using Godot;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+public partial class Museum
+{
+    async Task AuditCases(string directory)
+    {
+        var spec = ProjectSettings.GlobalizePath("res://MuseumCases.json");
+        using var cases = JsonDocument.Parse(File.ReadAllText(spec));
+        var results = new Dictionary<string, object>();
+        foreach (var specimen in cases.RootElement.EnumerateObject())
+        {
+            Open("home");
+            await Frames();
+            await ClickNode("group-" + specimen.Name[0]);
+            await ClickNode("open-" + specimen.Name);
+            var states = new List<object>();
+            foreach (var step in specimen.Value.EnumerateArray())
+            {
+                if (step.TryGetProperty("click", out var click))
+                    await ClickNode(click.GetString());
+                if (step.TryGetProperty("tap", out var tap))
+                {
+                    var box = page.Get<Yio.Node>(tap[0].GetString()).Geometry.WorldRect;
+                    await TapAt(stage.ToViewport(new Vector2(box.X + tap[1].GetSingle(), box.Y + tap[2].GetSingle())));
+                }
+                if (step.TryGetProperty("wait_ms", out var delay))
+                    await Frames(Mathf.CeilToInt(delay.GetSingle() * 60 / 1000));
+                await Frames();
+                using var frame = GetViewport().GetTexture().GetImage();
+                var observations = new List<object>();
+                foreach (var probe in step.GetProperty("checks").EnumerateArray())
+                {
+                    string id = probe.GetProperty("id").GetString();
+                    var rect = page.Get<Yio.Node>(id).Geometry.WorldRect;
+                    var reading = new Dictionary<string,object>();
+                    if (probe.TryGetProperty("size", out _))
+                        reading["size"] = new[]{rect.Width, rect.Height};
+                    if (probe.TryGetProperty("relative", out var relative))
+                    {
+                        var origin = page.Get<Yio.Node>(relative.GetString()).Geometry.WorldRect;
+                        reading["pos"] = new[]{rect.X-origin.X, rect.Y-origin.Y};
+                    }
+                    if (probe.TryGetProperty("at", out var at))
+                    {
+                        var pt = stage.ToViewport(new Vector2(rect.X+at[0].GetSingle(), rect.Y+at[1].GetSingle()));
+                        reading["color"] = frame.GetPixel((int)pt.X, (int)pt.Y).ToHtml(false);
+                    }
+                    if (probe.TryGetProperty("text", out _))
+                        reading["text"] = page.Get<Yio.TextElement>(id).TextContent;
+                    observations.Add(reading);
+                }
+                var path = Path.Combine(directory, $"{specimen.Name}-{states.Count}.png");
+                if (frame.SavePng(path) != Error.Ok) throw new IOException(path);
+                states.Add(observations);
+            }
+            results.Add(specimen.Name, states);
+        }
+        File.WriteAllText(Path.Combine(directory, "cases.json"), JsonSerializer.Serialize(results));
+    }
+}

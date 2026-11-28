@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>S01 · 文档外壳与节点</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.label { display:flex; flex-direction:row; align-items:center; gap:24px; padding:14px; background-color:#deeadc; color:#20342f; }
+.label button { display:flex; padding:12px 18px; background-color:#285840; color:#ffffff; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">结构与样式  /  S01</span></div>
+    <div class="intro"><div class="heading">文档外壳与节点</div><div class="caption">页面骨架、稳定 ID 与控件类型</div></div>
+    <div class="work">
+      <div class="work-label">点击展签上的按钮，检查旁边的文本节点。</div>
+      <div id="sample" class="label"><button id="count">触发一次</button><span id="readout">0</span></div>
+    </div>
+    <div class="controls"><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>标本是带唯一 ID 的容器，按钮与计数文字是它的子节点。点击只改变计数，复位回到 0。</div><div class="source">ui/museum/S01.html</div></div>
+  </div>
+</body></html>

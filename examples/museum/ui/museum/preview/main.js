@@ -1,6 +1,16 @@
 for (const button of document.querySelectorAll('button[id]')) {
   if (button.id.startsWith('open-')) {
     button.addEventListener('click', () => location.assign(button.id.slice(5) + '.html'));
+  } else if (button.id.startsWith('group-')) {
+    button.addEventListener('click', () => {
+      const code = button.id.slice(6);
+      for (const family of document.querySelectorAll('.family'))
+        family.style.display = code === 'all' || family.id === 'family-' + code ? 'flex' : 'none';
+      for (const tab of document.querySelectorAll('.filter'))
+        tab.classList.toggle('chosen', tab === button);
+    });
+  } else if (button.id.startsWith('log-')) {
+    button.addEventListener('click', () => { document.getElementById('readout').textContent = button.id.slice(4); });
   } else if (button.id === 'reset') {
     button.addEventListener('click', () => location.reload());
   } else if (button.id === 'variant') {
