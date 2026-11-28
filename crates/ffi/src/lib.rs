@@ -114,3 +114,7 @@ mod abi_tests;
 mod golden_tests;
 #[cfg(test)]
 mod test_helpers;
+
+#[cfg(test)]
+#[path = "../../../tests/font_fixtures.rs"]
+mod test_fonts;

@@ -51,7 +51,7 @@ ui=game/"ui";icons=ui/"icons";icons.mkdir(exist_ok=True)
 for name,src in [("a","moss"),("b","amber")]:
     shutil.copy(repo/f"tests/consumer/assets/{src}.png",icons/(name+".png"))
 shutil.copy(repo/"tests/consumer/managed/main.html",ui/"main.html")
-shutil.copy(repo/"crates/runtime/tests/fixtures/DejaVuSans.ttf",ui/"main.ttf")
+shutil.copy(repo/"examples/showcase/ui/res/fonts/DejaVuSans.ttf",ui/"main.ttf")
 shutil.copy(repo/"tests/consumer/managed/ExportProbe.cs",game/"ExportProbe.cs")
 (game/"probe.tscn").write_text((repo/"tests/consumer/managed/probe.tscn").read_text().replace("GameProbe","ExportProbe"))
 (game/"ART.md").write_text("Harbor green for inventory, amber for a collected item.\n")

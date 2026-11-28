@@ -5,7 +5,7 @@ $game = [IO.Directory]::CreateDirectory((Join-Path $Scratch 'asset-game')).FullN
 $ui = Join-Path $game 'ui'
 $icons = [IO.Directory]::CreateDirectory((Join-Path $ui 'icons')).FullName
 $fonts = [IO.Directory]::CreateDirectory((Join-Path $ui 'fonts')).FullName
-$fixtures = Join-Path $repo 'crates/runtime/tests/fixtures'
+$fixtures = Join-Path $repo 'examples/showcase/ui/res/fonts'
 [IO.File]::WriteAllText((Join-Path $game 'project.godot'), @"
 config_version=5
 [application]

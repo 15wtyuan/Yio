@@ -581,13 +581,9 @@ fn wheel_submissions_accumulate_until_the_next_frame() {
 
 /// helper：构造带 overflow:scroll 容器的 Stage（无子；手动填 layout_rect + scroll state）。
 fn build_scroll_stage() -> Stage {
-    let fp = format!(
-        "{}/../runtime/tests/fixtures/DejaVuSans.ttf",
-        env!("CARGO_MANIFEST_DIR")
-    );
     let mut stage = Stage::new((200.0, 100.0)).unwrap();
     stage
-        .register_font("DejaVu", std::fs::read(&fp).unwrap(), true)
+        .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
     use yio_core::scene::{NodeKind, Scene};
     use yio_core::style::resolved::{OverflowMode, ResolvedStyle};
@@ -661,13 +657,9 @@ fn set_scroll_pos_animated_starts_tween() {
 
 #[test]
 fn set_scroll_pos_non_container_no_op() {
-    let fp = format!(
-        "{}/../runtime/tests/fixtures/DejaVuSans.ttf",
-        env!("CARGO_MANIFEST_DIR")
-    );
     let mut stage = Stage::new((200.0, 100.0)).unwrap();
     stage
-        .register_font("DejaVu", std::fs::read(&fp).unwrap(), true)
+        .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
     use yio_core::scene::{NodeKind, Scene};
     use yio_core::style::resolved::ResolvedStyle;
@@ -778,11 +770,7 @@ fn stage_new_without_font_then_register_font_measures() {
 fn set_fallback_families_ffi_returns_zero() {
     let stage = stage_new_with_dejavu(200.0, 200.0);
     // 注册 wqy 作回退字体（非默认）。
-    let wqy_bytes = std::fs::read(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../runtime/tests/fixtures/wqy-microhei.ttc"
-    ))
-    .expect("wqy-microhei.ttc fixture must exist");
+    let wqy_bytes = crate::test_fonts::CJK.to_vec();
     let wqy = b"wqy-microhei";
     let rc = yio_stage_register_font(
         stage,
@@ -1180,11 +1168,7 @@ fn yio_tween_spec_size_is_44() {
 fn host_bound_stages_share_resources_abi() {
     let host = yio_host_new();
     assert!(!host.is_null(), "host_new must succeed");
-    let font_bytes = std::fs::read(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../runtime/tests/fixtures/DejaVuSans.ttf"
-    ))
-    .expect("DejaVuSans.ttf fixture must exist");
+    let font_bytes = crate::test_fonts::DEJAVU.to_vec();
     let family = b"DejaVu";
     let rc = yio_host_register_font(
         host,

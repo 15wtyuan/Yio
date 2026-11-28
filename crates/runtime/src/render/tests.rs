@@ -14,16 +14,11 @@ fn test_glyph_atlas() -> GlyphAtlas {
     GlyphAtlas::new()
 }
 
-/// 测试字体表：仓库内 DejaVuSans.ttf（跨平台一致），缺则跳过。
-fn test_font_table() -> Option<FontTable> {
-    let path = format!(
-        "{}/tests/fixtures/DejaVuSans.ttf",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    let bytes = std::fs::read(&path).ok()?;
+fn test_font_table() -> FontTable {
+    let bytes = crate::test_fonts::DEJAVU.to_vec();
     let mut ft = FontTable::new();
-    ft.register("DejaVu", bytes, true).ok()?;
-    Some(ft)
+    ft.register("DejaVu", bytes, true).unwrap();
+    ft
 }
 
 /// 测试辅助：空图尺寸表（无 path → 全 64×64 兜底）。
@@ -66,7 +61,7 @@ fn build_container_produces_mesh_quad() {
         )],
         vec![],
     );
-    let fonts = test_font_table().expect("need test font for build_render_nodes");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -121,7 +116,7 @@ fn build_container_with_border_emits_border_node() {
     // border_style=Solid 放行 render 门控（CSS initial=None 不画；本测试意图画边框）。
     n.style.border_style = crate::style::resolved::BorderStyle::Solid;
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font for build_render_nodes");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -184,7 +179,7 @@ fn border_shorthand_renders_border_ring() {
     assert!(apply_decl(&mut n.style, "border", "2px solid #5fb2c4"));
     let expected = n.style.border_color.expect("简写解析 color");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -232,7 +227,7 @@ fn border_bottom_longhand_renders_single_edge() {
         "1px solid #ff0000"
     ));
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -281,7 +276,7 @@ fn build_container_without_border_no_border_node() {
         Some([1.0; 4]),
     );
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font for build_render_nodes");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -346,7 +341,7 @@ fn build_skips_display_none_subtree() {
     let _mid = scene.get(_root).unwrap().children[0];
     let _gc = scene.get(_mid).unwrap().children[0];
     scene.text_contents.insert(_gc, "hi".into());
-    let ft = test_font_table().expect("need test font for build_render_nodes");
+    let ft = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -397,7 +392,7 @@ fn template_subtree_pruned_from_render() {
     let root = scene.roots[0];
     let tpl_id = scene.get(root).unwrap().children[0];
     let li_id = scene.get(tpl_id).unwrap().children[0];
-    let ft = test_font_table().expect("need test font for build_render_nodes");
+    let ft = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -431,7 +426,7 @@ fn image_render_node_carries_path_not_texid() {
     scene
         .image_srcs
         .insert(scene.roots[0], "icons/skin.png".into());
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -470,7 +465,7 @@ fn bg_image_carries_path() {
     n.style.background_image = Some("icons/bg.png".into());
     n.style.background_size = BackgroundSize::Stretch;
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -508,7 +503,7 @@ fn solid_container_image_path_is_none() {
         )],
         vec![],
     );
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -539,7 +534,7 @@ fn build_image_carries_path_and_full_uv() {
     };
     let mut scene = Scene::from_nodes(vec![a], vec![]);
     scene.image_srcs.insert(scene.roots[0], "logo.png".into());
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -582,7 +577,7 @@ fn build_image_uv_is_full_region() {
     };
     let mut scene = Scene::from_nodes(vec![a], vec![]);
     scene.image_srcs.insert(scene.roots[0], "logo.png".into());
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -602,13 +597,7 @@ fn build_image_uv_is_full_region() {
 
 #[test]
 fn build_text_produces_text_layout() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.style.font_size = 16.0;
@@ -658,13 +647,7 @@ fn build_text_produces_text_layout() {
 /// 设 padding=4px、border=2px → content 偏移 (6, 6)，每 glyph 的 (x,y) 应 +6。
 #[test]
 fn build_text_bakes_content_offset_into_glyph_pen() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.style.font_size = 16.0;
@@ -724,13 +707,7 @@ fn build_text_bakes_content_offset_into_glyph_pen() {
 /// 否则字形上下颠倒。节点放 (100,200)（root → wm 平移），顶点应落在 (100+,200+)。
 #[test]
 fn build_text_verts_in_world_space_and_upright() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.style.font_size = 16.0;
@@ -798,13 +775,7 @@ fn build_text_verts_in_world_space_and_upright() {
 /// 已让字形 bitmap 落整数像素（消除模糊），quad 尺寸的小数由 SDF shader 平滑处理。
 #[test]
 fn build_text_snaps_quad_to_integer_pixel() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.style.font_size = 16.0;
@@ -862,7 +833,7 @@ fn build_text_snaps_quad_to_integer_pixel() {
 /// build_text_mesh 输入 fixture：单字 'A' 在指定 font_size 下的 layout + 字体表 + 零 rect。
 /// atlas 由 caller 各自构造（mut 借用不能从 fixture 返回后再 borrow layout/fonts）。
 fn build_text_fixture(font_size: f32) -> (FontTable, TextLayout, Rect) {
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let layout = measure_text(
         "A",
         font_size,
@@ -929,7 +900,7 @@ fn build_text_quad_scales_by_target_over_source() {
 /// 只读 run.weight。rich text 走 measure_rich_text 自带 per-run weight，同管道。
 #[test]
 fn measure_text_weight_bold_double_draws() {
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let stack = fonts.stack_for(None);
     let rect = Rect {
         x: 0.0,
@@ -988,13 +959,7 @@ fn measure_text_weight_bold_double_draws() {
 /// bitmap，build_text_mesh 跳过（不产 quad）。advance 在 layout 已算，pen 前进不受影响。
 #[test]
 fn build_text_skips_blank_glyphs_like_space() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.style.font_size = 16.0;
@@ -1050,7 +1015,7 @@ fn build_assigns_monotonic_keys() {
     scene.get_mut(mid_id).unwrap().clip_rect = Some(Rect::default()); // 开 mask_context=2
     scene.get_mut(leaf_id).unwrap().clip_rect = Some(Rect::default()); // 开 mask_context=3
 
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -1106,7 +1071,7 @@ fn build_merges_adjacent_same_drawstate_meshes() {
     scene.image_srcs.insert(_a_id, "a.png".into());
     scene.image_srcs.insert(_b_id, "a.png".into());
 
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
 
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
@@ -1162,7 +1127,7 @@ fn build_reads_anim_opacity_and_bg_override() {
         a.bg_color = Some([0.0, 0.0, 1.0, 1.0]);
     }
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -1268,7 +1233,7 @@ fn effective_scroll_container_emits_thumb_node() {
     crate::scroll::refresh_content_sizes(&mut scene);
     crate::scene::transform::compute_world_transforms(&mut scene);
 
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let (fd, _, _) = build_render_nodes(
         &scene,
         &fonts,
@@ -1344,7 +1309,7 @@ fn non_effective_container_no_thumb() {
     crate::scroll::refresh_content_sizes(&mut scene);
     crate::scene::transform::compute_world_transforms(&mut scene);
 
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let (fd, _, _) = build_render_nodes(
         &scene,
         &fonts,
@@ -1364,13 +1329,7 @@ fn non_effective_container_no_thumb() {
 /// == text_layouts 行数（render 直接读，不重测）。
 #[test]
 fn render_text_payload_matches_layout_text_layout() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let content = "the layout reuse check text";
     let fs = 16.0;
     let mut root_s = ResolvedStyle::default();
@@ -1448,13 +1407,7 @@ fn render_text_payload_matches_layout_text_layout() {
 /// 长文本回归（intrinsic 远超 container）仍正确换行。
 #[test]
 fn render_long_text_still_wraps_with_layout_reuse() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let content = "The quick brown fox jumps over the lazy dog again and again";
     let fs = 16.0;
     let intrinsic = measure_text(
@@ -1558,13 +1511,7 @@ fn render_long_text_still_wraps_with_layout_reuse() {
 ///   render 期跳过子遍历）。
 #[test]
 fn rich_text_block_renders_text_mesh() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     // root(structural Container, 固定宽 200) > div(rich_text_block, 显式宽 100) > TextNode
     // 长文本。div 显式宽驱动 measure_rich_text 换行（作 root 固定尺寸叶子测不到约束宽）。
     let mut root_s = ResolvedStyle::default();
@@ -1682,13 +1629,7 @@ fn rich_text_block_renders_text_mesh() {
 /// 文字画了但无阴影）。守护 rich-text-block arm 内的 push_container_shadows 调用。
 #[test]
 fn rich_text_block_div_emits_box_shadow() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     // root(structural Container, 固定宽 200) > div(rich_text_block + box-shadow, 显式宽 100)
     // > TextNode 长文本。box-shadow 单 outer 层（与 box_shadow_emits_node_with_offset 同参数）。
     let mut root_s = ResolvedStyle::default();
@@ -1792,13 +1733,7 @@ fn rich_text_block_div_emits_box_shadow() {
 /// 与上一个 rich 测试互为正反。
 #[test]
 fn non_rich_container_renders_text_child_separately() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut root_s = ResolvedStyle::default();
     root_s.taffy_style.size.width = Dimension::length(200.0);
     let mut text_s = ResolvedStyle::default();
@@ -1874,7 +1809,7 @@ fn change_level_skip_header_full() {
         )],
         vec![],
     );
-    let fonts = test_font_table().expect("font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     // 首帧：无基线 → FULL
     let (f1, h1, _) = build_render_nodes(
@@ -1937,7 +1872,7 @@ fn change_level_reload_all_full() {
         )],
         vec![],
     );
-    let fonts = test_font_table().expect("font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (_f1, _h1, _) = build_render_nodes(
         &scene,
@@ -1982,7 +1917,7 @@ fn build_container_with_bg_image_carries_path() {
     n.style.background_size = BackgroundSize::Cover;
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2040,7 +1975,7 @@ fn build_container_bg_image_contain_shrinks_geometry() {
     n.style.background_repeat = crate::style::resolved::BackgroundRepeat::NoRepeat;
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2081,7 +2016,7 @@ fn build_container_bg_image_contain_repeat_tiles_box() {
     n.style.background_size = BackgroundSize::Contain;
     n.style.background_repeat = BackgroundRepeat::Repeat; // 默认值，显式写明意图
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2120,7 +2055,7 @@ fn build_container_bg_image_coexists_with_bg_color() {
     n.style.background_size = BackgroundSize::Stretch;
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2169,7 +2104,7 @@ fn build_container_bg_image_hit_sets_program_2() {
     );
     n.style.background_image = Some("a.png".into());
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2210,7 +2145,7 @@ fn build_container_without_bg_image_keeps_program_0() {
         Some([1.0, 0.0, 0.0, 1.0]),
     );
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2244,7 +2179,7 @@ fn build_container_bg_image_sets_program_2() {
     );
     n.style.background_image = Some("missing.png".into());
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2289,7 +2224,7 @@ fn build_image_node_keeps_program_0() {
     let _root_id = scene.roots[0];
     let _img_id = scene.get(_root_id).unwrap().children[0];
     scene.image_srcs.insert(_img_id, "a.png".into());
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2323,7 +2258,7 @@ fn build_container_with_filter_sets_program_3() {
     n.style.color_filter = Some(crate::style::color_filter::grayscale());
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     let (frame, _, _) = build_render_nodes(
         &scene,
         &fonts,
@@ -2369,7 +2304,7 @@ fn build_container_with_bg_image_and_filter_sets_program_4() {
     n.style.color_filter = Some(crate::style::color_filter::grayscale());
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2427,7 +2362,7 @@ fn build_container_with_slice_uses_nine_slice() {
     });
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     let (frame, _, _) = build_render_nodes(
         &scene,
         &fonts,
@@ -2469,7 +2404,7 @@ fn build_container_with_slice_uv_proportional_to_real_image_size() {
     });
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     // 尺寸表 skin.png=80×80 → UV 切片 = 10/80 = 0.125
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2526,7 +2461,7 @@ fn build_container_with_slice_uv_falls_back_to_64_when_no_size() {
     });
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     // 尺寸表无 skin.png → fallback 64×64 → UV 切片 = 10/64 ≈ 0.15625
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2567,7 +2502,7 @@ fn build_container_no_filter_keeps_program_0_or_2() {
         vec![],
     );
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     let (frame, _, _) = build_render_nodes(
         &scene,
         &fonts,
@@ -2597,7 +2532,7 @@ fn build_container_bg_image_missing_url_carries_path() {
     n.style.background_image = Some("missing.png".into());
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2640,7 +2575,7 @@ fn build_container_no_bg_image_image_path_none() {
         )],
         vec![],
     );
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2674,7 +2609,7 @@ fn container_zero_radius_uses_quad() {
         )],
         vec![],
     );
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2718,7 +2653,7 @@ fn container_radius_uses_rounded_rect() {
         }; 4],
     };
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2762,7 +2697,7 @@ fn container_radius_percent_resolved() {
         }; 4],
     };
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2808,7 +2743,7 @@ fn container_bg_image_with_radius_uses_rounded_rect() {
     };
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -2841,13 +2776,7 @@ fn container_bg_image_with_radius_uses_rounded_rect() {
 /// 子页 reuse_key=0。
 #[test]
 fn text_sub_pages_reuse_key_is_zero_not_inherited() {
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.reuse_key = 7; // 模拟虚拟列表 slot
@@ -3046,7 +2975,7 @@ fn build_image_with_bg_color_uses_bg_composite() {
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     scene.image_srcs.insert(scene.roots[0], "icon.png".into());
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3102,7 +3031,7 @@ fn build_image_with_bg_color_and_filter_uses_program_4() {
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     scene.image_srcs.insert(scene.roots[0], "icon.png".into());
 
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3144,7 +3073,7 @@ fn box_shadow_emits_node_with_offset_and_sort_key() {
     }];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3273,7 +3202,7 @@ fn box_shadow_back_layer_inherits_clip_mask_context() {
         w: 100.0,
         h: 100.0,
     });
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3339,7 +3268,7 @@ fn box_shadow_emits_back_and_front_layers() {
         },
     ];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3442,7 +3371,7 @@ fn box_shadow_multi_layer_css_order() {
         },
     ];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3543,7 +3472,7 @@ fn box_shadow_over_limit_layers_clamped() {
         .chain(std::iter::repeat_n(layer(false), 6))
         .collect();
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3597,7 +3526,7 @@ fn box_shadow_blur_uses_sdf_program_and_params() {
         inset: false,
     }];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -3714,7 +3643,7 @@ fn build_container_slice_percent_resolves_in_render() {
     });
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table().expect("need font");
+    let fonts = test_font_table();
     let (frame, _, _) = build_render_nodes(
         &scene,
         &fonts,
@@ -3750,13 +3679,7 @@ fn build_container_slice_percent_resolves_in_render() {
 fn gradient_text_spans_whole_text_not_per_glyph() {
     use crate::render::node::NodePayload;
     use crate::style::resolved::{Gradient, GradientStop};
-    let fonts = match test_font_table() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let fonts = test_font_table();
     let mut n = Node::default();
     n.kind = NodeKind::TextNode;
     n.style.font_size = 16.0;
@@ -3848,7 +3771,7 @@ fn background_gradient_emits_program6_local_uv_and_params() {
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
-        &test_font_table().unwrap_or_default(),
+        &test_font_table(),
         &std::collections::HashMap::new(),
         &empty_sizes(),
         &mut test_glyph_atlas(),
@@ -3913,7 +3836,7 @@ fn background_gradient_with_filter_emits_program7() {
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
-        &test_font_table().unwrap_or_default(),
+        &test_font_table(),
         &std::collections::HashMap::new(),
         &empty_sizes(),
         &mut test_glyph_atlas(),
@@ -3957,7 +3880,7 @@ fn gradient_params_change_is_header_level() {
     let ha = {
         let (frame, _, _) = build_render_nodes(
             &scene_a,
-            &test_font_table().unwrap_or_default(),
+            &test_font_table(),
             &std::collections::HashMap::new(),
             &empty_sizes(),
             &mut test_glyph_atlas(),
@@ -3967,7 +3890,7 @@ fn gradient_params_change_is_header_level() {
     let hb = {
         let (frame, _, _) = build_render_nodes(
             &scene_b,
-            &test_font_table().unwrap_or_default(),
+            &test_font_table(),
             &std::collections::HashMap::new(),
             &empty_sizes(),
             &mut test_glyph_atlas(),
@@ -4181,7 +4104,7 @@ fn container_border_with_radius_emits_rounded_border() {
     assert!(apply_decl(&mut n.style, "border-radius", "20px"));
     assert!(apply_decl(&mut n.style, "border", "4px solid #ff0000"));
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4228,7 +4151,7 @@ fn border_style_none_renders_no_border_even_with_width_and_color() {
     n.style.border_color = Some([1.0, 0.0, 0.0, 1.0]);
     n.style.border_style = crate::style::resolved::BorderStyle::None;
     let mut scene = Scene::from_nodes(vec![n], vec![]);
-    let fonts = test_font_table().expect("need test font for build_render_nodes");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4276,7 +4199,7 @@ fn textfield_renders_value_text() {
         NodeKind::TextField,
         ControlState::TextField(EditState::from_init("hello".into(), "".into(), 0, false)),
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4310,7 +4233,7 @@ fn numberfield_renders_value_text() {
             step: 1.0,
         },
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4347,7 +4270,7 @@ fn text_control_background_and_text_mesh_have_distinct_node_ids() {
             step: 1.0,
         },
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4438,7 +4361,7 @@ fn text_control_text_mesh_sort_key_follows_background_in_multi_node_scene() {
             step: 1.0,
         },
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4528,7 +4451,7 @@ fn control_shell_paints_own_background() {
             },
         ),
     ];
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     for (kind, state) in cases {
         let (mut scene, id) = make_control_shell_scene(kind, state, bg);
         crate::scene::transform::compute_world_transforms(&mut scene);
@@ -4563,7 +4486,7 @@ fn textfield_empty_value_renders_placeholder() {
             false,
         )),
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4593,7 +4516,7 @@ fn textfield_value_emptied_clears_stale_text_mesh() {
         NodeKind::TextField,
         ControlState::TextField(EditState::from_init("a".into(), "".into(), 0, false)),
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     // 帧 1：value="a" 正常缓存（模拟删除中途中间帧）。
     crate::scene::control::measure_text_controls(&mut scene, &fonts);
     assert!(
@@ -4646,7 +4569,7 @@ fn textarea_renders_value_text() {
             false,
         )),
     );
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4684,7 +4607,7 @@ fn make_focused_textfield(value: &str) -> (Scene, NodeId) {
 #[test]
 fn focused_textfield_renders_cursor_quad() {
     let (mut scene, id) = make_focused_textfield("ab");
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4718,7 +4641,7 @@ fn unfocused_textfield_no_cursor_quad() {
         ControlState::TextField(EditState::from_init("ab".into(), "".into(), 0, false)),
     );
     scene.focused_node = None;
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4743,7 +4666,7 @@ fn textfield_cursor_hidden_when_not_visible() {
     if let Some(ControlState::TextField(e)) = scene.controls.get_mut(id) {
         e.cursor_visible = false;
     }
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4768,7 +4691,7 @@ fn readonly_focused_textfield_no_cursor_quad() {
         ControlState::TextField(EditState::from_init("ab".into(), "".into(), 0, true)),
     );
     scene.focused_node = Some(id);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4794,7 +4717,7 @@ fn textfield_with_selection_renders_selection_bg() {
         e.cursor = 4;
         e.anchor = 1;
     }
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4816,7 +4739,7 @@ fn textfield_with_selection_renders_selection_bg() {
 fn textfield_no_selection_no_selection_bg() {
     let (mut scene, id) = make_focused_textfield("hello");
     // cursor == anchor（from_init 默认，无选区）
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4841,7 +4764,7 @@ fn textfield_with_composition_renders_underline() {
     if let Some(ControlState::TextField(e)) = scene.controls.get_mut(id) {
         crate::scene::control::set_composition(e, "b", 1);
     }
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4897,7 +4820,7 @@ fn textfield_editing_mesh_sort_key_order() {
         e.cursor = 4;
         e.anchor = 1;
     }
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4958,7 +4881,7 @@ fn textfield_caret_uses_caret_color_style() {
     let (mut scene, id) = make_focused_textfield("ab");
     // 声明 caret-color = 纯红。node.style.color 仍是默认黑——若 render 用缺省会画黑光标。
     scene.get_mut(id).expect("node").style.caret_color = Some([1.0, 0.0, 0.0, 1.0]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -4987,7 +4910,7 @@ fn textfield_caret_falls_back_to_text_color() {
     let (mut scene, id) = make_focused_textfield("ab");
     // color = 纯蓝，不声明 caret_color → 光标应回退到蓝。
     scene.get_mut(id).expect("node").style.color = [0.0, 0.0, 1.0, 1.0];
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -5020,7 +4943,7 @@ fn textfield_selection_uses_selection_background_style() {
     }
     // 声明 selection-background = 绿半透。缺省是蓝半透——若 render 用缺省会画蓝色。
     scene.get_mut(id).expect("node").style.selection_background = Some([0.0, 1.0, 0.0, 0.4]);
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -5051,7 +4974,7 @@ fn textfield_selection_falls_back_to_default_blue() {
         e.cursor = 4;
         e.anchor = 1;
     }
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,
@@ -5093,7 +5016,7 @@ fn caret_left_x(frame: &FrameData, cursor_id: u64) -> Option<f32> {
 /// 回归锁：显示串与 value 同字节布局（无掩码），cursor 字节偏移直接取像素 x。
 #[test]
 fn textfield_caret_unaffected_by_display_remap() {
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let (mut scene, id) = make_focused_textfield("ab");
     if let Some(ControlState::TextField(e)) = scene.controls.get_mut(id) {
         e.cursor = 2;
@@ -5294,7 +5217,7 @@ fn make_popup_scene(open: bool) -> (Scene, NodeId, NodeId, NodeId, NodeId, NodeI
 
 #[test]
 fn open_popup_renders_above_all_with_no_clip() {
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let (scene, _outer_id, _select_id, popup_id, option_id, option_text_id) =
         make_popup_scene(true);
     let (frame, _, _) = build_render_nodes(
@@ -5357,7 +5280,7 @@ fn open_popup_renders_above_all_with_no_clip() {
 fn closed_popup_not_rendered() {
     // open=false → .yio-popup display:none → collect_display_none_subtree 剪掉整子树，
     // 也不走末尾追加（open=false 不进追加循环）→ popup 子树完全不出现在 FrameData。
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let (scene, _outer_id, _select_id, popup_id, option_id, option_text_id) =
         make_popup_scene(false);
     let (frame, _, _) = build_render_nodes(
@@ -5387,7 +5310,7 @@ fn popup_sort_key_strictly_above_scrollbar_thumb() {
     // （撞号会让 Unity MirrorPool 按 sort_key 排序时 popup/thumb 顺序不确定）。
     // 构造：outer(overflow:scroll + 超高 content → 产 thumb) > select(open, popup 子树)。
     use crate::style::resolved::OverflowMode;
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     let mut outer_style = ResolvedStyle::default();
     outer_style.overflow_y = OverflowMode::Scroll;
     let mut popup_style = ResolvedStyle::default();
@@ -5545,7 +5468,7 @@ fn open_popup_renders_option_list_via_reparent_path() {
     use crate::scene::control::ROLE_LISTBOX;
     use crate::scene::node::RoleInfo;
     use crate::style::resolved::OverflowMode;
-    let fonts = test_font_table().expect("need test font");
+    let fonts = test_font_table();
     // outer(overflow:hidden) > select(Dropdown) 。select 不入 roots（隔离 solve，手动设 rect）。
     let mut outer_style = ResolvedStyle::default();
     outer_style.overflow_x = OverflowMode::Hidden;

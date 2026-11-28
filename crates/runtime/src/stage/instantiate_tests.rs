@@ -425,9 +425,8 @@ fn instantiate_corrupt_parent_idx_returns_err_not_panic() {
 #[test]
 fn instantiate_without_scene_errors() {
     // scene 必须已存在（create_root 建过），否则 Err
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
     let mut s = Stage::new((200.0, 200.0)).unwrap();
-    s.register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+    s.register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
     // 不调 create_root，scene = None
     s.load_package("bag", &make_test_pkg_with_subtree())
@@ -542,9 +541,8 @@ fn dynamic_rules_scoped_switch_page_no_leak() {
     // 两个组件 .root selector 相同但 declaration 不同——必须各自隔离。
     let (_, home_pkg) = pkg_with_root_rule("home", "column");
     let (_, settings_pkg) = pkg_with_root_rule("settings", "row");
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
     let mut s = Stage::new((400.0, 400.0)).unwrap();
-    s.register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+    s.register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
     s.load_package("home", &home_pkg).unwrap();
     s.load_package("settings", &settings_pkg).unwrap();
@@ -689,9 +687,8 @@ fn dynamic_rules_descendant_selector_not_cross_scope() {
     };
     let pkg = crate::asset::write_package(&input);
 
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
     let mut s = Stage::new((400.0, 400.0)).unwrap();
-    s.register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+    s.register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
     s.load_package("p", &pkg).unwrap();
     let doc = s.create_root("div", "").unwrap();
@@ -1660,9 +1657,8 @@ fn component_scoped_rules_style_projected_children() {
     };
     let pkg = crate::asset::write_package_with_scopes(&input, &scopes);
 
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
     let mut s = Stage::new((400.0, 400.0)).unwrap();
-    s.register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+    s.register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
         .unwrap();
     let doc = s.create_root("div", "").unwrap();
     s.load_package("game", &pkg).unwrap();

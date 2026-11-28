@@ -3,13 +3,8 @@ use crate::style::resolved::TextAlign;
 use crate::text::layout::{measure_text, Font, FontStack};
 use crate::text::rich::RichWeight;
 
-/// 测试字体：仓库内 DejaVuSans.ttf（跨平台一致），缺则跳过。
-fn test_font() -> Option<Font> {
-    let p = format!(
-        "{}/tests/fixtures/DejaVuSans.ttf",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    Font::from_path(&p).ok()
+fn test_font() -> Font {
+    Font::from_bytes(crate::test_fonts::DEJAVU.to_vec()).unwrap()
 }
 
 /// 用默认字体建单行左对齐无换行约束的 TextLayout。
@@ -33,13 +28,7 @@ fn make_layout(text: &str, font: &Font) -> TextLayout {
 
 #[test]
 fn line_byte_ranges_single_line_ascii() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     assert_eq!(ranges.len(), 1, "single line → 1 range");
@@ -48,13 +37,7 @@ fn line_byte_ranges_single_line_ascii() {
 
 #[test]
 fn line_byte_ranges_empty_text_returns_single_range() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("", &font);
     let ranges = line_byte_ranges(&layout, "");
     assert_eq!(ranges, vec![(0, 0)], "empty → [(0, 0)]");
@@ -62,13 +45,7 @@ fn line_byte_ranges_empty_text_returns_single_range() {
 
 #[test]
 fn line_byte_ranges_multiline_includes_newline_bytes() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("ab\ncd", &font);
     let ranges = line_byte_ranges(&layout, "ab\ncd");
     // measure_text 把 \n 合进前一行（带 .notdef glyph），故首行含 3 字形（a,b,\n）。
@@ -81,13 +58,7 @@ fn line_byte_ranges_multiline_includes_newline_bytes() {
 #[test]
 fn line_byte_ranges_cjk_multi_byte() {
     // CJK chars (each 3 bytes in UTF-8) exercise the len_utf8() path.
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("\u{4f60}\u{597d}", &font); // 你好
     let ranges = line_byte_ranges(&layout, "\u{4f60}\u{597d}");
     assert_eq!(ranges, vec![(0, 6)], "2 CJK chars → [(0, 6)]");
@@ -95,13 +66,7 @@ fn line_byte_ranges_cjk_multi_byte() {
 
 #[test]
 fn cursor_pixel_x_returns_zero_at_byte_offset_zero() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     let (x, li) = cursor_pixel_x(&layout, &ranges, 0);
@@ -111,13 +76,7 @@ fn cursor_pixel_x_returns_zero_at_byte_offset_zero() {
 
 #[test]
 fn cursor_pixel_x_increases_monotonically() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     let x0 = cursor_pixel_x(&layout, &ranges, 0).0;
@@ -131,13 +90,7 @@ fn cursor_pixel_x_increases_monotonically() {
 
 #[test]
 fn cursor_pixel_x_end_equals_total_advances() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     let total: f32 = layout.lines[0].runs[0]
@@ -155,13 +108,7 @@ fn cursor_pixel_x_end_equals_total_advances() {
 #[test]
 fn cursor_pixel_x_multiline_boundary_offset_to_line1() {
     // offset at first byte of line 1 must resolve to line 1, not line 0.
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("ab\ncd", &font);
     let ranges = line_byte_ranges(&layout, "ab\ncd");
     // ranges 大约 [(0,3),(3,5)] — 首行含 a,b,\n；次行 c,d。
@@ -176,13 +123,7 @@ fn cursor_pixel_x_multiline_boundary_offset_to_line1() {
 
 #[test]
 fn cursor_pixel_x_first_glyph_advance_matches_glyph() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     let adv_a = layout.lines[0].runs[0].glyphs[0].advance;
@@ -196,13 +137,7 @@ fn cursor_pixel_x_first_glyph_advance_matches_glyph() {
 #[test]
 fn cursor_pixel_x_cjk_mid_char() {
     // CJK 3-byte chars – offset 3 falls between the two chars.
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("\u{4f60}\u{597d}", &font); // 你好
     let ranges = line_byte_ranges(&layout, "\u{4f60}\u{597d}");
     let total: f32 = layout.lines[0].runs[0]
@@ -225,13 +160,7 @@ fn cursor_pixel_x_cjk_mid_char() {
 
 #[test]
 fn hit_byte_offset_left_of_first_glyph_returns_zero() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     assert_eq!(hit_byte_offset(&layout, &ranges, -10.0, 0.0), 0);
@@ -239,13 +168,7 @@ fn hit_byte_offset_left_of_first_glyph_returns_zero() {
 
 #[test]
 fn hit_byte_offset_right_of_last_glyph_returns_end() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     let total: f32 = layout.lines[0].runs[0]
@@ -258,13 +181,7 @@ fn hit_byte_offset_right_of_last_glyph_returns_end() {
 
 #[test]
 fn hit_byte_offset_midpoint_snaps_before_vs_after() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("abc", &font);
     let ranges = line_byte_ranges(&layout, "abc");
     let g0 = &layout.lines[0].runs[0].glyphs[0];
@@ -293,13 +210,7 @@ fn hit_byte_offset_midpoint_snaps_before_vs_after() {
 
 #[test]
 fn hit_byte_offset_y_determines_line() {
-    let font = match test_font() {
-        Some(f) => f,
-        None => {
-            eprintln!("skip: no test font");
-            return;
-        }
-    };
+    let font = test_font();
     let layout = make_layout("ab\ncd", &font);
     let ranges = line_byte_ranges(&layout, "ab\ncd");
 

@@ -241,15 +241,11 @@ mod tests {
         assert_eq!((bounds.x, bounds.w), (0.0, 160.0));
     }
 
-    fn font_table() -> Option<FontTable> {
-        let path = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let bytes = std::fs::read(&path).ok()?;
+    fn font_table() -> FontTable {
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let mut ft = FontTable::new();
-        ft.register("DejaVu", bytes, true).ok()?;
-        Some(ft)
+        ft.register("DejaVu", bytes, true).unwrap();
+        ft
     }
 
     /// 测试辅助：空图尺寸表（无 path → 全 64×64 兜底）。
@@ -304,7 +300,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -508,7 +504,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -555,7 +551,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(&mut scene, &fonts, (300.0, 300.0), [0.0; 4], &empty_sizes());
         let img_id = scene.get(scene.roots[0]).unwrap().children[0];
         let r = &scene.get(img_id).unwrap().layout_rect;
@@ -596,7 +592,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -644,7 +640,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -696,7 +692,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -764,7 +760,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(&mut scene, &fonts, (300.0, 300.0), [0.0; 4], &empty_sizes());
         let children = &scene.get(scene.roots[0]).unwrap().children;
         // TextNode 在 children[0]，Button 在 children[1]。
@@ -817,7 +813,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(&mut scene, &fonts, (300.0, 300.0), [0.0; 4], &empty_sizes());
         let text_id = scene.get(scene.roots[0]).unwrap().children[0];
         let r = scene.get(text_id).unwrap().layout_rect;
@@ -885,7 +881,7 @@ mod tests {
         let mut scene = Scene::build(&entries);
         let div = scene.get(scene.roots[0]).unwrap().children[0];
         scene.get_mut(div).unwrap().rich_text_block = true;
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -956,7 +952,7 @@ mod tests {
         ];
         let mut scene = Scene::build(&entries);
         // rich_text_block 保持默认 false → 子 TextNode 走原 Text measure（独立 box）。
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(&mut scene, &fonts, (300.0, 300.0), [0.0; 4], &empty_sizes());
         let text_id = scene.get(scene.roots[0]).unwrap().children[0];
         let r = scene.get(text_id).unwrap().layout_rect;
@@ -1020,7 +1016,7 @@ mod tests {
             scene.get(root).unwrap().clip_rect.is_none(),
             "建节点时 base 无 overflow → clip None"
         );
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(&mut scene, &fonts, (300.0, 300.0), [0.0; 4], &empty_sizes());
         // solve 后：style.overflow_x=Auto（rematched）→ clip_rect 应被重派生为 Some(解出的 rect)。
         let clip = scene.get(root).unwrap().clip_rect;
@@ -1105,7 +1101,7 @@ mod tests {
         let pool = scene.get(scene.roots[0]).unwrap().children[0];
         let label = scene.get(pool).unwrap().children[0];
         scene.get_mut(label).unwrap().rich_text_block = true;
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -1170,7 +1166,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -1229,7 +1225,7 @@ mod tests {
             ),
         ];
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -1300,7 +1296,7 @@ mod tests {
         ]
         .map(|(p, k, s, c, i)| (p, k, s, c, i, false, None, None, None, None));
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -1367,7 +1363,7 @@ mod tests {
         ]
         .map(|(p, k, s, c, i)| (p, k, s, c, i, false, None, None, None, None));
         let mut scene = Scene::build(&entries);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -1461,13 +1457,9 @@ mod tests {
         });
         let mut scene = Scene::build(&entries);
 
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/wqy-microhei.ttc"
-        );
         let mut fonts = FontTable::new();
         fonts
-            .register("wqy-microhei", std::fs::read(path).unwrap(), true)
+            .register("wqy-microhei", crate::test_fonts::CJK.to_vec(), true)
             .unwrap();
         solve(
             &mut scene,
@@ -1588,11 +1580,7 @@ mod tests {
 
     #[test]
     fn incremental_solve_matches_full_rebuild_under_random_ops() {
-        let Some(fonts) = font_table() else {
-            // 无字体 fixture 环境（CI 极端裁剪）跳过——文本测量退 FontTable default 同样可跑，
-            // 但保持与其他 layout 测试一致的跳过语义。
-            return;
-        };
+        let fonts = font_table();
         // 非平凡初始场景：flex column 根 + 文本/容器/图 + absolute escapee +
         // 滚动容器（高子）+ 空白文本节点（排除路径）。
         let mut abs_style = ResolvedStyle::default();
@@ -1841,7 +1829,7 @@ mod tests {
     /// 短文本因 intrinsic 亚像素超宽误判换行（「首页/叠/内」末字被挤下行的真机病灶）。
     #[test]
     fn steady_frame_preserves_text_layouts_for_render() {
-        let Some(fonts) = font_table() else { return };
+        let fonts = font_table();
         let entries = [(
             None,
             NodeKind::Container,
@@ -1917,7 +1905,7 @@ mod tests {
             domain: crate::scene::LenDomain::Px,
             value: 45.0,
         });
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -1976,7 +1964,7 @@ mod tests {
             domain: crate::scene::LenDomain::Vw,
             value: 50.0,
         });
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,
@@ -2051,7 +2039,7 @@ mod tests {
         let kids = scene.get(root).unwrap().children.clone();
         // 左子动画 override flex-grow = 0（收起中）
         scene.anim.ensure(kids[0]).flex_grow = Some(0.0);
-        let fonts = font_table().expect("need font");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,

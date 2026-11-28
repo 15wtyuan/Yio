@@ -174,16 +174,23 @@ impl<'a> FontStack<'a> {
 #[test]
 fn failed_replacement_keeps_registered_metrics_and_generation() {
     let mut host = crate::host::ResourceHost::new();
-    host.register_font(
-        "ui",
-        include_bytes!("../../tests/fixtures/DejaVuSans.ttf").to_vec(),
-        true,
-    )
-    .unwrap();
+    host.register_font("ui", crate::test_fonts::DEJAVU.to_vec(), true)
+        .unwrap();
     let generation = host.generation;
     let id = host.fonts.font_id(None);
     assert!(host.register_font("ui", vec![0; 3], true).is_err());
     assert_eq!(host.generation, generation);
     assert_eq!(host.fonts.font_id(None), id);
     assert!(host.fonts.font_by_id(id).face().glyph_index('A').is_some());
+}
+
+#[test]
+fn face_owns_the_registered_byte_allocation() {
+    let bytes = crate::test_fonts::DEJAVU.to_vec();
+    let original = bytes.as_ptr();
+    let font = Font::from_bytes(bytes).unwrap();
+    assert!(font.face().glyph_index('A').is_some());
+    let owned = font.0.into_vec();
+    assert_eq!(owned.as_ptr(), original);
+    assert_eq!(owned.as_slice(), crate::test_fonts::DEJAVU);
 }

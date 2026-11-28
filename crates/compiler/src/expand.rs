@@ -1276,12 +1276,12 @@ mod tests {
             r#"<div style="display:flex"><tip-panel><div slot="desc" id="row-atk">攻 13</div><div slot="desc" id="row-def">防 7</div></tip-panel></div>"#,
         );
         let mut stage = yio_core::stage::Stage::new((1920.0, 1080.0)).unwrap();
-        let font_path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../runtime/tests/fixtures/DejaVuSans.ttf"
-        );
         stage
-            .register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+            .register_font(
+                "DejaVu",
+                include_bytes!("../../../examples/showcase/ui/res/fonts/DejaVuSans.ttf").to_vec(),
+                true,
+            )
             .unwrap();
         let root = stage.create_root("div", "").unwrap();
         stage.load_package("bag", &pr.bytes).unwrap();

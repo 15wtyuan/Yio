@@ -29,3 +29,7 @@ pub mod transform;
 pub mod tween;
 
 pub use stage::Stage;
+
+#[cfg(test)]
+#[path = "../../../tests/font_fixtures.rs"]
+mod test_fonts;

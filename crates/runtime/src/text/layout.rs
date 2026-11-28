@@ -1396,10 +1396,9 @@ mod tests {
         RichDeco, RichKind, RichRun, RichStyle, RichWeight, TextDecoLines, TextDecoStyle,
     };
 
-    /// 测试字体：仓库内 DejaVuSans.ttf（跨平台一致），缺则跳过。
     #[test]
     fn rich_and_plain_fit_the_same_kerned_word_pair() {
-        let font = test_font().unwrap();
+        let font = test_font();
         let stack = FontStack::single(&font, 0);
         let text = "AVAV AVAV";
         let plain = measure_text(
@@ -1428,95 +1427,21 @@ mod tests {
         assert!((rich.text_width - plain.text_width).abs() < 0.01);
     }
 
-    fn test_font() -> Option<Font> {
-        let p = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        Font::from_path(&p).ok()
+    fn test_font() -> Font {
+        Font::from_bytes(crate::test_fonts::DEJAVU.to_vec()).unwrap()
     }
 
-    /// CJK 测试字体：仓库内 wqy-microhei.ttc（文泉驿微米黑），缺则跳过。
     /// .ttc 用 Face::parse(bytes, 0) 取 index 0 face。
-    fn test_font_cjk() -> Option<Font> {
-        let p = format!(
-            "{}/tests/fixtures/wqy-microhei.ttc",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        Font::from_path(&p).ok()
-    }
-
-    // —— 字节回收取证用的透明计数分配器（只统计，不改行为）——
-    // TRACK 只在被测窗口内开；≥1KB 的 dealloc 记 layout.size。判据用「精确等于字体
-    // 文件字节数的释放」——并行测试的小分配噪声不可能恰好等于整份字体大小。
-    mod reclaim_probe {
-        use std::alloc::{GlobalAlloc, Layout, System};
-        use std::sync::atomic::{AtomicBool, Ordering};
-        use std::sync::Mutex;
-
-        pub static TRACK: AtomicBool = AtomicBool::new(false);
-        pub static BIG_FREES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
-
-        pub struct Counting;
-        unsafe impl GlobalAlloc for Counting {
-            unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-                System.alloc(l)
-            }
-            unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
-                if TRACK.load(Ordering::Relaxed) && l.size() >= 1024 {
-                    BIG_FREES.lock().unwrap().push(l.size());
-                }
-                System.dealloc(p, l)
-            }
-            unsafe fn realloc(&self, p: *mut u8, l: Layout, ns: usize) -> *mut u8 {
-                System.realloc(p, l, ns)
-            }
-        }
-        #[global_allocator]
-        static A: Counting = Counting;
-    }
-
-    /// 字体字节随 Font drop 回收（leak 修复回归）。修复前 `Box::leak` 的字节无
-    /// handle 跟踪，drop 不释放——每次 Stage 重建/宿主重注册都累积一份（CJK ttc
-    /// 数十 MB）。判据：drop 后出现一次**精确等于字体文件大小**的释放。
-    #[test]
-    fn font_bytes_are_reclaimed_on_drop() {
-        let p = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let Ok(len) = std::fs::metadata(&p).map(|m| m.len() as usize) else {
-            eprintln!("skip: no test font");
-            return;
-        };
-        let font = Font::from_path(&p).expect("DejaVuSans parses");
-        reclaim_probe::TRACK.store(true, std::sync::atomic::Ordering::Relaxed);
-        drop(font);
-        reclaim_probe::TRACK.store(false, std::sync::atomic::Ordering::Relaxed);
-        let frees = reclaim_probe::BIG_FREES.lock().unwrap().clone();
-        assert!(
-            frees.contains(&len),
-            "font bytes ({len}B) must be freed on Font drop; big frees recorded: {frees:?}"
-        );
+    fn test_font_cjk() -> Font {
+        Font::from_bytes(crate::test_fonts::CJK.to_vec()).unwrap()
     }
 
     /// tofu 取证日志：pick 全链缺字记录（family+char）、会话级去重、take 排空。
     /// 回退链覆盖的字不算缺（不画 tofu）；清空回退后同字才进报告。
     #[test]
     fn missing_glyph_pick_records_dedups_and_drains() {
-        let dejavu = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let wqy = format!(
-            "{}/tests/fixtures/wqy-microhei.ttc",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let (Some(dj_bytes), Some(wk_bytes)) =
-            (std::fs::read(&dejavu).ok(), std::fs::read(&wqy).ok())
-        else {
-            return; // fixture 缺则跳过
-        };
+        let dj_bytes = crate::test_fonts::DEJAVU.to_vec();
+        let wk_bytes = crate::test_fonts::CJK.to_vec();
         let mut ft = FontTable::new();
         ft.register("DejaVu", dj_bytes, true).unwrap();
         ft.register("WQY", wk_bytes, false).unwrap();
@@ -1564,7 +1489,7 @@ mod tests {
 
     #[test]
     fn newline_produces_line_break_not_tofu_glyph() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         // "a\nb" → 2 行，glyph 只含 a/b（\n 落 .notdef = tofu 是旧 bug）。
         let l = measure_text(
@@ -1598,7 +1523,7 @@ mod tests {
     fn trailing_newline_yields_empty_caret_line() {
         // 编辑器语义：value 以 \n 结尾（回车后）→ 光标落在新空行（须有该空行承载）。
         // unicode-linebreak 末尾 Mandatory 哨兵断点不算（"abc" 不得多出空行）。
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let l = measure_text(
             "a\n",
@@ -1635,7 +1560,7 @@ mod tests {
 
     #[test]
     fn consecutive_newlines_produce_empty_lines() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         // "a\n\nb" → 3 行（中间空行占行高），value 的 \n 由 caret 映射补消费。
         let l = measure_text(
@@ -1660,7 +1585,7 @@ mod tests {
     fn plain_remeasure_at_max_content_width_never_wraps() {
         // 边界回归（WRAP_FIT_EPS）：max-content 宽作约束重测必须仍单行——
         // flex item 定宽 = max-content 场景，浮点顺序差会挤掉末 token。
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let text = "ab cd ef gh";
         let l = measure_text(
@@ -1699,7 +1624,7 @@ mod tests {
     /// word token，cmap 无控制字符映射 → gid 0 → tofu 框 + .notdef advance。
     #[test]
     fn rich_inter_element_whitespace_collapses_not_tofu() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let mk = |t: &str| crate::text::rich::RichRun {
             kind: crate::text::rich::RichKind::Text { text: t.into() },
@@ -1774,7 +1699,7 @@ mod tests {
         // rich 路径 baseline 与 plain 同公式（half-leading 居中）：line-height 倍数
         // 必须把 baseline 压低 (line_h - (A+D))/2，而非钉在 ascent——否则同 flex 行里
         // span（rich）与匿名文本（plain）基线错位数 px。
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let runs = vec![crate::text::rich::RichRun {
             kind: crate::text::rich::RichKind::Text { text: "x".into() },
@@ -1821,7 +1746,7 @@ mod tests {
 
     #[test]
     fn rich_letter_spacing_widens_layout() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let runs = vec![crate::text::rich::RichRun {
             kind: crate::text::rich::RichKind::Text { text: "abc".into() },
@@ -2081,13 +2006,7 @@ mod tests {
 
     #[test]
     fn cjk_font_loads_and_has_cjk_glyph_advance() {
-        let font = match test_font_cjk() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no CJK test font (wqy-microhei.ttc)");
-                return;
-            }
-        };
+        let font = test_font_cjk();
         // CJK 字符「中」应有 glyph（非 .notdef=0）且 advance > 0。
         let gid = font.face().glyph_index('中');
         assert!(gid.is_some(), "CJK 字体应含「中」glyph");
@@ -2099,13 +2018,7 @@ mod tests {
 
     #[test]
     fn single_line_ascii_has_glyphs() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let layout = measure_text(
             "Hello",
             16.0,
@@ -2130,13 +2043,7 @@ mod tests {
     /// （"text-align:center 却左对齐" 症状）。
     #[test]
     fn measure_text_aligns_single_line_within_container() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         // "Hello" 宽远小于容器 200 → center 居中：首字 x ≈ (200 - text_w)/2 >> 0
         let layout = measure_text(
             "Hello",
@@ -2183,13 +2090,7 @@ mod tests {
     /// 可安全 honor kern。
     #[test]
     fn kerning_enabled_av_pen_x_includes_kern() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let layout = measure_text(
             "AV",
             24.0,
@@ -2223,13 +2124,7 @@ mod tests {
     /// 核心权威：缺字画 .notdef/tofu，advance 确定性，不再猜 Unity fallback 1em。
     #[test]
     fn missing_glyph_uses_notdef_advance() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         // DejaVuSans 无 CJK「中」字形。
         assert!(
             font.face().glyph_index('中').is_none(),
@@ -2266,13 +2161,7 @@ mod tests {
 
     #[test]
     fn wraps_on_width_constraint() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let layout = measure_text(
             "aaaa bbbb cccc",
             16.0,
@@ -2294,13 +2183,7 @@ mod tests {
 
     #[test]
     fn nowrap_never_wraps() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let layout = measure_text(
             "aaaa bbbb cccc",
             16.0,
@@ -2318,13 +2201,7 @@ mod tests {
 
     #[test]
     fn cjk_breaks_per_char_under_narrow_width() {
-        let font = match test_font_cjk() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no CJK test font");
-                return;
-            }
-        };
+        let font = test_font_cjk();
         // 8 个 CJK 字符，窄约束（每字 ~font_size 宽）→ 应逐字断 ≥2 行。
         let layout = measure_text(
             "你好世界字体测试",
@@ -2347,13 +2224,7 @@ mod tests {
 
     #[test]
     fn cjk_ascii_mix_breaks_correctly() {
-        let font = match test_font_cjk() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no CJK test font");
-                return;
-            }
-        };
+        let font = test_font_cjk();
         // CJK + ASCII 混排，窄约束 → 多行；不 panic、不出空行。
         let layout = measure_text(
             "Hello 世界 ABC 测试",
@@ -2377,13 +2248,7 @@ mod tests {
 
     #[test]
     fn newline_is_mandatory_break() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip");
-                return;
-            }
-        };
+        let font = test_font();
         let layout = measure_text(
             "aaaa\nbbbb",
             16.0,
@@ -2401,13 +2266,7 @@ mod tests {
 
     #[test]
     fn nowrap_keeps_cjk_single_line() {
-        let font = match test_font_cjk() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no CJK test font");
-                return;
-            }
-        };
+        let font = test_font_cjk();
         let layout = measure_text(
             "你好世界字体测试",
             16.0,
@@ -2425,13 +2284,7 @@ mod tests {
 
     #[test]
     fn super_long_word_breaks_per_char() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip");
-                return;
-            }
-        };
+        let font = test_font();
         // #73：overflow-wrap:break-word 才拆超长词（normal = 词独行溢出，CSS 语义）。
         let break_word = WrapControl {
             overflow_wrap: crate::style::resolved::OverflowWrap::BreakWord,
@@ -2502,7 +2355,7 @@ mod tests {
 
     #[test]
     fn white_space_normal_folds_newline_and_runs() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         // \n 折叠为空格 → 单行；连续空格折叠为单空格（宽度与 "a b" 逐位相等）。
         let nl = measure_text(
@@ -2573,7 +2426,7 @@ mod tests {
 
     #[test]
     fn white_space_pre_preserves_newlines_and_disables_wrap() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let pre = WrapControl {
             white_space: crate::style::resolved::WhiteSpace::Pre,
@@ -2610,7 +2463,7 @@ mod tests {
 
     #[test]
     fn white_space_pre_wrap_preserves_spaces_and_wraps() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let pw = WrapControl {
             white_space: crate::style::resolved::WhiteSpace::PreWrap,
@@ -2661,7 +2514,7 @@ mod tests {
 
     #[test]
     fn white_space_pre_line_collapses_spaces_keeps_newlines() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let pl = WrapControl {
             white_space: crate::style::resolved::WhiteSpace::PreLine,
@@ -2693,7 +2546,7 @@ mod tests {
     /// `\n` 后的空 Mandatory 段一起吞掉（空真 `all()`），连强制换行 flush 都跳过。
     #[test]
     fn white_space_pre_line_consecutive_newlines_keep_blank_lines() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let pl = WrapControl {
             white_space: crate::style::resolved::WhiteSpace::PreLine,
@@ -2734,7 +2587,7 @@ mod tests {
 
     #[test]
     fn white_space_nowrap_folds_newline_and_never_wraps() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let l = measure_text(
             "a\nb ccc",
@@ -2754,7 +2607,7 @@ mod tests {
 
     #[test]
     fn text_wrap_nowrap_keeps_forced_breaks_disables_soft_wrap() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         // pre-wrap + text-wrap:nowrap：空格/换行保留，\\n 断行，软换行关。
         let tw = WrapControl {
@@ -2780,7 +2633,7 @@ mod tests {
 
     #[test]
     fn word_break_keep_all_cjk_one_line() {
-        let Some(f) = test_font_cjk() else { return };
+        let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let keep = WrapControl {
             word_break: crate::style::resolved::WordBreak::KeepAll,
@@ -2817,7 +2670,7 @@ mod tests {
 
     #[test]
     fn word_break_break_all_latin_per_char() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let stack = FontStack::single(&f, 0);
         let ba = WrapControl {
             word_break: crate::style::resolved::WordBreak::BreakAll,
@@ -2853,7 +2706,7 @@ mod tests {
 
     #[test]
     fn kinsoku_plain_never_starts_line_with_full_stop() {
-        let Some(f) = test_font_cjk() else { return };
+        let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let l = measure_text(
             "一二三四。五六七。八九",
@@ -2883,7 +2736,7 @@ mod tests {
     fn kinsoku_break_word_moves_not_drops_chars() {
         // break-word 逐字拆 + 禁则断点左移：挪下的字符必须随新行保留（字符守恒），
         // 不许在调整中丢失。wqy 同时覆盖拉丁与 CJK 标点，单字体即可触发。
-        let Some(f) = test_font_cjk() else { return };
+        let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let bw = WrapControl {
             overflow_wrap: crate::style::resolved::OverflowWrap::BreakWord,
@@ -2928,7 +2781,7 @@ mod tests {
 
     #[test]
     fn kinsoku_rich_moves_break_point_left() {
-        let Some(f) = test_font_cjk() else { return };
+        let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let runs = vec![cjk_run("一二三四。五")];
         // 宽 32 = 2 字/行。贪心原断点：一二 | 三四 | 。五（行首禁则违例）→
@@ -2956,7 +2809,7 @@ mod tests {
 
     #[test]
     fn kinsoku_rich_never_ends_line_with_open_bracket() {
-        let Some(f) = test_font_cjk() else { return };
+        let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let runs = vec![cjk_run("一二（三")];
         // 宽 48 恰容 3 字：贪心原断点 一二（ | 三 → 行尾禁则违例（开括号悬行尾）→
@@ -2982,7 +2835,7 @@ mod tests {
     #[test]
     fn rich_nowrap_now_respected() {
         // #73 前 rich 路忽略 nowrap（MeasureContext 携值未消费）——现在真正接线。
-        let Some(f) = test_font_cjk() else { return };
+        let f = test_font_cjk();
         let runs = vec![cjk_run("一二三四五六")];
         let l = measure_rich_text(
             &runs,
@@ -2999,7 +2852,7 @@ mod tests {
 
     #[test]
     fn overflow_wrap_break_word_rich_splits_long_token() {
-        let Some(f) = test_font() else { return };
+        let f = test_font();
         let bw = WrapControl {
             overflow_wrap: crate::style::resolved::OverflowWrap::BreakWord,
             ..Default::default()
@@ -3043,13 +2896,7 @@ mod tests {
         // CSS line-height: normal 应对齐浏览器（实测 Blink ~1.31，见 NORMAL_LINE_HEIGHT），
         // 而非字体的自然行高（ascent-descent+line_gap，因字体而异且常偏小）。
         // 最终值待定；调 normal 倍数改常量，本测试自动跟随。
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let font_size = 36.0;
         let result = measure_text(
             "Hi",
@@ -3073,13 +2920,7 @@ mod tests {
 
     #[test]
     fn line_height_scales_line_box() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let normal = measure_text(
             "Hi",
             16.0,
@@ -3108,11 +2949,7 @@ mod tests {
     }
 
     fn font_bytes_dejavu() -> Vec<u8> {
-        std::fs::read(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/DejaVuSans.ttf"
-        ))
-        .unwrap()
+        crate::test_fonts::DEJAVU.to_vec()
     }
 
     fn ascent_dejavu_16() -> f32 {
@@ -3168,13 +3005,7 @@ mod tests {
     /// 两个不同色的 run 在一行内，各自 GlyphRun 携带自己的色（per-run color）。
     #[test]
     fn rich_multi_color_two_runs() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let runs = vec![
             RichRun {
                 kind: RichKind::Text {
@@ -3222,13 +3053,7 @@ mod tests {
     /// 窄宽度强制换行（拉丁按词）。多个词 → 多行。
     #[test]
     fn rich_wraps_on_max_width() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let runs = vec![RichRun {
             kind: RichKind::Text {
                 text: "aaaa bbbb cccc".into(),
@@ -3261,13 +3086,7 @@ mod tests {
     /// CJK 逐字断行：窄宽度下每字一行（用 CJK 字体，否则缺字走 .notdef advance）。
     #[test]
     fn rich_cjk_breaks_per_char() {
-        let font = match test_font_cjk() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no CJK test font (wqy-microhei.ttc)");
-                return;
-            }
-        };
+        let font = test_font_cjk();
         let runs = vec![RichRun {
             kind: RichKind::Text {
                 text: "你好世界".into(),
@@ -3301,13 +3120,7 @@ mod tests {
     /// `\n` 强制换行：两段文本 + 中间 `\n` → 2 行。
     #[test]
     fn rich_newline_forces_break() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let runs = vec![
             RichRun {
                 kind: RichKind::Text {
@@ -3362,13 +3175,7 @@ mod tests {
     /// per-run 样式（weight/style/deco/link_id）透传进 GlyphRun。
     #[test]
     fn rich_run_style_propagates_to_glyph_run() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let runs = vec![RichRun {
             kind: RichKind::Text {
                 text: "link".into(),
@@ -3410,13 +3217,7 @@ mod tests {
     /// 单行短文本也偏（render 期 max_width=rect.w）——浏览器语义，非仅多行生效。
     #[test]
     fn rich_text_align_offsets_line_within_container() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let runs = vec![RichRun {
             kind: RichKind::Text { text: "Hi".into() },
             color: [1.0, 1.0, 1.0, 1.0],
@@ -3477,20 +3278,8 @@ mod tests {
     /// 照 RmlUi GetOrAppendGlyph fallback 模型。
     #[test]
     fn fallback_picks_cjk_font_for_missing_glyph() {
-        let primary = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no DejaVu test font");
-                return;
-            }
-        };
-        let cjk = match test_font_cjk() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no CJK test font");
-                return;
-            }
-        };
+        let primary = test_font();
+        let cjk = test_font_cjk();
         // 主字体 DejaVu 不含「中」。
         assert!(
             primary.face().glyph_index('中').is_none(),
@@ -3535,13 +3324,7 @@ mod tests {
     /// source，几何 sane（w/h>0、y 落在行顶、y+h ≤ text_height）。
     #[test]
     fn rich_run_rects_populated_for_wrapped_text() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         // "aaaa bbbb cccc" @24px in 30px → 换行（与 rich_wraps_on_max_width 同输入）。
         let runs = vec![RichRun::text(
             "aaaa bbbb cccc",
@@ -3599,13 +3382,7 @@ mod tests {
     /// 的 source。验证 w/h 精确匹配、y 等于 placement.y（baseline 对齐已烤进）。
     #[test]
     fn rich_run_rects_image_uses_placement() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         let runs = vec![RichRun {
             kind: RichKind::Image {
                 src: "icon".into(),
@@ -3659,13 +3436,7 @@ mod tests {
     /// 进一个 GlyphRun，命中粒度仍按 input run 保留）。source 一一对应。
     #[test]
     fn rich_run_rects_multi_run_keep_per_source_granularity() {
-        let font = match test_font() {
-            Some(f) => f,
-            None => {
-                eprintln!("skip: no test font");
-                return;
-            }
-        };
+        let font = test_font();
         // 两个同色同字号 run（不同 source），不换行 → 同行相邻。
         // 渲染层会因 style 相同把它们合并进一个 GlyphRun，但 run_rects 必须保留两条
         // （命中点落在左半 → source=2，右半 → source=7）。
@@ -3705,10 +3476,7 @@ mod tests {
     /// 无回退时：主字体缺字 → .notdef（glyph_id=0），font_id 仍主字体。退化行为锁定。
     #[test]
     fn no_fallback_missing_glyph_becomes_notdef() {
-        let primary = match test_font() {
-            Some(f) => f,
-            None => return,
-        };
+        let primary = test_font();
         let stack = FontStack::single(&primary, 0);
         let lay = measure_text(
             "中",

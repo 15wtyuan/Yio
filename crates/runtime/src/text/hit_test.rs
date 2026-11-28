@@ -61,16 +61,11 @@ mod tests {
     use crate::text::layout::FontTable;
     use std::collections::HashMap;
 
-    /// 测试字体：仓库内 DejaVuSans.ttf（跨平台一致），缺则跳过。
-    fn font_table() -> Option<FontTable> {
-        let path = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let bytes = std::fs::read(&path).ok()?;
+    fn font_table() -> FontTable {
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let mut ft = FontTable::new();
-        ft.register("default", bytes, true).ok()?;
-        Some(ft)
+        ft.register("default", bytes, true).unwrap();
+        ft
     }
 
     /// `<div rich>text <span>x</span></div>` 场景：div 显式宽 100，font_size 16。
@@ -157,7 +152,7 @@ mod tests {
         let tn0 = scene.get(div).unwrap().children[0];
         let span = scene.get(div).unwrap().children[1];
         scene.get_mut(div).unwrap().rich_text_block = true;
-        let fonts = font_table().expect("need DejaVuSans.ttf fixture");
+        let fonts = font_table();
         solve(
             &mut scene,
             &fonts,

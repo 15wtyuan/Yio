@@ -150,18 +150,7 @@ fn find_node_by_id_in_subtree_n_slots_same_internal_id() {
 #[test]
 fn rich_text_block_inline_children_remain_in_scene_tree_after_solve() {
     use crate::text::layout::FontTable;
-    // DejaVu 测试字体（与 render tests 同源，仓库内 fixtures）；缺则跳过——保持跨机可跑。
-    let path = format!(
-        "{}/tests/fixtures/DejaVuSans.ttf",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    let bytes = match std::fs::read(&path).ok() {
-        Some(b) => b,
-        None => {
-            eprintln!("skip: no test font at {}", path);
-            return;
-        }
-    };
+    let bytes = crate::test_fonts::DEJAVU.to_vec();
     let mut fonts = FontTable::new();
     fonts
         .register("DejaVu", bytes, true)

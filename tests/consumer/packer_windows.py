@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
     for src,dest in [("moss","a"),("amber","b")]:
         shutil.copy(repo/f"tests/consumer/assets/{src}.png",icons/(dest+".png"))
     shutil.copy(repo/"tests/consumer/assets/sky.png",root/"lantern.png")
-    shutil.copy(repo/"crates/runtime/tests/fixtures/DejaVuSans.ttf",game/"ui/main.ttf")
+    shutil.copy(repo/"examples/showcase/ui/res/fonts/DejaVuSans.ttf",game/"ui/main.ttf")
     cli("atlas","set","items","--dir","icons","--standalone","--size","32","--padding","2")
     cli("font","set","Interface","main.ttf","--default")
     cli("design","320","100","letterbox");cli("build");before=run_game("before")

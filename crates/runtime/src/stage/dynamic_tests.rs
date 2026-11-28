@@ -77,7 +77,7 @@ fn dynamic_tree_tick_and_render_does_not_panic() {
 #[test]
 fn editable_text_enters_and_leaves_the_frame_with_its_parent_link() {
     let mut stage = Stage::new_for_test();
-    let font = include_bytes!("../../tests/fixtures/DejaVuSans.ttf");
+    let font = crate::test_fonts::DEJAVU;
     stage.register_font("DejaVu", font.to_vec(), true).unwrap();
     let text = stage
         .create_node("span", "width:100px;height:20px")

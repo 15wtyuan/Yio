@@ -1056,9 +1056,8 @@ impl Stage {
     /// 供动态建树 API 测试用——用 create_root/create_node 返回的 NodeId，不硬编码值。
     #[cfg(test)]
     pub fn new_for_test() -> Self {
-        let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
         let mut s = Stage::new((200.0, 200.0)).unwrap();
-        s.register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+        s.register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
             .unwrap();
         s.scene = Some(crate::scene::node::Scene::default());
         s
@@ -1174,15 +1173,6 @@ mod image_size_tests;
 mod tests {
     use super::*;
 
-    /// 测试字体：仓库内 DejaVuSans.ttf（跨平台一致），缺则跳过（与 text 模块同款）。
-    fn test_font_bytes() -> Option<Vec<u8>> {
-        std::fs::read(format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .ok()
-    }
-
     #[test]
     fn measure_text_rejects_unknown_family_and_bad_params() {
         let s = Stage::new((100.0, 100.0)).unwrap();
@@ -1190,25 +1180,22 @@ mod tests {
             s.measure_text("hi", "no-such-family", 16.0, 0.0).is_err(),
             "未注册 family 拒绝（不静默 fallback 到默认字体）"
         );
-        if let Some(bytes) = test_font_bytes() {
-            let mut s = Stage::new((100.0, 100.0)).unwrap();
-            s.register_font("dejavu", bytes, true).unwrap();
-            assert!(
-                s.measure_text("hi", "dejavu", 0.0, 0.0).is_err(),
-                "非正字号拒绝"
-            );
-            assert!(
-                s.measure_text("hi", "dejavu", 16.0, f32::NAN).is_err(),
-                "NaN max_width 拒绝"
-            );
-        }
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
+        let mut s = Stage::new((100.0, 100.0)).unwrap();
+        s.register_font("dejavu", bytes, true).unwrap();
+        assert!(
+            s.measure_text("hi", "dejavu", 0.0, 0.0).is_err(),
+            "非正字号拒绝"
+        );
+        assert!(
+            s.measure_text("hi", "dejavu", 16.0, f32::NAN).is_err(),
+            "NaN max_width 拒绝"
+        );
     }
 
     #[test]
     fn measure_text_wraps_by_max_width() {
-        let Some(bytes) = test_font_bytes() else {
-            return;
-        };
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let mut s = Stage::new((1920.0, 1080.0)).unwrap();
         s.register_font("dejavu", bytes, true).unwrap();
         let m = s.measure_text("hello world", "dejavu", 16.0, 0.0).unwrap();
@@ -1291,9 +1278,7 @@ mod tests {
     /// 字体驻留只有一份（ResourceHost 单实例）；两 Stage 场景互不可见（实例态隔离）。
     #[test]
     fn bound_stages_share_host_resources() {
-        let Some(bytes) = test_font_bytes() else {
-            return;
-        };
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let host = std::rc::Rc::new(std::cell::RefCell::new(crate::host::ResourceHost::new()));
         let mut a = Stage::new_bound(host.clone(), (800.0, 600.0)).unwrap();
         let b = Stage::new_bound(host.clone(), (1920.0, 1080.0)).unwrap();
@@ -1317,9 +1302,7 @@ mod tests {
     /// 必须重测（text_layouts 换新，run 的 font_id 用新注册的 id）。
     #[test]
     fn host_registry_change_forces_text_remeasure() {
-        let Some(bytes) = test_font_bytes() else {
-            return;
-        };
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let mut s = Stage::new((800.0, 600.0)).unwrap();
         s.register_font("dejavu", bytes.clone(), true).unwrap();
         let root = s.create_root("div", "").unwrap();
@@ -1368,10 +1351,9 @@ mod tests {
         // TextField TextLayout 应在 tick_and_render 的 solve 后即 measure 并缓存，
         // 而非推迟到 render 阶段 lazily 计算——光标命中和几何
         // 在 render 前就需 TextLayout。
-        let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
         let mut stage = Stage::new((200.0, 100.0)).unwrap();
         stage
-            .register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+            .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
             .unwrap();
         // 用 create_node_from_template 直接建 TextField（kind_from_tag 白名单不含 input 标签）。
         stage.ensure_scene();
@@ -1406,10 +1388,9 @@ mod tests {
         // 文字行高，不是 padding-only）。layout measure 闭包缓存 placeholder TextLayout，
         // render 直接复用（不再 lazy fallback）。这在 pivot 后空 div 形态尤其重要：
         // 无 measure 则 taffy content=0、高度塌成 padding-only，文字不参与布局。
-        let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
         let mut stage = Stage::new((200.0, 100.0)).unwrap();
         stage
-            .register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+            .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
             .unwrap();
         stage.ensure_scene();
         let scene = stage.scene.as_mut().unwrap();
@@ -1449,7 +1430,6 @@ mod tests {
         // 回归守卫：measure MeasureContext arm 覆盖 TextField | TextArea | NumberField。
         // tick_empty_textfield_measures_placeholder_height 只测 TextField；TextArea/NumberField
         // 的 measure arm 若脱落（退回 padding-only 高度），文字不参与布局，本断言即失败。
-        let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
         let cases: Vec<(
             crate::scene::node::NodeKind,
             crate::asset::ControlInit,
@@ -1484,7 +1464,7 @@ mod tests {
         for (kind, init, label) in cases {
             let mut stage = Stage::new((200.0, 100.0)).unwrap();
             stage
-                .register_font("DejaVu", std::fs::read(font_path).unwrap(), true)
+                .register_font("DejaVu", crate::test_fonts::DEJAVU.to_vec(), true)
                 .unwrap();
             stage.ensure_scene();
             let scene = stage.scene.as_mut().unwrap();

@@ -1599,8 +1599,7 @@ fn slider_up_without_drag_emits_nothing() {
 
 /// 建带 TextLayout 缓存的 TextField（解耦 solve：手动测文本 + 设 layout_rect）。
 fn make_scene_with_textfield(text: &str) -> (Scene, NodeId) {
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
-    let font_data = std::fs::read(font_path).unwrap();
+    let font_data = crate::test_fonts::DEJAVU.to_vec();
     let mut fonts = crate::text::layout::FontTable::new();
     fonts.register("DejaVu", font_data, true).unwrap();
 
@@ -1657,8 +1656,7 @@ fn make_scene_with_textfield(text: &str) -> (Scene, NodeId) {
 /// 建带 TextLayout 缓存的 TextArea（多行：measure 按 `\n` 断行，不 nowrap）。
 /// 同 make_scene_with_textfield 的解耦手法：手动测文本 + 设 layout_rect。
 fn make_scene_with_textarea(text: &str) -> (Scene, NodeId) {
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
-    let font_data = std::fs::read(font_path).unwrap();
+    let font_data = crate::test_fonts::DEJAVU.to_vec();
     let mut fonts = crate::text::layout::FontTable::new();
     fonts.register("DejaVu", font_data, true).unwrap();
 
@@ -2128,8 +2126,7 @@ fn get_cursor(scene: &Scene, id: NodeId) -> usize {
 /// 用同一 border/padding 算（与 measure_text_controls 一致），保证 TextLayout 坐标系
 /// 与 on_pointer_down 减法后的 content-local 对齐。
 fn make_scene_with_textfield_inset(text: &str) -> (Scene, NodeId) {
-    let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
-    let font_data = std::fs::read(font_path).unwrap();
+    let font_data = crate::test_fonts::DEJAVU.to_vec();
     let mut fonts = crate::text::layout::FontTable::new();
     fonts.register("DejaVu", font_data, true).unwrap();
 
@@ -2270,8 +2267,7 @@ fn on_text_pointer_down_clamps_cursor_to_value_len_when_layout_exceeds_value() {
     // 空串 measure 产零 glyph layout，这里手动换成有 glyph 的，复现 layout/value 不一致。
     {
         let style = scene.get(id).unwrap().style.clone();
-        let font_path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/DejaVuSans.ttf");
-        let font_data = std::fs::read(font_path).unwrap();
+        let font_data = crate::test_fonts::DEJAVU.to_vec();
         let mut fonts = crate::text::layout::FontTable::new();
         fonts.register("DejaVu", font_data, true).unwrap();
         let stack = fonts.stack_for(style.font_family.as_deref());

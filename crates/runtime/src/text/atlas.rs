@@ -475,13 +475,7 @@ mod tests {
     use super::*;
 
     fn dejavu_face() -> Face<'static> {
-        let bytes = std::fs::read(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/DejaVuSans.ttf"
-        ))
-        .unwrap();
-        let leaked: &'static [u8] = Box::leak(bytes.into_boxed_slice());
-        Face::parse(leaked, 0).unwrap()
+        Face::parse(crate::test_fonts::DEJAVU, 0).unwrap()
     }
 
     #[test]

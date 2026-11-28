@@ -202,13 +202,7 @@ mod tests {
         use crate::style::resolved::ResolvedStyle;
         use crate::text::layout::FontTable;
         use std::collections::HashMap;
-        let font_path = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let Ok(bytes) = std::fs::read(&font_path) else {
-            return; // 字体 fixture 缺席的环境跳过（同 text/hit_test.rs 口径）
-        };
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let mut ft = FontTable::new();
         ft.register("default", bytes, true).unwrap();
 
@@ -318,13 +312,7 @@ mod tests {
         use crate::text::layout::FontTable;
         use std::collections::HashMap;
 
-        let font_path = format!(
-            "{}/tests/fixtures/DejaVuSans.ttf",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let Ok(bytes) = std::fs::read(&font_path) else {
-            return; // 字体 fixture 缺席的环境跳过（同上口径）
-        };
+        let bytes = crate::test_fonts::DEJAVU.to_vec();
         let mut ft = FontTable::new();
         ft.register("default", bytes, true).unwrap();
 
