@@ -124,9 +124,9 @@ impl Stage {
         bytes: Vec<u8>,
         is_default: bool,
     ) -> Result<(), String> {
-        let mut host = self.host.borrow_mut();
-        host.bump_generation();
-        host.fonts.register(family, bytes, is_default)
+        self.host
+            .borrow_mut()
+            .register_font(family, bytes, is_default)
     }
 
     /// 运行时改画布尺寸（分辨率适配 / 窗口 resize / 横竖屏切换）。solve 每帧跑

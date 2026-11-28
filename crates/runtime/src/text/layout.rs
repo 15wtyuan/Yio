@@ -5,8 +5,7 @@
 //! - 断行用贪心按空白 + 宽度约束（unicode-linebreak UAX#14 提供换行机会）。
 //! - glyph 存绝对坐标（已累加 advance + 已应用 align 偏移），后端拼 quad 零累加。
 
-use std::collections::HashMap;
-use std::sync::Arc;
+pub use super::fonts::{Font, FontStack, FontTable, MissingGlyphLog};
 
 use ttf_parser::Face;
 
@@ -232,324 +231,6 @@ pub struct TextLayout {
     pub run_rects: Vec<RichRunRect>,
 }
 
-/// 封装一个 ttf 字体。
-///
-/// `face` 借用一段 `'static` 字节切片（`Face::parse` 要求数据活过返回值，只能 leak 取
-/// 'static 生命周期）；`reclaim` 持有该泄漏分配的所有权哨兵，Font drop 时把字节收回。
-/// 字段按声明序 drop：face（无 Drop 实现）先走，回收最后执行。字体常驻 FontTable /
-/// ResourceHost，正常生命周期下 leak 不再跨进程累积——宿主/实例分离后多 Stage 共享
-/// 一份驻留，重注册换字体时旧字节随旧 Font drop 释放。
-pub struct Font {
-    pub face: Face<'static>,
-    /// 仅为 Drop 副作用存在（drop 时回收 face 借用的泄漏字节），无读路径。
-    #[allow(dead_code)]
-    reclaim: Option<LeakedFontBytes>,
-}
-
-/// `Box::leak` 产出的字节分配的回收哨兵。分配来自 `Vec::into_boxed_slice`
-/// （cap == len），Drop 重组 Vec 走正常释放路径。
-struct LeakedFontBytes {
-    ptr: *mut u8,
-    len: usize,
-}
-
-// 安全性：ptr 指向堆上 u8 分配（无线程亲和、无内部可变性），Font 移动/跨线程共享
-// 不改变其有效性——Arc<Font> 因而是 Send+Sync，clippy 的 Rc 改写建议不适用
-// （FontTable 跨 FFI 边界共享，保持 Arc 语义）。
-unsafe impl Send for LeakedFontBytes {}
-unsafe impl Sync for LeakedFontBytes {}
-
-impl Drop for LeakedFontBytes {
-    fn drop(&mut self) {
-        // 安全性：分配来自 into_boxed_slice（cap == len，对齐 1），三参数一致重组即原分配。
-        unsafe {
-            drop(Vec::from_raw_parts(self.ptr, self.len, self.len));
-        }
-    }
-}
-
-impl Font {
-    pub fn from_path(path: &str) -> Result<Self, String> {
-        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        Self::from_bytes(bytes)
-    }
-
-    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {
-        let leaked: &'static mut [u8] = Box::leak(bytes.into_boxed_slice());
-        let (ptr, len) = (leaked.as_mut_ptr(), leaked.len());
-        let face = match Face::parse(leaked, 0) {
-            Ok(f) => f,
-            Err(e) => {
-                // parse 失败：无人再引用泄漏字节，立即收回再向上传错。
-                unsafe {
-                    drop(Vec::from_raw_parts(ptr, len, len));
-                }
-                return Err(format!("{:?}", e));
-            }
-        };
-        Ok(Font {
-            face,
-            reclaim: Some(LeakedFontBytes { ptr, len }),
-        })
-    }
-
-    pub fn ascent(&self, font_size: f32) -> f32 {
-        let asc = self.face.ascender() as f32;
-        let units = self.face.units_per_em() as f32;
-        asc / units * font_size
-    }
-
-    /// 字体下降量，负值。
-    pub fn descent(&self, font_size: f32) -> f32 {
-        let desc = self.face.descender() as f32;
-        let units = self.face.units_per_em() as f32;
-        desc / units * font_size
-    }
-
-    pub fn line_gap(&self, font_size: f32) -> f32 {
-        let lg = self.face.line_gap() as f32;
-        let units = self.face.units_per_em() as f32;
-        lg / units * font_size
-    }
-}
-
-/// 字体表：CSS font-family → Font。无匹配 / None → default 字体。
-///
-/// 注册第一个 is_default=true 的字体为 default。select 在无 default 时 panic——
-/// FFI 层保证任何 tick（会触发 measure）前已注册 default，契约由调用方维护。
-/// Font 的字节驻留随 Font drop 回收（见 Font 的 reclaim 哨兵）；FontTable 归属
-/// ResourceHost，多 Stage 共享一份驻留。
-///
-/// family_to_id 为每个注册 family 分配稳定 u32 id，供 atlas key 和合成
-/// image_path 用。id 在 register 时分配，不随字体表增删变化。
-/// 缺字诊断日志（tofu 取证）：`FontStack::pick` 全链（主字体 + 回退链）都缺某字时
-/// 记录 (主 family, char)。会话级去重（同 family+char 只记一次）；pending 由宿主
-/// 经 `take_missing_glyph_reports` 取走转引擎日志。tofu 框是开发期故意暴露的信号，
-/// 本日志把「哪个字符、哪个字体族」在 Console 点名，免肉眼猜。
-#[derive(Default)]
-pub struct MissingGlyphLog {
-    pending: Vec<(String, char)>,
-    seen: std::collections::HashSet<(String, char)>,
-}
-
-impl MissingGlyphLog {
-    fn record(&mut self, family: &str, ch: char) {
-        if self.seen.insert((family.to_string(), ch)) {
-            self.pending.push((family.to_string(), ch));
-        }
-    }
-}
-
-pub struct FontTable {
-    pub(crate) fonts: HashMap<String, Arc<Font>>,
-    pub(crate) default_family: Option<String>,
-    pub(crate) family_to_id: HashMap<String, u32>,
-    pub(crate) next_id: u32,
-    /// 全局回退链（有序 family 名）。shaping 时主字体缺字按序 probe，首个有此字的补上。
-    /// source-agnostic：这里只存 family 名，不问字体来源（bundled / 后端喂的系统字体都一样）。
-    /// 由 `set_fallback_families` 单独设，与 `register` 解耦——避免改 register 签名连锁改调用点。
-    pub(crate) fallback_families: Vec<String>,
-    /// 缺字诊断（RefCell：measure 闭包持 `&FontTable` 不可变借用，经内部可变性记录）。
-    pub(crate) missing_log: std::cell::RefCell<MissingGlyphLog>,
-}
-
-impl Default for FontTable {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl FontTable {
-    pub fn new() -> Self {
-        FontTable {
-            fonts: HashMap::new(),
-            default_family: None,
-            family_to_id: HashMap::new(),
-            next_id: 0,
-            fallback_families: Vec::new(),
-            missing_log: std::cell::RefCell::new(MissingGlyphLog::default()),
-        }
-    }
-
-    /// 注册字体。is_default=true 设为默认（首次或显式覆盖）。
-    /// bytes 是 ttf/ttc/otf 字节；Face::parse 失败返 Err。
-    pub fn register(
-        &mut self,
-        family: &str,
-        bytes: Vec<u8>,
-        is_default: bool,
-    ) -> Result<(), String> {
-        let font = Arc::new(Font::from_bytes(bytes)?);
-        self.fonts.insert(family.to_string(), font);
-        if is_default {
-            self.default_family = Some(family.to_string());
-        }
-        let id = self.next_id;
-        self.next_id += 1;
-        self.family_to_id.insert(family.to_string(), id);
-        Ok(())
-    }
-
-    /// 设全局回退链。families 须已 register（未注册的跳过并记忽略——防拼写错引 panic）。
-    /// 重复 family 去重。空切片 = 清空回退（退回单字体行为）。
-    pub fn set_fallback_families(&mut self, families: &[String]) {
-        self.fallback_families.clear();
-        for f in families {
-            if self.fonts.contains_key(f) && !self.fallback_families.contains(f) {
-                self.fallback_families.push(f.clone());
-            }
-        }
-    }
-
-    /// 按节点 font_family 选字体。None / 无匹配 → default。
-    /// 无 default 注册时 panic（契约：FFI 层 tick 前须注册 default）。
-    pub fn select(&self, family: Option<&str>) -> &Font {
-        if let Some(fam) = family {
-            if let Some(f) = self.fonts.get(fam) {
-                return f.as_ref();
-            }
-        }
-        let default = self
-            .default_family
-            .as_ref()
-            .expect("no default font registered (register one with is_default=true before tick)");
-        self.fonts[default].as_ref()
-    }
-
-    /// 按 family 取稳定 font_id（atlas key + 合成 path 用）。
-    /// 无匹配 → default 的 id。
-    pub fn font_id(&self, family: Option<&str>) -> u32 {
-        if let Some(fam) = family {
-            if let Some(&id) = self.family_to_id.get(fam) {
-                return id;
-            }
-        }
-        let default = self
-            .default_family
-            .as_ref()
-            .expect("no default font registered");
-        *self
-            .family_to_id
-            .get(default)
-            .expect("default family 已注册必有 id")
-    }
-
-    /// 按 font_id 取字体（build 期 per-glyph 按 `Glyph.font_id` 取 face 光栅用）。
-    /// 几个字体线性扫可接受；找不到（不应发生——id 来自 register）回落 default。
-    pub fn font_by_id(&self, id: u32) -> &Font {
-        for (fam, fid) in &self.family_to_id {
-            if *fid == id {
-                return self.fonts[fam].as_ref();
-            }
-        }
-        self.select(None)
-    }
-
-    /// family 是否已注册。严格入口（如 `Stage::measure_text`）用它拒未知 family——
-    /// `stack_for`/`select` 对未知 family 静默 fallback 到默认字体（渲染路径合理，
-    /// 测量路径不行：拿错字体估宽没有意义）。
-    pub fn contains_family(&self, family: &str) -> bool {
-        self.fonts.contains_key(family)
-    }
-
-    /// 为某主 family 构造 shaping 用的 FontStack（主字体 + 回退链 slice）。
-    /// 调用方持 `fonts` 借用期间 stack 有效。
-    pub fn stack_for<'a>(&'a self, family: Option<&'a str>) -> FontStack<'a> {
-        FontStack {
-            primary: self.select(family),
-            primary_id: self.font_id(family),
-            primary_family: self.effective_family_name(family),
-            log: Some(&self.missing_log),
-            fallbacks: self
-                .fallback_families
-                .iter()
-                .filter_map(|fam| {
-                    self.fonts
-                        .get(fam)
-                        .map(|f| (f.as_ref(), *self.family_to_id.get(fam).unwrap()))
-                })
-                .collect(),
-        }
-    }
-
-    /// 主 family 实际生效名：显式命中用之；未命中 / None → default 名。
-    /// select 同款 fallback 语义，仅供诊断日志报「哪个 family 缺字」。
-    fn effective_family_name<'a>(&'a self, family: Option<&'a str>) -> &'a str {
-        match family {
-            Some(f) if self.fonts.contains_key(f) => f,
-            _ => self
-                .default_family
-                .as_deref()
-                .expect("no default font registered"),
-        }
-    }
-
-    /// 取走自上次调用以来新发现的缺字记录（会话级去重：同 family+char 只报一次，
-    /// 不因未及时取而重复刷屏）。每条已格式化为可读诊断行，宿主转引擎日志。
-    pub fn take_missing_glyph_reports(&mut self) -> Vec<String> {
-        self.missing_log
-            .get_mut()
-            .pending
-            .drain(..)
-            .map(|(family, ch)| {
-                format!(
-                    "font-family \"{family}\" has no glyph for '{ch}' (U+{:04X}); \
-fallback chain exhausted, drawn as tofu box. Fix: `yio font add` a font \
-containing it with --fallback, or replace the character.",
-                    ch as u32
-                )
-            })
-            .collect()
-    }
-}
-
-/// shaping 用的字体栈：主字体 + 有序回退链。per-glyph 按 `pick(ch)` 选字体。
-///
-/// 照 RmlUi `FontFaceHandleDefault::GetOrAppendGlyph` 模型：主字体没的字遍历回退链，
-/// 首个有此字的用之；全无返主字体（caller 画 .notdef/replacement）。行度量走主字体，
-/// per-glyph advance/kerning/bbox 走提供方字体（RmlUi 同款）。
-///
-/// `pick` 返回的 `&Font` 借用自构造时的 `FontTable`，生命周期与 stack 绑定。
-pub struct FontStack<'a> {
-    pub primary: &'a Font,
-    pub primary_id: u32,
-    /// 主 family 实际生效名（缺字诊断用；single() 测试栈为空串）。
-    pub primary_family: &'a str,
-    /// 缺字日志（FontTable 持有；single() 测试栈无）。
-    log: Option<&'a std::cell::RefCell<MissingGlyphLog>>,
-    pub fallbacks: Vec<(&'a Font, u32)>,
-}
-
-impl<'a> FontStack<'a> {
-    /// 单字体栈（无回退、无诊断）。测试 + 未配回退时用。
-    pub fn single(font: &'a Font, id: u32) -> Self {
-        FontStack {
-            primary: font,
-            primary_id: id,
-            primary_family: "",
-            log: None,
-            fallbacks: Vec::new(),
-        }
-    }
-
-    /// 选含 ch 的字体：主字体优先，否则遍历回退链首个命中；全无返主字体（画 replacement）。
-    /// 全链缺字时记入缺字日志（tofu 取证：family + char，会话级去重）。
-    pub fn pick(&self, ch: char) -> (&'a Font, u32) {
-        if self.primary.face.glyph_index(ch).is_some() {
-            return (self.primary, self.primary_id);
-        }
-        for (f, id) in &self.fallbacks {
-            if f.face.glyph_index(ch).is_some() {
-                return (*f, *id);
-            }
-        }
-        if let Some(log) = self.log {
-            log.borrow_mut().record(self.primary_family, ch);
-        }
-        (self.primary, self.primary_id)
-    }
-}
-
 /// 字距（kerning）：返设计单位 i16（未转 px）。caller 按自身 font_size 缩放。
 ///
 /// ttf-parser 0.20：Face 不直接暴露 kern；kern 表是多个子表的集合，
@@ -589,6 +270,82 @@ fn glyph_advance(face: &Face<'_>, gid_opt: Option<ttf_parser::GlyphId>, font_siz
             .map(|v| to_px(v as f32))
             .unwrap_or(to_px(units * 0.6)),
     }
+}
+
+type GlyphKey = (ttf_parser::GlyphId, u32);
+
+struct MeasuredGlyph<'a> {
+    font: &'a Font,
+    key: GlyphKey,
+    size: f32,
+    advance: f32,
+}
+
+impl<'a> MeasuredGlyph<'a> {
+    fn select(stack: &FontStack<'a>, ch: char, size: f32) -> Self {
+        let (font, id, glyph) = stack.glyph(ch);
+        Self {
+            font,
+            key: (glyph.unwrap_or_default(), id),
+            size,
+            advance: glyph_advance(font.face(), glyph, size),
+        }
+    }
+    fn kern(&self, previous: Option<GlyphKey>) -> f32 {
+        previous
+            .filter(|&(_, id)| id == self.key.1)
+            .and_then(|(left, _)| kerning_value(self.font.face(), left, self.key.0))
+            .map_or(0., |k| {
+                f32::from(k) / f32::from(self.font.face().units_per_em()) * self.size
+            })
+    }
+    fn positioned(&self, ch: char, x: f32, y: f32) -> Glyph {
+        let face = self.font.face();
+        let px = |v: i16| f32::from(v) / f32::from(face.units_per_em()) * self.size;
+        let (bearing_x, bearing_y) = face
+            .glyph_bounding_box(self.key.0)
+            .map_or((0., 0.), |b| (px(b.x_min), px(b.y_max)));
+        Glyph {
+            glyph_id: self.key.0 .0,
+            font_id: self.key.1,
+            codepoint: ch as u32,
+            x,
+            y,
+            bearing_x,
+            bearing_y,
+            advance: self.advance,
+        }
+    }
+}
+
+fn walk_glyphs(
+    stack: &FontStack<'_>,
+    text: &str,
+    size: f32,
+    spacing: f32,
+    pen: &mut f32,
+    previous: &mut Option<GlyphKey>,
+    mut visit: impl FnMut(char, &MeasuredGlyph<'_>, f32),
+) {
+    for ch in text.chars() {
+        let glyph = MeasuredGlyph::select(stack, ch, size);
+        *pen += glyph.kern(*previous);
+        visit(ch, &glyph, *pen);
+        *pen += glyph.advance + spacing;
+        *previous = Some(glyph.key);
+    }
+}
+
+fn width(
+    stack: &FontStack<'_>,
+    text: &str,
+    size: f32,
+    spacing: f32,
+    previous: &mut Option<GlyphKey>,
+) -> f32 {
+    let mut pen = 0.;
+    walk_glyphs(stack, text, size, spacing, &mut pen, previous, |_, _, _| {});
+    pen
 }
 
 /// 跨帧 measure_text memo：每节点两槽，各带 fingerprint。命中（fingerprint 匹配）→ 复用
@@ -799,32 +556,8 @@ pub fn measure_text(
     // baseline：half-leading 居中。
     let baseline = (line_h + ascent - descent) / 2.0 - descent.abs();
 
-    // 度量一段文本的宽度（含字距）。per-char 按 stack 选字体——回退字形的 advance
-    // 用其来源字体算，否则行宽估错导致断行位置偏。kerning 仅相邻同字体才查（跨字体
-    // 无 kern 表可言）。
-    //
-    // `prev` 传（可变引用）行内前一字符的 (gid, font_id)：段首与行内前段的跨段 kern 也
-    // 计入。贪心累加必须与 glyph 生成（对整行文本连续算 kern）完全同参——否则 max-content
-    // 宽度作约束重测时两侧差一个 kern 量，最后一字被挤到下一行（flex item 定宽 =
-    // max-content 的场景必现）。font_id 等值即同字体（id 全局唯一），kern 查表用当前字体。
-    let measure_width = |s: &str, prev: &mut Option<(ttf_parser::GlyphId, u32)>| -> f32 {
-        let mut pen = 0.0f32;
-        for ch in s.chars() {
-            let (f, fid) = stack.pick(ch);
-            let gid_opt = f.face.glyph_index(ch);
-            let gid = gid_opt.unwrap_or_default();
-            if let Some((p, pf)) = *prev {
-                if pf == fid {
-                    if let Some(k) = kerning_value(&f.face, p, gid) {
-                        pen += k as f32 / f.face.units_per_em() as f32 * font_size;
-                    }
-                }
-            }
-            pen += glyph_advance(&f.face, gid_opt, font_size) + letter_spacing;
-            *prev = Some((gid, fid));
-        }
-        pen
-    };
+    let measure_width =
+        |s: &str, prev: &mut Option<GlyphKey>| width(stack, s, font_size, letter_spacing, prev);
 
     // 断行（#73 换行控制全集）：预处理（折叠/保留）→ UAX#14 换行机会（word-break 调制）
     // → 贪心填行。UAX#14 的 LB13/LB14 类规则天然覆盖普通软断行的避头尾（行首不出
@@ -1012,46 +745,17 @@ pub fn measure_text(
         };
         let mut pen_x = x_offset;
         let mut glyphs = Vec::with_capacity(text.chars().count());
-        let mut prev: Option<(ttf_parser::GlyphId, &Font)> = None;
-        for ch in text.chars() {
-            let (f, fid) = stack.pick(ch);
-            let gid_opt = f.face.glyph_index(ch);
-            let gid = gid_opt.unwrap_or_default();
-            // kerning 仅相邻同字体才查（跨字体无 kern 表）。
-            if let Some((p, pf)) = prev {
-                if std::ptr::eq(pf, f) {
-                    if let Some(k) = kerning_value(&f.face, p, gid) {
-                        pen_x += k as f32 / f.face.units_per_em() as f32 * font_size;
-                    }
-                }
-            }
-            // bearing 来自 glyph bbox：x_min → bearing_x，y_max → bearing_y（顶到 baseline）。
-            // 用提供方字体的 units 换算（回退字形来自别的 face）。
-            let funits = f.face.units_per_em() as f32;
-            let (bx, by) = f
-                .face
-                .glyph_bounding_box(gid)
-                .map(|b| {
-                    (
-                        b.x_min as f32 / funits * font_size,
-                        b.y_max as f32 / funits * font_size,
-                    )
-                })
-                .unwrap_or((0.0, 0.0));
-            let adv = glyph_advance(&f.face, gid_opt, font_size);
-            glyphs.push(Glyph {
-                glyph_id: gid.0,
-                font_id: fid,
-                codepoint: ch as u32,
-                x: pen_x,
-                y: line_y,
-                bearing_x: bx,
-                bearing_y: by,
-                advance: adv,
-            });
-            pen_x += adv + letter_spacing;
-            prev = Some((gid, f));
-        }
+        walk_glyphs(
+            stack,
+            text,
+            font_size,
+            letter_spacing,
+            &mut pen_x,
+            &mut None,
+            |ch, glyph, x| {
+                glyphs.push(glyph.positioned(ch, x, line_y));
+            },
+        );
         out_lines.push(Line {
             y: line_y,
             height: line_h,
@@ -1110,17 +814,7 @@ pub fn measure_rich_text(
     use crate::style::resolved::{OverflowWrap, WordBreak};
     let font = stack.primary;
 
-    // per-char 按 stack 选字体的 advance 和（token 宽度用）。回退字形 advance 用来源字体算。
-    // 含 letter_spacing（与 glyph 定位累加同参）。
-    let stack_str_advance = |s: &str, size_px: f32| -> f32 {
-        let mut pen = 0.0f32;
-        for ch in s.chars() {
-            let (f, _) = stack.pick(ch);
-            let gid = f.face.glyph_index(ch);
-            pen += glyph_advance(&f.face, gid, size_px) + letter_spacing;
-        }
-        pen
-    };
+    let stack_str_advance = |s: &str, size: f32| width(stack, s, size, letter_spacing, &mut None);
 
     let mut out_images: Vec<RichImagePlacement> = Vec::new();
     // 命中 rect 累加器（每 input run 每行一条）。见 `RichRunRect`。
@@ -1406,23 +1100,9 @@ pub fn measure_rich_text(
             continue; // 以首字符 token 重进循环
         }
         // token 首字符的跨 token kern（按 token 所属 run 字号缩放，与 glyph 定位同参）。
-        let kern0 = match (line_prev, tok.text.chars().next()) {
-            (Some((p, pf)), Some(ch)) => {
-                let (f, fid) = stack.pick(ch);
-                let gid = f.face.glyph_index(ch).unwrap_or_default();
-                if pf == fid {
-                    kerning_value(&f.face, p, gid)
-                        .map(|k| {
-                            k as f32 / f.face.units_per_em() as f32
-                                * runs[tok.run_idx].size_px as f32
-                        })
-                        .unwrap_or(0.0)
-                } else {
-                    0.0
-                }
-            }
-            _ => 0.0,
-        };
+        let kern0 = tok.text.chars().next().map_or(0., |ch| {
+            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px as f32).kern(line_prev)
+        });
         let mut eff = tok.w + kern0;
         // WRAP_FIT_EPS：见常量注释——贪心累加与 glyph pen 累加的浮点顺序差。
         let fits = !soft_wrap
@@ -1464,7 +1144,7 @@ pub fn measure_rich_text(
         // 行内末字符 (gid, font_id)；image token（空 text）保持 prev 不变（glyph 定位同此）。
         if let Some(last_ch) = tok.text.chars().next_back() {
             let (f, fid) = stack.pick(last_ch);
-            let gid = f.face.glyph_index(last_ch).unwrap_or_default();
+            let gid = f.face().glyph_index(last_ch).unwrap_or_default();
             line_prev = Some((gid, fid));
         }
         ti += 1;
@@ -1511,7 +1191,7 @@ pub fn measure_rich_text(
         // 按 token 顺序生成 GlyphRun（同 run 相邻 token 合并 glyphs 进同一 run）。
         let mut runs_out: Vec<GlyphRun> = Vec::new();
         let mut pen_x = 0.0f32;
-        let mut prev: Option<(ttf_parser::GlyphId, &Font)> = None;
+        let mut prev = None;
         // 记本行 image 起点：text-align 偏移时连同 image 一起平移（image 无行号，靠区间定位）。
         let img_start = out_images.len();
         // 命中 rect 累加器（本行）：text 按 input run_idx 记 x 跨度（pre-dx），image 记完整 rect。
@@ -1524,44 +1204,17 @@ pub fn measure_rich_text(
             match &r.kind {
                 crate::text::rich::RichKind::Text { .. } => {
                     let mut glyphs: Vec<Glyph> = Vec::new();
-                    for ch in tokens[ti].text.chars() {
-                        let (f, fid) = stack.pick(ch);
-                        let gid_opt = f.face.glyph_index(ch);
-                        let gid = gid_opt.unwrap_or_default();
-                        // kern（跨 token 也算——prev 是行内前一个字形）；仅相邻同字体才查。
-                        if let Some((p, pf)) = prev {
-                            if std::ptr::eq(pf, f) {
-                                if let Some(k) = kerning_value(&f.face, p, gid) {
-                                    pen_x +=
-                                        k as f32 / f.face.units_per_em() as f32 * r.size_px as f32;
-                                }
-                            }
-                        }
-                        let funits = f.face.units_per_em() as f32;
-                        let (bx, by) = f
-                            .face
-                            .glyph_bounding_box(gid)
-                            .map(|b| {
-                                (
-                                    b.x_min as f32 / funits * r.size_px as f32,
-                                    b.y_max as f32 / funits * r.size_px as f32,
-                                )
-                            })
-                            .unwrap_or((0.0, 0.0));
-                        let adv = glyph_advance(&f.face, gid_opt, r.size_px as f32);
-                        glyphs.push(Glyph {
-                            glyph_id: gid.0,
-                            font_id: fid,
-                            codepoint: ch as u32,
-                            x: pen_x,
-                            y: 0.0, // 行内相对（build 加 baseline）。
-                            bearing_x: bx,
-                            bearing_y: by,
-                            advance: adv,
-                        });
-                        pen_x += adv + letter_spacing;
-                        prev = Some((gid, f));
-                    }
+                    walk_glyphs(
+                        stack,
+                        tokens[ti].text,
+                        r.size_px as f32,
+                        letter_spacing,
+                        &mut pen_x,
+                        &mut prev,
+                        |ch, glyph, x| {
+                            glyphs.push(glyph.positioned(ch, x, 0.));
+                        },
+                    );
                     // 命中 rect：记本 run 在本行的 x 跨度（pre-align-dx，末尾统一加 dx）。
                     // 渲染层下方会把同 style 相邻 run 合并进一个 GlyphRun，但这里按 input
                     // run_idx 独立记账——保留命中粒度（点落左 run → 其 source，右 run → 其 source）。
@@ -1610,9 +1263,9 @@ pub fn measure_rich_text(
                     // baseline + half x-height（小写字母中线，CSS middle 语义，非 baseline 本身——
                     // 贴 baseline 会令图相对文字偏下）；top 顶贴行顶；bottom 底贴行底。
                     let xh = font
-                        .face
+                        .face()
                         .x_height()
-                        .map(|x| x as f32 / font.face.units_per_em() as f32 * line_size)
+                        .map(|x| x as f32 / font.face().units_per_em() as f32 * line_size)
                         .unwrap_or(line_size * 0.5);
                     let y_top = match valign {
                         crate::text::rich::RichVAlign::Middle => baseline - xh * 0.5 - img_h * 0.5,
@@ -1744,6 +1397,37 @@ mod tests {
     };
 
     /// 测试字体：仓库内 DejaVuSans.ttf（跨平台一致），缺则跳过。
+    #[test]
+    fn rich_and_plain_fit_the_same_kerned_word_pair() {
+        let font = test_font().unwrap();
+        let stack = FontStack::single(&font, 0);
+        let text = "AVAV AVAV";
+        let plain = measure_text(
+            text,
+            24.,
+            1.2,
+            0.,
+            TextAlign::Left,
+            WrapControl::default(),
+            None,
+            &stack,
+            [1.; 4],
+            RichWeight::Normal,
+        );
+        let runs = [RichRun::text(text, [1.; 4], 0, 24, NodeId(1))];
+        let rich = measure_rich_text(
+            &runs,
+            Some(plain.text_width),
+            1.2,
+            0.,
+            TextAlign::Left,
+            WrapControl::default(),
+            &stack,
+        );
+        assert_eq!(rich.lines.len(), 1);
+        assert!((rich.text_width - plain.text_width).abs() < 0.01);
+    }
+
     fn test_font() -> Option<Font> {
         let p = format!(
             "{}/tests/fixtures/DejaVuSans.ttf",
@@ -2053,8 +1737,8 @@ mod tests {
         assert_eq!(l.lines.len(), 1);
         assert_eq!(glyphs.len(), 3, "a + collapsed space + b");
         let adv = |c: char| {
-            let gid = f.face.glyph_index(c).unwrap();
-            f.face.glyph_hor_advance(gid).unwrap() as f32 / f.face.units_per_em() as f32 * 16.0
+            let gid = f.face().glyph_index(c).unwrap();
+            f.face().glyph_hor_advance(gid).unwrap() as f32 / f.face().units_per_em() as f32 * 16.0
         };
         assert!(
             (l.text_width - (adv('a') + adv(' ') + adv('b'))).abs() < 0.05,
@@ -2405,9 +2089,9 @@ mod tests {
             }
         };
         // CJK 字符「中」应有 glyph（非 .notdef=0）且 advance > 0。
-        let gid = font.face.glyph_index('中');
+        let gid = font.face().glyph_index('中');
         assert!(gid.is_some(), "CJK 字体应含「中」glyph");
-        let adv = font.face.glyph_hor_advance(gid.unwrap());
+        let adv = font.face().glyph_hor_advance(gid.unwrap());
         assert!(adv.is_some() && adv.unwrap() > 0, "「中」advance 应 > 0");
         // 度量方法可用。
         assert!(font.ascent(16.0) > 0.0);
@@ -2520,9 +2204,9 @@ mod tests {
         );
         let g = &layout.lines[0].runs[0].glyphs;
         assert_eq!(g.len(), 2, "AV = 2 glyph");
-        let gid_a = font.face.glyph_index('A').unwrap();
-        let adv_a = font.face.glyph_hor_advance(gid_a).unwrap() as f32
-            / font.face.units_per_em() as f32
+        let gid_a = font.face().glyph_index('A').unwrap();
+        let adv_a = font.face().glyph_hor_advance(gid_a).unwrap() as f32
+            / font.face().units_per_em() as f32
             * 24.0;
         assert_eq!(g[0].x, 0.0, "A pen_x = 0（行首）");
         // kern 重开：V.x 应 = adv_a + kern（kern < 0 → V.x < adv_a）。
@@ -2548,7 +2232,7 @@ mod tests {
         };
         // DejaVuSans 无 CJK「中」字形。
         assert!(
-            font.face.glyph_index('中').is_none(),
+            font.face().glyph_index('中').is_none(),
             "前置：DejaVuSans 应缺「中」字形"
         );
         let layout = measure_text(
@@ -2568,9 +2252,9 @@ mod tests {
         assert_eq!(g[0].x, 0.0, "首字 pen_x = 0");
         // 第二字 advance = .notdef advance（读 gid0），确定性非 font_size(24)。
         let notdef_adv = font
-            .face
+            .face()
             .glyph_hor_advance(ttf_parser::GlyphId(0))
-            .map(|v| v as f32 / font.face.units_per_em() as f32 * 24.0)
+            .map(|v| v as f32 / font.face().units_per_em() as f32 * 24.0)
             .unwrap_or(0.0);
         assert!(
             (g[1].x - notdef_adv).abs() < 0.5,
@@ -3463,7 +3147,7 @@ mod tests {
         t.register("Other", font_bytes_dejavu(), false).unwrap(); // same file, diff family
         let f = t.select(Some("Other"));
         // "Other" registered -> returned (same metrics here, but distinct entry).
-        assert!(t.fonts.contains_key("Other"));
+        assert!(t.contains_family("Other"));
         let _ = f; // selected font is valid
     }
 
@@ -3471,7 +3155,7 @@ mod tests {
     fn font_table_register_is_default_sets_default() {
         let mut t = FontTable::new();
         t.register("DejaVu", font_bytes_dejavu(), true).unwrap();
-        assert_eq!(t.default_family.as_deref(), Some("DejaVu"));
+        assert_eq!(t.stack_for(None).primary_family, "DejaVu");
     }
 
     #[test]
@@ -3809,7 +3493,7 @@ mod tests {
         };
         // 主字体 DejaVu 不含「中」。
         assert!(
-            primary.face.glyph_index('中').is_none(),
+            primary.face().glyph_index('中').is_none(),
             "DejaVu 不应含 CJK（前提）"
         );
         let stack = FontStack {

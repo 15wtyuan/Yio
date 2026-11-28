@@ -2,6 +2,7 @@
 
 pub mod atlas;
 pub mod font_effect;
+mod fonts;
 pub mod hit_test;
 pub mod layout;
 pub mod rich;

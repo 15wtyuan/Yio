@@ -94,8 +94,7 @@ pub extern "C" fn yio_host_register_font(
             };
         let bytes = unsafe { std::slice::from_raw_parts(bytes, bytes_len) }.to_vec();
         let mut host = host.borrow_mut();
-        host.bump_generation();
-        match host.fonts.register(family, bytes, is_default != 0) {
+        match host.register_font(family, bytes, is_default != 0) {
             Ok(()) => 0,
             Err(_) => -1,
         }

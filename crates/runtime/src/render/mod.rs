@@ -1280,7 +1280,7 @@ fn build_text_mesh(
                     run_x_start = Some(g.x);
                 }
                 run_w += g.advance;
-                let face = &fonts.font_by_id(g.font_id).face;
+                let face = fonts.font_by_id(g.font_id).face();
                 let base_key = GlyphKey {
                     font_id: g.font_id,
                     glyph_id: g.glyph_id,
@@ -1353,7 +1353,7 @@ fn build_text_mesh(
             if run.deco.lines.0 != 0 {
                 if let Some(x0) = run_x_start {
                     let solid = atlas.ensure_solid();
-                    let face = &fonts.font_by_id(run.font_id).face;
+                    let face = fonts.font_by_id(run.font_id).face();
                     let units = face.units_per_em().max(1) as f32;
                     let scale = run.font_size / units;
                     let font_thickness = (face

@@ -39,6 +39,17 @@ impl ResourceHost {
         Self::default()
     }
 
+    pub fn register_font(
+        &mut self,
+        family: &str,
+        bytes: Vec<u8>,
+        default: bool,
+    ) -> Result<(), String> {
+        self.fonts.register(family, bytes, default)?;
+        self.bump_generation();
+        Ok(())
+    }
+
     /// 注册表代数 +1（宿主资源构成变化）。实例 tick 前对账。
     pub fn bump_generation(&mut self) {
         self.generation += 1;

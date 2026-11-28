@@ -16,3 +16,4 @@ serde.workspace = true
 serde_json.workspace = true
 bincode = "1"
 slotmap = "1.1"
+owned_ttf_parser = "0.20"
