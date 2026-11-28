@@ -138,10 +138,10 @@ fn project(
             } else {
                 visit.containing_block
             };
+            let start = pending.len();
             pending.extend(
                 node.children
                     .iter()
-                    .rev()
                     .filter(|&&child| !is_whitespace_only_text(scene, child))
                     .map(|&id| Visit {
                         id,
@@ -150,6 +150,11 @@ fn project(
                         scroll_parent: scrolls,
                     }),
             );
+            let children = &mut pending[start..];
+            if original.display_mode == crate::style::resolved::DisplayMode::Flex {
+                children.sort_by_key(|child| scene.get_live(child.id, "flex layout order").style.order);
+            }
+            children.reverse();
         }
     }
     for mut parent in boxes {
