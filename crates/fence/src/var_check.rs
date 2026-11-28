@@ -1,16 +1,7 @@
-//! CSS 自定义属性（`--*`）与 `var()` 的围栏面（#11 运行时 CSS 与 custom props）。
-//!
-//! 语义总纲（fence.md「自定义属性与 var()」节为本模块的文档镜像）：
-//! - `--x: <declaration-value>` 是合法声明（样式表规则 + 行内 style 都收），值近乎自由
-//!   （CSS 规范行为：custom prop 值不做关键字校验，坏值在 var() 消费端暴露为 invalid）。
-//! - `var(--x)` / `var(--x, fallback)` 可出现在任意属性的值位；**含 var() 的值打包期不做
-//!   字面校验**（终值运行时才定），只做本模块的形状校验（括号配平、名字合法）。
-//! - 消费在运行时：rematch 在 var 环境（祖先链 custom props + SetVar 覆盖）解析替换。
-//!   环/缺失目标且无 fallback = 该声明 invalid 跳过（分层 fail-loud：打包期同表静态环
-//!   发 warning，运行时静默回退 + warn-once 日志）。
-//!
-//! 本模块是形状与环检测的单一真相源：`<style>` 块（css_rules）、行内 style（css_resolve）
-//! 与运行时注入解析（css_rules::parse_runtime_css）共用。
+//! Fence diagnostics for CSS custom properties and their references.
+
+pub use yio_core::style::vars::value_has_var;
+use yio_core::style::vars::variable_references;
 
 /// prop 名是否为 CSS 自定义属性（`--` 前缀 + 至少一个合法名字符）。
 /// `--` 本身（空前缀无名字）不算——CSS 要求 `--` 后有 ident。
@@ -26,65 +17,12 @@ fn is_ident_char(ch: char) -> bool {
     ch.is_alphanumeric() || ch == '-' || ch == '_'
 }
 
-/// 值里是否含 `var(`（大小写不敏感——CSS 函数名 ASCII 大小写不敏感）。
-/// core 运行时用同判定做 deferral 门（含 var 的值不打包烘焙、延后到环境解析）。
-pub fn value_has_var(value: &str) -> bool {
-    let lowered = value.to_ascii_lowercase();
-    lowered.contains("var(")
-}
-
-/// var() 形状校验：值中每个 `var(...)` 都必须括号配平、名字是合法 custom prop 名。
-/// 返回 Some(错误消息) = FenceBadCssValue；None = 形状合法（或值里没有 var）。
-///
-/// 只查形状不查语义——`var(--missing)`（目标不存在）合法：运行时 SetVar 可注入，
-/// 打包期无法预判。fallback 里可再嵌 var()（运行时递归解析），形状同样只查配平。
 pub fn var_shape_error(value: &str) -> Option<String> {
-    if !value_has_var(value) {
-        return None;
-    }
-    // 扫描所有 var( 出现点（大小写不敏感），逐个取配平括号内容校验。
-    let bytes = value.as_bytes();
-    let mut i = 0usize;
-    while i + 4 <= bytes.len() {
-        if &value[i..i + 4].to_ascii_lowercase() == "var(" {
-            // 找配平的 `)`（嵌套括号：fallback 里可含 rgb() 等）
-            let mut depth = 1usize;
-            let mut j = i + 4;
-            let mut closed = None;
-            while j < bytes.len() {
-                match bytes[j] {
-                    b'(' => depth += 1,
-                    b')' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            closed = Some(j);
-                            break;
-                        }
-                    }
-                    _ => {}
-                }
-                j += 1;
-            }
-            let Some(close) = closed else {
-                return Some(format!(
-                    "value \"{value}\" has an unbalanced var() — expected `var(--name)` or \
-                     `var(--name, fallback)`"
-                ));
-            };
-            let inner = &value[i + 4..close];
-            let name = inner.split(',').next().unwrap_or("").trim();
-            if !is_custom_prop(name) {
-                return Some(format!(
-                    "value \"{value}\": var() name \"{name}\" is not a custom property — \
-                     custom property names start with `--` (e.g. var(--accent))"
-                ));
-            }
-            i = close + 1;
-        } else {
-            i += 1;
-        }
-    }
-    None
+    variable_references(value).find_map(|reference| match reference {
+        Err(_) => Some(format!("value \"{value}\" has an unbalanced var() — expected `var(--name)` or `var(--name, fallback)`")),
+        Ok(name) if !is_custom_prop(name) => Some(format!("value \"{value}\": var() name \"{name}\" is not a custom property — custom property names start with `--` (e.g. var(--accent))")),
+        Ok(_) => None,
+    })
 }
 
 /// 同一声明集内的 custom prop 引用环检测（打包期 warning 用）。
@@ -172,39 +110,11 @@ pub fn custom_prop_cycle_warnings<'a>(
 
 /// 取值里全部 `var(--x)` 引用的目标名（大小写不敏感找 `var(`，名字按原样返回）。
 pub fn var_refs(value: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let bytes = value.as_bytes();
-    let mut i = 0usize;
-    while i + 4 <= bytes.len() {
-        if &value[i..i + 4].to_ascii_lowercase() == "var(" {
-            let mut depth = 1usize;
-            let mut j = i + 4;
-            let mut closed = None;
-            while j < bytes.len() {
-                match bytes[j] {
-                    b'(' => depth += 1,
-                    b')' => {
-                        depth -= 1;
-                        if depth == 0 {
-                            closed = Some(j);
-                            break;
-                        }
-                    }
-                    _ => {}
-                }
-                j += 1;
-            }
-            let Some(close) = closed else { break };
-            let name = value[i + 4..close].split(',').next().unwrap_or("").trim();
-            if is_custom_prop(name) {
-                out.push(name.to_string());
-            }
-            i = close + 1;
-        } else {
-            i += 1;
-        }
-    }
-    out
+    variable_references(value)
+        .map_while(Result::ok)
+        .filter(|name| is_custom_prop(name))
+        .map(str::to_owned)
+        .collect()
 }
 
 #[cfg(test)]
@@ -248,6 +158,16 @@ mod tests {
         assert!(var_refs("#fff").is_empty());
         // 名字不合法（缺 --）不进引用集
         assert!(var_refs("var(bad)").is_empty());
+    }
+
+    #[test]
+    fn references_after_unicode_and_inside_fallbacks_are_checked() {
+        let value = "文字 VAR(--主色, var(--备用))";
+        assert_eq!(var_shape_error(value), None);
+        assert_eq!(var_refs(value), ["--主色", "--备用"]);
+        assert!(var_shape_error("文字 var(--有效, var(坏))")
+            .unwrap()
+            .contains("坏"));
     }
 
     #[test]

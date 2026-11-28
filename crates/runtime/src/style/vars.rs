@@ -1,18 +1,4 @@
-//! 运行时 CSS 自定义属性（`--*`）环境与 `var()` 解析（#11 运行时 CSS 与 custom props）。
-//!
-//! 消费模型（CSS computed-value 语义的围栏收窄）：
-//! - 每节点一个 var 环境 = 父环境 + 本节点声明覆盖。声明源按优先级：样式表规则
-//!   （rematch 匹配件里的 `--*` 声明）< 行内 style（base_style.deferred_inline 的
-//!   `--*`）< 运行时 SetVar（Scene::node_vars）。
-//! - 同节点多名声明的引用解析**不看声明顺序**：先按级联选每名胜出声明，再对胜出集
-//!   递归解析 var 引用（`--a: var(--b); --b: red` 同节点合法，--a 解析为 red）。
-//! - 环 = 该名 invalid（引用环 / 引用链断裂且无 fallback）：invalid 随继承传播；
-//!   消费端 `var()` 命中 invalid → 用 fallback，无 fallback → 整条声明跳过
-//!   （分层 fail-loud：跳过事件经 warn-once 进 `Scene::warnings`，不抛异常——
-//!   主题系统不能变运行时炸弹）。
-//! - `var()` 名字按字面匹配，`var(` 探针 ASCII 大小写不敏感（CSS 函数名大小写不
-//!   敏感）；fallback 到配平右括号为止、可含逗号（`rgb(1,2,3)`）与嵌套 `var()`
-//!   （递归解析）。
+//! CSS custom properties resolve against winning declarations on the node, then inherited values.
 
 use std::collections::{HashMap, HashSet};
 
@@ -26,27 +12,32 @@ pub enum VarVal {
 /// 一个节点的 var 环境（名字含 `--` 前缀 → 解析后值）。
 pub type VarEnv = HashMap<String, VarVal>;
 
-/// 值里是否含 `var(`（ASCII 大小写不敏感，零分配字节扫描）。
-/// fence `var_check::value_has_var` 的 core 侧同判定（gate + deferral 用）。
 pub fn value_has_var(value: &str) -> bool {
     next_var_at(value, 0).is_some()
 }
 
-/// 从 `pos` 起找下一个 `var(` 起点（ASCII 大小写不敏感）。None = 无。
-fn next_var_at(value: &str, pos: usize) -> Option<usize> {
-    let b = value.as_bytes();
-    let mut i = pos;
-    while i + 3 < b.len() {
-        if (b[i] | 0x20) == b'v'
-            && (b[i + 1] | 0x20) == b'a'
-            && (b[i + 2] | 0x20) == b'r'
-            && b[i + 3] == b'('
-        {
-            return Some(i);
-        }
-        i += 1;
-    }
-    None
+fn next_var_at(value: &str, start: usize) -> Option<usize> {
+    value.as_bytes()[start..]
+        .windows(4)
+        .position(|word| word.eq_ignore_ascii_case(b"var("))
+        .map(|offset| start + offset)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnclosedVar;
+
+pub fn variable_references(value: &str) -> impl Iterator<Item = Result<&str, UnclosedVar>> {
+    let mut offset = 0;
+    std::iter::from_fn(move || {
+        let start = next_var_at(value, offset)?;
+        // Validation also visits references inside a fallback even when its first choice exists.
+        offset = start + 4;
+        Some(
+            parse_var_call(value, start)
+                .map(|(name, _, _)| name)
+                .ok_or(UnclosedVar),
+        )
+    })
 }
 
 /// 从 `var(` 起点（`value[start..start+4]` 须是 var(）解析调用体。
@@ -167,7 +158,7 @@ impl Resolver<'_> {
             ));
             return Some(VarVal::Invalid);
         }
-        let sub = self.resolve_value(raw, on_invalid);
+        let sub = substitute_with(raw, &mut |name| self.resolve_name(name, on_invalid));
         self.visiting.remove(name);
         let v = match sub {
             Some(s) => VarVal::Val(s),
@@ -181,31 +172,6 @@ impl Resolver<'_> {
         };
         self.resolved.insert(name.to_string(), v.clone());
         Some(v)
-    }
-
-    /// raw 值内的 var() 替换（本层引用经 `resolve_name` 递归——mutual recursion，
-    /// 环经 visiting 集截断）。
-    fn resolve_value(&mut self, value: &str, on_invalid: &mut dyn FnMut(&str)) -> Option<String> {
-        if !value_has_var(value) {
-            return Some(value.to_string());
-        }
-        let mut out = String::with_capacity(value.len());
-        let mut i = 0usize;
-        loop {
-            let Some(var_at) = next_var_at(value, i) else {
-                out.push_str(&value[i..]);
-                return Some(out);
-            };
-            out.push_str(&value[i..var_at]);
-            let (name, fallback, after) = parse_var_call(value, var_at)?;
-            let piece = match self.resolve_name(name, on_invalid) {
-                Some(VarVal::Val(s)) => s,
-                // fallback 里的 var 同在本层解析（CSS：fallback 是声明值的一部分）。
-                _ => self.resolve_value(fallback?, on_invalid)?,
-            };
-            out.push_str(&piece);
-            i = after;
-        }
     }
 }
 
