@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>E02 · 图集、字体与热载</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.records { display:flex; flex-direction:row; align-items:center; gap:16px; } .swatch { width:72px; height:72px; }
+.second,.variant .first { display:none; } .variant .second { display:block; }
+.legend { display:flex; flex-direction:column; color:#f0eee6; gap:8px; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收  /  E02</span></div>
+    <div class="intro"><div class="heading">图集、字体与热载</div><div class="caption">同一资源键在两个构建中的像素与驻留页数</div></div>
+    <div class="work">
+      <div class="work-label">切换构建版本，观察左侧纹理；右侧纹理在两版之间共用。</div>
+      <div class="records" id="sample"><img class="swatch first" src="../reference/moss.png" alt="初版绿纹理"><img class="swatch second" src="../reference/sky.png" alt="新版蓝纹理"><img class="swatch" src="../reference/amber.png" alt="共用琥珀纹理"><div class="legend"><span class="first">第一版　#38734d</span><span class="second">第二版　#66b6c9</span><span>共用　#ddb05c</span></div></div>
+    </div>
+    <div class="controls"><button class="action" id="variant">切换资源版本</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>工程脚本在同一 Godot 进程重开两个真实产物。切换时驻留页归零，再取纹理回到一页。取 A、B、A 应有三次加载和两次逐出。复跑 tests/consumer/resources.ps1，查看 E02.json。</div><div class="source">ui/museum/E02.html</div></div>
+  </div>
+</body></html>
