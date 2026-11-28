@@ -1,9 +1,4 @@
-//! Text 层：给定文本 + 字体 + 约束宽，产出 TextLayout（SOA 三表 glyphs/runs/lines）。
-//!
-//! 实现要点：
-//! - 字体度量走 ttf-parser（API 适配见下方）。
-//! - 断行用贪心按空白 + 宽度约束（unicode-linebreak UAX#14 提供换行机会）。
-//! - glyph 存绝对坐标（已累加 advance + 已应用 align 偏移），后端拼 quad 零累加。
+//! 测量文字并生成字形位置、行与富文本命中区域。
 
 pub use super::fonts::{Font, FontStack, FontTable, MissingGlyphLog};
 
@@ -11,28 +6,13 @@ use ttf_parser::Face;
 
 use crate::scene::node::NodeId;
 
-/// CSS `line-height: normal` 的渲染倍数。
-///
-/// 不用字体的自然行高（ascent - descent + line_gap）——它因字体而异且常偏小，
-/// 与浏览器/AI 预期不符。此处用实测的 Blink 对齐值（LXGWWenKai/sans-serif/monospace
-/// 跨字体稳定为 ~1.31，是 Blink 的固定行为而非字体表值）。RmlUi 用 1.2，但
-/// LXGWWenKai 的 hhea metrics 本就 ≈1.184，1.2 改善微；1.31 才贴近浏览器。
-/// 想调 normal 倍数只改这一处。
+/// Yio 对 normal 行高采用固定倍数，让不同字体在同一布局中保持一致。
 const NORMAL_LINE_HEIGHT: f32 = 1.31;
 
-/// 断行装填的亚像素容差（design px）。贪心累加（token/段 求和）与行宽（glyph 逐字
-/// pen 累加）的浮点加法顺序不同——非结合性使两侧在"恰好装满"边界可差 ~1e-5，无容差的
-/// `<=` 会把最后一个 token 挤到下一行（flex item 定宽 = max-content 的场景必现：
-/// item 宽 = max-content，重测约束 = 同值，边界比较必失败）。0.05px 远低于任何可见
-/// glyph 碎片，只吃掉浮点噪声。
+/// 换行判断和字形定位的浮点累加顺序不同。保留少量设计像素容差，防止刚好放下的字形掉到下一行。
 const WRAP_FIT_EPS: f32 = 0.05;
 
-/// 换行控制参数包（#73）：`white-space` 三轴 + `overflow-wrap`/`word-break`/`text-wrap`。
-///
-/// 构造：静态文本 `ResolvedStyle::wrap_control()`；文本控件
-/// `style::resolved::control_wrap_control`（空白语义冻结 pre 系，保光标字节映射）。
-/// 消费：`measure_text`（plain 路径，UAX#14 断行）与 `measure_rich_text`
-/// （token 贪心路）。四枚举 Copy/Hash，指纹 memo 直接哈希整包。
+/// 分别控制空白处理、软换行与词内断点。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct WrapControl {
     pub white_space: crate::style::resolved::WhiteSpace,
@@ -42,9 +22,6 @@ pub struct WrapControl {
 }
 
 impl WrapControl {
-    /// 软换行（自动断行）开关：white-space 允许且 text-wrap 未关。
-    /// 强制断行（保留的 `\n` / `<br>`）不受此开关影响——CSS 里 nowrap 的 `\n`
-    /// 在折叠阶段并进空白串、pre 的 `\n` 保留，断行源由折叠决定，不由开关压制。
     pub fn wrap_enabled(&self) -> bool {
         matches!(
             self.white_space,
@@ -54,8 +31,6 @@ impl WrapControl {
         ) && self.text_wrap == crate::style::resolved::TextWrap::Normal
     }
 
-    /// 空白折叠（空白串 → 单空格）。PreLine 折叠空格类但保留 `\n`
-    /// （见 [`Self::preserve_newlines`]）。
     pub fn collapse_spaces(&self) -> bool {
         matches!(
             self.white_space,
@@ -65,7 +40,7 @@ impl WrapControl {
         )
     }
 
-    /// 源换行保留（`\n` 产生强制断行）。false = `\n` 在折叠阶段并进空白串。
+    /// 源文本中的换行是否保留为强制断行。
     pub fn preserve_newlines(&self) -> bool {
         matches!(
             self.white_space,
@@ -76,13 +51,10 @@ impl WrapControl {
     }
 }
 
-/// kinsoku 行首禁则字符集：不得作为行首（断点须左移，把前一字符一起挪下一行）。
-/// 中文排版通用压缩集（句读/闭括号/省略号等）；UAX#14 的 CL 类在 plain 路已天然
-/// 避开多数场景，此表服务 rich token 路（无 UAX#14）与逐字拆分（break-word）的
-/// 断点调整。
+/// 禁止出现在行首的标点。换行时须将前一个字符与其一起移到下一行。
 const KINSOKU_NO_LINE_START: &str = "。，、；：？！）】〉」』》”’…‥·％‰℃¢°";
 
-/// kinsoku 行尾禁则字符集：不得作为行尾（断点须右移，开括号随词下移）。
+/// 禁止出现在行尾的开括号与开引号。
 const KINSOKU_NO_LINE_END: &str = "（【〈「『“‘《";
 
 fn is_kinsoku_no_line_start(ch: char) -> bool {
@@ -93,18 +65,11 @@ fn is_kinsoku_no_line_end(ch: char) -> bool {
     KINSOKU_NO_LINE_END.contains(ch)
 }
 
-/// 可折叠空白（CSS collapsible whitespace：空格/制表/CR/换页；`\n` 视模式另论）。
 fn is_fold_ws(ch: char) -> bool {
     matches!(ch, ' ' | '\t' | '\r' | '\u{000C}')
 }
 
-/// plain 路径文本预处理（CSS text processing 子集）：
-/// - 折叠模式：空白串 → 单空格；保留 `\n` 的模式下 `\n` 不折（后续 UAX#14 出
-///   Mandatory 断点）。首尾空格裁去（CSS：行盒首尾 collapsible 空白移除）。
-/// - 保留模式：原样返回（借用，零拷贝）。
-///
-/// 返回 Cow；调用方只读。折叠删改字符——**光标字节映射会被破坏**，仅供静态文本；
-/// 文本控件经 `control_wrap_control` 恒为保留模式，字节 1:1 保持。
+/// 按 white-space 处理普通文本。保留空白的模式直接借用原字符串。
 fn preprocess_text<'a>(content: &'a str, wrap: &WrapControl) -> std::borrow::Cow<'a, str> {
     if !wrap.collapse_spaces() {
         return std::borrow::Cow::Borrowed(content);
@@ -119,122 +84,86 @@ fn preprocess_text<'a>(content: &'a str, wrap: &WrapControl) -> std::borrow::Cow
             }
         } else {
             in_ws = false;
-            out.push(ch); // PreLine 的 \n：preserve_newlines=true，不折叠、直通
+            out.push(ch);
         }
     }
-    // 首尾单空格裁去（只在折叠模式；PreLine 的 \n 不动）。
     let trimmed = out.trim_matches(' ');
     std::borrow::Cow::Owned(trimmed.to_string())
 }
 
-/// 单个字形。坐标为绝对坐标（pen 位 = glyph.x/y + bearing）。
+/// 字形位置以排版原点为参照，已计入前面字形的前进量。
 #[derive(Debug, Clone)]
 pub struct Glyph {
     pub glyph_id: u16,
-    /// 该字形实际来源字体的稳定 id（atlas key 用）。
-    /// 主字体有此字→主字体 id；否则走回退链，首个有此字的字体 id；全无→主字体 id（画 replacement）。
-    /// build 期 `build_text_mesh` 按此 id 取 face 光栅 + 拼 GlyphKey——run 级 `GlyphRun.font_id`
-    /// 仍是主字体 id（run 样式归属），per-glyph font_id 才是字形真实来源。
+    /// 实际提供该字形的字体 ID，可与文字段的主字体不同。
     pub font_id: u32,
     /// 源文本中的 Unicode 标量。不同字体可为同一标量分配不同的 glyph_id。
     pub codepoint: u32,
-    /// pen x（已累加 advance + 已应用 align 偏移）。
     pub x: f32,
-    /// 行内 pen y（= line_y，未加 baseline）。
     pub y: f32,
-    /// pen 位 → 字形 quad 左上的 x 偏移（来自 glyph bbox x_min）。
+    /// 从笔位置到字形边界左侧的水平距离。
     pub bearing_x: f32,
-    /// pen 位 → 字形 quad 左上的 y 偏移（来自 glyph bbox y_max，顶到 baseline）。
+    /// 从基线到字形顶部的垂直距离，向上为正。
     pub bearing_y: f32,
-    /// 字形 advance（布局期水平推进量，用于 text-decoration 装饰线等需要
-    /// 知道 run 总宽的场景）。
     pub advance: f32,
 }
 
-/// 单 run：一组连续字形 + 该 run 的完整样式。统一 plain 与 rich 走同一条
-/// measure→build 链：plain text = 单 run（默认色/Normal 样式），rich text = 多 run。
 #[derive(Debug, Clone)]
 pub struct GlyphRun {
     pub font_size: f32,
-    /// 字体 id（atlas key + image_path 合成用）。MVP 单字体：所有 run 填
-    /// default_font_id，build 期 build_text_mesh 仍按外传 font_id 取 face；
-    /// 此字段为 per-run 字体（多 family）预留。
+    /// 该段的主字体 ID。各字形的实际回退字体记录在 Glyph 上。
     pub font_id: u32,
-    /// per-run 颜色（plain 整段同色；rich 每 run 各自色）。build 期 per-vertex。
     pub color: [f32; 4],
     pub weight: crate::text::rich::RichWeight,
     pub style: crate::text::rich::RichStyle,
     pub deco: crate::text::rich::RichDeco,
-    /// 链接 id（`<a>` 内的 run）。None=非链接。命中查 fragment 矩形用。
     pub link_id: Option<u32>,
     pub glyphs: Vec<Glyph>,
 }
 
-/// 一行文本。
 #[derive(Debug, Clone)]
 pub struct Line {
-    /// 行顶 y（相对布局原点）。
+    /// 相对布局原点的行顶坐标。
     pub y: f32,
-    /// 行高（line-height 已烤进，后端不重套）。
+    /// 包含行距的最终行高。
     pub height: f32,
-    /// 行 baseline（绝对 y）。
+    /// 相对布局原点的基线坐标。
     pub baseline: f32,
-    /// 行内文字宽度。
     pub width: f32,
     pub runs: Vec<GlyphRun>,
 }
 
-/// 行内图位置（measure 期记，build 期产 image quad）。
+/// 行内图片在内容区中的位置，已应用对齐。
 #[derive(Debug, Clone)]
 pub struct RichImagePlacement {
     pub src: String,
-    /// 左上角 x（content 相对坐标，align 后）。
     pub x: f32,
-    /// 左上角 y（content 相对坐标，valign 后）。
     pub y: f32,
     pub w: f32,
     pub h: f32,
 }
 
-/// 单个 input `RichRun` 在某行的命中矩形（content 相对坐标，与 glyph 同坐标系）。
-///
-/// 命中测试用它把 rich-text-block 内的点细化到 source inline 节点
-/// （span/TextNode/image）。跨行 run 拆多条 rect（每行一条）；image run 直接用
-/// `RichImagePlacement`。key 粒度 = input `RichRun`（不是渲染层合并后的 `GlyphRun`）——
-/// 同 style 相邻 run 渲染合并进一个 GlyphRun，但命中须保留各 run 独立 source。
-/// 非序列化：rich-text 运行时产物（同 `RichRun`，不进 pkg.bin）。
+/// 一个行内段在一行中占用的命中矩形，以内容区左上角为原点。事件沿 source 路由。
 #[derive(Debug, Clone)]
 pub struct RichRunRect {
-    /// 左上角 x（已含 text-align 偏移）。
     pub x: f32,
-    /// 左上角 y（= 所在行的行顶）。
     pub y: f32,
-    /// 该 run 在本行的宽（glyph advance 跨度）。
     pub w: f32,
-    /// 该 run 所在行的行高（命中垂直覆盖整行）。
     pub h: f32,
-    /// 产此 rect 的 input `RichRun.source`（inline 节点 NodeId）。
     pub source: NodeId,
 }
 
-/// 文本布局结果（SOA 三表：lines/runs/glyphs）。
 #[derive(Debug, Clone)]
 pub struct TextLayout {
     pub text_width: f32,
     pub text_height: f32,
     pub lines: Vec<Line>,
-    /// 行内图位置（measure_rich_text 填充，measure_text 为空）。
     pub images: Vec<RichImagePlacement>,
-    /// 每 input `RichRun` 每行的命中矩形（measure_rich_text 填充；measure_text 为空，
-    /// plain TextNode 整块即命中目标，无需细化）。见 `RichRunRect`。
+    /// 保留每个来源节点的命中范围，即使相邻字形使用相同样式。
     pub run_rects: Vec<RichRunRect>,
 }
 
-/// 字距（kerning）：返设计单位 i16（未转 px）。caller 按自身 font_size 缩放。
-///
-/// ttf-parser 0.20：Face 不直接暴露 kern；kern 表是多个子表的集合，
-/// `face.tables().kern.as_ref()` → 迭代 `table.subtables`，跳非水平/变量/状态机子表，
-/// `sub.glyphs_kerning(left, right) -> Option<i16>` 取值。首个命中即返。
+/// 字偶距使用字体设计单位，调用方按实际字号换算。
 fn kerning_value(
     face: &Face<'_>,
     left: ttf_parser::GlyphId,
@@ -252,10 +181,7 @@ fn kerning_value(
     None
 }
 
-/// 字形 advance（px，已按 font_size 缩放）。
-///
-/// 有字形→读 ttf advance；缺字形（glyph_index 返 None）→ 权威 .notdef(gid0)
-/// advance（确定性跨引擎一致）。gid0 advance 缺失时兜底 0.6em（TrueType 惯例）。
+/// 缺字时使用 .notdef 的前进量，使缺字符号占用可预测的宽度。
 fn glyph_advance(face: &Face<'_>, gid_opt: Option<ttf_parser::GlyphId>, font_size: f32) -> f32 {
     let units = face.units_per_em() as f32;
     let to_px = |design: f32| -> f32 { design / units * font_size };
@@ -347,32 +273,14 @@ fn width(
     pen
 }
 
-/// 跨帧 measure_text memo：每节点两槽，各带 fingerprint。命中（fingerprint 匹配）→ 复用
-/// TextLayout，跳过 shaping。intrinsic = `max_width=None` 的 max-content 测量（短文本唯一 pass；
-/// 长文本 taffy 先测一次 max-content）；constrained = `max_width=Some(w)` 的换行测量。
-///
-/// fingerprint 含 content hash → set_text / slot 换内容自动 miss；style 改、约束宽变（量化桶）
-/// 也 miss。设计为后续增量布局的地基：fingerprint 源可从 content-hash 换成 dirty-version
-/// 而本结构（每节点两槽 + fingerprint 比对）不变。
+/// 固有宽度测量与给定宽度测量各保留一个结果，避免布局在两种查询间反复重算。
 #[derive(Clone, Debug, Default)]
 pub struct TextMeasureCache {
-    /// max_width=None 的测量结果 + 其 fingerprint。
     pub intrinsic: Option<(u64, TextLayout)>,
-    /// max_width=Some(w) 的测量结果 + 其 fingerprint（约束宽量化进 fingerprint）。
     pub constrained: Option<(u64, TextLayout)>,
 }
 
-/// 文本测量 fingerprint：content + style + color + 字体解析链 + 约束宽（0.25px 量化）→ u64。
-/// 同 fp → measure_text 结果同 → 可复用。`mw` None/Some 区分 intrinsic/constrained 两槽
-/// （discriminator 进 hash）。
-///
-/// `color` 与 `font_ids` 必须进键：两者都烙进 TextLayout（GlyphRun.color / Glyph.font_id）
-/// 且是纯文本颜色上屏的唯一通道——不进键时「只改色」「字体重注册换 id」会命中旧缓存，
-/// 顶点色/字形面全部陈旧（宿主分离让 id 变为 host 全局后尤其如此）。`font_ids` =
-/// 解析后的 [primary, fallbacks...] id 链，id 在表/host 生命周期内不复用，重注册必 miss。
-///
-/// 用 `DefaultHasher::new()`（固定 key，跨进程确定性）——不能用 `RandomState`（每进程随机 →
-/// 持久缓存跨 tick 失效）。CJK content 是主要成本，hash ~µs/节点，vs shaping ~100µs/节点。
+/// 测量缓存键将约束宽度量化为 0.25 个设计像素，避免亚像素抖动导致缓存失效。
 #[allow(clippy::too_many_arguments)]
 pub fn text_fingerprint(
     content: &str,
@@ -397,14 +305,11 @@ pub fn text_fingerprint(
     wrap.hash(&mut h);
     font_weight.hash(&mut h);
     family.hash(&mut h);
-    // color 是 [f32;4] → 逐通道 to_bits（f32 不 impl Hash）。
     for c in color.iter() {
         c.to_bits().hash(&mut h);
     }
     font_ids.hash(&mut h);
     match mw {
-        // None/Some 用 discriminator 区分；Some 的 w 量化到 0.25px 桶——静止时 max_width
-        // 稳定（tween 不动 layout），桶稳定 → 命中；resize 时桶短暂漂移后收敛。
         None => 0u32.hash(&mut h),
         Some(w) => {
             1u32.hash(&mut h);
@@ -414,20 +319,7 @@ pub fn text_fingerprint(
     h.finish()
 }
 
-/// 富文本测量 fingerprint：runs + base style + 约束宽（0.25px 量化）→ u64。同 fp →
-/// `measure_rich_text` 结果同 → 可复用 TextLayout（跳过 shaping，同 `text_fingerprint`）。
-///
-/// runs 是每帧现编译的（`compile_rich_runs` 便宜，O(inline 子)），故指纹键是 runs 全量
-/// 而非单个 content 字符串。每 run 进 hash 的字段：kind 判别（Text/Image 0/1）+ payload
-/// （Text:text；Image:src+w+h+valign）+ color bits + font_id + size_px + weight + style
-/// + deco 全子字段 + link_id + **source NodeId**。
-///
-/// `source`（NodeId）必须进 hash：两个不同 span 文本相同也不应共享缓存（命中路由会错），
-/// span 换色/换内容 → runs 变 → fp 变 → 自动 miss 重测。不依赖 dirty_text 传播（现仅标
-/// 文本节点自身，无 "span 改色标父" 路径——指纹 memo 闭环更干净）。
-///
-/// `mw` 同 `text_fingerprint`：None/Some 用 discriminator 区分两槽（intrinsic/constrained），
-/// Some 量化到 0.25px 桶避亚像素抖动 thrash 缓存。
+/// 来源节点也参与哈希，即使文字和样式相同，命中结果仍可能属于不同节点。
 pub fn rich_text_fingerprint(
     runs: &[crate::text::rich::RichRun],
     line_height: f32,
@@ -441,12 +333,9 @@ pub fn rich_text_fingerprint(
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     letter_spacing.to_bits().hash(&mut h);
-    // 换行控制进键（#73）：white-space/word-break 等改变断行结果，不进键会串缓存。
     wrap.hash(&mut h);
     runs.len().hash(&mut h);
     for r in runs {
-        // kind 判别 + payload。Text vs Image 用 0/1 区分；Image 的 f32 用 to_bits 哈希
-        // （f32 不 impl Hash）。
         match &r.kind {
             RichKind::Text { text } => {
                 0u8.hash(&mut h);
@@ -465,7 +354,6 @@ pub fn rich_text_fingerprint(
                 valign.hash(&mut h);
             }
         }
-        // per-run 样式通道。color 是 [f32;4] → 逐通道 to_bits（f32 不 impl Hash）。
         for c in r.color.iter() {
             c.to_bits().hash(&mut h);
         }
@@ -473,8 +361,6 @@ pub fn rich_text_fingerprint(
         r.size_px.hash(&mut h);
         r.weight.hash(&mut h);
         r.style.hash(&mut h);
-        // RichDeco 子字段：lines/style 整数 backed 可 Hash；color/thickness 含 f32 → 手动
-        // （Option<...> 用 0/1 discriminator 区分 Some/None，防两档碰撞）。
         r.deco.lines.hash(&mut h);
         r.deco.style.hash(&mut h);
         match r.deco.color {
@@ -509,22 +395,7 @@ pub fn rich_text_fingerprint(
     h.finish()
 }
 
-/// 测量并布局文本。
-///
-/// - `line_height`：倍数，`0.0` = normal（= ascent - descent + line_gap）。
-/// - `wrap`：换行控制（#73，white-space 三轴 + overflow-wrap/word-break/text-wrap）。
-///   静态文本传 `ResolvedStyle::wrap_control()`，文本控件传
-///   `control_wrap_control`（空白语义冻结，保光标字节映射）。
-/// - `max_width`：`None` 表示不换行（intrinsic）；`Some` 为 content area 宽。
-///
-/// # ttf-parser 0.20 API 适配
-/// - `glyph_advance_width(GlyphId) -> Option<i16>` 在 0.20 不存在；
-///   用 `glyph_hor_advance(GlyphId) -> Option<u16>`（注意返回 u16）。
-/// - `kerning_for(GlyphId, GlyphId) -> Option<i16>` 在 0.20 的 Face 上不直接暴露；
-///   通过 `face.tables().kern.as_ref().and_then(|k| k.glyphs_kerning(l, r))`。
-/// - `glyph_index(ch) -> Option<GlyphId>`、`GlyphId(pub u16)`、`glyph_bounding_box(GlyphId)`
-///   返回 `Rect{x_min,y_min,x_max,y_max}`、`ascender/descender/line_gap/units_per_em`、
-///   `Face::parse(bytes, 0)` 均与预期一致。
+/// 测量单一样式的文本。`max_width` 约束软换行和水平对齐，单个字形可以从回退字体取得。
 #[allow(clippy::too_many_arguments)]
 pub fn measure_text(
     content: &str,
@@ -538,45 +409,28 @@ pub fn measure_text(
     color: [f32; 4],
     weight: crate::text::rich::RichWeight,
 ) -> TextLayout {
-    // 行度量走主字体（RmlUi 模型：line height/ascent/descent 由主 face 定，per-glyph 才看回退）。
+    // 基线和行高取自主字体，回退仅替换缺失的字形。
     let font = stack.primary;
     let ascent = font.ascent(font_size);
-    let descent = font.descent(font_size); // 负
+    let descent = font.descent(font_size);
 
-    // CSS line-height: normal → NORMAL_LINE_HEIGHT（见常量说明，别处不再复述理据）。
     let lh = if line_height > 0.0 {
         line_height
     } else {
         NORMAL_LINE_HEIGHT
     };
 
-    // Line.height：倍数烤进 height（后端不重套）。
     let line_h = font_size * lh;
-    // baseline：half-leading 居中。
     let baseline = (line_h + ascent - descent) / 2.0 - descent.abs();
 
     let measure_width =
         |s: &str, prev: &mut Option<GlyphKey>| width(stack, s, font_size, letter_spacing, prev);
 
-    // 断行（#73 换行控制全集）：预处理（折叠/保留）→ UAX#14 换行机会（word-break 调制）
-    // → 贪心填行。UAX#14 的 LB13/LB14 类规则天然覆盖普通软断行的避头尾（行首不出
-    // 闭标点）；禁则集只在逐字拆分（overflow-wrap:break-word）的断点上手工调整。
-    //
-    // unicode-linebreak 0.1.5 API：
-    // - `linebreaks(s)` 返回 `impl Iterator<Item=(usize, BreakOpportunity)>`（非 Vec）；
-    // - 枚举名是 `BreakOpportunity`，变体 `Mandatory`/`Allowed`；
-    // - offset 语义 = "断点之后字符的字节序号"，即前段 = content[..offset]，后段 = content[offset..]。
     use unicode_linebreak::{linebreaks, BreakOpportunity};
     let max_w = max_width.unwrap_or(f32::MAX);
     let soft_wrap = wrap.wrap_enabled();
-    // 折叠模式（normal/nowrap/pre-line）下空白串已并成单空格；保留模式原样。
     let content = preprocess_text(content, &wrap);
 
-    // 1+2. 取 break opportunities 并切 segments。
-    //    - word-break:keep-all：CJK 字间（两侧均 CJK）的 Allowed 机会撤掉——CJK 按
-    //      「词」不折行，只留空格/标点/强制边界（浏览器 keep-all 同义）。
-    //    - word-break:break-all：绕过 UAX#14，逐字符切 segment（拉丁词内也可断；
-    //      `\n` 保留 Mandatory 段）。禁则由贪心出口的断点调整兜住。
     let mut segments: Vec<(&str, BreakOpportunity)> = Vec::new();
     if wrap.word_break == crate::style::resolved::WordBreak::BreakAll {
         for (off, ch) in content.char_indices() {
@@ -612,29 +466,18 @@ pub fn measure_text(
         }
     }
 
-    // 3. 贪心填行。cur_prev 跟踪行内末字符（跨段 kern）；换行重置（新行段首无 kern）。
-    //    超长词（segment 无断点且宽 > 行宽）：
-    //    - overflow-wrap:break-word → 逐字填（词独行仍放不下才拆，CSS 语义），
-    //      拆点过禁则调整（行首禁则/行尾禁则，见循环内）。
-    //    - overflow-wrap:normal → 词独占一行并横向溢出（浏览器一致，不静默拆词）。
     let overflow_break = wrap.overflow_wrap == crate::style::resolved::OverflowWrap::BreakWord;
-    let mut lines: Vec<(String, f32)> = Vec::new(); // (text, width)
+    let mut lines: Vec<(String, f32)> = Vec::new();
     let mut cur = String::new();
     let mut cur_w = 0.0f32;
     let mut cur_prev: Option<(ttf_parser::GlyphId, u32)> = None;
     let mut buf = [0u8; 4];
     for (seg, btype) in &segments {
-        // mandatory 段自含尾 \n：换行语义由下方 flush 表达，\n 本身不进文本/宽度/glyph
-        // 流（送进 shaper 会落 .notdef 字形 = tofu）。rich 路径对 \n token 同此处理。
         let seg = if *btype == BreakOpportunity::Mandatory {
             seg.strip_suffix('\n').unwrap_or(seg)
         } else {
             seg
         };
-        // 折叠模式：换行后的行首纯空白段跳过（pre-line 的换行后行首空格移除——
-        // preprocess 只折叠串内空白，段级行首悬挂交给这里）。非空才跳：Mandatory 段
-        // 剥掉尾 \n 后可能是空串，空真 all() 会把它误吞、连下面的强制换行 flush 一起
-        // 跳过（pre-line 连续 \n 的空行会丢）。
         if wrap.collapse_spaces()
             && cur.is_empty()
             && !seg.is_empty()
@@ -642,7 +485,7 @@ pub fn measure_text(
         {
             continue;
         }
-        // probe 不提交：换行时段首 kern 重置，需以无前段状态重测。
+        // 尝试换行时先保留当前字偶距状态。真正从新行开始时须按无前驱字形重新测量。
         let mut probe = cur_prev;
         let seg_w = measure_width(seg, &mut probe);
         let seg_chars = seg.chars().count();
@@ -658,10 +501,7 @@ pub fn measure_text(
                 let mut probe = cur_prev;
                 let mut cw = measure_width(ch_s, &mut probe);
                 if !cur.is_empty() && cur_w + cw > max_w + WRAP_FIT_EPS {
-                    // 禁则断点调整：ch 将成为下一行行首——若它是行首禁则字符（句读/
-                    // 闭括号），或 cur 末字符是行尾禁则字符（开括号），则把 cur 末字符
-                    // 一并挪下一行（断点左移，挪下字符随新行重排，不丢失）。连锁
-                    //（"。。"、"（（"）由 while 吸收；cur 仅剩 1 字符时退界（防空行循环）。
+                    // 调整断点以避开行首句读和行尾开括号，即使这样会略微超过行宽。
                     let mut moved: Vec<char> = Vec::new();
                     while cur.chars().count() > 1
                         && (is_kinsoku_no_line_start(ch)
@@ -675,7 +515,6 @@ pub fn measure_text(
                     }
                     lines.push((std::mem::take(&mut cur), cur_w));
                     cur_w = 0.0;
-                    // 挪下字符先进新行（宽度随入行累加；禁则优先于宽度，超宽也随行）。
                     let mut mbuf = [0u8; 4];
                     for mc in moved {
                         let m_s = mc.encode_utf8(&mut mbuf);
@@ -703,20 +542,13 @@ pub fn measure_text(
             cur_prev = fresh;
         }
 
-        // Mandatory break（保留的 \n）强制结束当前行——soft_wrap 关（pre / nowrap 组合）
-        // 也照断：断行源是字符本身，不受软换行开关压制。无条件 push：连续 \n 产空行
-        //（cur 已剥 \n 可能为空），空行仍占行高（与 rich 路径 break token 一致）。
         if *btype == BreakOpportunity::Mandatory {
             lines.push((std::mem::take(&mut cur), cur_w));
             cur_w = 0.0;
             cur_prev = None;
         }
     }
-    // 内容以 \n 结尾（"abc\n"）：mandatory flush 已结束末行，还须补一个空行承载
-    // 换行后的光标/后续输入（编辑器语义：回车后 caret 落在新空行）。折叠模式下 \n
-    // 已并进空白串，不会误判。注意 unicode-linebreak 把文本末尾也产一个 Mandatory
-    // 哨兵断点——不能拿「末段 btype==Mandatory」判定（"abc" 也会命中），须看内容
-    // 本身是否以 \n 结尾。
+    // 末尾换行还需保留一个空行，以便光标定位到下一行行首。
     let ends_mandatory = content.ends_with('\n');
     if !cur.is_empty() || ends_mandatory {
         lines.push((cur, cur_w));
@@ -728,14 +560,9 @@ pub fn measure_text(
     let text_width = lines.iter().map(|(_, w)| *w).fold(0.0f32, f32::max);
     let text_height = lines.len() as f32 * line_h;
 
-    // 生成 glyphs（绝对坐标：已累加 advance + 已应用 align 偏移）。
     let mut out_lines = Vec::with_capacity(lines.len());
     for (li, (text, lw)) in lines.iter().enumerate() {
         let line_y = li as f32 * line_h;
-        // align 基准 = 容器宽（max_width），与 measure_rich_text 一致：单行短文本也偏移到
-        // 容器内居中/右（浏览器语义）。此前基准 = text_width（最宽行）→ 单行 offset 0、
-        // 永远左对齐（text-align:center 失效）。max_width=None（nowrap/无容器）fallback
-        // text_width → offset 0。
         let container_w = max_width.unwrap_or(text_width);
         let x_offset = match align {
             crate::style::resolved::TextAlign::Center => ((container_w - lw) / 2.0).max(0.0),
@@ -782,24 +609,7 @@ pub fn measure_text(
     }
 }
 
-/// 简化 inline flow measure：runs + 可选宽度 → TextLayout（per-run 样式进 GlyphRun）。
-///
-/// 算法（搬 fgui BuildLines2 + RmlUi GetStrut/DetermineVerticalPositioning）：
-/// 1. 扁平 token 流：每 run 的 text 按 [`WrapControl`] 切 token（CJK 逐字 / Latin
-///    逐词，keep-all/break-all 调制；折叠/保留模式决定空白与 `\n` 的 token 形态）。
-/// 2. 贪心断行：token 累加超 max_width → 开新行（软换行开关可关）；`\n`/`<br>`
-///    强制换行；出口做 kinsoku 断点调整；break-word 超长 token 就地逐字拆。
-/// 3. 每行 baseline = 该行 max 字号的 ascent；行高 = strut（line_height 倍数或自然行高）。
-/// 4. 定位：pen x 累加 advance + kern；glyph y = 0（行内相对，build 加 baseline）。
-///
-/// 纯函数：不光栅、不读 atlas（atlas ensure 在 build 期）。可被 taffy 反复调。
-///
-/// `align`：text-align，每行整体在容器（`max_width`）内偏移——render 期传 `rect.w` 作
-/// `max_width`，故单行短文本也能居中/右对齐到盒边（浏览器语义）。`max_width`=None（不换行）
-/// 时无容器可对齐，偏移 0。行宽 > 容器（超长 token）不左溢（dx 钳 0）。
-///
-/// MVP 单字体：所有 run 共用传入的 `font`（节点 font_family 选的）+ `default_font_id`；
-/// `GlyphRun.font_id` 填 `default_font_id`（run.font_id 字段保留但不用于选 face）。
+/// 对文字和图片段共同行内排版，输出各行的基线、绘制位置以及来源节点的命中区域。
 #[allow(clippy::too_many_arguments)]
 pub fn measure_rich_text(
     runs: &[crate::text::rich::RichRun],
@@ -816,27 +626,20 @@ pub fn measure_rich_text(
     let stack_str_advance = |s: &str, size: f32| width(stack, s, size, letter_spacing, &mut None);
 
     let mut out_images: Vec<RichImagePlacement> = Vec::new();
-    // 命中 rect 累加器（每 input run 每行一条）。见 `RichRunRect`。
     let mut run_rects: Vec<RichRunRect> = Vec::new();
 
-    // 1. 扁平 token 流（token = 子串 + 所属 run 索引 + 宽度 + 是否强制换行）。
-    //    词切分（两模式共用）：Latin 逐词；含 CJK 的词逐字拆（keep-all 时整词不拆、
-    //    break-all 时 Latin 也逐字）。
     #[derive(Clone, Copy)]
     struct Tok<'a> {
         text: &'a str,
         run_idx: usize,
         w: f32,
         is_break: bool,
-        /// 折叠模式补的空格 token：行首可丢弃（浏览器行首悬挂空格移除）。
-        /// 保留模式的空格 token false（pre-wrap 空格可见，不可丢）。
+        /// 折叠产生的分隔空格可以在行首丢弃。
         droppable_ws: bool,
     }
     let collapse = wrap.collapse_spaces();
     let keep_all = wrap.word_break == WordBreak::KeepAll;
     let break_all = wrap.word_break == WordBreak::BreakAll;
-    // 词 → token 序列（word = 无空白连续串）：break-all 或含 CJK（keep-all 除外）→
-    // 逐字；其余整词一 token。嵌套 fn 可见本函数体的 Tok item。
     fn push_word_tokens<'a>(
         tokens: &mut Vec<Tok<'a>>,
         word: &'a str,
@@ -847,8 +650,6 @@ pub fn measure_rich_text(
         adv: &dyn Fn(&str, f32) -> f32,
     ) {
         let per_char = break_all || (word.chars().any(is_cjk) && !keep_all);
-        // 宏而非闭包：&mut Vec<Tok<'a>> 对 'a 不变（invariant），闭包参数 &str 塞进
-        // Tok<'a> 会被判逃逸。宏是文本展开，无此问题。
         macro_rules! push {
             ($s:expr) => {
                 tokens.push(Tok {
@@ -873,7 +674,7 @@ pub fn measure_rich_text(
         match &r.kind {
             crate::text::rich::RichKind::Text { text } => {
                 if text == "\n" {
-                    // `<br>` 编译产 "\n" run：任何模式下都是强制断行。
+                    // 独立的换行段可由 HTML 的 br 元素产生，在所有空白模式下都要断行。
                     tokens.push(Tok {
                         text: "\n",
                         run_idx: ri,
@@ -885,9 +686,6 @@ pub fn measure_rich_text(
                 }
                 let size = r.size_px as f32;
                 if collapse {
-                    // 折叠模式（normal/nowrap/pre-line）：CSS 空白折叠——\t/\r/换页/空格
-                    // 串 → 单空格 token；`\n` 依模式折叠（normal/nowrap 并进空白串）或
-                    // 产强制断行 token（pre-line）。此前 \n 一律折叠，源换行语义缺失。
                     let mut word_start: Option<usize> = None;
                     let mut in_ws = false;
                     for (bo, ch) in text.char_indices() {
@@ -944,7 +742,6 @@ pub fn measure_rich_text(
                             word_start = Some(bo);
                         }
                     }
-                    // 尾部 flush：词或折叠空格（跨 run 的词尾空格是真实内容，保留 token）。
                     let end = text.len();
                     if let Some(ws) = word_start {
                         if ws < end {
@@ -968,8 +765,6 @@ pub fn measure_rich_text(
                         });
                     }
                 } else {
-                    // 保留模式（pre/pre-wrap）：空白不折叠——每个空白字符独立 token
-                    //（占 advance、不可丢）；\n 产断行 token；词切分同折叠模式。
                     let mut word_start: Option<usize> = None;
                     for (bo, ch) in text.char_indices() {
                         if ch == '\n' {
@@ -1045,11 +840,6 @@ pub fn measure_rich_text(
         }
     }
 
-    // 2. 贪心断行（#73 模式机）：token 累加超 max_width → 开新行；is_break（\n/<br>）
-    //    强制换行（不受软换行开关压制）。首个 token 不论宽度都入行（防零宽 token 死循环）。
-    //    line_prev 跟踪行内末字符 (gid, font_id)：token 首字符与行内前 token 末字符的跨
-    //    token kern 计入累加（glyph 定位对整行连续算 kern）——否则 max-content 宽度作
-    //    约束重测时两侧差一个 kern 量，token 被提前挤到下一行（flex item 定宽场景必现）。
     let soft_wrap = wrap.wrap_enabled();
     let overflow_break = wrap.overflow_wrap == OverflowWrap::BreakWord;
     let mut lines: Vec<Vec<usize>> = vec![Vec::new()];
@@ -1057,7 +847,7 @@ pub fn measure_rich_text(
     let mut line_prev: Option<(ttf_parser::GlyphId, u32)> = None;
     let mut ti = 0usize;
     while ti < tokens.len() {
-        let tok = tokens[ti]; // Copy：下面 break-word 分支要 splice，不能持借用
+        let tok = tokens[ti];
         if tok.is_break {
             lines.push(Vec::new());
             cur_w = 0.0;
@@ -1065,14 +855,11 @@ pub fn measure_rich_text(
             ti += 1;
             continue;
         }
-        // 行首可丢弃空格（折叠模式）：content 首/换行后的行首空格直接跳过（浏览器
-        // 行首悬挂空格移除语义）。保留模式的空格 token 不可丢。
         if tok.droppable_ws && lines.last().is_some_and(|l| l.is_empty()) {
             ti += 1;
             continue;
         }
-        // overflow-wrap:break-word：token 独占一行仍超行宽 → 就地拆成逐字 token 重进
-        // 循环（拆点的禁则由下方断点调整兜住）。
+        // 当一个词单独也放不下时，break-word 才会把它拆成字符。
         if soft_wrap
             && overflow_break
             && lines.last().is_some_and(|l| l.is_empty())
@@ -1096,14 +883,12 @@ pub fn measure_rich_text(
                 })
                 .collect();
             tokens.splice(ti..ti + 1, split);
-            continue; // 以首字符 token 重进循环
+            continue;
         }
-        // token 首字符的跨 token kern（按 token 所属 run 字号缩放，与 glyph 定位同参）。
         let kern0 = tok.text.chars().next().map_or(0., |ch| {
             MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px as f32).kern(line_prev)
         });
         let mut eff = tok.w + kern0;
-        // WRAP_FIT_EPS：见常量注释——贪心累加与 glyph pen 累加的浮点顺序差。
         let fits = !soft_wrap
             || max_width.is_none_or(|mw| cur_w + eff <= mw + WRAP_FIT_EPS)
             || lines.last().is_some_and(|l| l.is_empty());
@@ -1111,11 +896,7 @@ pub fn measure_rich_text(
             lines.push(Vec::new());
             cur_w = 0.0;
             line_prev = None;
-            eff = tok.w; // 行首 token 无前段 kern。
-                         // kinsoku 断点调整：tok 将成为新行行首——若它是行首禁则字符（句读/闭
-                         // 括号），或上一行末 token 首字符是行尾禁则字符（开括号），把上一行末
-                         // token 挪下新行（断点左移）。连锁（"。。"/"（（"）由 loop 吸收；上一行
-                         // 只剩 1 个 token 时退界。挪下来的宽度累进 cur_w（后续 fits 判定用）。
+            eff = tok.w;
             loop {
                 let prev = lines.len() - 2;
                 if lines[prev].len() <= 1 {
@@ -1140,7 +921,6 @@ pub fn measure_rich_text(
         }
         lines.last_mut().unwrap().push(ti);
         cur_w += eff;
-        // 行内末字符 (gid, font_id)；image token（空 text）保持 prev 不变（glyph 定位同此）。
         if let Some(last_ch) = tok.text.chars().next_back() {
             let (f, fid) = stack.pick(last_ch);
             let gid = f.face().glyph_index(last_ch).unwrap_or_default();
@@ -1149,18 +929,16 @@ pub fn measure_rich_text(
         ti += 1;
     }
 
-    // 3+4. 每行 baseline/高度 + 字形定位（pen x 累加 advance + kern）。
     let mut out_lines: Vec<Line> = Vec::new();
     let mut y = 0.0f32;
     for line_toks in &lines {
-        // 该行 max 字号决定 baseline/strut。
         let line_size = line_toks
             .iter()
             .map(|&ti| runs[tokens[ti].run_idx].size_px as f32)
             .fold(0.0f32, f32::max)
             .max(1.0);
         let line_ascent = font.ascent(line_size);
-        let line_descent = font.descent(line_size); // 负
+        let line_descent = font.descent(line_size);
         let line_gap = font.line_gap(line_size);
         let h = strut_height(
             base_line_height,
@@ -1169,13 +947,9 @@ pub fn measure_rich_text(
             line_descent,
             line_gap,
         );
-        // baseline：half-leading 居中（与 plain measure_text 同公式）。此前直接取 ascent
-        // 会忽略 line-height 倍数——同一 flex 行里 span（rich 路径）与匿名文本（plain
-        // 路径）基线差数 px，视觉上不齐。
         let baseline = (h + line_ascent - line_descent) / 2.0 - line_descent.abs();
 
         if line_toks.is_empty() {
-            // 空行（如 <br><br> 间）仍占行高。
             out_lines.push(Line {
                 y,
                 height: h,
@@ -1187,17 +961,12 @@ pub fn measure_rich_text(
             continue;
         }
 
-        // 按 token 顺序生成 GlyphRun（同 run 相邻 token 合并 glyphs 进同一 run）。
         let mut runs_out: Vec<GlyphRun> = Vec::new();
         let mut pen_x = 0.0f32;
         let mut prev = None;
-        // 记本行 image 起点：text-align 偏移时连同 image 一起平移（image 无行号，靠区间定位）。
         let img_start = out_images.len();
-        // 命中 rect 累加器（本行）：text 按 input run_idx 记 x 跨度（pre-dx），image 记完整 rect。
-        // key=run_idx 而非 source——同一 source（如 span 多 TextNode 子）的多个 run 仍独立，
-        // 保留 span 内夹 image 时的命中粒度（左 text / image / 右 text 三段不合并）。
-        let mut text_extents: Vec<(usize, f32, f32)> = Vec::new(); // (run_idx, x0, x1)
-        let mut img_extents: Vec<(usize, f32, f32, f32, f32)> = Vec::new(); // (run_idx, x, y, w, h)
+        let mut text_extents: Vec<(usize, f32, f32)> = Vec::new(); // (段索引, 左界, 右界)
+        let mut img_extents: Vec<(usize, f32, f32, f32, f32)> = Vec::new(); // (段索引, x, y, 宽, 高)
         for &ti in line_toks {
             let r = &runs[tokens[ti].run_idx];
             match &r.kind {
@@ -1214,9 +983,6 @@ pub fn measure_rich_text(
                             glyphs.push(glyph.positioned(ch, x, 0.));
                         },
                     );
-                    // 命中 rect：记本 run 在本行的 x 跨度（pre-align-dx，末尾统一加 dx）。
-                    // 渲染层下方会把同 style 相邻 run 合并进一个 GlyphRun，但这里按 input
-                    // run_idx 独立记账——保留命中粒度（点落左 run → 其 source，右 run → 其 source）。
                     if let (Some(first), Some(last)) = (glyphs.first(), glyphs.last()) {
                         let (x0, x1) = (first.x, last.x + last.advance);
                         match text_extents
@@ -1230,7 +996,6 @@ pub fn measure_rich_text(
                             None => text_extents.push((tokens[ti].run_idx, x0, x1)),
                         }
                     }
-                    // 同 run 相邻 token 合并（per-run 样式一致）；否则新 run。
                     let merged = runs_out.last_mut().filter(|gr: &&mut GlyphRun| {
                         gr.font_size == r.size_px as f32
                             && gr.font_id == stack.primary_id
@@ -1258,9 +1023,7 @@ pub fn measure_rich_text(
                 crate::text::rich::RichKind::Image { src, w, h, valign } => {
                     let img_h = *h;
                     let img_w = *w;
-                    // vertical-align：默认(Baseline)底边贴 baseline；middle 图中线对齐
-                    // baseline + half x-height（小写字母中线，CSS middle 语义，非 baseline 本身——
-                    // 贴 baseline 会令图相对文字偏下）；top 顶贴行顶；bottom 底贴行底。
+                    // 图片的 middle 对齐以文字基线上方半个 x-height 为中心。
                     let xh = font
                         .face()
                         .x_height()
@@ -1270,7 +1033,7 @@ pub fn measure_rich_text(
                         crate::text::rich::RichVAlign::Middle => baseline - xh * 0.5 - img_h * 0.5,
                         crate::text::rich::RichVAlign::Top => 0.0,
                         crate::text::rich::RichVAlign::Bottom => baseline - img_h,
-                        _ => baseline - img_h, // Baseline 默认底边贴
+                        _ => baseline - img_h,
                     };
                     out_images.push(RichImagePlacement {
                         src: src.clone(),
@@ -1279,16 +1042,13 @@ pub fn measure_rich_text(
                         w: img_w,
                         h: img_h,
                     });
-                    // 命中 rect：image run 直接用 placement（pre-dx，末尾统一加 dx）。
                     img_extents.push((tokens[ti].run_idx, pen_x, y + y_top, img_w, img_h));
                     pen_x += img_w;
                 }
             }
         }
         let width = pen_x;
-        // text-align：本行整体在容器（max_width）内偏移，glyph + image 同 dx。
-        // 容器 = max_width（render 传 rect.w）。行宽 > 容器 → dx 钳 0（不左溢）。
-        // max_width=None（不换行）无容器 → 不偏移。
+        // 整行只应用一次对齐偏移，字形、图片和命中区域保持同一坐标系。
         let dx = match align {
             crate::style::resolved::TextAlign::Left => 0.0,
             crate::style::resolved::TextAlign::Center => {
@@ -1308,8 +1068,6 @@ pub fn measure_rich_text(
                 img.x += dx;
             }
         }
-        // 推本行 run_rects（text + image），dx 已统一应用。source 取 input run 的 source
-        // （span 子 TextNode → span.id；rich-text-block 直接 TextNode 子 → TextNode.id）。
         for (run_idx, x0, x1) in text_extents {
             run_rects.push(RichRunRect {
                 x: x0 + dx,
@@ -1349,16 +1107,14 @@ pub fn measure_rich_text(
     }
 }
 
-/// CJK 判定（简化：常见 CJK 区间）。断行用——CJK 每字可换行。
 fn is_cjk(ch: char) -> bool {
     let c = ch as u32;
-    (0x4E00..=0x9FFF).contains(&c) // CJK 统一
+    (0x4E00..=0x9FFF).contains(&c) // CJK 统一表意文字
         || (0x3000..=0x303F).contains(&c) // CJK 标点
-        || (0xFF00..=0xFFEF).contains(&c) // 全角
+        || (0xFF00..=0xFFEF).contains(&c) // 全角符号
         || (0x3040..=0x30FF).contains(&c) // 假名
 }
 
-/// strut 行高：line_height>0 用倍数；normal(0) 用 NORMAL_LINE_HEIGHT×size（见常量说明）。
 fn strut_height(line_height: f32, size: f32, _ascent: f32, _descent: f32, _line_gap: f32) -> f32 {
     let lh = if line_height > 0.0 {
         line_height
@@ -1373,7 +1129,6 @@ mod tests {
     use super::*;
     use crate::scene::node::NodeId;
     use crate::style::resolved::TextAlign;
-    /// 测试用换行控制快捷构造：normal / nowrap。
     fn wc_normal() -> WrapControl {
         WrapControl::default()
     }
@@ -1383,7 +1138,6 @@ mod tests {
             ..Default::default()
         }
     }
-    /// 文本控件语义（control_wrap_control 的折叠面）：保留空格与换行。
     fn wc_pre_wrap() -> WrapControl {
         WrapControl {
             white_space: crate::style::resolved::WhiteSpace::PreWrap,
@@ -1430,13 +1184,10 @@ mod tests {
         Font::from_bytes(crate::test_fonts::DEJAVU.to_vec()).unwrap()
     }
 
-    /// .ttc 用 Face::parse(bytes, 0) 取 index 0 face。
     fn test_font_cjk() -> Font {
         Font::from_bytes(crate::test_fonts::CJK.to_vec()).unwrap()
     }
 
-    /// tofu 取证日志：pick 全链缺字记录（family+char）、会话级去重、take 排空。
-    /// 回退链覆盖的字不算缺（不画 tofu）；清空回退后同字才进报告。
     #[test]
     fn missing_glyph_pick_records_dedups_and_drains() {
         let dj_bytes = crate::test_fonts::DEJAVU.to_vec();
@@ -1445,15 +1196,13 @@ mod tests {
         ft.register("DejaVu", dj_bytes, true).unwrap();
         ft.register("WQY", wk_bytes, false).unwrap();
 
-        // 有字 / 回退覆盖：不记录。
         let stack = ft.stack_for(Some("DejaVu"));
         stack.pick('a');
         ft.set_fallback_families(&["WQY".to_string()]);
         let stack = ft.stack_for(Some("DejaVu"));
-        stack.pick('中'); // DejaVu 缺，WQY 补上 → 无 tofu，不记录
+        stack.pick('中');
         assert!(ft.take_missing_glyph_reports().is_empty());
 
-        // 无回退：全链缺 → 记录一次，重复 pick 去重。
         ft.set_fallback_families(&[]);
         let stack = ft.stack_for(Some("DejaVu"));
         stack.pick('中');
@@ -1475,7 +1224,6 @@ mod tests {
             "take drains pending"
         );
 
-        // 未命中 family → 按实际生效（default）名记录。换字避开会话去重（'中' 已报过）。
         let stack = ft.stack_for(Some("NoSuchFamily"));
         stack.pick('あ');
         let reports = ft.take_missing_glyph_reports();
@@ -1490,7 +1238,6 @@ mod tests {
     fn newline_produces_line_break_not_tofu_glyph() {
         let f = test_font();
         let stack = FontStack::single(&f, 0);
-        // "a\nb" → 2 行，glyph 只含 a/b（\n 落 .notdef = tofu 是旧 bug）。
         let l = measure_text(
             "a\nb",
             16.0,
@@ -1520,8 +1267,6 @@ mod tests {
 
     #[test]
     fn trailing_newline_yields_empty_caret_line() {
-        // 编辑器语义：value 以 \n 结尾（回车后）→ 光标落在新空行（须有该空行承载）。
-        // unicode-linebreak 末尾 Mandatory 哨兵断点不算（"abc" 不得多出空行）。
         let f = test_font();
         let stack = FontStack::single(&f, 0);
         let l = measure_text(
@@ -1550,7 +1295,6 @@ mod tests {
             Default::default(),
         );
         assert_eq!(plain.lines.len(), 1);
-        // caret 在 value 末字节 → 落第 2 行行首。
         let ranges = crate::scene::text_cursor::line_byte_ranges(&l, "a\n");
         assert_eq!(ranges, vec![(0, 2), (2, 2)]);
         let (_, li) = crate::scene::text_cursor::cursor_pixel_x(&l, &ranges, 2);
@@ -1561,7 +1305,6 @@ mod tests {
     fn consecutive_newlines_produce_empty_lines() {
         let f = test_font();
         let stack = FontStack::single(&f, 0);
-        // "a\n\nb" → 3 行（中间空行占行高），value 的 \n 由 caret 映射补消费。
         let l = measure_text(
             "a\n\nb",
             16.0,
@@ -1582,8 +1325,6 @@ mod tests {
 
     #[test]
     fn plain_remeasure_at_max_content_width_never_wraps() {
-        // 边界回归（WRAP_FIT_EPS）：max-content 宽作约束重测必须仍单行——
-        // flex item 定宽 = max-content 场景，浮点顺序差会挤掉末 token。
         let f = test_font();
         let stack = FontStack::single(&f, 0);
         let text = "ab cd ef gh";
@@ -1618,9 +1359,6 @@ mod tests {
         );
     }
 
-    /// 标签间空白文本节点（HTML 源码换行+缩进）不再产 tofu：折叠为单空格 token，
-    /// 无 .notdef(gid 0) 字形进渲染。修复前的形态："\n    " run 的换行成为独立
-    /// word token，cmap 无控制字符映射 → gid 0 → tofu 框 + .notdef advance。
     #[test]
     fn rich_inter_element_whitespace_collapses_not_tofu() {
         let f = test_font();
@@ -1636,7 +1374,6 @@ mod tests {
             link_id: None,
             source: crate::scene::NodeId::INVALID,
         };
-        // run 形态 = <span>a</span>\n    <span>b</span> 的编译产物。
         let runs = vec![mk("a"), mk("\n    "), mk("b")];
         let l = measure_rich_text(
             &runs,
@@ -1657,7 +1394,6 @@ mod tests {
             glyphs.iter().all(|&g| g != 0),
             "no .notdef glyphs allowed, got {glyphs:?}"
         );
-        // 单行 a␣b：3 字形（a + 空格 + b），宽度 = 三个 advance 之和。
         assert_eq!(l.lines.len(), 1);
         assert_eq!(glyphs.len(), 3, "a + collapsed space + b");
         let adv = |c: char| {
@@ -1669,7 +1405,6 @@ mod tests {
             "width = a + space + b, got {}",
             l.text_width
         );
-        // 词内换行（"a\nb" 单 run）同样折叠：不分 tofu、成 a␣b。
         let runs = vec![mk("a\nb")];
         let l = measure_rich_text(
             &runs,
@@ -1695,9 +1430,6 @@ mod tests {
 
     #[test]
     fn rich_baseline_applies_half_leading_for_line_height() {
-        // rich 路径 baseline 与 plain 同公式（half-leading 居中）：line-height 倍数
-        // 必须把 baseline 压低 (line_h - (A+D))/2，而非钉在 ascent——否则同 flex 行里
-        // span（rich）与匿名文本（plain）基线错位数 px。
         let f = test_font();
         let stack = FontStack::single(&f, 0);
         let runs = vec![crate::text::rich::RichRun {
@@ -1983,15 +1715,12 @@ mod tests {
                 Some(w),
             )
         };
-        // 同 0.25px 桶内（w*4 round 同值）→ 同 fp（避免亚像素抖动 thrash 缓存）
-        // 桶边界：round(w*4)=800 ⟺ w*4∈[799.5,800.5) ⟺ w∈[199.875,200.125)
         assert_eq!(
             base(200.0),
             base(200.1),
             "200.0(800) 与 200.1(800.4→800) 同桶"
         );
         assert_eq!(base(200.0), base(200.12), "200.12(800.48→800) 仍同桶");
-        // 跨桶 → 不同 fp
         assert_ne!(base(200.0), base(200.2), "200.2(800.8→801) 跨桶");
         assert_ne!(base(200.0), base(201.0), "201.0 跨桶");
     }
@@ -2006,12 +1735,10 @@ mod tests {
     #[test]
     fn cjk_font_loads_and_has_cjk_glyph_advance() {
         let font = test_font_cjk();
-        // CJK 字符「中」应有 glyph（非 .notdef=0）且 advance > 0。
         let gid = font.face().glyph_index('中');
         assert!(gid.is_some(), "CJK 字体应含「中」glyph");
         let adv = font.face().glyph_hor_advance(gid.unwrap());
         assert!(adv.is_some() && adv.unwrap() > 0, "「中」advance 应 > 0");
-        // 度量方法可用。
         assert!(font.ascent(16.0) > 0.0);
     }
 
@@ -2032,18 +1759,13 @@ mod tests {
         );
         assert_eq!(layout.lines.len(), 1);
         assert!(!layout.lines[0].runs.is_empty());
-        // Hello = 5 字形
         assert_eq!(layout.lines[0].runs[0].glyphs.len(), 5);
         assert!(layout.text_width > 0.0);
     }
 
-    /// 单行短文本 + max_width（容器）→ center/right 在容器内偏移（浏览器语义）。
-    /// 修复前 align 基准 = text_width（最宽行 = 单行）→ offset 0 → 单行永远左对齐
-    /// （"text-align:center 却左对齐" 症状）。
     #[test]
     fn measure_text_aligns_single_line_within_container() {
         let font = test_font();
-        // "Hello" 宽远小于容器 200 → center 居中：首字 x ≈ (200 - text_w)/2 >> 0
         let layout = measure_text(
             "Hello",
             16.0,
@@ -2084,9 +1806,6 @@ mod tests {
         );
     }
 
-    /// 锁 kerning 重开：V pen_x = advance(A) + kern(A,V) < advance(A)
-    /// （DejaVuSans AV kern ≈ -1.5px @24pt）。光栅化搬核心后 quad 是真实 ttf bbox，
-    /// 可安全 honor kern。
     #[test]
     fn kerning_enabled_av_pen_x_includes_kern() {
         let font = test_font();
@@ -2109,7 +1828,6 @@ mod tests {
             / font.face().units_per_em() as f32
             * 24.0;
         assert_eq!(g[0].x, 0.0, "A pen_x = 0（行首）");
-        // kern 重开：V.x 应 = adv_a + kern（kern < 0 → V.x < adv_a）。
         assert!(
             g[1].x < adv_a,
             "kern 应让 V.x={:.3} < advance(A)={:.3}",
@@ -2122,7 +1840,6 @@ mod tests {
     #[test]
     fn missing_glyph_uses_notdef_advance() {
         let font = test_font();
-        // DejaVuSans 无 CJK「中」字形。
         assert!(
             font.face().glyph_index('中').is_none(),
             "前置：DejaVuSans 应缺「中」字形"
@@ -2142,7 +1859,6 @@ mod tests {
         let g = &layout.lines[0].runs[0].glyphs;
         assert_eq!(g.len(), 2, "中中 = 2 glyph");
         assert_eq!(g[0].x, 0.0, "首字 pen_x = 0");
-        // 第二字 advance = .notdef advance（读 gid0），确定性非 font_size(24)。
         let notdef_adv = font
             .face()
             .glyph_hor_advance(ttf_parser::GlyphId(0))
@@ -2199,7 +1915,6 @@ mod tests {
     #[test]
     fn cjk_breaks_per_char_under_narrow_width() {
         let font = test_font_cjk();
-        // 8 个 CJK 字符，窄约束（每字 ~font_size 宽）→ 应逐字断 ≥2 行。
         let layout = measure_text(
             "你好世界字体测试",
             16.0,
@@ -2222,7 +1937,6 @@ mod tests {
     #[test]
     fn cjk_ascii_mix_breaks_correctly() {
         let font = test_font_cjk();
-        // CJK + ASCII 混排，窄约束 → 多行；不 panic、不出空行。
         let layout = measure_text(
             "Hello 世界 ABC 测试",
             16.0,
@@ -2236,7 +1950,6 @@ mod tests {
             crate::text::rich::RichWeight::Normal,
         );
         assert!(layout.lines.len() >= 2, "混排窄约束应换行");
-        // 每行至少有 glyph（无空行）。
         for line in &layout.lines {
             let glyph_count: usize = line.runs.iter().map(|r| r.glyphs.len()).sum();
             assert!(glyph_count > 0, "不应有空行");
@@ -2282,7 +1995,6 @@ mod tests {
     #[test]
     fn super_long_word_breaks_per_char() {
         let font = test_font();
-        // #73：overflow-wrap:break-word 才拆超长词（normal = 词独行溢出，CSS 语义）。
         let break_word = WrapControl {
             overflow_wrap: crate::style::resolved::OverflowWrap::BreakWord,
             ..Default::default()
@@ -2303,7 +2015,6 @@ mod tests {
             layout.lines.len() >= 2,
             "break-word 超长无空格串应逐字断 >=2 行"
         );
-        // normal：同样串不拆——单行且宽超约束（溢出，浏览器一致）。
         let layout = measure_text(
             "aaaaaaaaaaaaaaaaaaaa",
             16.0,
@@ -2324,9 +2035,6 @@ mod tests {
         assert!(layout.text_width > 50.0);
     }
 
-    // ===== #73 换行控制全集测试 =====
-
-    /// CJK rich run 快捷构造（wqy 全宽字符 advance ≈ size_px）。
     fn cjk_run(text: &str) -> RichRun {
         RichRun {
             kind: RichKind::Text { text: text.into() },
@@ -2354,7 +2062,6 @@ mod tests {
     fn white_space_normal_folds_newline_and_runs() {
         let f = test_font();
         let stack = FontStack::single(&f, 0);
-        // \n 折叠为空格 → 单行；连续空格折叠为单空格（宽度与 "a b" 逐位相等）。
         let nl = measure_text(
             "a\nb",
             16.0,
@@ -2393,7 +2100,6 @@ mod tests {
             Default::default(),
         );
         assert_eq!(folded.text_width, single.text_width);
-        // 首尾空白裁去："  a  " 宽 == "a" 宽。
         let edge = measure_text(
             "  a  ",
             16.0,
@@ -2466,7 +2172,6 @@ mod tests {
             white_space: crate::style::resolved::WhiteSpace::PreWrap,
             ..Default::default()
         };
-        // 空格不折叠："a  b" 宽 > "a b" 宽。
         let two = measure_text(
             "a  b",
             16.0,
@@ -2492,8 +2197,6 @@ mod tests {
             Default::default(),
         );
         assert!(two.text_width > one.text_width, "pre-wrap 空格保留");
-        // 自动换行开：带断点的长串拆行；\n 仍强制断（不可断长词在 pre-wrap 下
-        // 溢出不拆——overflow-wrap:normal 语义，见 break_word 测试）。
         let l = measure_text(
             "aaa aaa aaa\nb",
             16.0,
@@ -2517,7 +2220,6 @@ mod tests {
             white_space: crate::style::resolved::WhiteSpace::PreLine,
             ..Default::default()
         };
-        // 空格折叠、\n 保留；换行后行首空格移除（line2 直起 'b'）。
         let l = measure_text(
             "a  b\n  c",
             16.0,
@@ -2539,8 +2241,6 @@ mod tests {
         assert_eq!(line_codepoints(&l, 1), vec!['c'], "换行后行首空格移除");
     }
 
-    /// pre-line 连续 `\n`：中间空行占位不丢。回归守卫：行首空白段跳过逻辑曾把剥掉
-    /// `\n` 后的空 Mandatory 段一起吞掉（空真 `all()`），连强制换行 flush 都跳过。
     #[test]
     fn white_space_pre_line_consecutive_newlines_keep_blank_lines() {
         let f = test_font();
@@ -2566,7 +2266,6 @@ mod tests {
         assert!(line_codepoints(&l, 1).is_empty(), "中间空行保住");
         assert_eq!(line_codepoints(&l, 2), vec!['b']);
 
-        // 尾随 `\n`（编辑器语义：回车后 caret 落新空行）：末空行也不丢。
         let l2 = measure_text(
             "a\n\n",
             16.0,
@@ -2606,7 +2305,6 @@ mod tests {
     fn text_wrap_nowrap_keeps_forced_breaks_disables_soft_wrap() {
         let f = test_font();
         let stack = FontStack::single(&f, 0);
-        // pre-wrap + text-wrap:nowrap：空格/换行保留，\\n 断行，软换行关。
         let tw = WrapControl {
             white_space: crate::style::resolved::WhiteSpace::PreWrap,
             text_wrap: crate::style::resolved::TextWrap::Nowrap,
@@ -2731,8 +2429,6 @@ mod tests {
 
     #[test]
     fn kinsoku_break_word_moves_not_drops_chars() {
-        // break-word 逐字拆 + 禁则断点左移：挪下的字符必须随新行保留（字符守恒），
-        // 不许在调整中丢失。wqy 同时覆盖拉丁与 CJK 标点，单字体即可触发。
         let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let bw = WrapControl {
@@ -2781,8 +2477,6 @@ mod tests {
         let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let runs = vec![cjk_run("一二三四。五")];
-        // 宽 32 = 2 字/行。贪心原断点：一二 | 三四 | 。五（行首禁则违例）→
-        // 断点左移：一二 | 三 | 四。 | 五。
         let l = measure_rich_text(
             &runs,
             Some(32.0),
@@ -2809,8 +2503,6 @@ mod tests {
         let f = test_font_cjk();
         let stack = FontStack::single(&f, 0);
         let runs = vec![cjk_run("一二（三")];
-        // 宽 48 恰容 3 字：贪心原断点 一二（ | 三 → 行尾禁则违例（开括号悬行尾）→
-        // 断点右移：一二 | （三。
         let l = measure_rich_text(
             &runs,
             Some(48.0),
@@ -2831,7 +2523,6 @@ mod tests {
 
     #[test]
     fn rich_nowrap_now_respected() {
-        // #73 前 rich 路忽略 nowrap（MeasureContext 携值未消费）——现在真正接线。
         let f = test_font_cjk();
         let runs = vec![cjk_run("一二三四五六")];
         let l = measure_rich_text(
@@ -2890,15 +2581,12 @@ mod tests {
     }
     #[test]
     fn line_height_normal_uses_const_not_font_metrics() {
-        // CSS line-height: normal 应对齐浏览器（实测 Blink ~1.31，见 NORMAL_LINE_HEIGHT），
-        // 而非字体的自然行高（ascent-descent+line_gap，因字体而异且常偏小）。
-        // 最终值待定；调 normal 倍数改常量，本测试自动跟随。
         let font = test_font();
         let font_size = 36.0;
         let result = measure_text(
             "Hi",
             font_size,
-            0.0, // normal
+            0.0,
             0.0,
             TextAlign::Left,
             wc_normal(),
@@ -2950,7 +2638,6 @@ mod tests {
     }
 
     fn ascent_dejavu_16() -> f32 {
-        // Compute once from a direct Font::from_bytes to avoid circularity.
         let f = Font::from_bytes(font_bytes_dejavu()).unwrap();
         f.ascent(16.0)
     }
@@ -2978,11 +2665,10 @@ mod tests {
     fn font_table_select_returns_named_when_present() {
         let mut t = FontTable::new();
         t.register("DejaVu", font_bytes_dejavu(), true).unwrap();
-        t.register("Other", font_bytes_dejavu(), false).unwrap(); // same file, diff family
+        t.register("Other", font_bytes_dejavu(), false).unwrap();
         let f = t.select(Some("Other"));
-        // "Other" registered -> returned (same metrics here, but distinct entry).
         assert!(t.contains_family("Other"));
-        let _ = f; // selected font is valid
+        let _ = f;
     }
 
     #[test]
@@ -2999,7 +2685,6 @@ mod tests {
         t.select(None);
     }
 
-    /// 两个不同色的 run 在一行内，各自 GlyphRun 携带自己的色（per-run color）。
     #[test]
     fn rich_multi_color_two_runs() {
         let font = test_font();
@@ -3040,14 +2725,12 @@ mod tests {
             WrapControl::default(),
             &FontStack::single(&font, 0),
         );
-        // 一行，两个 run，各带自己的色。
         assert_eq!(lay.lines.len(), 1, "宽约束下单行");
         assert_eq!(lay.lines[0].runs.len(), 2, "两个 run 各自独立");
         assert_eq!(lay.lines[0].runs[0].color, [1.0, 0.0, 0.0, 1.0]);
         assert_eq!(lay.lines[0].runs[1].color, [0.0, 0.0, 1.0, 1.0]);
     }
 
-    /// 窄宽度强制换行（拉丁按词）。多个词 → 多行。
     #[test]
     fn rich_wraps_on_max_width() {
         let font = test_font();
@@ -3080,7 +2763,6 @@ mod tests {
         );
     }
 
-    /// CJK 逐字断行：窄宽度下每字一行（用 CJK 字体，否则缺字走 .notdef advance）。
     #[test]
     fn rich_cjk_breaks_per_char() {
         let font = test_font_cjk();
@@ -3097,7 +2779,6 @@ mod tests {
             link_id: None,
             source: NodeId(0),
         }];
-        // 极窄宽度 → CJK 每字独占一行（4 字 ≥ 4 行）。
         let lay = measure_rich_text(
             &runs,
             Some(10.0),
@@ -3114,7 +2795,6 @@ mod tests {
         );
     }
 
-    /// `\n` 强制换行：两段文本 + 中间 `\n` → 2 行。
     #[test]
     fn rich_newline_forces_break() {
         let font = test_font();
@@ -3169,7 +2849,6 @@ mod tests {
         assert_eq!(lay.lines.len(), 2, "\\n 应强制换行成 2 行");
     }
 
-    /// per-run 样式（weight/style/deco/link_id）透传进 GlyphRun。
     #[test]
     fn rich_run_style_propagates_to_glyph_run() {
         let font = test_font();
@@ -3210,8 +2889,6 @@ mod tests {
         assert_eq!(r.color, [0.0, 1.0, 0.0, 1.0]);
     }
 
-    /// text-align：center/right 把行整体在容器（max_width）内偏移；left 不偏。
-    /// 单行短文本也偏（render 期 max_width=rect.w）——浏览器语义，非仅多行生效。
     #[test]
     fn rich_text_align_offsets_line_within_container() {
         let font = test_font();
@@ -3227,7 +2904,6 @@ mod tests {
             source: NodeId(0),
         }];
         let stack = FontStack::single(&font, 0);
-        // 容器远宽于文本（1000 vs ~20px）→ center/right 应把字形推到右侧。
         let left = measure_rich_text(
             &runs,
             Some(1000.0),
@@ -3269,15 +2945,10 @@ mod tests {
         assert!(first_x(&right) > first_x(&center), "right 比 center 更靠右");
     }
 
-    /// 字体回退：主字体（DejaVu，无中文）缺字时，回退链首个含该字的字体（wqy）补上。
-    /// 验证：①中文 glyph 的 font_id = 回退字体 id（非主字体 id）；
-    ///       ②回退字形 glyph_id 非 0（非 .notdef）；③ASCII 仍用主字体 id。
-    /// 照 RmlUi GetOrAppendGlyph fallback 模型。
     #[test]
     fn fallback_picks_cjk_font_for_missing_glyph() {
         let primary = test_font();
         let cjk = test_font_cjk();
-        // 主字体 DejaVu 不含「中」。
         assert!(
             primary.face().glyph_index('中').is_none(),
             "DejaVu 不应含 CJK（前提）"
@@ -3307,22 +2978,17 @@ mod tests {
             .flat_map(|l| l.runs.iter().flat_map(|r| r.glyphs.iter()))
             .collect();
         assert_eq!(glyphs.len(), 2, "A + 中 = 2 字形");
-        // 'A' 在主字体 → font_id=0。
         assert_eq!(glyphs[0].codepoint, 'A' as u32);
         assert_eq!(glyphs[0].font_id, 0, "ASCII 用主字体 id");
         assert_ne!(glyphs[0].glyph_id, 0, "A 非 .notdef");
-        // '中' 走回退 → font_id=1（wqy），glyph_id 非 0（真有字，非 .notdef 方框）。
         assert_eq!(glyphs[1].codepoint, '中' as u32);
         assert_eq!(glyphs[1].font_id, 1, "中文用回退字体 id");
         assert_ne!(glyphs[1].glyph_id, 0, "中 走回退应得真字形，非 .notdef");
     }
 
-    /// `run_rects`：单 run 跨行换行 → 拆 ≥2 rect（每行一个），source 全等于输入 run 的
-    /// source，几何 sane（w/h>0、y 落在行顶、y+h ≤ text_height）。
     #[test]
     fn rich_run_rects_populated_for_wrapped_text() {
         let font = test_font();
-        // "aaaa bbbb cccc" @24px in 30px → 换行（与 rich_wraps_on_max_width 同输入）。
         let runs = vec![RichRun::text(
             "aaaa bbbb cccc",
             [1.0, 1.0, 1.0, 1.0],
@@ -3345,13 +3011,11 @@ mod tests {
             lay.lines.len()
         );
         assert!(!lay.run_rects.is_empty(), "run_rects 应非空");
-        // 跨行单 run → ≥2 rect（每行一个）。
         assert!(
             lay.run_rects.len() >= 2,
             "跨行 run 应拆 ≥2 rect，实际 {}",
             lay.run_rects.len()
         );
-        // 所有 rect 的 source = 输入 run 的 source。
         for r in &lay.run_rects {
             assert_eq!(r.source, NodeId(5), "rect source 应为输入 run 的 source");
             assert!(r.w > 0.0, "rect 宽 > 0（got {}）", r.w);
@@ -3365,7 +3029,6 @@ mod tests {
                 lay.text_height
             );
         }
-        // 跨行 rect 落在不同行 → 至少 2 个不同的 y。
         let distinct_ys: std::collections::BTreeSet<u32> =
             lay.run_rects.iter().map(|r| r.y.to_bits()).collect();
         assert!(
@@ -3375,8 +3038,6 @@ mod tests {
         );
     }
 
-    /// `run_rects`：image run → rect 直接用 RichImagePlacement（x/y/w/h），source 为 image run
-    /// 的 source。验证 w/h 精确匹配、y 等于 placement.y（baseline 对齐已烤进）。
     #[test]
     fn rich_run_rects_image_uses_placement() {
         let font = test_font();
@@ -3429,14 +3090,9 @@ mod tests {
         );
     }
 
-    /// `run_rects`：同行多 run（不同 source）→ 各自独立 rect（即使 style 相同被渲染合并
-    /// 进一个 GlyphRun，命中粒度仍按 input run 保留）。source 一一对应。
     #[test]
     fn rich_run_rects_multi_run_keep_per_source_granularity() {
         let font = test_font();
-        // 两个同色同字号 run（不同 source），不换行 → 同行相邻。
-        // 渲染层会因 style 相同把它们合并进一个 GlyphRun，但 run_rects 必须保留两条
-        // （命中点落在左半 → source=2，右半 → source=7）。
         let runs = vec![
             RichRun::text("left", [0.0, 0.0, 0.0, 1.0], 0, 24, NodeId(2)),
             RichRun::text("right", [0.0, 0.0, 0.0, 1.0], 0, 24, NodeId(7)),
@@ -3456,12 +3112,10 @@ mod tests {
             2,
             "两个 input run → 2 rect（即便渲染合并）"
         );
-        // source 一一对应，且按 x 升序（left 在前）。
         let mut rects = lay.run_rects.clone();
         rects.sort_by(|a, b| a.x.partial_cmp(&b.x).unwrap());
         assert_eq!(rects[0].source, NodeId(2), "左 rect source=left run");
         assert_eq!(rects[1].source, NodeId(7), "右 rect source=right run");
-        // 两 rect 在 x 上衔接（不重叠、不空隙）：left.x1 ≈ right.x0。
         assert!(
             (rects[0].x + rects[0].w - rects[1].x).abs() < 0.5,
             "相邻 run rect 应 x 衔接：left.x+w={} right.x={}",
@@ -3470,7 +3124,6 @@ mod tests {
         );
     }
 
-    /// 无回退时：主字体缺字 → .notdef（glyph_id=0），font_id 仍主字体。退化行为锁定。
     #[test]
     fn no_fallback_missing_glyph_becomes_notdef() {
         let primary = test_font();

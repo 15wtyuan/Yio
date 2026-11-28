@@ -1,15 +1,8 @@
-//! 富文本：run 模型 + 子集 markup 解析器 + 简化 inline flow。
-//!
-//! 富文本是一个叶子 NodeKind（非围栏标签），inline flow 封装在其 measure/build 里。
-//! per-run 多色多字号（atlas key 已含 font_id/size_px，per-run color 走 per-vertex）。
-//! 简化模型：扁平 run 流 + 单遍断行 + max-baseline-per-line（非完整 CSS IFC）。
-//!
-//! Runs 是纯运行时产物：由 inline-flow 编译器在 solve/measure 阶段从 inline 子树现造，
-//! 不进 pkg.bin（旧的 RichText 序列化路径已移除）。故本模块所有类型不再 Serde。
+//! 行内节点在排版时编译为带样式的文字段和图片段。
 
 use crate::scene::node::NodeId;
 
-/// 加粗。MVP 合成（build 期几何加粗，非字体变体）。
+/// 绘制时合成粗体。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum RichWeight {
@@ -18,9 +11,6 @@ pub enum RichWeight {
     Bold = 1,
 }
 
-/// CSS `font-weight` 数值 → RichWeight。≥700 → Bold；<700 → Normal。
-/// plain text 节点的 style.font_weight 经此转成 weight，供 build_text_mesh 合成 bold。
-/// rich text 的 weight 由各 RichRun 自带。
 pub fn weight_from_font_weight(w: u16) -> RichWeight {
     if w >= 700 {
         RichWeight::Bold
@@ -29,7 +19,7 @@ pub fn weight_from_font_weight(w: u16) -> RichWeight {
     }
 }
 
-/// 斜体。MVP 合成（build 期 quad skew）。
+/// 绘制时通过倾斜字形网格合成斜体。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum RichStyle {
@@ -38,7 +28,7 @@ pub enum RichStyle {
     Italic = 1,
 }
 
-/// 装饰线位标记（可组合：underline | line-through | overline）。
+/// 可同时启用多种装饰线。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(transparent)]
 pub struct TextDecoLines(pub u8);
@@ -58,7 +48,6 @@ impl TextDecoLines {
     }
 }
 
-/// 装饰线样式（CSS text-decoration-style）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum TextDecoStyle {
@@ -69,7 +58,6 @@ pub enum TextDecoStyle {
     Double = 3,
 }
 
-/// 装饰线（CSS3 text-decoration shorthand）。
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct RichDeco {
     pub lines: TextDecoLines,
@@ -78,7 +66,7 @@ pub struct RichDeco {
     pub thickness: Option<f32>,
 }
 
-/// 行内图垂直对齐（简化：baseline 默认底边贴基线）。
+/// Baseline 以图片底边对齐文字基线。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum RichVAlign {
@@ -89,8 +77,7 @@ pub enum RichVAlign {
     Bottom = 3,
 }
 
-/// 一段同样式富文本。per-glyph 多色靠多个相邻 run（非 per-glyph 字段）。
-/// PartialEq 供 layout 增量 solve 的 MeasureContext 变更检测（runs 变 → set_node_context 重测）。
+/// 每段共享一组样式，并保留命中检测所需的来源节点。
 #[derive(Debug, Clone, PartialEq)]
 pub struct RichRun {
     pub kind: RichKind,
@@ -100,10 +87,8 @@ pub struct RichRun {
     pub weight: RichWeight,
     pub style: RichStyle,
     pub deco: RichDeco,
-    /// 属于某超链接（`<a>` 内）；命中查 fragment 矩形时返此 id。None=非链接。
     pub link_id: Option<u32>,
-    /// 本 run 编译来源的 inline 节点（TextNode/TextElement/span/...）。
-    /// 命中测试用它把 span/TextNode 级事件路由回原节点。
+    /// 事件应回到的行内节点。
     pub source: NodeId,
 }
 
@@ -112,7 +97,6 @@ pub enum RichKind {
     Text {
         text: String,
     },
-    /// 行内图（含 emoji-图片）：复用 image_path 机制，进 image atlas（非 glyph atlas）。
     Image {
         src: String,
         w: f32,
@@ -122,8 +106,6 @@ pub enum RichKind {
 }
 
 impl RichRun {
-    /// 纯文本 run 的便捷构造（继承 base 色/字体）。
-    /// `source` = 编译此 run 的 inline 节点 NodeId（编译器总知道，命中路由用）。
     pub fn text(
         text: impl Into<String>,
         color: [f32; 4],
@@ -145,7 +127,7 @@ impl RichRun {
     }
 }
 
-/// 超链接命中矩形（节点本地坐标）。跨行链接拆多个 rect（首行尾/中行整行/末行头）。
+/// 链接在节点内容区的命中矩形，跨行时每行各有一段。
 #[derive(Debug, Clone)]
 pub struct RichFragment {
     pub x: f32,
@@ -155,11 +137,10 @@ pub struct RichFragment {
     pub link_id: u32,
 }
 
-/// 富文本 base 样式（caller 从节点 ResolvedStyle 转换来）。
 #[derive(Debug, Clone, Copy)]
 pub struct RichBaseStyle {
     pub color: [f32; 4],
-    pub font_size: f32, // px
+    pub font_size: f32,
     pub weight: RichWeight,
     pub style: RichStyle,
     pub deco: RichDeco,

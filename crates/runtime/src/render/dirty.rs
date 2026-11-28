@@ -1,12 +1,11 @@
-//! Cache keys for source geometry and published draw rows.
+//! 绘制节点的构建缓存，以及宿主区分几何和材质更新的哈希。
 
 use crate::render::node::{NodePayload, RenderNode};
 use crate::scene::node::{Node, NodeKind, Scene};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-/// 控件壳节点（merge 排除清单同款）：EditState / 视觉同步（fill 宽度、caret、光标闪烁）
-/// 每帧可变且写点分散——v1 不枚举其输入，直接永不命中缓存（控件稀疏，代价可接受）。
+/// 控件的填充和光标可单独变化，需要逐帧重建。
 pub(super) fn control_row(kind: NodeKind) -> bool {
     matches!(
         kind,
@@ -36,7 +35,6 @@ pub fn render_input_fp(
 ) -> u64 {
     let mut h = DefaultHasher::new();
     if control_row(n.kind) {
-        // 控件壳：每帧唯一值（frame_no 单调）→ 永不命中。
         0xC0FF_EE00u64.hash(&mut h);
         frame_no.hash(&mut h);
         return h.finish();
@@ -68,7 +66,7 @@ pub fn render_input_fp(
         .unwrap_or(0)
         .hash(&mut h);
     if let Some(anim) = scene.anim.get(n.id) {
-        // Some/None 判别必须进键：Some([0;4])（动画到透明黑）≠ None（退回 CSS 色）。
+        // 显式透明色和回退到 CSS 背景色会产生不同结果。
         match anim.bg_color {
             Some(c) => {
                 1u8.hash(&mut h);
@@ -118,23 +116,19 @@ pub struct RenderBuildCache {
     pub misses: u64,
 }
 
-/// 单 scene 节点的上帧产物（含文字子页和阴影）。
+/// 一个场景节点生成的全部绘制行，包含阴影和额外的字形图集页。
 pub struct CachedNodeBuild {
     pub input_fp: u64,
-    /// 该节点产出的全部 RenderNode（顺序 = 产出序）。replay 整段 clone。
     pub nodes: Vec<RenderNode>,
-    /// primary（真 node_id）在 nodes 内的下标（id_to_pos 注册用）。
+    /// 场景节点自身的绘制行在缓存中的位置。
     pub primary_idx: usize,
-    /// 外阴影合成对（primary_id, synth_id）——replay 续接 sort 传播。
+    /// 外阴影与所属节点的配对，用于重放绘制顺序。
     pub back_pairs: Vec<(u64, u64)>,
-    /// 与 nodes 对齐的 payload_hash（存入时算好；命中行 hash 定级 pass 免重算几何 hash）。
+    /// 与绘制行一一对应的几何哈希。
     pub phs: Vec<u64>,
 }
 
-/// 几何轴 hash：payload 全量（verts/uvs/colors/indices/image_path/program/color_matrix
-/// 或 font_size/color/全量 glyph）。不含 world_matrix/alpha/sort/mask（那是 header_hash）。
-/// 全量——不采样。过去用采样 hash 造成几何变更漏检（缺帧/跳变），现改全量覆盖
-/// payload 所有字段，杜绝此类漏字段缺陷。
+/// 网格几何与纹理的哈希。单独移动节点时，局部几何可继续复用。
 pub fn payload_hash(rn: &RenderNode) -> u64 {
     let mut h = DefaultHasher::new();
     match &rn.payload {
@@ -147,16 +141,13 @@ pub fn payload_hash(rn: &RenderNode) -> u64 {
             program,
             color_matrix,
         } => {
-            1u8.hash(&mut h); // 判别
+            1u8.hash(&mut h);
             image_path.hash(&mut h);
             program.hash(&mut h);
             for &v in color_matrix.iter() {
                 v.to_le_bytes().hash(&mut h);
             }
-            // re-base verts to local before hashing。
-            // 纯平移节点 bake 了绝对世界坐标进 verts→减法得 local；
-            // 非纯平移节点已 box-local（Rect{x:0,y:0}）→不减。
-            // 这样位置变只改 world_matrix（进 header_hash），不改 payload_hash→Header。
+            // 纯平移节点的顶点存储在世界坐标中。减去平移量即可与其他节点一样按局部几何计算。
             let pure = crate::transform::is_pure_translation(&rn.world_matrix);
             let (tx, ty) = if pure {
                 (rn.world_matrix[4], rn.world_matrix[5])
@@ -184,17 +175,7 @@ pub fn payload_hash(rn: &RenderNode) -> u64 {
     h.finish()
 }
 
-/// 表头轴 hash：world_matrix + visible + alpha + sort_key + mask_context + color_tint + blend +
-/// reuse_key + parent_id + effect + shadow_params。廉价属性——变了 C# 只需改 GO transform / 材质
-/// （SetPropertyBlock _Alpha / SDF effect / shadow uniforms），不碰 mesh。
-/// reuse_key 进 header_hash——同 NodeId 换 reuse_key 时需触发 Header 级变更刷新 GO
-/// 绑定（理论上 driver 不该这么用，但 hash 该覆盖所有身份字段，避免漏）。
-/// effect 进 header_hash——SDF effect 参数（outline/underlay/glow/blur）变只更 MPB uniform，
-/// 不重建几何（effect 是渲染层属性，非 mesh 几何）。
-/// shadow_params 进 header_hash——box-shadow SDF 参数（halfSize/radius/sigma/inset）变只更
-/// MPB uniform（_ShadowHalfSize 等），不重建几何（照 effect 同路径，渲染层属性非 mesh 几何）。
-/// gradient 进 header_hash——渐变参数（角度/stops/radial 几何）变只更 MPB uniform，不重建
-/// mesh（uv 局部坐标在 box 尺寸变时由 payload_hash 兜住）。
+/// 宿主可沿用网格时仍需更新的状态，包括变换、材质、裁剪和复用身份。
 pub fn header_hash(rn: &RenderNode) -> u64 {
     let mut h = DefaultHasher::new();
     for &v in rn.world_matrix.iter() {
@@ -214,12 +195,10 @@ pub fn header_hash(rn: &RenderNode) -> u64 {
     .hash(&mut h);
     rn.reuse_key.hash(&mut h);
     rn.parent_id.hash(&mut h);
-    rn.effect.to_bytes().hash(&mut h); // SDF effect 参数：变 → Header 级（只更 MPB uniform）
-                                       // box-shadow SDF 参数：变 → Header 级（只更 MPB uniform，照 effect 路径，不重建 mesh）。
+    rn.effect.to_bytes().hash(&mut h);
     for &v in rn.shadow_params.iter() {
         v.to_le_bytes().hash(&mut h);
     }
-    // 渐变参数：变 → Header 级（只更 MPB uniform，照 shadow_params 路径）。
     rn.gradient.to_bytes().hash(&mut h);
     h.finish()
 }
@@ -231,7 +210,6 @@ mod tests {
     use crate::render::node::{BlendMode, ChangeLevel, MaskContext, NodePayload, RenderNode};
     use crate::transform::IDENTITY;
 
-    /// mesh_rn：构造带 image_path 的 Mesh RenderNode（None=纯色，Some=图 path）。
     fn mesh_rn(path: Option<&str>, alpha: f32, color0: [f32; 4]) -> RenderNode {
         RenderNode {
             mount_root_id: 0,
@@ -265,7 +243,7 @@ mod tests {
     fn header_hash_world_matrix_change() {
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         let mut b = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
-        b.world_matrix = [1.0, 0.0, 0.0, 1.0, 5.0, 0.0]; // tx=5
+        b.world_matrix = [1.0, 0.0, 0.0, 1.0, 5.0, 0.0];
         assert_ne!(
             header_hash(&a),
             header_hash(&b),
@@ -275,7 +253,6 @@ mod tests {
 
     #[test]
     fn header_hash_ignores_payload() {
-        // 几何变、表头不变 → header_hash 相等（payload 归 payload_hash）。
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         let mut b = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         if let NodePayload::Mesh { verts, .. } = &mut b.payload {
@@ -287,7 +264,7 @@ mod tests {
     #[test]
     fn header_hash_alpha_change() {
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
-        let b = mesh_rn(Some("a.png"), 0.5, [1.0; 4]); // alpha 0.5
+        let b = mesh_rn(Some("a.png"), 0.5, [1.0; 4]);
         assert_ne!(
             header_hash(&a),
             header_hash(&b),
@@ -297,7 +274,6 @@ mod tests {
 
     #[test]
     fn payload_hash_ignores_alpha() {
-        // alpha 归 header，payload_hash 不含 alpha（否则 alpha 变会误落 FULL）。
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         let b = mesh_rn(Some("a.png"), 0.5, [1.0; 4]);
         assert_eq!(
@@ -307,12 +283,8 @@ mod tests {
         );
     }
 
-    // reuse_key 进 header_hash 回归测试（身份字段进表头 hash，
-    // 同 NodeId 换 reuse_key 时 header_hash 应变化触发 Header 级变更）。
-
     #[test]
     fn header_hash_includes_reuse_key() {
-        // reuse_key 变 → header_hash 变（身份字段进表头 hash）。
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         let mut b = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         b.reuse_key = 7;
@@ -325,7 +297,6 @@ mod tests {
 
     #[test]
     fn header_hash_includes_parent_id() {
-        // 更换父级也要通知宿主更新节点，即使几何没有变化。
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         let mut b = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         b.parent_id = Some(42);
@@ -335,9 +306,6 @@ mod tests {
             "parent_id 变 → header_hash 变"
         );
     }
-
-    // effect 进 header_hash（SDF effect 参数变 = Header 级，只更 MPB uniform，
-    // 不重建 mesh）。payload_hash 不采样 effect（effect 非几何）。
 
     #[test]
     fn header_hash_includes_effect() {
@@ -363,14 +331,11 @@ mod tests {
         );
     }
 
-    // shadow_params 进 header_hash（box-shadow SDF 参数变 = Header 级，只更 MPB uniform，
-    // 不重建 mesh）。payload_hash 不采样 shadow_params（shadow 非几何）。
-
     #[test]
     fn header_hash_includes_shadow_params() {
         let a = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
         let mut b = mesh_rn(Some("a.png"), 1.0, [1.0; 4]);
-        b.shadow_params[2] = 5.0; // box-shadow radius 变
+        b.shadow_params[2] = 5.0;
         assert_ne!(
             header_hash(&a),
             header_hash(&b),

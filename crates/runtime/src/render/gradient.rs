@@ -3,32 +3,29 @@
 
 use crate::style::resolved::{GradCoord, Gradient, RadialExtent};
 
-/// 渐变像素参数（FFI grad_params 列布局，见 `to_bytes`）。Default 全零 = 无渐变
-/// （由 program=6/7 门控启用，非渐变节点恒全零）。
+/// 背景着色器和文字顶点采样共享的渐变参数。
 #[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize)]
 pub struct GradientParams {
-    /// 0=linear, 1=radial。
+    /// 0 表示线性渐变，1 表示径向渐变。
     pub kind: u32,
-    /// linear：CSS 角度（0deg=to top 顺时针）。调试/dump 用，shader 不读。
+    /// CSS 原始角度，供调试输出使用。
     pub angle_deg: f32,
-    /// linear：梯度轴单位向量（屏幕 y 向下：0deg → (0,-1)）。
+    /// 屏幕坐标中的单位方向。CSS 的 0° 指向负 Y 轴。
     pub dir: [f32; 2],
-    /// linear：4 角在梯度轴上投影的 min 与 1/(max-min)（CSS 渐变线归一化）。
+    /// 盒角沿渐变轴的最小投影。`inv_span` 是投影跨度的倒数。
     pub t0: f32,
     pub inv_span: f32,
-    /// radial：圆心（box 局部像素，左上原点）。
+    /// 相对盒左上角的圆心，单位为像素。
     pub center: [f32; 2],
-    /// radial：椭圆半径像素（circle 时 rx==ry）。
+    /// 径向渐变的两个半径，单位为像素。
     pub radii: [f32; 2],
-    /// stop 数（1..=8；stops 定长 8 槽，未用槽零）。
     pub stop_count: u32,
-    /// stops[8] × {r, g, b, a, pos}（straight RGBA + 0..1 定位）。
+    /// 每个色标依次保存未经预乘的 RGBA 和归一化位置。
     pub stops: [[f32; 5]; 8],
 }
 
 impl GradientParams {
-    /// 序列化定长（52B 头 + 8×20B stops = 208 字节，小端）。FFI blob 写出与
-    /// C# 解析共用此布局（照 EffectBlock::to_bytes 先例）。
+    /// 宿主按 52 个小端 f32 读取，其中最后 40 个存放色标。
     pub const SIZE: usize = 208;
 
     pub fn to_bytes(&self) -> [u8; Self::SIZE] {
@@ -40,8 +37,7 @@ impl GradientParams {
                 o += 4;
             };
         }
-        // kind/stop_count 按 f32 语义写（0.0/1.0、n.0），不当 u32 位模式——C# 列读成
-        // float：位模式会读成 denormal（stop_count=2 → 2.8e-45 → (int)=0 → 单色渐变）。
+        // 宿主以浮点数读取类型和色标数，因此这里也按数值转换成 f32。
         wf!(self.kind as f32);
         wf!(self.angle_deg);
         wf!(self.dir[0]);
@@ -53,7 +49,7 @@ impl GradientParams {
         wf!(self.radii[0]);
         wf!(self.radii[1]);
         wf!(self.stop_count as f32);
-        wf!(0f32); // reserved（8 字节对齐补位，恒 0）
+        wf!(0f32); // 保留字段
         for s in &self.stops {
             for &v in s {
                 wf!(v);
@@ -91,7 +87,7 @@ impl GradientParams {
     }
 }
 
-/// 按当帧 box（w/h 像素，左上原点）把 CSS 渐变解析成像素参数。
+/// 将渐变的位置和半径换算为相对于当前盒子的像素。
 pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
     let mut p = GradientParams::default();
     let stops_src = g.stops();
@@ -104,9 +100,7 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
             p.kind = 0;
             p.angle_deg = *angle_deg;
             let rad = angle_deg.to_radians();
-            // CSS 0deg=to top；屏幕 y 向下 → 方向 = (sin θ, −cos θ)。
             p.dir = [rad.sin(), -rad.cos()];
-            // 渐变线归一化：4 角投影到梯度轴，t ∈ [0,1] 覆盖整个 box（CSS 规范算法）。
             let corners = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
             let mut tmin = f32::MAX;
             let mut tmax = f32::MIN;
@@ -131,7 +125,6 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
             };
             let (cx, cy) = (resolve_c(&center[0], w), resolve_c(&center[1], h));
             p.center = [cx, cy];
-            // CSS 尺寸关键字按 box 解析；corner 关键字 = 对应 side 椭圆缩放穿过角点。
             let side = |far: bool, side: f32, c: f32| {
                 let d1 = c.abs();
                 let d2 = (side - c).abs();
@@ -145,7 +138,6 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
             let (mut rx, mut ry) = match *extent {
                 RadialExtent::ClosestSide => {
                     let (sx, sy) = (side(false, w, cx), side(false, h, cy));
-                    // circle 单一半径 = 四边最近距离（逐轴椭圆值曾让 circle 渲染成椭圆）。
                     if is_circle {
                         let r = sx.min(sy);
                         (r, r)
@@ -165,7 +157,6 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
                 RadialExtent::ClosestCorner | RadialExtent::FarthestCorner => {
                     let far = matches!(*extent, RadialExtent::FarthestCorner);
                     let (sx, sy) = (side(far, w, cx), side(far, h, cy));
-                    // 4 角中最近/最远角的欧氏距离。
                     let mut best_d = if far { f32::MIN } else { f32::MAX };
                     for corner in [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]] {
                         let d = ((corner[0] - cx).powi(2) + (corner[1] - cy).powi(2)).sqrt();
@@ -174,13 +165,9 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
                         }
                     }
                     if is_circle {
-                        // circle corner = 圆心到最近/最远角距离（单值）。
                         (best_d, best_d)
                     } else {
-                        // CSS（css-images-3，Chrome 实测对齐）：ellipse corner 关键字 =
-                        // 逐轴 side 距离 × √2 —— 椭圆精确穿过该角（corner 在归一化
-                        // (1/√2,1/√2) 处，模长恰 1）。曾误用 f=角距/√(sx²+sy²) 缩放，
-                        // 居中盒算出 f=1 → farthest-corner 塌成 farthest-side。
+                        // 将两条半轴同时放大 √2，选定的角点恰好落在椭圆上。
                         (sx * std::f32::consts::SQRT_2, sy * std::f32::consts::SQRT_2)
                     }
                 }
@@ -188,7 +175,7 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
                     let r1 = a.unwrap_or(0.0);
                     match b {
                         Some(r2) => (r1, r2),
-                        None => (r1, r1), // 单长度 = 正圆
+                        None => (r1, r1),
                     }
                 }
             };
@@ -200,9 +187,7 @@ pub fn resolve_gradient(g: &Gradient, w: f32, h: f32) -> GradientParams {
     p
 }
 
-/// 在 box 局部坐标 (x, y) 采样渐变色（straight RGBA）。shader GRADIENT 分支的
-/// CPU 镜像——公式变更两侧同步。插值走 premultiplied（CSS 渐变语义，
-/// rgba→transparent 中点无灰边）。
+/// 在盒内的像素坐标上取样，返回未经预乘的 RGBA。
 pub fn sample_gradient(p: &GradientParams, x: f32, y: f32) -> [f32; 4] {
     let t = match p.kind {
         1 => {
@@ -213,8 +198,6 @@ pub fn sample_gradient(p: &GradientParams, x: f32, y: f32) -> [f32; 4] {
     }
     .clamp(0.0, 1.0);
     let n = (p.stop_count.clamp(1, 8)) as usize;
-    // t 落在 stop[i].pos..=stop[i+1].pos 段内 → premultiplied lerp；段外（t 小于首/
-    // 大于末，含 clamp 后的端点）取端 stop 色。
     let stops = &p.stops[..n];
     if t <= stops[0][4] || n == 1 {
         return [stops[0][0], stops[0][1], stops[0][2], stops[0][3]];
@@ -228,7 +211,7 @@ pub fn sample_gradient(p: &GradientParams, x: f32, y: f32) -> [f32; 4] {
         if t >= a[4] && t <= b[4] {
             let span = (b[4] - a[4]).max(1e-6);
             let f = ((t - a[4]) / span).clamp(0.0, 1.0);
-            // premultiplied lerp 再反预乘（a=0 段 rgb 无意义，直通防 NaN）。
+            // 透明色需要在预乘空间中插值，避免过渡到透明时串色。
             let pa = [a[0] * a[3], a[1] * a[3], a[2] * a[3], a[3]];
             let pb = [b[0] * b[3], b[1] * b[3], b[2] * b[3], b[3]];
             let m = [
@@ -263,7 +246,6 @@ mod tests {
 
     #[test]
     fn linear_to_right_span_is_box_width() {
-        // to right（90deg）在 200x100 box：dir=(1,0)，投影 min=0 max=200。
         let p = resolve_gradient(
             &lin(
                 90.0,
@@ -280,7 +262,6 @@ mod tests {
 
     #[test]
     fn linear_45deg_diagonal_span_matches_css() {
-        // 45deg 在 100x100：dir=(√2/2, −√2/2)，投影范围 = ±100·√2/2（对角两角）。
         let p = resolve_gradient(
             &lin(45.0, vec![(0.0, [1.0; 4]), (1.0, [0.0; 4])]),
             100.0,
@@ -289,8 +270,6 @@ mod tests {
         let half = 100.0 * std::f32::consts::FRAC_1_SQRT_2;
         assert!((p.t0 + half).abs() < 1e-3, "t0 = -对角半投影, got {}", p.t0);
         assert!((p.inv_span - 1.0 / (2.0 * half)).abs() < 1e-5);
-        // 45deg（向右上）渐变轴 = 左下→右上对角线：BL 角 t=0（起点色）、TR 角 t=1（终点色）；
-        // TL/BR 角 t=0.5（对角中点，非端点——y 向下屏幕系 45deg 不经过它们）。
         assert_eq!(sample_gradient(&p, 0.0, 100.0), [1.0; 4], "BL = 起点");
         assert_eq!(sample_gradient(&p, 100.0, 0.0), [0.0; 4], "TR = 终点");
         let mid = sample_gradient(&p, 0.0, 0.0);
@@ -299,8 +278,6 @@ mod tests {
 
     #[test]
     fn radial_farthest_corner_default() {
-        // 100x80 box 居中：farthest-corner 椭圆 = side×√2（Chrome 实测）：
-        // rx=50√2≈70.71, ry=40√2≈56.57 —— 椭圆精确穿过最远角。
         let g = Gradient::Radial {
             extent: RadialExtent::FarthestCorner,
             shape: crate::style::resolved::RadialShape::Ellipse,
@@ -327,7 +304,6 @@ mod tests {
 
     #[test]
     fn radial_closest_side_offset_center() {
-        // 椭圆逐轴：圆心偏移 (30,40) 在 100x100 → rx=min(30,70)=30, ry=min(40,60)=40。
         let g = Gradient::Radial {
             extent: RadialExtent::ClosestSide,
             shape: crate::style::resolved::RadialShape::Ellipse,
@@ -344,10 +320,6 @@ mod tests {
 
     #[test]
     fn radial_circle_keyword_single_radius() {
-        // circle + 关键字 = 单一半径（CSS 单值语义），不是逐轴椭圆：
-        // - closest-side 120x80 居中：r = min(60,40) = 40
-        // - farthest-side：r = max(60,40) = 60
-        // - farthest-corner：r = 圆心到角距离 sqrt(60²+40²) ≈ 72.11
         let mk = |extent| Gradient::Radial {
             extent,
             shape: crate::style::resolved::RadialShape::Circle,
@@ -367,7 +339,6 @@ mod tests {
 
     #[test]
     fn radial_home_halo_params() {
-        // home：1100x560 椭圆 at 82%,-12% 在 1920x1080 → cx=1574.4, cy=-129.6。
         let g = Gradient::Radial {
             extent: RadialExtent::Explicit(Some(1100.0), Some(560.0)),
             shape: crate::style::resolved::RadialShape::Ellipse,
@@ -387,7 +358,6 @@ mod tests {
         assert!((p.center[0] - 1574.4).abs() < 0.1);
         assert!((p.center[1] + 129.6).abs() < 0.1);
         assert!((p.radii[0] - 1100.0).abs() < 1e-4 && (p.radii[1] - 560.0).abs() < 1e-4);
-        // 中心处 t=0 → 首 stop 色；椭圆边界外 t>0.6 → clamp 后末 stop（全透明）。
         let c = sample_gradient(&p, 1574.4, -129.6);
         assert!((c[3] - 0.1).abs() < 1e-4, "中心 alpha=0.1");
         let far = sample_gradient(&p, 0.0, 1080.0);
@@ -396,9 +366,6 @@ mod tests {
 
     #[test]
     fn sample_premultiplied_no_gray_fringe() {
-        // rgba(255,0,0,1) → transparent：中点应为半透明纯红（premultiplied），
-        // 直通 lerp 会得出暗红/灰（(127,0,0,0.5) 的 straight rgb=127——那是
-        // premult 结果当 straight 用，浏览器按 premult 合成回纯红）。
         let p = resolve_gradient(
             &lin(
                 90.0,
@@ -414,7 +381,6 @@ mod tests {
 
     #[test]
     fn sample_multi_stop_segments() {
-        // 3 stop（0 / 0.5 / 1）：t=0.25 → 首段中点；t=0.75 → 次段中点。
         let p = resolve_gradient(
             &lin(
                 90.0,
@@ -449,7 +415,7 @@ mod tests {
             333.0,
             222.0,
         );
-        p.stops[7] = [9.0, 8.0, 7.0, 6.0, 0.99]; // 未用槽也须 round-trip
+        p.stops[7] = [9.0, 8.0, 7.0, 6.0, 0.99];
         let back = GradientParams::from_bytes(&p.to_bytes());
         assert_eq!(back, p);
         assert_eq!(GradientParams::SIZE, 208);
@@ -457,7 +423,6 @@ mod tests {
 
     #[test]
     fn default_params_zero() {
-        // 非渐变节点列值恒全零（C# 侧按 program 门控，不读内容）。
         assert_eq!(GradientParams::default().to_bytes(), [0u8; 208]);
     }
 }

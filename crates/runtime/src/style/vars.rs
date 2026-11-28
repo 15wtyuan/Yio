@@ -1,15 +1,14 @@
-//! CSS custom properties resolve against winning declarations on the node, then inherited values.
+//! CSS 自定义属性先选定当前节点的声明，再在继承的变量环境中求值。
 
 use std::collections::{HashMap, HashSet};
 
-/// 解析后的 custom prop 值。`Invalid` = CSS guaranteed-invalid（环/链断）。
+/// `Invalid` 表示变量已有声明，但循环或缺失引用使它无法求值。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VarVal {
     Val(String),
     Invalid,
 }
 
-/// 一个节点的 var 环境（名字含 `--` 前缀 → 解析后值）。
 pub type VarEnv = HashMap<String, VarVal>;
 
 pub fn value_has_var(value: &str) -> bool {
@@ -30,7 +29,7 @@ pub fn variable_references(value: &str) -> impl Iterator<Item = Result<&str, Unc
     let mut offset = 0;
     std::iter::from_fn(move || {
         let start = next_var_at(value, offset)?;
-        // Validation also visits references inside a fallback even when its first choice exists.
+        // 验证时也要访问未被选用的 fallback 内的引用。
         offset = start + 4;
         Some(
             parse_var_call(value, start)
@@ -40,10 +39,7 @@ pub fn variable_references(value: &str) -> impl Iterator<Item = Result<&str, Unc
     })
 }
 
-/// 从 `var(` 起点（`value[start..start+4]` 须是 var(）解析调用体。
-/// 返回 (名字, fallback 原文, 右括号后位置)；括号不配平返 None（防御——fence 形状
-/// 门应已拦，运行时坏数据按解析失败处理）。首层逗号切 name/fallback（嵌套括号内
-/// 逗号不算——`var(--x, rgb(1, 2, 3))` 的 fallback 是整个 `rgb(1, 2, 3)`）。
+/// `start` 指向 `var(` 首字节。返回值含结束括号后的字节偏移。
 fn parse_var_call(value: &str, start: usize) -> Option<(&str, Option<&str>, usize)> {
     let b = value.as_bytes();
     let mut depth = 1usize;
@@ -68,9 +64,7 @@ fn parse_var_call(value: &str, start: usize) -> Option<(&str, Option<&str>, usiz
     None
 }
 
-/// 合并一层声明进父环境，产出子环境。`layer` 内后者覆盖前者（调用方按优先级序喂：
-/// 规则声明 → 行内 → SetVar）。`on_invalid` 收解析失败（环/链断）消息——调用方
-/// warn-once；每名字至多回调一次（memo）。
+/// 合并到父环境时，同名变量以此层最后一个声明为准，声明间可以前向引用。
 pub fn merge_env_layer(
     parent: &VarEnv,
     layer: &[(String, String)],
@@ -79,7 +73,6 @@ pub fn merge_env_layer(
     if layer.is_empty() {
         return parent.clone();
     }
-    // 胜出原始值：同名取 layer 最后一条。
     let mut raws: HashMap<&str, &str> = HashMap::with_capacity(layer.len());
     for (p, v) in layer {
         raws.insert(p.as_str(), v.as_str());
@@ -100,14 +93,11 @@ pub fn merge_env_layer(
     env
 }
 
-/// 对纯环境查表做 var() 替换（typed 声明消费端：`color: var(--accent)`）。
-/// Some = 替换后值；None = 解析失败（目标缺失/invalid 且无 fallback）→ 声明跳过。
+/// 无法解析变量且没有可用 fallback 时返回 None。
 pub fn substitute_value(value: &str, env: &VarEnv) -> Option<String> {
     substitute_with(value, &mut |name| env.get(name).cloned())
 }
 
-/// var() 替换核心：`lookup` 返回名字的当前值（Val / Invalid / None=未定义）。
-/// Val → 代入；Invalid/None → fallback（递归解析）→ 无 fallback 返 None。
 fn substitute_with(value: &str, lookup: &mut dyn FnMut(&str) -> Option<VarVal>) -> Option<String> {
     if !value_has_var(value) {
         return Some(value.to_string());
@@ -120,7 +110,7 @@ fn substitute_with(value: &str, lookup: &mut dyn FnMut(&str) -> Option<VarVal>) 
             return Some(out);
         };
         out.push_str(&value[i..var_at]);
-        let (name, fallback, after) = parse_var_call(value, var_at)?; // 括号不配平 = 防御性失败
+        let (name, fallback, after) = parse_var_call(value, var_at)?;
         let piece = match lookup(name) {
             Some(VarVal::Val(s)) => s,
             _ => substitute_with(fallback?, lookup)?,
@@ -130,8 +120,6 @@ fn substitute_with(value: &str, lookup: &mut dyn FnMut(&str) -> Option<VarVal>) 
     }
 }
 
-/// 胜出集递归解析器。`raws` = 本层胜出原始值；引用先查本层（递归解析 + memo +
-/// visiting 环检测），本层无此名再查父环境（父值已解析）。
 struct Resolver<'a> {
     raws: HashMap<&'a str, &'a str>,
     parent: &'a VarEnv,
@@ -140,9 +128,7 @@ struct Resolver<'a> {
 }
 
 impl Resolver<'_> {
-    /// 名字 → 解析结果。None = 名字既不在本层也不在父环境（未定义）。
-    /// Some(Invalid) = 定义了但坏（环/链断）——二者对消费端等价走 fallback，
-    /// 但 invalid 会作为环境条目传播给子孙。
+    /// 无效声明也会被子节点继承。只有在本层和父层都未声明时才返回 None。
     fn resolve_name(&mut self, name: &str, on_invalid: &mut dyn FnMut(&str)) -> Option<VarVal> {
         if let Some(v) = self.resolved.get(name) {
             return Some(v.clone());
@@ -195,7 +181,7 @@ mod tests {
         assert!(!value_has_var("#fff"));
         assert!(value_has_var("var(--x)"));
         assert!(value_has_var("1px solid VAR(--x)"));
-        assert!(!value_has_var("vari(--x)")); // var 后必须紧跟 (
+        assert!(!value_has_var("vari(--x)"));
         assert!(!value_has_var("--x"));
     }
 
@@ -258,7 +244,6 @@ mod tests {
 
     #[test]
     fn merge_layer_same_node_reference_ignores_declaration_order() {
-        // CSS：先选胜出再解析——--b 声明在 --a 之后（或之前）不影响 --a 看到 --b。
         let layer = vec![
             ("--a".to_string(), "var(--b)".to_string()),
             ("--b".to_string(), "red".to_string()),
@@ -305,7 +290,6 @@ mod tests {
 
     #[test]
     fn merge_layer_broken_chain_invalid() {
-        // --a: var(--missing) → --a invalid（不是未定义——有声明但链断）
         let layer = vec![("--a".to_string(), "var(--missing)".to_string())];
         let mut warnings = Vec::new();
         let e = merge_env_layer(&VarEnv::new(), &layer, &mut |m| {
@@ -318,7 +302,6 @@ mod tests {
 
     #[test]
     fn merge_layer_invalid_inherits_to_child() {
-        // invalid 随继承传播：子环境里 --bad 仍是 invalid。
         let mut parent = VarEnv::new();
         parent.insert("--bad".to_string(), VarVal::Invalid);
         let mut warnings = Vec::new();

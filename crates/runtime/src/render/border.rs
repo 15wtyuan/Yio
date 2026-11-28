@@ -1,11 +1,8 @@
-//! 彩色边框：外轮廓减内轮廓环形三角带。无背景图时拼进 Container/Button 背景同一
-//! Mesh payload（program=0 顶点色，单 draw call），边框三角序在背景之后——重叠的边框
-//! 环区边框覆盖背景，内部仅背景。
+//! 圆角边框和阴影使用与背景相同的盒坐标。
 
 use crate::scene::node::Rect;
 
-/// 四边 border 宽度（像素，已 resolve）。命名防 parse_four 的 [t,r,b,l] 索引错位。
-/// 仅作 border_ring 参数，不序列化、不进 ResolvedStyle。
+/// 已换算成像素的四边宽度。
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct BorderWidths {
     pub top: f32,
@@ -15,7 +12,6 @@ pub struct BorderWidths {
 }
 
 impl BorderWidths {
-    /// 四边同值（均匀环，等价旧 border_ring 行为）。
     pub const fn all(v: f32) -> Self {
         Self {
             top: v,
@@ -26,20 +22,7 @@ impl BorderWidths {
     }
 }
 
-/// 生成彩色圆角边框 mesh：外轮廓（外圆角矩形周边）减内轮廓（内圆角矩形周边）的环形三角带。
-///
-/// - 外半径经 CSS 邻角缩放（与 `mesh::rounded_rect` 共用 `radius_scale`），保证背景圆角
-///   与边框圆角视觉一致。
-/// - 内半径 = 外半径 − 邻边 insets（per-corner per-axis，钳 0）；内角圆心 = 外角圆心
-///   （因 `inner_corner + inner_radius = (rect 角 + inset) + (外半径 − inset) = rect 角 + 外半径
-///   = 外圆心`）。
-/// - 内外角**同分段** `max(seg_outer, seg_inner, 2)`：内角直角（内半径≤0）时
-///   `corner_arc_pts` 产 seg+1 个 corner 重复点，与外角弧顶点 1:1 配对 → 角内自动形成
-///   infill 扇（外圆内方）。
-/// - 环带三角：每对邻顶点 2 三角 `[外i, 外i+1, 内i+1] + [外i, 内i+1, 内i]`；零宽边处
-///   内外重合 → 退化三角（GPU 免费，不另跳过）。
-/// - per-axis 比例钳制（CSS 浏览器语义）：对边和超过 rect 尺寸时等比缩，防内轮廓交叉。
-/// - 返 SOA 四表（verts/uvs/colors/indices），uvs 全 0（纯色不采样）。
+/// 以两条一一对应的轮廓生成边框。对边过宽时按比例缩小，避免内轮廓交叉。
 pub fn border_ring(
     rect: &Rect,
     radii: &[(f32, f32); 4],
@@ -53,7 +36,6 @@ pub fn border_ring(
     {
         return (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     }
-    // per-axis width 钳制：对边和 > 尺寸等比缩（只缩不放）
     let (mut t, mut r, mut b, mut l) = (widths.top, widths.right, widths.bottom, widths.left);
     let xsum = l + r;
     if xsum > rw && xsum > 0.0 {
@@ -67,14 +49,10 @@ pub fn border_ring(
         t *= s;
         b *= s;
     }
-    // 外半径 CSS 邻角缩放（与 rounded_rect 共用 → 背景圆角与边框圆角一致）
     let scale = crate::render::mesh::radius_scale(radii, rw, rh);
     let sr = |rad: (f32, f32)| ((rad.0 * scale).max(0.0), (rad.1 * scale).max(0.0));
     let (tl, tr, br, bl) = (sr(radii[0]), sr(radii[1]), sr(radii[2]), sr(radii[3]));
 
-    // 直角 fast-path：四角全 0 → 8 顶点矩形环（无 per-corner 弧细分，零宽边跳过发三角）。
-    // 走原 sharp 路径保 backward-compat（build_container_with_border_emits_border_node 等
-    // 现有测试约定 sharp = 8 顶点 + 24 索引 / 零宽边跳过）。
     let all_sharp = [tl, tr, br, bl]
         .iter()
         .all(|&(rx, ry)| rx <= 0.0 || ry <= 0.0);
@@ -91,8 +69,6 @@ pub fn border_ring(
         verts.extend_from_slice(&inner);
         let uvs = vec![[0.0, 0.0]; 8];
         let colors = vec![color; 8];
-        // 每边 2 三角；width>0 才发（顶点固定 8）。序 [top, right, bottom, left] 与
-        // outer/inner 的 TL,TR,BR,BL 角序对齐：边 i 连角 i 与下一角 (i+1)%4。
         let widths_arr = [t, r, b, l];
         let mut indices = Vec::with_capacity(24);
         for (i, &w) in widths_arr.iter().enumerate() {
@@ -107,14 +83,12 @@ pub fn border_ring(
         return (verts, uvs, colors, indices);
     }
 
-    // 内半径 = 外半径 − 邻边 insets（per-corner per-axis，钳 0）。内角直角(≤0)时外圆内方。
     let itl = ((tl.0 - l).max(0.0), (tl.1 - t).max(0.0));
     let itr = ((tr.0 - r).max(0.0), (tr.1 - t).max(0.0));
     let ibr = ((br.0 - r).max(0.0), (br.1 - b).max(0.0));
     let ibl = ((bl.0 - l).max(0.0), (bl.1 - b).max(0.0));
 
     use std::f32::consts::{FRAC_PI_2, PI};
-    // 外角 (rx, ry, center, start, corner)；内角 center 复用外角 center（见上方几何推导）
     let outer_cfg: [(f32, f32, [f32; 2], f32, [f32; 2]); 4] = [
         (tl.0, tl.1, [x + tl.0, y + tl.1], PI, [x, y]),
         (
@@ -139,7 +113,6 @@ pub fn border_ring(
             [x, y + rh],
         ),
     ];
-    // 内角 corner = rect 角 + (inset_x, inset_y)；center 复用外角 center
     let inner_corner = [
         [x + l, y + t],
         [x + rw - r, y + t],
@@ -160,7 +133,7 @@ pub fn border_ring(
     for i in 0..4 {
         let (orx, ory, oc, os, ocorner) = outer_cfg[i];
         let (irx, iry) = inner_radii[i];
-        // 内外同分段：外圆内方时内角直角，corner_arc_pts 产 seg+1 个内角点 → infill 扇
+        // 内外轮廓必须有相同数量的顶点。方形内角用重复角点与外弧配对。
         let seg = seg_of(orx, ory).max(seg_of(irx, iry)).max(2);
         outer_pts.extend(crate::render::mesh::corner_arc_pts(
             ocorner, orx, ory, oc, os, seg,
@@ -182,7 +155,6 @@ pub fn border_ring(
     verts.extend_from_slice(&inner_pts);
     let uvs = vec![[0.0, 0.0]; 2 * n];
     let colors = vec![color; 2 * n];
-    // 环带三角带：每对邻顶点 2 三角。零宽边处内外重合 → 退化三角(GPU 免费，不另跳过)。
     let mut indices: Vec<u32> = Vec::with_capacity(6 * n);
     for i in 0..n_u32 {
         let ni = if i + 1 < n_u32 { i + 1 } else { 0 };
@@ -191,22 +163,7 @@ pub fn border_ring(
     (verts, uvs, colors, indices)
 }
 
-/// box-shadow 单层几何 + SDF 参数（统一 SDF 路径：inset/outer × blur=0/>0 全走 program=5）。
-///
-/// 形状 = rect 经 (ox,oy) 偏移后按 spread 外扩（outer）/内缩（inset），每角半径同步
-/// ±spread。fragment shader 据此形状算圆角矩形 SDF，再 `smoothstep` 双侧软边衰减 alpha
-/// （≈ CSS 高斯糊掉实心形状的视觉：边缘 ~50% 而非满 opacity，外侧软衰减）。
-///
-/// pad quad 覆盖范围按层方向取：
-/// - **outer**：形状外 pad ≈ 3σ 收软边尾（元素盖住形状内部，只露外侧衰减）。
-/// - **inset**：直接用元素自身 `rounded_rect` mesh —— 几何天然裁到元素圆角，免 shader
-///   再算 element clip。inset 可见区（形状外的内环 + 向心软边）全在元素内，mesh 覆盖即可。
-///
-/// `uv` = 顶点 − 形状中心（像素偏移），fragment 据此算与 transform 无关的 SDF。
-///
-/// 返回 (verts, uvs, colors, indices, params)；params = [half.x, half.y, radius, σ,
-/// inset_flag, 0]，供 program=5 SHADOW_BLUR shader 用。σ 由调用方算（blur<0.5 取 0.5 做
-/// 1px AA 硬边，否则 blur/2，RmlUi 映射）。
+/// 为一层阴影生成网格和着色器参数。UV 是相对于阴影中心的像素偏移。
 #[allow(clippy::type_complexity)]
 pub fn shadow_quad(
     rect: &Rect,
@@ -220,8 +177,6 @@ pub fn shadow_quad(
     Vec<u32>,
     [f32; 6],
 ) {
-    // 形状 rect（SDF 形状）：outer 外扩 spread / inset 内缩 spread，均再偏移 (ox,oy)。
-    // per-corner 半径同步 ±spread（CSS box-shadow：每角半径随 spread 外扩/内缩）。
     let (shape_rect, shape_radii) = if sh.inset {
         let r = Rect {
             x: rect.x + sh.ox + sh.spread,
@@ -270,8 +225,6 @@ pub fn shadow_quad(
         shape_rect.x + shape_rect.w * 0.5,
         shape_rect.y + shape_rect.h * 0.5,
     ];
-    // SDF 参数：half/radius = 形状半尺寸/四角最大半径（fragment 算 rounded-rect SDF 用），
-    // sigma = blur σ，inset_flag 区分内外阴影（flip 软边方向）。
     let half = [shape_rect.w * 0.5, shape_rect.h * 0.5];
     let radius = shape_radii.iter().map(|&(rx, _)| rx).fold(0.0f32, f32::max);
     let params = [
@@ -282,18 +235,16 @@ pub fn shadow_quad(
         if sh.inset { 1.0 } else { 0.0 },
         0.0,
     ];
-    // uv = 顶点 − 形状中心（像素偏移），fragment 据此算 rounded-rect SDF。
     let to_uv = |p: &[f32; 2]| [p[0] - center[0], p[1] - center[1]];
 
     if sh.inset {
-        // inset：padded = 元素自身 rounded_rect mesh（几何裁到元素圆角）。可见区（形状外
-        // 内环 + 向心软边）全在元素内 → mesh 覆盖即可；环/软边由 SDF 在 fragment 算。
+        // 内阴影由元素的圆角网格裁剪。
         let (verts, _tex_uv, colors, indices) =
             crate::render::mesh::rounded_rect(rect, sh.color, radii, [0.0, 0.0], [0.0, 0.0]);
         let uvs: Vec<[f32; 2]> = verts.iter().map(to_uv).collect();
         (verts, uvs, colors, indices, params)
     } else {
-        // outer：pad ≈ 3σ 外扩 quad 收软边尾（元素盖住形状内部，只露外侧衰减）。
+        // 外阴影留出三个标准差，覆盖可见的模糊区域。
         let pad = 3.0 * sigma;
         let padded = Rect {
             x: shape_rect.x - pad,
@@ -333,8 +284,6 @@ mod tests {
 
     #[test]
     fn border_ring_rect_has_outer_and_inner_loops() {
-        // 直角矩形，width=5：外轮廓 4 角 + 内轮廓 4 角 = 8 顶点，
-        // 环形三角带连外内 = 每边 2 三角 = 8 三角 = 24 索引。
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -354,7 +303,6 @@ mod tests {
 
     #[test]
     fn border_ring_inner_loop_inset_by_width() {
-        // 外角 (0,0)/(100,0)/(100,50)/(0,50)，width=5 → 内角 (5,5)/(95,5)/(95,45)/(5,45)
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -369,7 +317,6 @@ mod tests {
 
     #[test]
     fn border_ring_degenerate_rect_empty() {
-        // 退化 rect（w=0）→ 空输出，不 panic。
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -383,8 +330,6 @@ mod tests {
 
     #[test]
     fn border_ring_width_clamped_per_axis() {
-        // 四边同值超尺寸：100×50 rect，all(200) → x 方向 left+right=400>100 缩到 50+50，
-        // y 方向 top+bottom=400>50 缩到 25+25。内轮廓不交叉、不越界。
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -404,7 +349,6 @@ mod tests {
 
     #[test]
     fn border_ring_uvs_all_zero() {
-        // 纯色边框不采样纹理，UV 全 0（program=0 顶点色 × 白 1×1 纹理 = 顶点色）。
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -418,7 +362,6 @@ mod tests {
 
     #[test]
     fn shadow_quad_outer_pads_3sigma_and_uv_is_center_offset() {
-        // outer：形状 = rect+(ox,oy) 外扩 spread；padded = shape + 3σ；uv = vert - shape_center。
         use crate::style::resolved::BoxShadow;
         let r = Rect {
             x: 10.0,
@@ -434,20 +377,16 @@ mod tests {
             color: [0.0, 0.0, 0.0, 0.5],
             inset: false,
         };
-        let sigma = 0.5; // blur=0 → 1px AA σ（调用方算）
+        let sigma = 0.5;
         let (v, uv, colors, idx, params) = shadow_quad(&r, &[(0.0, 0.0); 4], &sh, sigma);
-        // 形状 = rect+(2,3) 外扩 5：x=7,y=18,w=90,h=50 → center=(52,43)
-        // padded = shape + 3σ(=1.5)：x_min = 7 - 1.5 = 5.5
         assert_eq!(v.len(), 4, "outer padded quad = 4 顶点");
         assert_eq!(idx, vec![0, 1, 2, 0, 2, 3]);
         let x_min = v.iter().map(|p| p[0]).fold(f32::MAX, f32::min);
         assert!((x_min - 5.5).abs() < 1e-3, "outer x_min = shape.x - 3σ");
-        // uv = vert - center(52,43)：TL vert (5.5,16.5) → uv.x = 5.5-52 = -46.5
         assert!(
             (uv[0][0] - (-46.5)).abs() < 1e-3,
             "uv = vert - shape_center"
         );
-        // params: half=(45,25), radius=0, sigma=0.5, inset=0
         assert!((params[0] - 45.0).abs() < 1e-3, "half.x = shape.w/2 = 45");
         assert!((params[3] - sigma).abs() < 1e-3, "params.sigma = σ");
         assert!(params[4].abs() < 1e-6, "outer → inset_flag=0");
@@ -456,8 +395,6 @@ mod tests {
 
     #[test]
     fn shadow_quad_inset_uses_element_mesh_and_uv_is_center_offset() {
-        // inset：padded = 元素自身 rounded_rect mesh（几何裁圆角）；uv = vert - shape_center。
-        // 可见区（形状外内环 + 向心软边）全在元素内，mesh 覆盖即可。
         use crate::style::resolved::BoxShadow;
         let r = Rect {
             x: 0.0,
@@ -475,19 +412,15 @@ mod tests {
             inset: true,
         };
         let (v, uv, colors, idx, params) = shadow_quad(&r, &[(0.0, 0.0); 4], &sh, sigma);
-        // 形状 = rect 内缩 10：center=(50,50)，half=(40,40)。
-        // inset padded = 元素 rect（非 shape+pad）：x_min = rect.x = 0
         let x_min = v.iter().map(|p| p[0]).fold(f32::MAX, f32::min);
         assert!(
             (x_min - 0.0).abs() < 1e-3,
             "inset padded = 元素 rect，x_min=0"
         );
-        // uv = vert - shape_center(50,50)：TL vert (0,0) → uv (-50,-50)（顶点序不保证，查集合）
         let uv_has_tl = uv
             .iter()
             .any(|p| (p[0] - (-50.0)).abs() < 1e-3 && (p[1] - (-50.0)).abs() < 1e-3);
         assert!(uv_has_tl, "uv 集合含 TL = vert - shape_center");
-        // params: half=40, radius=0, sigma=4, inset=1
         assert!((params[0] - 40.0).abs() < 1e-3, "half.x=40");
         assert!((params[3] - sigma).abs() < 1e-3, "params.sigma=σ");
         assert!((params[4] - 1.0).abs() < 1e-3, "inset_flag=1");
@@ -497,7 +430,6 @@ mod tests {
 
     #[test]
     fn shadow_quad_inset_negative_size_empty() {
-        // inset spread > rect 半尺寸 → shape 负宽高 → 空输出（不 panic）。
         use crate::style::resolved::BoxShadow;
         let r = Rect {
             x: 0.0,
@@ -519,7 +451,6 @@ mod tests {
 
     #[test]
     fn border_ring_single_side_bottom_only() {
-        // border-bottom:1px：只底边有宽 → 只发底边 2 三角 = 6 索引；顶点固定 8（4 未引用）。
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -540,7 +471,6 @@ mod tests {
 
     #[test]
     fn border_ring_asymmetric_four_sides() {
-        // 四边各自宽度：内角 = (left, top) / (rw-right, top) / (rw-right, rh-bottom) / (left, rh-bottom)
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -557,7 +487,6 @@ mod tests {
         let (verts, _u, _c, idx) = border_ring(&r, &radii, widths, [1.0; 4]);
         let xs: Vec<f32> = verts.iter().map(|v| v[0]).collect();
         let ys: Vec<f32> = verts.iter().map(|v| v[1]).collect();
-        // inner TL = (5, 2), inner TR = (97, 2), inner BR = (97, 46), inner BL = (5, 46)
         assert!(
             xs.contains(&5.0) && xs.contains(&97.0),
             "内轮廓 x = left/right 缩进"
@@ -571,8 +500,6 @@ mod tests {
 
     #[test]
     fn border_ring_asymmetric_winding_consistent_ccw() {
-        // 非对称宽度四边全发：每边 2 三角 = 8 三角。每三角形有符号面积须全同号
-        // （一致 CCW winding），否则后端 back-face cull 会漏绘某条带。
         fn signed_area(verts: &[[f32; 2]], a: u32, b: u32, c: u32) -> f32 {
             let pa = verts[a as usize];
             let pb = verts[b as usize];
@@ -612,7 +539,6 @@ mod tests {
 
     #[test]
     fn border_ring_opposite_sides_exceed_width_clamped() {
-        // left+right > rw → per-axis 比例缩（CSS 语义）。left=80,right=40,rw=100 → scale=100/120
         let r = Rect {
             x: 0.0,
             y: 0.0,
@@ -627,8 +553,6 @@ mod tests {
             left: 80.0,
         };
         let (verts, _u, _c, _idx) = border_ring(&r, &radii, widths, [1.0; 4]);
-        // 钳后 left≈66.67, right≈33.33；inner TL.x = x+left ≈ 66.67, inner TR.x = x+rw-right ≈ 66.67
-        // → inner 宽 ≈ 0（塌缩），但不交叉（无负坐标越界）
         let xs: Vec<f32> = verts.iter().map(|v| v[0]).collect();
         assert!(
             xs.iter().all(|&x| (0.0..=100.0).contains(&x)),

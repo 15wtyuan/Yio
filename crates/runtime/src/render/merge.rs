@@ -1,4 +1,4 @@
-//! Merge consecutive draw rows only when their geometry can share a host object and material.
+//! 连续绘制行共用一个宿主对象时，保留整批的材质与交互身份。
 
 use super::node::{ChangeLevel, EffectBlock, MaskContext, NodePayload, RenderNode};
 use std::collections::{HashMap, HashSet};
@@ -83,8 +83,7 @@ pub(super) fn merge_adjacent(
                 .count();
             if count > 0 {
                 let rest = &remaining[..count];
-                // The host identifies the batch by its lowest node ID and rebases vertices
-                // against that node's translation. Paint order still follows the last drawn row.
+                // 宿主以最小节点 ID 和该节点的平移为整批绘制的基准。
                 let anchor = rest
                     .iter()
                     .fold(&first, |a, b| if a.node_id < b.node_id { a } else { b });
@@ -137,7 +136,6 @@ mod tests {
     use super::*;
     use crate::render::node::{BlendMode, ChangeLevel, MaskContext};
 
-    /// mesh_node 带 image_path（None=纯色，Some=图 path）。
     fn mesh_node(
         id: u64,
         path: Option<&str>,
@@ -180,11 +178,9 @@ mod tests {
 
     #[test]
     fn two_same_drawstate_merge_into_one() {
-        // A(a.png,sk0) B(a.png,sk1) 同 alpha=1.0 → 1 merged：8 verts / 12 indices。
-        // colors.a 不烤 alpha（走 _Alpha uniform）；merged.alpha = 子 alpha。
         let nodes = vec![
             mesh_node(5, Some("a.png"), 0, 1.0, 0.0),
-            mesh_node(3, Some("a.png"), 1, 1.0, 100.0), // 同 alpha
+            mesh_node(3, Some("a.png"), 1, 1.0, 100.0),
         ];
         let out = merge_meshes(&Default::default(), nodes);
         assert_eq!(out.len(), 1, "2 同 DrawState → 1 merged");
@@ -199,16 +195,13 @@ mod tests {
                 assert_eq!(verts.len(), 8, "2×4 verts");
                 assert_eq!(indices.len(), 12, "2×6 indices");
                 assert_eq!(*image_path, Some("a.png".to_string()));
-                // colors.a 不烤 alpha（原始 1.0）。
                 for c in colors {
                     assert!((c[3] - 1.0).abs() < 1e-6, "colors.a 不烤 alpha（原始1.0）");
                 }
             }
             _ => panic!("expected Mesh"),
         }
-        // 锚 node_id = min(5,3) = 3。
         assert_eq!(out[0].node_id, 3, "锚 = batch 内最小 node_id");
-        // merged world_matrix=IDENTITY / alpha=1.0（子 alpha）。
         assert!(crate::transform::is_identity(&out[0].world_matrix));
         assert!((out[0].alpha - 1.0).abs() < 1e-6);
     }
@@ -235,7 +228,6 @@ mod tests {
 
     #[test]
     fn index_offset_correct_for_three_nodes() {
-        // 3 节点同 DrawState → merged indices 第二组 +4、第三组 +8。
         let nodes = vec![
             mesh_node(1, Some("a.png"), 0, 1.0, 0.0),
             mesh_node(2, Some("a.png"), 1, 1.0, 50.0),
@@ -244,7 +236,6 @@ mod tests {
         let out = merge_meshes(&Default::default(), nodes);
         assert_eq!(out.len(), 1);
         if let NodePayload::Mesh { indices, .. } = &out[0].payload {
-            // 第一组 [0,1,2,0,2,3]，第二组 +4 [4,5,6,4,6,7]，第三组 +8 [8,9,10,8,10,11]。
             assert_eq!(
                 indices,
                 &vec![0u32, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11]
@@ -256,7 +247,6 @@ mod tests {
 
     #[test]
     fn different_drawstate_stay_separate() {
-        // A(a.png) B(b.png) 同 mask_context 但 path 不同 → 不合并。
         let nodes = vec![
             mesh_node(1, Some("a.png"), 0, 1.0, 0.0),
             mesh_node(2, Some("b.png"), 1, 1.0, 100.0),
@@ -267,19 +257,16 @@ mod tests {
 
     #[test]
     fn non_pure_translation_node_does_not_merge() {
-        // 两同 DrawState Mesh，其一 world_matrix 非纯平移（旋转）→ 不合并
         use crate::transform;
         let mut a = mesh_node(1, Some("a.png"), 0, 1.0, 0.0);
-        a.world_matrix = transform::from_rotate(0.5); // 非纯平移
-        let b = mesh_node(2, Some("a.png"), 1, 1.0, 100.0); // 纯平移（IDENTITY）
+        a.world_matrix = transform::from_rotate(0.5);
+        let b = mesh_node(2, Some("a.png"), 1, 1.0, 100.0);
         let out = merge_meshes(&Default::default(), vec![a, b]);
         assert_eq!(out.len(), 2, "非纯平移节点 break merge");
     }
 
     #[test]
     fn two_same_atlas_text_nodes_merge() {
-        // text 现产 Mesh(program=1)，同 atlas path 允合批。
-        // 两 text 节点同 program=1 同 image_path → merge 成 1 个 8-vert Mesh。
         let mut t1 = mesh_node(1, Some("yio://font-atlas/p0"), 0, 1.0, 0.0);
         t1.payload = NodePayload::Mesh {
             verts: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]],
@@ -310,7 +297,6 @@ mod tests {
         }
     }
 
-    /// 字形图集依赖文字着色器解码。
     #[test]
     fn merged_text_mesh_preserves_program_one() {
         let mut t1 = mesh_node(1, Some("yio://font-atlas/p0"), 0, 1.0, 0.0);
@@ -354,10 +340,9 @@ mod tests {
 
     #[test]
     fn different_alpha_do_not_merge() {
-        // alpha 剥离后：不同 alpha 不能合一个 draw call（uniform 单值）。
         let nodes = vec![
             mesh_node(1, Some("a.png"), 0, 1.0, 0.0),
-            mesh_node(2, Some("a.png"), 1, 0.5, 100.0), // 不同 alpha
+            mesh_node(2, Some("a.png"), 1, 0.5, 100.0),
         ];
         let out = merge_meshes(&Default::default(), nodes);
         assert_eq!(out.len(), 2, "不同 alpha → 不合并");
@@ -365,7 +350,6 @@ mod tests {
 
     #[test]
     fn same_alpha_still_merge_no_bake() {
-        // 同 alpha 仍合并；但 colors.a 不烤 alpha（走 uniform）。
         let nodes = vec![
             mesh_node(1, Some("a.png"), 0, 0.5, 0.0),
             mesh_node(2, Some("a.png"), 1, 0.5, 100.0),
@@ -383,9 +367,6 @@ mod tests {
         );
     }
 
-    /// Bug: mesh_key previously omitted color_matrix, so nodes with different
-    /// color filters (grayscale vs sepia) got the same key and were merged,
-    /// silently dropping the filter data (merge_batch hardcoded [0;20]).
     #[test]
     fn different_color_matrix_yields_different_mesh_key() {
         let grayscale = [
@@ -429,8 +410,6 @@ mod tests {
         assert_eq!(merge_meshes(&Default::default(), vec![n1, n2]).len(), 2);
     }
 
-    /// Regression: same color_matrix (even non-zero) → same mesh_key → still mergeable.
-    /// The merged batch must preserve the inherited color_matrix, not zero it out.
     #[test]
     fn same_color_matrix_still_merges_and_preserves_filter() {
         let grayscale = [
@@ -474,7 +453,6 @@ mod tests {
         let out = merge_meshes(&Default::default(), nodes);
         assert_eq!(out.len(), 1, "同 color_matrix 仍可合并");
 
-        // merged batch must inherit the non-zero color_matrix, not zero it out.
         match &out[0].payload {
             NodePayload::Mesh {
                 color_matrix,
@@ -493,10 +471,9 @@ mod tests {
 
     #[test]
     fn control_node_id_excluded_from_merge() {
-        // 宿主按节点标识更新控件，控件必须拥有独立的绘制行。
         let nodes = vec![
-            mesh_node(10, None, 0, 1.0, 0.0),   // 控件
-            mesh_node(11, None, 1, 1.0, 100.0), // 同 DrawState 邻居
+            mesh_node(10, None, 0, 1.0, 0.0),
+            mesh_node(11, None, 1, 1.0, 100.0),
         ];
         let control_ids: std::collections::HashSet<u64> = [10u64].iter().copied().collect();
         let out = merge_meshes(&control_ids, nodes);

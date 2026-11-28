@@ -1,20 +1,16 @@
-//! CSS filter → 4×5 颜色矩阵（照搬 fgui ColorFilter.cs）。
-//! 矩阵行主序 20 float：[r0c0..r0c3, off0, r1c0..r1c3, off1, r2c0..r2c3, off2, r3c0..r3c3, off3]。
-//! alpha 行恒 (0,0,0,1,0) → alpha 不变。
+//! CSS 滤镜使用行主序 4×5 RGBA 矩阵，末列为颜色偏移。算法源自 FairyGUI ColorFilter。
 
 const LUMA_R: f32 = 0.299;
 const LUMA_G: f32 = 0.587;
 const LUMA_B: f32 = 0.114;
 
-/// 单位矩阵（无 filter）。
+/// 不改变输入颜色的矩阵。
 pub const IDENTITY: [f32; 20] = [
     1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
     0.0,
 ];
 
-/// grayscale(1) = AdjustSaturation(-1)。
 pub fn grayscale() -> [f32; 20] {
-    // sat=0, invSat=1 → 行 r = (LUMA_r, LUMA_g, LUMA_b, 0, 0)
     let mut m = IDENTITY;
     m[0] = LUMA_R;
     m[1] = LUMA_G;
@@ -28,25 +24,21 @@ pub fn grayscale() -> [f32; 20] {
     m
 }
 
-/// sepia(1) = 标准棕褐 tint（W3C 滤镜矩阵）。
+/// W3C sepia 滤镜的全强度矩阵。
 pub fn sepia() -> [f32; 20] {
     let mut m = IDENTITY;
-    // R' = 0.393R + 0.769G + 0.189B
     m[0] = 0.393;
     m[1] = 0.769;
     m[2] = 0.189;
-    // G' = 0.349R + 0.686G + 0.168B
     m[5] = 0.349;
     m[6] = 0.686;
     m[7] = 0.168;
-    // B' = 0.272R + 0.534G + 0.131B
     m[10] = 0.272;
     m[11] = 0.534;
     m[12] = 0.131;
     m
 }
 
-/// brightness(n) = CSS 乘法 rgb×n（n=1 不变）。对角 n，offset 0。
 pub fn brightness(n: f32) -> [f32; 20] {
     let mut m = IDENTITY;
     m[0] = n;
@@ -55,7 +47,6 @@ pub fn brightness(n: f32) -> [f32; 20] {
     m
 }
 
-/// contrast(n) = AdjustContrast(n-1)。s=n, o=128/255*(1-s)。
 pub fn contrast(n: f32) -> [f32; 20] {
     let s = n;
     let o = 128.0 / 255.0 * (1.0 - s);
@@ -69,7 +60,6 @@ pub fn contrast(n: f32) -> [f32; 20] {
     m
 }
 
-/// saturate(n) = AdjustSaturation(n-1)。
 pub fn saturate(n: f32) -> [f32; 20] {
     let sat = n;
     let inv = 1.0 - sat;
@@ -86,12 +76,10 @@ pub fn saturate(n: f32) -> [f32; 20] {
     m
 }
 
-/// hue-rotate(deg) = AdjustHue(deg/180)。
 pub fn hue_rotate(deg: f32) -> [f32; 20] {
     let v = deg.to_radians();
     let (cos, sin) = (v.cos(), v.sin());
     let mut m = IDENTITY;
-    // 照搬 fgui AdjustHue 行 0/1/2（行 3 alpha 不变）
     m[0] = LUMA_R + cos * (1.0 - LUMA_R) + sin * (-LUMA_R);
     m[1] = LUMA_G + cos * (-LUMA_G) + sin * (-LUMA_G);
     m[2] = LUMA_B + cos * (-LUMA_B) + sin * (1.0 - LUMA_B);
@@ -104,7 +92,6 @@ pub fn hue_rotate(deg: f32) -> [f32; 20] {
     m
 }
 
-/// invert(1)。
 pub fn invert() -> [f32; 20] {
     let mut m = IDENTITY;
     m[0] = -1.0;
@@ -116,9 +103,7 @@ pub fn invert() -> [f32; 20] {
     m
 }
 
-/// 矩阵相乘 a ∘ b（fgui ConcatValues）：result = a × b。
-/// 4 行 × 5 列，行主序。result[r][c] = sum_k a[r][k] * b[k][c]（c<4），
-/// c=4（offset 列）= sum_k a[r][k]*b[k][4] + a[r][4]。
+/// 先应用 b，再应用 a。最后一列保存仿射偏移。
 pub fn concat(a: &[f32; 20], b: &[f32; 20]) -> [f32; 20] {
     let mut out = [0.0; 20];
     for r in 0..4 {
@@ -143,26 +128,22 @@ mod tests {
     #[test]
     fn identity_is_unit() {
         let m = IDENTITY;
-        // 行主序：对角线 1，其余 0
         assert_eq!(m[0], 1.0);
         assert_eq!(m[6], 1.0);
         assert_eq!(m[12], 1.0);
         assert_eq!(m[18], 1.0);
         assert_eq!(m[1], 0.0);
-        assert_eq!(m[4], 0.0); // off-diag + offset 列
+        assert_eq!(m[4], 0.0);
     }
 
     #[test]
     fn grayscale_matches_fgui_saturation_neg1() {
-        // fgui AdjustSaturation(-1)：sat=0, invSat=1 → 行 0 = (LUMA_R, LUMA_G, LUMA_B, 0, 0)
         let m = grayscale();
         assert!((m[0] - 0.299).abs() < 1e-4, "grayscale[0]=LUMA_R");
         assert!((m[1] - 0.587).abs() < 1e-4, "grayscale[1]=LUMA_G");
         assert!((m[2] - 0.114).abs() < 1e-4, "grayscale[2]=LUMA_B");
-        // 行 1/2 同（灰度 = 三通道按 luma 混合）
         assert!((m[5] - 0.299).abs() < 1e-4);
         assert!((m[10] - 0.299).abs() < 1e-4);
-        // alpha 行 (0,0,0,1,0)
         assert_eq!(m[18], 1.0);
     }
 
@@ -174,8 +155,8 @@ mod tests {
         assert_eq!(m[12], -1.0);
         assert_eq!(m[4], 1.0);
         assert_eq!(m[9], 1.0);
-        assert_eq!(m[14], 1.0); // offset +1
-        assert_eq!(m[18], 1.0); // alpha 不变
+        assert_eq!(m[14], 1.0);
+        assert_eq!(m[18], 1.0);
     }
 
     #[test]
@@ -187,7 +168,6 @@ mod tests {
 
     #[test]
     fn concat_grayscale_twice_equals_once() {
-        // 灰化幂等：grayscale ∘ grayscale = grayscale
         let once = grayscale();
         let twice = concat(&once, &once);
         for i in 0..20 {
@@ -197,7 +177,6 @@ mod tests {
 
     #[test]
     fn brightness_multiplies() {
-        // CSS brightness(1.2) = rgb×1.2（乘法）：对角 1.2，offset 0。
         let m = brightness(1.2);
         assert!((m[0] - 1.2).abs() < 1e-4, "brightness 对角=1.2");
         assert!((m[6] - 1.2).abs() < 1e-4);
@@ -210,7 +189,6 @@ mod tests {
         let s = sepia();
         let g = grayscale();
         assert_ne!(s, g, "sepia 不能再退化成 grayscale");
-        // 标准 sepia 矩阵关键值：R 行 [0.393, 0.769, 0.189]
         assert!((s[0] - 0.393).abs() < 1e-3, "sepia R 行 c0 ≈ 0.393");
         assert!((s[1] - 0.769).abs() < 1e-3);
         assert!((s[2] - 0.189).abs() < 1e-3);

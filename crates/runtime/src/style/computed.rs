@@ -1,12 +1,6 @@
-//! Cascade 解析后的对外只读样式快照（typed，core 内部用）。
-//!
-//! 从 `ResolvedStyle` 投影一个 curated 子集——排除 internal set-ness 位图（cascade 实现
-//! 细节，不泄漏出 core）、taffy 几何（size/min/max/margin/padding 是 layout 产物，走
-//! `get_node_layout_rect` 出口）、复杂视觉（gradient/filter/shadow/transform/text-effects，
-//! 留视觉束）。供 `Stage::get_node_computed_style` + 集成断言消费。
+//! 向宿主公开级联后的样式快照。跨语言布局由 `ComputedNodeStyleRepr` 定义。
 use crate::style::resolved::{DisplayMode, OverflowMode, ResolvedStyle, TextAlign};
 
-/// Cascade 解析后的非几何样式快照（typed）。跨 FFI 由 `ComputedNodeStyleRepr` 稳定化。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ComputedNodeStyle {
     pub display_mode: DisplayMode,
@@ -25,7 +19,6 @@ pub struct ComputedNodeStyle {
 }
 
 impl ComputedNodeStyle {
-    /// 从 cascade 后的 `ResolvedStyle`（`Node.style`，rematch 覆写值）投影对外子集。
     pub fn from_resolved(r: &ResolvedStyle) -> Self {
         Self {
             display_mode: r.display_mode,
@@ -39,7 +32,7 @@ impl ComputedNodeStyle {
             font_size: r.font_size,
             font_weight: r.font_weight,
             text_align: r.text_align,
-            // 有效倍数（px 形已按本元素 font_size 换算）——对外只读面不给双槽细节。
+            // 宿主读取相对字号的行高倍数。
             line_height: r.effective_line_height(),
             letter_spacing: r.letter_spacing,
         }
@@ -84,7 +77,6 @@ mod tests {
 
     #[test]
     fn from_resolved_defaults_match_resolved_default() {
-        // 默认 ResolvedStyle → 投影反映默认（flex row / opacity 1 / font 16 / 无背景）。
         let r = ResolvedStyle::default();
         let c = ComputedNodeStyle::from_resolved(&r);
         assert_eq!(c.display_mode, DisplayMode::Flex);

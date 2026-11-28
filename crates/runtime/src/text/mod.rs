@@ -1,4 +1,4 @@
-//! Text 层：字体度量 + 断行 → TextLayout SOA 三表（glyphs/runs/lines）。
+//! 文字排版按行组织，每行按样式分段，段中保存字形的位置与字体。
 
 pub mod atlas;
 pub mod font_effect;

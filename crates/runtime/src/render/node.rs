@@ -2,21 +2,16 @@
 
 use serde::Serialize;
 
-/// mask 上下文（rect clip 层级）。
-///
-/// `MaskContext(0)` = 无 clip；`>0` = clip 层级 id（用出现序作 id）。
-/// 由 `batch::assign_sort_keys` 在 BatchingRoot（clip_rect 的 Container）上开新层级，
-/// 子树继承。
+/// 0 表示没有裁剪。其他值标识宿主需要相交的一组裁剪条目。
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq, Hash)]
 pub struct MaskContext(pub u32);
 
-/// 混合模式。仅 Normal。
 #[derive(Debug, Clone, Copy, Serialize, PartialEq)]
 pub enum BlendMode {
     Normal,
 }
 
-/// 帧级变更级别（与 payload_kind「是什么」正交，表示「这帧变了什么」）。
+/// 宿主据此决定复用、更新表头或重建网格。
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[repr(u8)]
 pub enum ChangeLevel {
@@ -33,14 +28,13 @@ pub enum NodePayload {
         uvs: Vec<[f32; 2]>,
         colors: Vec<[f32; 4]>,
         indices: Vec<u32>,
-        image_path: Option<String>, // None=纯色，Some=图片 path 或合成 atlas path
+        image_path: Option<String>,
         program: u32,
-        color_matrix: [f32; 20], // ColorFilter 矩阵；program≠3/4 全零
+        color_matrix: [f32; 20],
     },
 }
 
-/// 单个 underlay（shadow）槽：偏移采样 distance + softness（shadow blur 近似）+ 色。
-/// color.a=0 → 该槽未启用（shader 据此跳过，effect 无 flags，参数隐含启用）。
+/// 阴影的 alpha 为零时，着色器跳过该槽。
 #[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 pub struct UnderlaySlot {
     pub offset_x: f32,
@@ -61,8 +55,7 @@ pub struct EffectBlock {
 }
 
 impl EffectBlock {
-    /// 序列化定长（32 × f32 = 128 字节，小端）。字段顺序固定，FFI blob 写出与 C# 解析、
-    /// dirty hash 共用此方法（DRY）。字段顺序 = outline / underlay[3] / glow / blur。
+    /// 宿主按 32 个小端 f32 依次读取描边、三个阴影、发光和模糊参数。
     pub const SIZE: usize = 128;
 
     pub fn to_bytes(&self) -> [u8; Self::SIZE] {
@@ -96,7 +89,6 @@ impl EffectBlock {
     }
 }
 
-/// 已排序批次中的一行。
 #[derive(Debug, Clone, Serialize)]
 pub struct RenderNode {
     pub node_id: u64,
@@ -126,7 +118,6 @@ mod serde_smoke_tests {
     use super::*;
     #[test]
     fn render_node_serializes_to_json() {
-        // 契约：RenderNode 必须能 serde_json::to_string。
         let rn = RenderNode {
             node_id: 0,
             mount_root_id: 0,
