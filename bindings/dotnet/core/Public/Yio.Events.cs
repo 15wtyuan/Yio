@@ -1,17 +1,4 @@
-// Yio Frozen Public API: Events
-//
-// ⚠️ 关键契约——每个 typed event struct 实现 IRouteEvent + IRouteEventCore（暴露 _core 引用）
-// 并声明 internal static byte EventType 属性（订阅表 key，EventTypeCache<T> 反射解析）。
-// EventBus.Dispatch 经约束泛型调用 evt.Core 读共享 core 引用（零装箱零别名）。
-// 历史坑：曾要求 _core 为首 field 并用 Unsafe.As/__refvalue 做 offset-0 别名——Unsafe 类
-// Unity 2021.3 Mono corlib 没有；__refvalue（refanyval）Mono 校验类型不符抛
-// InvalidCastException。接口约束调用后 struct 字段顺序不再受约束。
-
 using System;
-
-// 下文每个 typed event struct 持 internal static byte EventType 属性，名字与 core 的 EventType
-// enum 同名——struct 成员查找会遮蔽外层 enum。别名 YioEventType 让属性表达式体内能解析到 enum。
-using YioEventType = Yio.EventType;
 
 #pragma warning disable CS0169, CS0067, CS0649
 
@@ -29,35 +16,16 @@ namespace Yio
         void PreventDefault();
     }
 
-    /// <summary>
-    /// 订阅句柄（<see cref="Node.On{T}"/> 返回值）。Dispose 退订对应 handler。
-    ///
-    /// 设计：EventBus.Subscribe 在录入订阅表后 new EventRegistration(unsubscribeAction)
-    /// 把退订闭包交回调用方；Dispose 调闭包 → EventBus.Remove 从订阅表移 entry。
-    /// 幂等：二次 Dispose no-op（<c>_disposed</c> flag 拦）。订阅随 Node.Dispose 自动清理
-    /// —— Node.Dispose 走 evict 路径不调本类 Dispose，但订阅表通过
-    /// NodeId 查询命中已 evict 节点是无效订阅；EventBus 不会主动清，由 GC 回收 Node 后
-    /// 弱引用路径清理（弱引用清理未实装：业务侧 Dispose reg 即可）。
-    /// </summary>
     public sealed class EventRegistration : IDisposable
     {
-        Action _unsubscribe;
-        bool _disposed;
-
-        /// <summary>
-        /// 投影层内部：EventBus.Subscribe 调，传退订闭包。公共 API 无构造（业务从 On&lt;T&gt; 拿现成 reg）。
-        /// </summary>
-        internal EventRegistration(Action unsubscribe) { _unsubscribe = unsubscribe; }
-
-        /// <summary>
-        /// 退订。幂等（二次调 no-op）。不抛——handler 内调 Dispose（罕见但合法）也安全。
-        /// </summary>
+        Action unsubscribe;
+        internal EventRegistration(Action unsubscribe) => this.unsubscribe = unsubscribe;
+        internal void Forget() => unsubscribe = null;
         public void Dispose()
         {
-            if (_disposed) return;
-            _disposed = true;
-            _unsubscribe?.Invoke();
-            _unsubscribe = null;   // 释放闭包引用（防闭包捕获的 handler/target 长寿）
+            var remove = unsubscribe;
+            unsubscribe = null;
+            remove?.Invoke();
         }
     }
 
@@ -76,8 +44,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        /// <summary>EventBus 订阅表 key（对齐 core <see cref="EventType"/>）。</summary>
-        internal static byte EventType => (byte)YioEventType.Down;
         public YioVector2 Position { get { return _position; } }
         public PointerButton Button { get { return _button; } }
         public int TouchId { get { return _touchId; } }
@@ -98,7 +64,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.Up;
         public YioVector2 Position { get { return _position; } }
         public PointerButton Button { get { return _button; } }
         public int TouchId { get { return _touchId; } }
@@ -120,7 +85,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.Move;
         public YioVector2 Position { get { return _position; } }
         public float DeltaX { get { return _deltaX; } }
         public float DeltaY { get { return _deltaY; } }
@@ -140,7 +104,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.RollOver;
         public YioVector2 Position { get { return _position; } }
     }
 
@@ -157,7 +120,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.RollOut;
         public YioVector2 Position { get { return _position; } }
     }
 
@@ -180,7 +142,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.LongPress;
         public YioVector2 Position { get { return _position; } }
         public int TouchId { get { return _touchId; } }
     }
@@ -199,7 +160,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.Click;
         public YioVector2 Position { get { return _position; } }
         public int ClickCount { get { return _clickCount; } }
     }
@@ -218,7 +178,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.DragStart;
         public YioVector2 Position { get { return _position; } }
         public YioVector2 StartPosition { get { return _startPosition; } }
     }
@@ -238,7 +197,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.DragMove;
         public YioVector2 Position { get { return _position; } }
         public float DeltaX { get { return _deltaX; } }
         public float DeltaY { get { return _deltaY; } }
@@ -257,7 +215,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.DragEnd;
         public YioVector2 Position { get { return _position; } }
     }
 
@@ -276,7 +233,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.KeyDown;
         public YioKeyCode Key { get { return _key; } }
         public KeyModifiers Modifiers { get { return _modifiers; } }
         public bool Repeat { get { return _repeat; } }
@@ -296,7 +252,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.KeyUp;
         public YioKeyCode Key { get { return _key; } }
         public KeyModifiers Modifiers { get { return _modifiers; } }
     }
@@ -314,7 +269,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.FocusIn;
         public Node PreviousFocused { get { return _previousFocused; } }
     }
 
@@ -331,7 +285,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.FocusOut;
         public Node NewFocused { get { return _newFocused; } }
     }
 
@@ -351,7 +304,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.ScrollChanged;
         public float ScrollX { get { return _scrollX; } }
         public float ScrollY { get { return _scrollY; } }
         public float DeltaX { get { return _deltaScrollX; } }
@@ -387,7 +339,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.AnimationStart;
         public string AnimationName { get { return _animationName; } }
     }
 
@@ -405,7 +356,6 @@ namespace Yio
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
         // 经 TweenComplete（core 产，prop 名装 click_count）。
-        internal static byte EventType => (byte)YioEventType.AnimationEnd;
         public string AnimationName { get { return _animationName; } }
     }
 
@@ -423,7 +373,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.AnimationIteration;
         public string AnimationName { get { return _animationName; } }
         public int IterationCount { get { return _iterationCount; } }
     }
@@ -445,7 +394,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.AnimationKey;
         public string AnimationName { get { return _animationName; } }
         public float Percent { get { return _percent; } }
     }
@@ -464,7 +412,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.AnimationHook;
         public string AnimationName { get { return _animationName; } }
         public string HookName { get { return _hookName; } }
     }
@@ -483,7 +430,6 @@ namespace Yio
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
         // 经 TweenComplete（core 产，prop 名装 click_count）。
-        internal static byte EventType => (byte)YioEventType.TransitionEnd;
         public string PropertyName { get { return _propertyName; } }
     }
 
@@ -508,7 +454,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.ValueChanged;
         internal float Value { get { return _value; } }
     }
 
@@ -525,7 +470,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.CheckedChanged;
         internal bool Checked { get { return _checked; } }
     }
 
@@ -542,7 +486,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.ChangeCommitted;
         internal float Value { get { return _value; } }
     }
 
@@ -562,7 +505,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.Submitted;
     }
 
     // Dropdown 选中项变更（core EVT_SELECTION_CHANGED，touch_id=新 selected_index）。route struct 携 raw
@@ -582,7 +524,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.SelectionChanged;
         internal int NewIndex { get { return _newIndex; } }
     }
 
@@ -601,7 +542,6 @@ namespace Yio
         public void StopPropagation() => _core.StopPropagation();
         public void PreventDefault() => _core.PreventDefault();
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.ExpandChanged;
         /// <summary>展开新态（true=展开 / false=折叠）。</summary>
         public bool Expanded { get { return _expanded; } }
     }
@@ -621,7 +561,6 @@ namespace Yio
         public void PreventDefault() => _core.PreventDefault();
         public bool ImmediatePropagationStopped => _core._immediateStopped;
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
-        internal static byte EventType => (byte)YioEventType.PageChanged;
         /// <summary>落定页码（吸附点序，0 起）。</summary>
         public int PageIndex { get { return _pageIndex; } }
     }

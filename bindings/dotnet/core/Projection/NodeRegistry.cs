@@ -103,6 +103,7 @@ namespace Yio
         {
             if (_nodes.TryGetValue(id, out var n))
             {
+                _ctx._eventBus.RemoveNode(id);
                 n._ctx.ReleaseAnimations(id);
                 _dirtyStyles.Remove(n);
                 _dirtyTransforms.Remove(n);

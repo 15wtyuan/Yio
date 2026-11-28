@@ -35,6 +35,22 @@ public partial class GameProbe : Godot.Node
 
             void Collect() { inventory++; label.TextContent = "Items " + inventory; }
             void Retired() { retiredClicks++; }
+            int oneShot = 0;
+            button.On<ClickEvent>(e =>
+            {
+                oneShot++;
+                if (oneShot == 1)
+                    context._eventBus.Dispatch(button._id, new ClickEvent { _core = new RouteEventCore { Target = button } });
+            }, once: true);
+            using (page.On<ClickEvent>(e => e.StopPropagation(), useCapture: true))
+            {
+                await Frames(3);
+                await Tap(button);
+                Require(oneShot == 0, "page capture stops delivery to the button");
+            }
+            await Tap(button);
+            Require(oneShot == 1, "once is removed before a handler synchronously dispatches again");
+
             button.Clicked += Retired;
             button.Clicked -= Retired;
             button.Clicked += Collect;
