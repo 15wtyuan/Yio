@@ -5,7 +5,7 @@ include!(concat!(env!("OUT_DIR"), "/managed.rs"));
 
 const PROPS: &[u8] = br#"<Project>
   <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' != 'android'">
     <None Update="$(MSBuildThisFileDirectory)../bin/*yio_ffi_c.*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

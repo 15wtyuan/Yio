@@ -32,6 +32,11 @@ namespace Yio
             if (name != "yio_ffi_c" || assembly != typeof(Bindings.Native).Assembly) return IntPtr.Zero;
             if (native != IntPtr.Zero) return native;
             var filename = OperatingSystem.IsWindows() ? "yio_ffi_c.dll" : "libyio_ffi_c.so";
+            if (OS.HasFeature("android"))
+            {
+                NativeLibrary.TryLoad(filename, out native);
+                return native;
+            }
             foreach (var path in new[] {ProjectSettings.GlobalizePath("res://addons/yio/bin/" + filename),
                                         Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()), filename),
                                         Path.Combine(AppContext.BaseDirectory, filename)})
