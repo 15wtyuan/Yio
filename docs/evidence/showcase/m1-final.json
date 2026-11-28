@@ -1,0 +1,316 @@
+{
+  "version": "0.1.0",
+  "components": [
+    "item-card",
+    "lifecycle-widget",
+    "nav-bar",
+    "page-top",
+    "stat-bar",
+    "widget-holder"
+  ],
+  "browser": [
+    {
+      "page": "adapt",
+      "elements": 26,
+      "action": null
+    },
+    {
+      "page": "api-infra",
+      "elements": 131,
+      "action": null
+    },
+    {
+      "page": "character",
+      "elements": 85,
+      "action": null
+    },
+    {
+      "page": "component-lab",
+      "elements": 50,
+      "action": null,
+      "navigation": "shop"
+    },
+    {
+      "page": "effects",
+      "elements": 31,
+      "action": null
+    },
+    {
+      "page": "form",
+      "elements": 96,
+      "action": null
+    },
+    {
+      "page": "home",
+      "elements": 189,
+      "action": null,
+      "navigation": "inventory"
+    },
+    {
+      "page": "inventory",
+      "elements": 634,
+      "action": "潮汐宝石",
+      "iconBounds": [
+        616,
+        62,
+        696,
+        142
+      ]
+    },
+    {
+      "page": "lab",
+      "elements": 487,
+      "action": null
+    },
+    {
+      "page": "layout-anim",
+      "elements": 63,
+      "action": 200
+    },
+    {
+      "page": "m2-animation",
+      "elements": 131,
+      "action": null
+    },
+    {
+      "page": "mail",
+      "elements": 536,
+      "action": "本赛季排名结算完毕"
+    },
+    {
+      "page": "mini-hud",
+      "elements": 9,
+      "action": null
+    },
+    {
+      "page": "runtime-css",
+      "elements": 51,
+      "action": null
+    },
+    {
+      "page": "settings",
+      "elements": 124,
+      "action": null
+    },
+    {
+      "page": "shape-mask",
+      "elements": 80,
+      "action": null
+    },
+    {
+      "page": "shop",
+      "elements": 58,
+      "action": "4170"
+    },
+    {
+      "page": "stress",
+      "elements": 1015,
+      "action": "500 条 · 可见 250"
+    },
+    {
+      "page": "swipe",
+      "elements": 47,
+      "action": null
+    },
+    {
+      "page": "texture-lab",
+      "elements": 48,
+      "action": "可见图集组：3"
+    },
+    {
+      "page": "tree",
+      "elements": 84,
+      "action": null
+    },
+    {
+      "page": "world",
+      "elements": 31,
+      "action": null
+    }
+  ],
+  "pages": [
+    {
+      "page": "home",
+      "nodes": 449,
+      "batches": 326
+    },
+    {
+      "page": "inventory",
+      "nodes": 541,
+      "batches": 314
+    },
+    {
+      "page": "shop",
+      "nodes": 144,
+      "batches": 55
+    },
+    {
+      "page": "mail",
+      "nodes": 243,
+      "batches": 135
+    },
+    {
+      "page": "settings",
+      "nodes": 273,
+      "batches": 49
+    },
+    {
+      "page": "form",
+      "nodes": 215,
+      "batches": 115
+    },
+    {
+      "page": "character",
+      "nodes": 181,
+      "batches": 97
+    },
+    {
+      "page": "effects",
+      "nodes": 64,
+      "batches": 39
+    },
+    {
+      "page": "swipe",
+      "nodes": 116,
+      "batches": 70
+    },
+    {
+      "page": "adapt",
+      "nodes": 73,
+      "batches": 41
+    },
+    {
+      "page": "api-infra",
+      "nodes": 322,
+      "batches": 186
+    },
+    {
+      "page": "component-lab",
+      "nodes": 251,
+      "batches": 137
+    },
+    {
+      "page": "lab",
+      "nodes": 1117,
+      "batches": 704
+    },
+    {
+      "page": "layout-anim",
+      "nodes": 167,
+      "batches": 84
+    },
+    {
+      "page": "m2-animation",
+      "nodes": 313,
+      "batches": 189
+    },
+    {
+      "page": "runtime-css",
+      "nodes": 136,
+      "batches": 80
+    },
+    {
+      "page": "shape-mask",
+      "nodes": 202,
+      "batches": 112
+    },
+    {
+      "page": "tree",
+      "nodes": 182,
+      "batches": 83
+    },
+    {
+      "page": "world",
+      "nodes": 135,
+      "batches": 56
+    },
+    {
+      "page": "mini-hud",
+      "nodes": 24,
+      "batches": 14
+    },
+    {
+      "page": "texture-lab",
+      "nodes": 112,
+      "batches": 59
+    },
+    {
+      "page": "stress",
+      "nodes": 2046,
+      "batches": 20
+    }
+  ],
+  "checks": {
+    "inventory": "潮汐宝石",
+    "inventoryIcon": [
+      616,
+      62,
+      696,
+      142
+    ],
+    "shop": 4170,
+    "mail": "本赛季排名结算完毕",
+    "settings": false,
+    "form": true,
+    "character": 1,
+    "effects": 6,
+    "effectPixels": {
+      "fire": 386,
+      "sparks": 28,
+      "magic": 135,
+      "electricity": 97,
+      "hearts": 154,
+      "smoke": 338
+    },
+    "swipe": 1,
+    "adapt": "letterbox",
+    "api-infra": "2",
+    "component-lab": "12",
+    "nav-bar": "shop",
+    "lab": 4,
+    "layout-anim": {
+      "start": 0,
+      "end": 200
+    },
+    "m2-animation": "play/pause/resume",
+    "runtime-css": "已注入红",
+    "shape-mask": "已注入圆",
+    "tree": "0",
+    "world": {
+      "hp": 75,
+      "stages": 2,
+      "bindings": 7
+    },
+    "worldOrbit": {
+      "leftScreen": true,
+      "returned": true
+    },
+    "mini-hud": "点击 1 次",
+    "texture-lab": {
+      "initial": 3,
+      "idle": 2,
+      "returned": 3,
+      "evictions": 1
+    },
+    "stress": {
+      "bars": 500,
+      "follow": 500,
+      "visible": 250,
+      "mirrors": 20,
+      "idleUploads": 0,
+      "frameSamples": 60,
+      "medianMs": 2.5334000000000003,
+      "p95Ms": 3.2015,
+      "followMedianMs": 4.99625,
+      "followP95Ms": 5.8798
+    }
+  },
+  "inventoryIconPixels": {
+    "meanChannelError": 4.052,
+    "verticallyFlippedError": 28.236
+  },
+  "compilerWarnings": {
+    "FenceMixedPaintOrder": 31,
+    "FenceTransitionUnsupportedProp": 3
+  }
+}
