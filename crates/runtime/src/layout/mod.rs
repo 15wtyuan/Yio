@@ -828,7 +828,7 @@ mod tests {
         let layout = scene.text_layouts[div.index()]
             .as_ref()
             .expect("rich-text-block solve 应填 text_layouts[div]");
-        let single_line_h = 16.0 * 1.31;
+        let single_line_h = layout.lines[0].height;
         assert!(
             layout.text_height > single_line_h * 2.0,
             "rich text 应换行多行，text_height={:.1} 应 > 2×单行({:.1})",
@@ -1022,7 +1022,7 @@ mod tests {
         let layout = scene.text_layouts[label.index()]
             .as_ref()
             .expect("rich-text-block solve 应填 text_layouts[label]");
-        let single_line_h = 16.0 * 1.31;
+        let single_line_h = layout.lines[0].height;
         assert!(
             layout.text_height <= single_line_h * 1.5,
             "无宽文本在 flex column 居中容器下应单行横排，text_height={:.1} \

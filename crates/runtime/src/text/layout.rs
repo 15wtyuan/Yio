@@ -6,9 +6,6 @@ use ttf_parser::Face;
 
 use crate::scene::node::NodeId;
 
-/// Yio 对 normal 行高采用固定倍数，让不同字体在同一布局中保持一致。
-const NORMAL_LINE_HEIGHT: f32 = 1.31;
-
 /// 换行判断和字形定位的浮点累加顺序不同。保留少量设计像素容差，防止刚好放下的字形掉到下一行。
 const WRAP_FIT_EPS: f32 = 0.05;
 
@@ -414,13 +411,7 @@ pub fn measure_text(
     let ascent = font.ascent(font_size);
     let descent = font.descent(font_size);
 
-    let lh = if line_height > 0.0 {
-        line_height
-    } else {
-        NORMAL_LINE_HEIGHT
-    };
-
-    let line_h = font_size * lh;
+    let line_h = strut_height(line_height, font_size, ascent, descent, font.line_gap(font_size));
     let baseline = (line_h + ascent - descent) / 2.0 - descent.abs();
 
     let measure_width =
@@ -1115,13 +1106,13 @@ fn is_cjk(ch: char) -> bool {
         || (0x3040..=0x30FF).contains(&c) // 假名
 }
 
-fn strut_height(line_height: f32, size: f32, _ascent: f32, _descent: f32, _line_gap: f32) -> f32 {
-    let lh = if line_height > 0.0 {
-        line_height
+fn strut_height(line_height: f32, size: f32, ascent: f32, descent: f32, line_gap: f32) -> f32 {
+    if line_height > 0.0 {
+        size * line_height
     } else {
-        NORMAL_LINE_HEIGHT
-    };
-    size * lh
+        // Chromium snaps normal line metrics individually before placing the next line.
+        (ascent.round() - descent.round() + line_gap.round()).max(1.0)
+    }
 }
 
 #[cfg(test)]
@@ -2580,7 +2571,7 @@ mod tests {
         assert_eq!(n.lines.len(), 1, "normal 超长 token 独行溢出");
     }
     #[test]
-    fn line_height_normal_uses_const_not_font_metrics() {
+    fn normal_line_height_uses_the_primary_typefaces_metrics() {
         let font = test_font();
         let font_size = 36.0;
         let result = measure_text(
@@ -2596,11 +2587,9 @@ mod tests {
             crate::text::rich::RichWeight::Normal,
         );
         let line_h = result.lines[0].height;
-        let expected = font_size * NORMAL_LINE_HEIGHT;
-        assert_eq!(
-            line_h, expected,
-            "normal line-height 该是 {NORMAL_LINE_HEIGHT}×font_size={expected}，实际 {line_h}"
-        );
+        let expected = font.ascent(font_size).round() - font.descent(font_size).round()
+            + font.line_gap(font_size).round();
+        assert_eq!(line_h, expected);
     }
 
     #[test]
