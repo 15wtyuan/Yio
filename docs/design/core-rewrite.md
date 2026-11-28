@@ -27,4 +27,4 @@ HTML/CSS 围栏、部分样式值模型、字形图集与距离场、基础网�
 
 `cargo test --locked --workspace` 通过 1909 项，0 项失败，1 段补间用法文档示例标记为忽略。格式、全功能 Clippy 和关闭默认功能的全工作区编译均通过。基线与重构 CLI 编译出的 `showcase.pkg.bin` 的 SHA-256 同为 `f1780a81b45449250aa8db37d4214f13216199550cbff24f4c8d36b82c8b1c0c`。展示工程仍有两类围栏诊断，31 处混合绘制顺序和 3 处不支持的过渡属性。[游戏验收脚本](../../tests/consumer/showcase.py)
 
-Windows 候选工具包继续报告兼容版本 `0.1.0`，归档文件名带源码提交 `410223e`。在安装过标签版 `v0.1.0` 的独立游戏中运行候选 CLI 的 `upgrade`，实测原生 DLL 和 C# 帧读取器均更新，5 个游戏文件校验值一致，游戏可重新构建。从 `0.1.0-alpha.19` 升级的另一份游戏保留了全部 9 个受检文件，导出后仍可拾取物品。桌面打包器导入 PNG 并构建的 8 个文件与 CLI 构建结果逐字节一致，游戏中也显示了新图。[升级读数](../evidence/core-rewrite/upgrade.json) · [打包器读数](../evidence/core-rewrite/desktop.json)
+Windows 候选工具包继续报告兼容版本 `0.1.0`，归档文件名带源码提交 `410223e`。在安装过标签版 `v0.1.0` 的独立游戏中运行候选 CLI 的 `upgrade`，实测原生 DLL 和 C# 帧读取器均更新，5 个游戏文件校验值一致，游戏可重新构建。从 `0.1.0-alpha.19` 升级的另一份游戏保留了全部 9 个受检文件，导出后仍可拾取物品。桌面打包器导入 PNG 并构建的 8 个文件与 CLI 构建结果逐字节一致，游戏中也显示了新图。[升级读数](../evidence/journey/release.json) · [打包器读数](../evidence/desktop/desktop.json)
