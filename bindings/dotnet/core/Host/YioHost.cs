@@ -1,16 +1,3 @@
-// YioHost：引擎无关 stage 宿主 + 每帧驱动核心。
-//
-// 设计契约（严格时序）：
-// - 持 stage handle（StageHandle*）+ UIContext（业务表面）+ YioBackend（Unity/Godot 实现）。
-// - 构造：yio_stage_new → UIContext(stage)（复用 internal UIContext(IntPtr)）。
-//   不重新建 EventDemuxer——UIContext 构造时已建并接到自身 _eventBus（单一实例，单一事件入口）。
-// - 每帧 Step(dt)：backend.CollectInput → 逻辑泵（OnUpdate/CallLater/CallNextFrame）→ flush → tick → borrow_frame → backend.SyncFrame → borrow_events → demuxer.Pump。
-//   borrow_frame FFI 在此（backend 只消费 blob，避免二次 borrow）；set_input FFI 由 backend 调（引擎中立）。
-// - 资源 FFI（register_font/set_fallback_families/set_image_sizes）引擎中立，byte[]/描述过桥，放此。
-// - Dispose：yio_stage_free。
-//
-// 零 UnityEngine（放 Runtime/Host/）。Unity + Godot-C# 共享——Godot 写 GodotYioBackend : YioBackend 注入。
-
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -19,11 +6,6 @@ using Yio.Bindings;
 
 namespace Yio
 {
-    /// <summary>
-    /// 引擎无关 stage 宿主 + 每帧驱动核心。持 stage handle + <see cref="UIContext"/> +
-    /// <see cref="YioBackend"/>。Driver 持本类，每帧调 <see cref="Step"/>。
-    /// 零 UnityEngine（放 Runtime/Host/，Unity+Godot-C# 共享）。
-    /// </summary>
     public sealed unsafe class YioHost : IDisposable
     {
         StageHandle* _stage;

@@ -745,7 +745,7 @@ pub struct Scene {
     /// 随 Scene 生灭：整棵 scene 被替换（reload）时队列随之丢弃，宿主侧 context
     /// 同步重建，不产生 per-node 回调。
     pub removed_nodes: Vec<NodeId>,
-    /// 应用层用 NodeId(u32) 句柄（FFI/C# 透明），经 `Scene::key_for`/`NodeId::to_key` 桥接到 DefaultKey。
+    /// 应用层的 64 位 NodeId 编码槽位与代数，经 `Scene::key_for`/`NodeId::to_key` 桥接到 DefaultKey。
     ///
     /// **节点生命周期与下方全部 per-node side table 的联动收口在
     /// [`Scene::alloc_node_slot`] / [`Scene::free_node_slot`]**——建/删节点必须经它们，
@@ -768,7 +768,7 @@ pub struct Scene {
     /// 回落 CSS 声明值。值是 CSS 值字符串（C# typed 重载在投影层格式化）。随
     /// free_node_slot 联动清理。运行时态，不进 pkg。
     pub node_vars: std::collections::HashMap<NodeId, Vec<(String, String)>>,
-    /// 当前焦点节点（单一全局，照 fgui Stage.focus）。None=无焦点。
+    /// 当前焦点节点（每个舞台一个）。None=无焦点。
     pub focused_node: Option<NodeId>,
     /// 每节点累计世界矩阵（compute_world_transforms 填）。index = NodeId.index()。运行时态，不进 pkg。
     pub world_transforms: Vec<crate::transform::Affine2>,
@@ -844,9 +844,7 @@ pub struct Scene {
     pub players:
         SlotMap<crate::scene::animation::PlayerKey, crate::scene::animation::KeyframePlayer>,
     pub event_strs: crate::event::EventNames,
-    /// 运行时一次性警告（每来源 warn-once，见 list.rs 的 ListState 警告旗标）。
-    /// 供宿主每帧 drain 到自身日志（Unity Debug.LogWarning）；无人 drain 也不无限
-    /// 涨——推送方自带去重。运行时态，不进 pkg。
+    /// 宿主可取走的运行时诊断。warn_once 对相同来源去重。
     pub warnings: Vec<String>,
     /// `warn_once` 的去重键集（规则 + 节点 id）。运行时态，不进 pkg。
     pub warned_keys: std::collections::HashSet<String>,

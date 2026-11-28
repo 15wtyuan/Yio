@@ -1,14 +1,5 @@
-//! FFI 导出层（§14.1 csbindgen）：extern "C" 薄包装，opaque Stage 句柄。
-//! 命名前缀 `yio_`。按职责拆成子模块（stage/frame/events/node_getters/
-//! node_setters/controls/text/scroll/animation/list/resources/style_sheet），csbindgen 扫描
-//! lib.rs + 各含 extern fn 的模块文件生成 C# 绑定（文件清单见 build.rs，与
-//! crates/xtask/src/bindings.rs 的清单互为镜像，改清单两处同步）。
+//! 游戏宿主使用的 C ABI。绑定生成器的输入文件列于 build.rs。
 
-// FFI 边界固有，放行：not_unsafe_ptr_arg_deref（外部 raw ptr 解引用是 C ABI 常态）、
-// too_many_arguments（签名由 C# 调用方契约固定）、type_complexity（ptr+len 出参组合）、
-// unnecessary_cast（abi_tests 里 raw ptr 同型 cast，clippy --fix 对 raw ptr 保守不动）、
-// needless_range_loop（blob/tests 顶点/索引填装按 i 下标写，iterator 改写可读性反降）。
-// field_reassign_with_default：测试 setup（同 core）。
 #![allow(
     clippy::not_unsafe_ptr_arg_deref,
     clippy::too_many_arguments,
@@ -59,11 +50,7 @@ use yio_core::stage::Stage;
 /// FFI panic 兜底计数：guard 捕获的 panic 累计（0 = 从未）。
 static FFI_PANIC_COUNT: AtomicU32 = AtomicU32::new(0);
 
-/// 全部导出的统一 panic 边界。panic 展开穿越 `extern "C"` 是 UB（实践中直接
-/// abort 宿主进程——本库的宿主是 Unity 编辑器/玩家，不可接受），因此在函数体内
-/// 捕获：计数、返回调用方约定的错误哨兵。panic 消息由默认 panic hook 先行打到
-/// stderr。取舍：panic 点之后 Stage 可能处于半修改状态，继续运行不保证一致——
-/// 但比崩宿主可诊断；后端每帧读 `yio_ffi_panic_count`，变化即告警。
+// 宿主需要可读的错误返回值，Rust 的 panic 不能跨过 C ABI。
 fn ffi_guard<R>(fallback: R, f: impl FnOnce() -> R) -> R {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(v) => v,

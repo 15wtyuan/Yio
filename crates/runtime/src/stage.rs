@@ -46,8 +46,6 @@ pub struct Stage {
     history: FrameHistory,
 }
 
-/// 加载包失败的结构化错误。版本错配单列——宿主须给「Unity 包与 yio.exe 同版本
-/// 重打」的专属指引，不能与普通损坏混在一条文案里。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadPkgError {
     TooOld { pkg: u32, min: u32 },
@@ -69,14 +67,7 @@ impl std::fmt::Display for LoadPkgError {
     }
 }
 
-/// 宿主注册表变更后的文本失效：清 measure 缓存两表 + taffy `mark_dirty` 文本叶子。
-///
-/// 为什么必须显式失效：字体注册/回退链/图尺寸变更都发生在宿主上，不产生任何场景
-/// mutation——Text 的 MeasureContext 只存 family 名（重注册同名换 font id 时 ctx
-/// 逐字节相同），taffy 值比较短路后不会重测，measure 缓存与 text_layouts 全部陈旧。
-/// mark_dirty 沿祖先上溯，下帧 solve 强制重跑文本叶子闭包；指纹含字体 id 链与
-/// color，重测自动取新注册表。image_sizes 变更同理影响 Image intrinsic（ctx 会在
-/// sync 重算时自然 diff，这里一并脏化无害——注册表变更是低频事件）。
+// 更换同名字体时节点的 CSS 不变，但字形宽度和布局都可能变化。
 fn invalidate_text_after_host_change(scene: &mut Scene) {
     scene.text_layouts.fill(None);
     scene.text_measure_cache.fill(None);
@@ -401,7 +392,6 @@ impl Stage {
         self.pointer_state.remove_touch_monitor(node);
     }
 
-    /// 累积时间（C# 传 Time.unscaledDeltaTime；双击窗口用）。
     pub fn advance_time(&mut self, dt: f32) {
         if dt.is_finite() && dt >= 0.0 {
             self.pointer_state.time_s += dt;
@@ -409,7 +399,6 @@ impl Stage {
         }
     }
 
-    /// 外部取消待 click（照 fgui CancelClick）。FFI cancel_click 转发。
     pub fn cancel_click(&mut self, touch_id: i32) {
         self.pointer_state.cancel_click(touch_id);
     }
