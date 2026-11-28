@@ -225,8 +225,10 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
                     rest = next;
                 }
                 "checked" => {
-                    // 这里的 :checked 只计入优先级，选中状态由控件维护。
-                    rest = next;
+                    return Err(
+                        ":checked requires a native checkable control; use [aria-checked=\"true\"] for Yio role controls"
+                            .to_string(),
+                    );
                 }
                 "nth-child" => {
                     let after = next.strip_prefix('(').ok_or_else(|| {
@@ -244,13 +246,13 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
                 "" => {
                     return Err(
                         "pseudo-elements (\"::before\" etc.) are outside the fence".to_string()
-                    )
+                    );
                 }
                 other => {
                     return Err(format!(
                         "pseudo-class \":{other}\" is outside the fence \
-                         (supported: :hover, :active, :focus, :disabled, :checked, :nth-child)"
-                    ))
+                         (supported: :hover, :active, :focus, :disabled, :nth-child)"
+                    ));
                 }
             }
             b += 1;
@@ -1461,6 +1463,19 @@ mod tests {
         assert!(err.message.contains(".a + .b"));
         let err = parse_runtime_css(".a { colr: #fff }").expect_err("未知 prop");
         assert!(err.message.contains("colr"));
+    }
+
+    #[test]
+    fn checked_selector_never_becomes_an_unconditional_rule() {
+        let css = "[role=switch]:checked { color: #ff0000 }";
+        let (rules, _, diagnostics) = parse_style_block(css);
+        assert!(rules.is_empty());
+        assert!(diagnostics
+            .iter()
+            .any(|d| d.message.contains("aria-checked")
+                && d.severity == crate::diagnostic::Severity::Error));
+        assert!(parse_runtime_css(css).is_err());
+        assert!(parse_runtime_css("[aria-checked=true] { color: #ff0000 }").is_ok());
     }
 
     #[test]
