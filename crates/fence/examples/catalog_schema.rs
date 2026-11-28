@@ -5,6 +5,12 @@ use yio_fence::schema::{known_roles_list, SHELL_TAGS, TAGS};
 use yio_fence::value_check::TRANSITION_PROPS;
 
 fn main() {
+    for name in std::env::args().skip(1) {
+        let arg = if name == "nth-child" { "(2)" } else { "" };
+        if yio_fence::css_rules::parse_selector(&format!(".sample:{name}{arg}")).is_some() {
+            println!("pseudo\t{name}");
+        }
+    }
     for tag in SHELL_TAGS {
         println!("shell\t{tag}");
     }

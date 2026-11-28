@@ -39,8 +39,11 @@ def section(source, pattern):
 
 
 def source_inventory():
+    selector = section(read("crates/fence/src/css_rules.rs"),
+                       r"else if let Some\(r\) = rest\.strip_prefix\(':'\).*?match name \{(.*?)\n\s*other =>")
+    candidates = names(selector, r'^\s*"([\w-]+)"\s*=>')
     command = ["cargo", "run", "--locked", "--quiet", "-p", "yio-fence", "--example", "catalog_schema"]
-    result = subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.PIPE,
+    result = subprocess.run([*command, "--", *candidates], cwd=ROOT, check=True, stdout=subprocess.PIPE,
                             encoding="utf-8")
     for line in result.stdout.splitlines():
         family, item = line.split("\t")
@@ -60,9 +63,6 @@ def source_inventory():
         yield from entries(family, values, r'"([\w-]+)"')
     ease = section(read("crates/runtime/src/style/mapping.rs"), r"fn css_ease_keyword\b.*?\{(.*?)\n\}")
     yield from entries("ease", ease, r'^\s*"([\w-]+)"\s*=>')
-    selector = section(read("crates/fence/src/css_rules.rs"),
-                       r"else if let Some\(r\) = rest\.strip_prefix\(':'\).*?match name \{(.*?)\n\s*other =>")
-    yield from entries("pseudo", selector, r'^\s*"([\w-]+)"\s*=>')
     diagnostic = section(read("crates/fence/src/diagnostic.rs"), r"pub enum DiagnosticCode\s*\{(.*?)\n\}")
     yield from entries("diagnostic", diagnostic, r"^\s*([A-Z]\w*),")
     yield from entries("pack-diagnostic", read("crates/compiler/src/diag.rs"),

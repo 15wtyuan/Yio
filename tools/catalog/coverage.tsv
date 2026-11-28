@@ -3,7 +3,8 @@ S01	keep	shell	html head body title meta style link script
 S01	keep	tag	div span
 S01	keep	global	id role data-* aria-*
 S02	keep	global	class style
-S02	keep	pseudo	hover active disabled focus checked nth-child
+S02	keep	pseudo	hover active disabled focus nth-child
+S02	remove	pseudo	checked
 S02	keep	api-type	NodeComputedStyle NodeStyle ClassList StyleSheet
 S03	keep	global	--*
 L01	keep	css	width height min-width max-width min-height max-height aspect-ratio padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left
