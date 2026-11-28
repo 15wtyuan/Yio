@@ -58,8 +58,10 @@ T02	keep	keyword:word-break	normal break-all keep-all
 T02	keep	keyword:text-wrap	nowrap
 T02	add	keyword:text-wrap	wrap
 T02	remove	keyword:text-wrap	normal
+T02	add	diagnostic	FenceBreakOutsideRich
 T02	add	tag	br
 T02	add	css	text-overflow
+T02	add	keyword:text-overflow	clip ellipsis
 T03	keep	tag	a
 T03	keep	attr	a:href
 T03	keep	api-type	Link

@@ -1672,9 +1672,17 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             };
             true
         }
+        "text-overflow" => {
+            style.text_overflow_ellipsis = match value.trim() {
+                "ellipsis" => true,
+                "clip" => false,
+                _ => return false,
+            };
+            true
+        }
         "text-wrap" => {
             style.text_wrap = match value.trim() {
-                "normal" => TextWrap::Normal,
+                "wrap" => TextWrap::Normal,
                 "nowrap" => TextWrap::Nowrap,
                 _ => return false,
             };

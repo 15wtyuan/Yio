@@ -94,6 +94,7 @@ pub struct RichRun {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum RichKind {
+    Break,
     Text {
         text: String,
     },
@@ -171,7 +172,7 @@ mod tests {
         let r = RichRun::text("hello", [0.0, 0.0, 0.0, 1.0], 1, 14, NodeId(3));
         match &r.kind {
             RichKind::Text { text } => assert_eq!(text, "hello"),
-            RichKind::Image { .. } => panic!("expected Text"),
+            _ => panic!("expected Text"),
         }
         assert_eq!(r.font_id, 1);
         assert_eq!(r.size_px, 14);

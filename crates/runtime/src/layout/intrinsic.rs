@@ -28,6 +28,7 @@ pub(super) struct Paragraph {
     align: TextAlign,
     wrap: WrapControl,
     inset: f32,
+    ellipsis: Option<layout::Ellipsis>,
 }
 
 impl Paragraph {
@@ -206,6 +207,7 @@ pub(super) fn content(
         wrap,
         inset,
         family: style.font_family.clone(),
+        ellipsis: layout::Ellipsis::from_style(style),
         line_height: style.effective_line_height(),
         spacing: style.letter_spacing,
         align: style.text_align,
@@ -296,7 +298,11 @@ impl Measurements {
                         let layout = &entry.as_ref().unwrap().1;
                         // Taffy can probe multiple widths. Painting needs the final constrained measurement.
                         if !self.measured[index] || known.width.is_some() {
-                            self.layouts[index] = Some(layout.clone());
+                            let mut painted = layout.clone();
+                            if let (Some(marker), Some(width)) = (text.ellipsis, width) {
+                                marker.paint(&mut painted, &stack, width);
+                            }
+                            self.layouts[index] = Some(painted);
                             self.versions[index] += 1;
                         }
                         self.measured[index] = true;

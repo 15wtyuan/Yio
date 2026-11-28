@@ -43,6 +43,7 @@ pub enum DiagnosticCode {
     FenceTabpanelHiddenByAuthor,
     FenceLinkHrefRequired,
     FenceLinkOutsideRich,
+    FenceBreakOutsideRich,
     FenceLinkInvalidChild,
     FenceZIndexOnStatic,
     FenceMixedPaintOrder,

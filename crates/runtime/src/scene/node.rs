@@ -103,6 +103,7 @@ pub enum NodeKind {
     Tree,
     /// 叶子项也持有控件状态，点击叶子时才不会落到上层分支。
     TreeItem,
+    LineBreak,
 }
 
 impl NodeKind {
@@ -133,6 +134,7 @@ impl NodeKind {
             21 => Some(NodeKind::Link),
             22 => Some(NodeKind::Tree),
             23 => Some(NodeKind::TreeItem),
+            24 => Some(NodeKind::LineBreak),
             _ => None,
         }
     }
@@ -207,6 +209,7 @@ const _: () = {
             | NodeKind::Tab
             | NodeKind::Tree
             | NodeKind::TreeItem
+            | NodeKind::LineBreak
             | NodeKind::Link => {}
         }
     }
@@ -986,11 +989,12 @@ mod repr_tests {
             NodeKind::Link,
             NodeKind::Tree,
             NodeKind::TreeItem,
+            NodeKind::LineBreak,
         ];
         for &k in &all {
             assert_eq!(NodeKind::from_u8(k as u8), Some(k));
         }
-        assert_eq!(NodeKind::from_u8(24), None);
+        assert_eq!(NodeKind::from_u8(25), None);
         assert_eq!(NodeKind::from_u8(255), None);
     }
 

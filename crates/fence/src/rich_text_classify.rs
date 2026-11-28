@@ -19,7 +19,7 @@ fn classify_child(kind: &IrNodeKind, display: NodeDisplay) -> ChildRole {
     match kind {
         IrNodeKind::Text(t) if !t.trim().is_empty() => ChildRole::Inline,
         IrNodeKind::Element(el) => match el.semantic {
-            Some(SemanticKind::Image) => ChildRole::Inline,
+            Some(SemanticKind::Image | SemanticKind::LineBreak) => ChildRole::Inline,
             Some(SemanticKind::TextElement | SemanticKind::Link) if !display.explicit_flex => {
                 ChildRole::Inline
             }
@@ -130,7 +130,7 @@ pub(crate) fn classify_with_display(
 }
 
 /// 链接需要非空 href，且只能出现在能生成文本片段的上下文中。
-pub(crate) fn check_links(
+pub(crate) fn check_inline_content(
     tree: &IrTree,
     rich_text_blocks: &[usize],
     display: &[NodeDisplay],
@@ -142,26 +142,9 @@ pub(crate) fn check_links(
         let IrNodeKind::Element(el) = &node.kind else {
             continue;
         };
-        if el.semantic != Some(SemanticKind::Link) {
+        if !matches!(el.semantic, Some(SemanticKind::Link | SemanticKind::LineBreak)) {
             continue;
         }
-
-        let href_ok = el
-            .attributes
-            .iter()
-            .find(|a| a.name == "href")
-            .is_some_and(|a| !a.value.trim().is_empty());
-        if !href_ok {
-            diagnostics.push(Diagnostic::error(
-                DiagnosticCode::FenceLinkHrefRequired,
-                "<a> requires a non-empty href attribute (opaque link id; no URI \
-                 semantics). An <a> without href is a dead element that can never \
-                 raise a link event — write the target id, e.g. <a href=\"open-shop\">"
-                    .to_string(),
-                line_map.source_location(node.span.start, file.to_string()),
-            ));
-        }
-
         let outside = match node.parent {
             None => true,
             Some(parent_id) => {
@@ -181,6 +164,32 @@ pub(crate) fn check_links(
                     )
             }
         };
+        if el.semantic == Some(SemanticKind::LineBreak) {
+            if outside {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::FenceBreakOutsideRich,
+                    "<br> requires an inline paragraph. Put it inside a span or a block containing only text and inline children.".to_owned(),
+                    line_map.source_location(node.span.start, file.to_string()),
+                ));
+            }
+            continue;
+        }
+        let href_ok = el
+            .attributes
+            .iter()
+            .find(|a| a.name == "href")
+            .is_some_and(|a| !a.value.trim().is_empty());
+        if !href_ok {
+            diagnostics.push(Diagnostic::error(
+                DiagnosticCode::FenceLinkHrefRequired,
+                "<a> requires a non-empty href attribute (opaque link id; no URI \
+                 semantics). An <a> without href is a dead element that can never \
+                 raise a link event — write the target id, e.g. <a href=\"open-shop\">"
+                    .to_string(),
+                line_map.source_location(node.span.start, file.to_string()),
+            ));
+        }
+
         if outside {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceLinkOutsideRich,
@@ -201,12 +210,12 @@ pub(crate) fn check_links(
             };
             let legal_span = matches!(cel.semantic, Some(SemanticKind::TextElement))
                 && !display[child.0].explicit_flex;
-            if !legal_span {
+            if !legal_span && cel.semantic != Some(SemanticKind::LineBreak) {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceLinkInvalidChild,
                     format!(
                         "<{}> is not allowed inside <a> — links are text-level: nest only \
-                         text and non-flex <span>. Nested links (<a><a>) and image links \
+                         text, <br> and non-flex <span>. Nested links (<a><a>) and image links \
                          (<a><img>) are both rejected; the hit model resolves link runs to \
                          the <a> node and only defines text runs",
                         cel.tag

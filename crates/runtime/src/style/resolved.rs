@@ -789,6 +789,7 @@ pub struct ResolvedStyle {
     pub overflow_wrap: OverflowWrap,
     pub word_break: WordBreak,
     pub text_wrap: TextWrap,
+    pub text_overflow_ellipsis: bool,
     pub text_decoration: TextDecoration,
     pub cursor: CursorStyle,
     /// 布局按此值排列子项。场景子节点仍使用原顺序。
@@ -897,6 +898,7 @@ impl Default for ResolvedStyle {
             overflow_wrap: OverflowWrap::Normal,
             word_break: WordBreak::Normal,
             text_wrap: TextWrap::Normal,
+            text_overflow_ellipsis: false,
             text_decoration: TextDecoration::None,
             cursor: CursorStyle::Auto,
             order: 0,

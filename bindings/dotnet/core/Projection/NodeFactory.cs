@@ -47,9 +47,15 @@ namespace Yio
                 NodeKind.TreeItem       => new TreeItem(ctx, id),
 
                 NodeKind.Link           => new Link(ctx, id),
+                NodeKind.LineBreak      => new LineBreak(ctx, id),
 
                 _ => new Container(ctx, id),
             };
+        }
+
+        sealed class LineBreak : Node
+        {
+            internal LineBreak(UIContext ctx, ulong id) : base(ctx, id) { }
         }
 
         static Node CreateCustomRouted(UIContext ctx, ulong id)

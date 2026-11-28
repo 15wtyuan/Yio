@@ -1334,6 +1334,9 @@ fn render_one_node(
                             &stack,
                         )
                     });
+                if let Some(marker) = crate::text::layout::Ellipsis::from_style(s) {
+                    marker.paint(&mut layout, &stack, content_w);
+                }
                 if off_left != 0.0 || off_top != 0.0 {
                     bake_content_offset(&mut layout, off_left, off_top);
                 }
@@ -1505,6 +1508,9 @@ fn render_one_node(
                         crate::text::rich::weight_from_font_weight(s.font_weight),
                     )
                 });
+            if let Some(marker) = crate::text::layout::Ellipsis::from_style(s) {
+                marker.paint(&mut layout, &stack, content_w);
+            }
             if off_left != 0.0 || off_top != 0.0 {
                 bake_content_offset(&mut layout, off_left, off_top);
             }

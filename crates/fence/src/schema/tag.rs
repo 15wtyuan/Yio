@@ -32,6 +32,7 @@ pub enum DisplayDefault {
 pub enum SemanticKind {
     Container,
     TextElement,
+    LineBreak,
     Button,
     Image,
     TextField,
@@ -119,6 +120,16 @@ pub fn is_shell_tag(name: &str) -> bool {
 }
 
 pub static TAGS: &[TagSpec] = &[
+    TagSpec {
+        name: "br",
+        semantic: SemanticKind::LineBreak,
+        display: DisplayDefault::Inline,
+        category: Category::Void,
+        content: ContentModel::None,
+        void: true,
+        structural_attrs: &[],
+        content_attrs: &[],
+    },
     TagSpec {
         name: "input",
         semantic: SemanticKind::TextField,
@@ -310,9 +321,9 @@ mod tests {
 
     #[test]
     fn all_runtime_tags_present() {
-        let expected = ["input", "textarea", "div", "span", "button", "img", "a", "template", "slot"];
+        let expected = ["input", "textarea", "div", "span", "button", "img", "br", "a", "template", "slot"];
         for removed in [
-            "p", "header", "nav", "ol", "canvas", "strong", "em", "br", "label", "select", "option", "progress", "ul", "li",
+            "p", "header", "nav", "ol", "canvas", "strong", "em", "label", "select", "option", "progress", "ul", "li",
         ] {
             assert!(find_tag(removed).is_none(), "<{removed}> 应已从围栏移除");
         }

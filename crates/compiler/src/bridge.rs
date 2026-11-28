@@ -211,6 +211,7 @@ pub fn semantic_to_kind(s: SemanticKind) -> NodeKind {
     match s {
         SemanticKind::Container => NodeKind::Container,
         SemanticKind::TextElement => NodeKind::TextElement,
+        SemanticKind::LineBreak => NodeKind::LineBreak,
         SemanticKind::Button => NodeKind::Button,
         SemanticKind::Image => NodeKind::Image,
         SemanticKind::TextField => NodeKind::TextField,

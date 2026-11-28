@@ -20,6 +20,7 @@ pub fn json_escape(s: &str) -> String {
 /// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
 pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
     match k {
+        NodeKind::LineBreak => "br",
         NodeKind::Container => "div",
         NodeKind::TextNode => "#text",
         NodeKind::TextElement => "span",
@@ -83,6 +84,7 @@ pub fn dump_scene_json(scene: &Scene) -> String {
         let (tag, kind_str): (&'static str, String) = match n.kind {
             NodeKind::Container => ("div", "Container".into()),
             NodeKind::TextNode => ("span", "TextNode".into()),
+            NodeKind::LineBreak => ("br", "LineBreak".into()),
             NodeKind::TextElement => ("span", "TextElement".into()),
             NodeKind::Button => ("button", "Button".into()),
             NodeKind::Image => ("img", "Image".into()),
@@ -339,6 +341,7 @@ fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut
 fn kind_tag(k: NodeKind) -> &'static str {
     match k {
         NodeKind::Container => "div",
+        NodeKind::LineBreak => "br",
         NodeKind::TextNode | NodeKind::TextElement => "span",
         NodeKind::Button | NodeKind::Tab => "button",
         NodeKind::Tree | NodeKind::TreeItem => "div",

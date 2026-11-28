@@ -370,6 +370,7 @@ namespace Yio
         {
             "div" => NodeKind.Container,
             "span" => NodeKind.TextElement,
+            "br" => NodeKind.LineBreak,
             "button" => NodeKind.Button,
             "img" => NodeKind.Image,
             "input" => NodeKind.TextField, // 无 type 的 input 按文本框匹配。

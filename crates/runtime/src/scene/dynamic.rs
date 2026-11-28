@@ -13,6 +13,7 @@ pub fn kind_from_tag(tag: &str) -> Result<NodeKind, String> {
         "div" => Ok(NodeKind::Container),
         "button" => Ok(NodeKind::Button),
         "img" => Ok(NodeKind::Image),
+        "br" => Ok(NodeKind::LineBreak),
         "span" => Ok(NodeKind::TextNode),
         _ => Err(format!("unknown kind tag: {tag}")),
     }

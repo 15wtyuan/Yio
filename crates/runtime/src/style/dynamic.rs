@@ -143,6 +143,7 @@ pub const INLINE_TEXT_DECORATION: u64 = 1 << 36;
 pub const INLINE_CURSOR: u64 = 1 << 37;
 pub const INLINE_BORDER_IMAGE_SOURCE: u64 = 1 << 40;
 pub const INLINE_BORDER_IMAGE_SLICE: u64 = 1 << 41;
+pub const INLINE_TEXT_OVERFLOW: u64 = 1 << 62;
 pub const INLINE_OBJECT_FIT: u64 = 1 << 42;
 pub const INLINE_BACKGROUND_IMAGE: u64 = 1 << 43;
 pub const INLINE_BACKGROUND_SIZE: u64 = 1 << 44;
@@ -177,6 +178,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         }
         "border-image-source" => Some(INLINE_BORDER_IMAGE_SOURCE),
         "border-image-slice" => Some(INLINE_BORDER_IMAGE_SLICE),
+        "text-overflow" => Some(INLINE_TEXT_OVERFLOW),
         "object-fit" => Some(INLINE_OBJECT_FIT),
         "border-top" | "border-right" | "border-bottom" | "border-left" => {
             Some(INLINE_BORDER_WIDTH)
@@ -257,6 +259,7 @@ pub fn compound_matches_node(c: &Compound, node_id: NodeId, scene: &Scene) -> bo
                 NodeKind::Container => "div",
                 NodeKind::Button => "button",
                 NodeKind::Image => "img",
+                NodeKind::LineBreak => "br",
                 NodeKind::TextNode | NodeKind::TextElement => "span",
                 NodeKind::TextArea => "textarea",
                 NodeKind::Dropdown => "select",
@@ -633,6 +636,7 @@ pub(super) fn apply_inline_override(
     cpy!(taffy_style.border, INLINE_BORDER_WIDTH);
     cpy!(border_image_source, INLINE_BORDER_IMAGE_SOURCE);
     cpy!(border_image_slice, INLINE_BORDER_IMAGE_SLICE);
+    cpy!(text_overflow_ellipsis, INLINE_TEXT_OVERFLOW);
     cpy!(object_fit, INLINE_OBJECT_FIT);
     if s & INLINE_GAP != 0 {
         style.taffy_style.gap = inline.taffy_style.gap;
@@ -2607,6 +2611,25 @@ mod tests {
             crate::style::resolved::DisplayMode::None,
             "inline display:none → display_mode=None"
         );
+    }
+
+    #[test]
+    fn text_overflow_inline_priority_survives_rematch_and_runtime_changes() {
+        let (mut scene, id, _) = build_parent_child();
+        let base = &mut scene.get_mut(id).unwrap().base_style;
+        base.inline_declared |= INLINE_TEXT_OVERFLOW;
+        base.text_overflow_ellipsis = true;
+        scene.get_mut(id).unwrap().classes.push("active".into());
+        push_global(&mut scene, rule(".active", "text-overflow", "clip"));
+        let current = |scene: &mut Scene| {
+            rematch_pseudo_classes(scene, (400., 300.), [0.; 4]);
+            scene.get(id).unwrap().style.text_overflow_ellipsis
+        };
+        assert!(current(&mut scene));
+        crate::scene::dynamic::set_inline_override(&mut scene, id, "text-overflow:clip").unwrap();
+        assert!(!current(&mut scene));
+        crate::scene::dynamic::unset_inline_override(&mut scene, id, "text-overflow").unwrap();
+        assert!(current(&mut scene));
     }
 
     #[test]

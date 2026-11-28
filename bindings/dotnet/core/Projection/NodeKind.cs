@@ -26,5 +26,6 @@ namespace Yio
         Link    = 21,
         Tree     = 22,
         TreeItem = 23,
+        LineBreak = 24,
     }
 }

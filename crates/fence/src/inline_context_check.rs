@@ -72,8 +72,8 @@ pub(crate) fn check_with_display(
             continue;
         }
 
-        // 富文本中的图片按字形同行排版。
-        if el.semantic == Some(SemanticKind::Image) && rich_text_blocks.contains(&parent_id.0) {
+        if matches!(el.semantic, Some(SemanticKind::Image | SemanticKind::LineBreak))
+            && rich_text_blocks.contains(&parent_id.0) {
             continue;
         }
 

@@ -110,7 +110,7 @@ pub fn parse_template_with_css(
     let (rich_text_blocks, rich_diags) =
         rich_text_classify::classify_with_display(&tree, &display, file, &line_map);
     diagnostics.extend(rich_diags);
-    diagnostics.extend(crate::rich_text_classify::check_links(
+    diagnostics.extend(crate::rich_text_classify::check_inline_content(
         &tree,
         &rich_text_blocks,
         &display,

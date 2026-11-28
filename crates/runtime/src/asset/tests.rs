@@ -381,11 +381,11 @@ fn read_rejects_unknown_kind_tag() {
     );
 
     let mut patched_bad = bytes.clone();
-    patched_bad[kind_tag_off] = 24;
+    patched_bad[kind_tag_off] = 25;
     let err = read_package(&patched_bad).expect_err("unknown kind_tag must error");
     assert!(
-        matches!(err, PkgError::BadKind(24)),
-        "expected BadKind(24), got {err:?}"
+        matches!(err, PkgError::BadKind(25)),
+        "expected BadKind(25), got {err:?}"
     );
 
     let mut patched_ff = bytes.clone();

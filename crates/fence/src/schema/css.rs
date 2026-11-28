@@ -539,10 +539,16 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         parser: CssValueParser::Keyword(&["normal", "break-all", "keep-all"]),
     },
     CssPropSpec {
+        name: "text-overflow",
+        default: "clip",
+        inherited: false,
+        parser: CssValueParser::Keyword(&["clip", "ellipsis"]),
+    },
+    CssPropSpec {
         name: "text-wrap",
-        default: "normal",
+        default: "wrap",
         inherited: true,
-        parser: CssValueParser::Keyword(&["normal", "nowrap"]),
+        parser: CssValueParser::Keyword(&["wrap", "nowrap"]),
     },
     CssPropSpec {
         name: "text-decoration",

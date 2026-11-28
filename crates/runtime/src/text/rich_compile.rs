@@ -39,6 +39,9 @@ pub fn compile_rich_runs(
                     link,
                 ));
             }
+            NodeKind::LineBreak => {
+                runs.push(run_from_style(&node.style, RichKind::Break, id, None));
+            }
             NodeKind::Image => {
                 let src = scene.image_srcs.get(&id).cloned().unwrap_or_default();
                 let (w, h) = image_run_dims(image_sizes, &src);
@@ -130,7 +133,7 @@ mod tests {
         assert_eq!(runs.len(), 1);
         match &runs[0].kind {
             RichKind::Text { text } => assert_eq!(text, "hello"),
-            RichKind::Image { .. } => panic!("expected Text run"),
+            _ => panic!("expected Text run"),
         }
         assert_eq!(runs[0].source, tn, "直接 TextNode 子的 source=自身");
     }
@@ -164,7 +167,7 @@ mod tests {
         assert_eq!(runs[1].source, span, "span 内文字 run source=span");
         match &runs[1].kind {
             RichKind::Text { text } => assert_eq!(text, "b"),
-            RichKind::Image { .. } => panic!("expected Text run"),
+            _ => panic!("expected Text run"),
         }
     }
 
@@ -227,7 +230,7 @@ mod tests {
                 assert!((*h - 24.0).abs() < 1e-6, "h 查表=24");
                 assert_eq!(*valign, RichVAlign::Baseline);
             }
-            RichKind::Text { .. } => panic!("expected Image run"),
+            _ => panic!("expected Image run"),
         }
         assert_eq!(runs[1].source, img, "Image run source=Image 自己");
     }
@@ -258,7 +261,7 @@ mod tests {
         assert_eq!(runs.len(), 2, "纯空白 TextNode 保留为 run");
         match &runs[0].kind {
             RichKind::Text { text } => assert_eq!(text, " ", "空白原文保留（折叠在 measure 阶段）"),
-            RichKind::Image { .. } => panic!("expected Text run"),
+            _ => panic!("expected Text run"),
         }
         assert_eq!(runs[1].source, span);
     }
@@ -283,7 +286,7 @@ mod tests {
                 assert!((*w - 64.0).abs() < 1e-6, "缺项 w=64 兜底");
                 assert!((*h - 64.0).abs() < 1e-6, "缺项 h=64 兜底");
             }
-            RichKind::Text { .. } => panic!("expected Image run"),
+            _ => panic!("expected Image run"),
         }
     }
 
