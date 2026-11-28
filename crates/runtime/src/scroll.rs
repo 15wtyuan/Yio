@@ -122,7 +122,101 @@ impl ScrollTable {
     }
 }
 
+const PROGRAMMATIC: u8 = 1;
+const INERTIAL: u8 = 2;
+
+struct ScrollAxis<'a> {
+    position: &'a mut f32,
+    mode: &'a mut u8,
+    start: &'a mut f32,
+    distance: &'a mut f32,
+    elapsed: &'a mut f32,
+    duration: &'a mut f32,
+    limit: f32,
+}
+
+impl ScrollAxis<'_> {
+    fn animate(&mut self, target: f32, seconds: f32, mode: u8) {
+        *self.start = *self.position;
+        *self.distance = target - *self.position;
+        *self.elapsed = 0.0;
+        *self.duration = seconds;
+        *self.mode = mode;
+    }
+
+    fn jump(&mut self, target: f32) {
+        *self.position = target;
+        self.animate(target, 0.0, 0);
+    }
+
+    fn advance(&mut self, dt: f32) {
+        if *self.mode == 0 {
+            return;
+        }
+        *self.elapsed += dt;
+        let finished = *self.elapsed >= *self.duration || *self.distance == 0.0;
+        let fraction = if finished {
+            1.0
+        } else {
+            cubic_out(*self.elapsed / *self.duration)
+        };
+        let next = *self.start + *self.distance * fraction;
+        let boundary = next.clamp(0.0, self.limit);
+        let overshoot = next - boundary;
+        let moving_outward = overshoot.signum() == self.distance.signum();
+        *self.position = next;
+        if *self.mode == INERTIAL
+            && overshoot != 0.0
+            && (finished || (moving_outward && overshoot.abs() > BOUNCE_THRESHOLD))
+        {
+            self.animate(boundary, TWEEN_TIME_DEFAULT, INERTIAL);
+        } else if finished {
+            self.jump(boundary);
+        }
+    }
+}
+
+fn inertia_motion(velocity: f32, is_touch: bool) -> Option<(f32, f32)> {
+    let threshold = if is_touch {
+        INERTIA_THRESH_TOUCH
+    } else {
+        INERTIA_THRESH_PC
+    };
+    let speed = velocity.abs();
+    if speed <= threshold {
+        return None;
+    }
+    let gain = ((speed - threshold) / threshold).powi(2).min(1.0);
+    let effective_speed = speed * gain;
+    // DECELERATION_RATE 是按 60 Hz 标定的。
+    let seconds = ((60.0 / f64::from(effective_speed))
+        .log(DECELERATION_RATE)
+        .abs()
+        / 60.0) as f32;
+    let duration = seconds.max(TWEEN_TIME_DEFAULT);
+    Some((velocity * gain * duration * INERTIA_DIST_COEFF, duration))
+}
+
 impl ScrollPaneState {
+    fn motion(&mut self, axis: usize) -> ScrollAxis<'_> {
+        fn component(pair: &mut (f32, f32), axis: usize) -> &mut f32 {
+            if axis == 0 {
+                &mut pair.0
+            } else {
+                &mut pair.1
+            }
+        }
+        ScrollAxis {
+            position: component(&mut self.scroll_pos, axis),
+            mode: &mut self.tweening[axis],
+            start: component(&mut self.tween_start, axis),
+            distance: component(&mut self.tween_change, axis),
+            elapsed: component(&mut self.tween_time, axis),
+            duration: component(&mut self.tween_duration, axis),
+            limit: [self.overlap.0, self.overlap.1][axis],
+        }
+    }
+
     pub fn tweening_idle(&self) -> bool {
         self.tweening[0] == 0 && self.tweening[1] == 0
     }
@@ -178,111 +272,31 @@ impl ScrollPaneState {
 
     /// 松手时先处理当前越界，再按释放时的速度决定是否启动惯性。
     pub fn begin_inertia(&mut self, is_touch: bool) {
-        let thresh = if is_touch {
-            INERTIA_THRESH_TOUCH
-        } else {
-            INERTIA_THRESH_PC
-        };
-        self.tweening = [0, 0];
         self.smooth_scroll_to = None;
-        for ax in 0..2u8 {
-            let v = if ax == 0 {
-                self.velocity.0
+        for (axis, speed) in [self.velocity.0, self.velocity.1].into_iter().enumerate() {
+            let mut motion = self.motion(axis);
+            let position = *motion.position;
+            let boundary = position.clamp(0.0, motion.limit);
+            if position != boundary {
+                motion.animate(boundary, TWEEN_TIME_DEFAULT, INERTIAL);
+            } else if let Some((distance, duration)) =
+                inertia_motion(speed, is_touch).filter(|_| motion.limit > 0.0)
+            {
+                motion.animate(position + distance, duration, INERTIAL);
             } else {
-                self.velocity.1
-            };
-            let ov = if ax == 0 {
-                self.overlap.0
-            } else {
-                self.overlap.1
-            };
-            let start = if ax == 0 {
-                self.scroll_pos.0
-            } else {
-                self.scroll_pos.1
-            };
-            let over_lo = start < 0.0;
-            let over_hi = ov > 0.0 && start > ov;
-            if over_lo || over_hi {
-                let boundary = if over_lo { 0.0 } else { ov };
-                let change = boundary - start;
-                if ax == 0 {
-                    self.tween_start.0 = start;
-                    self.tween_change.0 = change;
-                    self.tween_duration.0 = TWEEN_TIME_DEFAULT;
-                    self.tween_time.0 = 0.0;
-                } else {
-                    self.tween_start.1 = start;
-                    self.tween_change.1 = change;
-                    self.tween_duration.1 = TWEEN_TIME_DEFAULT;
-                    self.tween_time.1 = 0.0;
-                }
-                self.tweening[ax as usize] = 2;
-                continue;
+                motion.jump(position);
             }
-            let v2 = v.abs();
-            if ov <= 0.0 || v2 <= thresh {
-                continue;
-            }
-            let ratio = (((v2 - thresh) / thresh).powi(2)).min(1.0);
-            let v2_eff = v2 * ratio;
-            let v_eff = v * ratio;
-            // 按每秒 60 次的衰减率换算总时长。
-            let dur = ((60.0f64 / v2_eff as f64).log(DECELERATION_RATE).abs() / 60.0) as f32;
-            let dur = dur.max(TWEEN_TIME_DEFAULT);
-            let change = v_eff * dur * INERTIA_DIST_COEFF;
-            if ax == 0 {
-                self.tween_start.0 = start;
-                self.tween_change.0 = change;
-                self.tween_duration.0 = dur;
-                self.tween_time.0 = 0.0;
-            } else {
-                self.tween_start.1 = start;
-                self.tween_change.1 = change;
-                self.tween_duration.1 = dur;
-                self.tween_time.1 = 0.0;
-            }
-            self.tweening[ax as usize] = 2;
         }
     }
 
     /// 越界达到阈值时启动回弹，较小的偏差在滚动停止时修正。
     pub fn begin_bounce(&mut self) {
-        for ax in 0..2u8 {
-            let cur = if ax == 0 {
-                self.scroll_pos.0
-            } else {
-                self.scroll_pos.1
-            };
-            let ov = if ax == 0 {
-                self.overlap.0
-            } else {
-                self.overlap.1
-            };
-            let boundary = if cur < 0.0 {
-                0.0
-            } else if cur > ov {
-                ov
-            } else {
-                continue;
-            };
-            if (cur - boundary).abs() < BOUNCE_THRESHOLD {
-                continue;
+        for axis in 0..2 {
+            let mut motion = self.motion(axis);
+            let boundary = motion.position.clamp(0.0, motion.limit);
+            if (*motion.position - boundary).abs() >= BOUNCE_THRESHOLD {
+                motion.animate(boundary, TWEEN_TIME_DEFAULT, INERTIAL);
             }
-            let start = cur;
-            let change = boundary - cur;
-            if ax == 0 {
-                self.tween_start.0 = start;
-                self.tween_change.0 = change;
-                self.tween_duration.0 = TWEEN_TIME_DEFAULT;
-                self.tween_time.0 = 0.0;
-            } else {
-                self.tween_start.1 = start;
-                self.tween_change.1 = change;
-                self.tween_duration.1 = TWEEN_TIME_DEFAULT;
-                self.tween_time.1 = 0.0;
-            }
-            self.tweening[ax as usize] = 2;
         }
     }
 
@@ -348,19 +362,7 @@ impl ScrollPaneState {
         };
         let p = Self::nearest_index(&self.snap_points, self.snap_ref_pos);
         let page = Self::page_size_at(&self.snap_points, p);
-        let thresh = if is_touch {
-            INERTIA_THRESH_TOUCH
-        } else {
-            INERTIA_THRESH_PC
-        };
-        let v2 = v.abs();
-        let pred = if v2 > thresh {
-            let ratio = (((v2 - thresh) / thresh).powi(2)).min(1.0);
-            let dur = ((60.0f64 / (v2 * ratio) as f64).log(DECELERATION_RATE).abs() / 60.0) as f32;
-            v * ratio * dur.max(TWEEN_TIME_DEFAULT) * INERTIA_DIST_COEFF
-        } else {
-            0.0
-        };
+        let pred = inertia_motion(v, is_touch).map_or(0.0, |(distance, _)| distance);
         let total = cur - self.snap_ref_pos + pred;
         // 用预计的惯性终点决定翻页，短距离快速甩动也可越过阈值。
         let delta = cur + pred - self.snap_points[p];
@@ -381,20 +383,8 @@ impl ScrollPaneState {
             target_i = target_i.clamp(0, self.snap_points.len() as i32 - 1);
         }
         let target = self.snap_points[target_i as usize];
-        let change = target - cur;
-        let dur = TWEEN_TIME_DEFAULT;
-        if ax == 0 {
-            self.tween_start.0 = cur;
-            self.tween_change.0 = change;
-            self.tween_duration.0 = dur;
-            self.tween_time.0 = 0.0;
-        } else {
-            self.tween_start.1 = cur;
-            self.tween_change.1 = change;
-            self.tween_duration.1 = dur;
-            self.tween_time.1 = 0.0;
-        }
-        self.tweening[ax] = 2;
+        self.motion(ax)
+            .animate(target, TWEEN_TIME_DEFAULT, INERTIAL);
     }
 
     /// 超出范围的页码取最近的有效页。缺少吸附点时不移动。
@@ -407,128 +397,21 @@ impl ScrollPaneState {
         }
         let i = index.clamp(0, self.snap_points.len() as i32 - 1) as usize;
         let target = self.snap_points[i];
-        let idx = ax as usize;
         self.smooth_scroll_to = None;
-        if !animated {
-            if idx == 0 {
-                self.scroll_pos.0 = target;
-            } else {
-                self.scroll_pos.1 = target;
-            }
-            self.tweening[idx] = 0;
-            return;
-        }
-        let cur = if idx == 0 {
-            self.scroll_pos.0
+        let mut motion = self.motion(usize::from(ax));
+        if animated {
+            motion.animate(target, TWEEN_TIME_DEFAULT, PROGRAMMATIC);
         } else {
-            self.scroll_pos.1
-        };
-        if idx == 0 {
-            self.tween_start.0 = cur;
-            self.tween_change.0 = target - cur;
-            self.tween_duration.0 = TWEEN_TIME_DEFAULT;
-            self.tween_time.0 = 0.0;
-        } else {
-            self.tween_start.1 = cur;
-            self.tween_change.1 = target - cur;
-            self.tween_duration.1 = TWEEN_TIME_DEFAULT;
-            self.tween_time.1 = 0.0;
+            motion.jump(target);
         }
-        self.tweening[idx] = 1;
     }
 
     /// 推进每轴滚动，惯性越过边界时可在本次更新中切换到回弹。
     pub fn advance(&mut self, dt: f32) {
-        if self.tweening[0] == 0 && self.tweening[1] == 0 {
-            return;
+        for axis in 0..2 {
+            self.motion(axis).advance(dt);
         }
-        for ax in 0..2u8 {
-            let dur = if ax == 0 {
-                self.tween_duration.0
-            } else {
-                self.tween_duration.1
-            };
-            if dur <= 0.0 {
-                continue;
-            }
-            let change = if ax == 0 {
-                self.tween_change.0
-            } else {
-                self.tween_change.1
-            };
-            if change == 0.0 {
-                continue;
-            }
-            let start = if ax == 0 {
-                self.tween_start.0
-            } else {
-                self.tween_start.1
-            };
-            let ov = if ax == 0 {
-                self.overlap.0
-            } else {
-                self.overlap.1
-            };
-            if ax == 0 {
-                self.tween_time.0 += dt;
-            } else {
-                self.tween_time.1 += dt;
-            }
-            let t = if ax == 0 {
-                self.tween_time.0
-            } else {
-                self.tween_time.1
-            };
-            let pos = if t >= dur {
-                let p = start + change;
-                if ax == 0 {
-                    self.tween_change.0 = 0.0;
-                } else {
-                    self.tween_change.1 = 0.0;
-                }
-                p
-            } else {
-                start + change * cubic_out(t / dur)
-            };
-            if ax == 0 {
-                self.scroll_pos.0 = pos;
-            } else {
-                self.scroll_pos.1 = pos;
-            }
-            if self.tweening[ax as usize] == 2 {
-                let cc = if ax == 0 {
-                    self.tween_change.0
-                } else {
-                    self.tween_change.1
-                };
-                let bounce = if (pos < -BOUNCE_THRESHOLD && cc < 0.0) || (pos < 0.0 && cc == 0.0) {
-                    Some((0.0_f32, 0.0 - pos))
-                } else if ov > 0.0
-                    && ((pos > ov + BOUNCE_THRESHOLD && cc > 0.0) || (pos > ov && cc == 0.0))
-                {
-                    Some((ov, ov - pos))
-                } else {
-                    None
-                };
-                if let Some((_boundary, new_change)) = bounce {
-                    if ax == 0 {
-                        self.tween_start.0 = pos;
-                        self.tween_change.0 = new_change;
-                        self.tween_duration.0 = TWEEN_TIME_DEFAULT;
-                        self.tween_time.0 = 0.0;
-                    } else {
-                        self.tween_start.1 = pos;
-                        self.tween_change.1 = new_change;
-                        self.tween_duration.1 = TWEEN_TIME_DEFAULT;
-                        self.tween_time.1 = 0.0;
-                    }
-                }
-            }
-        }
-        if self.tween_change.0 == 0.0 && self.tween_change.1 == 0.0 {
-            self.scroll_pos.0 = self.scroll_pos.0.clamp(0.0, self.overlap.0);
-            self.scroll_pos.1 = self.scroll_pos.1.clamp(0.0, self.overlap.1);
-            self.tweening = [0, 0];
+        if self.tweening_idle() {
             self.smooth_scroll_to = None;
         }
     }
@@ -559,55 +442,21 @@ impl ScrollPaneState {
             } else {
                 (cur - d * SCROLL_STEP).clamp(0.0, ov)
             };
-            let start = cur;
-            if ax == 0 {
-                self.tween_start.0 = start;
-                self.tween_change.0 = target - start;
-                self.tween_duration.0 = TWEEN_TIME_DEFAULT;
-                self.tween_time.0 = 0.0;
-            } else {
-                self.tween_start.1 = start;
-                self.tween_change.1 = target - start;
-                self.tween_duration.1 = TWEEN_TIME_DEFAULT;
-                self.tween_time.1 = 0.0;
-            }
-            self.tweening[ax as usize] = 1;
+            self.motion(usize::from(ax))
+                .animate(target, TWEEN_TIME_DEFAULT, PROGRAMMATIC);
         }
     }
 
     pub fn set_pos(&mut self, target: (f32, f32), animated: bool) {
         self.smooth_scroll_to = None;
-        if !animated {
-            self.scroll_pos = (
-                target.0.clamp(0.0, self.overlap.0),
-                target.1.clamp(0.0, self.overlap.1),
-            );
-            self.tweening = [0, 0];
-            return;
-        }
-        for ax in 0..2u8 {
-            let t = if ax == 0 {
-                target.0.clamp(0.0, self.overlap.0)
+        for (axis, target) in [target.0, target.1].into_iter().enumerate() {
+            let mut motion = self.motion(axis);
+            let target = target.clamp(0.0, motion.limit);
+            if animated {
+                motion.animate(target, TWEEN_TIME_DEFAULT, PROGRAMMATIC);
             } else {
-                target.1.clamp(0.0, self.overlap.1)
-            };
-            let start = if ax == 0 {
-                self.scroll_pos.0
-            } else {
-                self.scroll_pos.1
-            };
-            if ax == 0 {
-                self.tween_start.0 = start;
-                self.tween_change.0 = t - start;
-                self.tween_duration.0 = TWEEN_TIME_DEFAULT;
-                self.tween_time.0 = 0.0;
-            } else {
-                self.tween_start.1 = start;
-                self.tween_change.1 = t - start;
-                self.tween_duration.1 = TWEEN_TIME_DEFAULT;
-                self.tween_time.1 = 0.0;
+                motion.jump(target);
             }
-            self.tweening[ax as usize] = 1;
         }
     }
 }

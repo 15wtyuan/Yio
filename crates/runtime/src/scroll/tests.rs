@@ -463,6 +463,40 @@ fn set_pos_animated_starts_tween() {
 }
 
 #[test]
+fn vertical_wheel_preserves_an_interrupted_horizontal_position() {
+    let mut pane = ScrollPaneState {
+        overlap: (600.0, 600.0),
+        ..Default::default()
+    };
+    pane.set_pos((300.0, 0.0), true);
+    pane.advance(0.05);
+    pane.set_pos((24.0, 40.0), false);
+    pane.apply_wheel((0.0, -1.0));
+    pane.advance(0.05);
+    assert_eq!(pane.scroll_pos.0, 24.0);
+    assert!(pane.scroll_pos.1 > 40.0);
+    pane.advance(1.0);
+    assert_eq!(pane.scroll_pos, (24.0, 140.0));
+    assert!(pane.tweening_idle());
+}
+
+#[test]
+fn immediate_page_seek_stops_only_the_snap_axis() {
+    let mut pane = ScrollPaneState {
+        snap_axis: Some(1),
+        snap_points: vec![0.0, 100.0],
+        overlap: (300.0, 100.0),
+        ..Default::default()
+    };
+    pane.set_pos((180.0, 100.0), true);
+    pane.advance(0.05);
+    pane.scroll_to_page(0, false);
+    pane.advance(1.0);
+    assert_eq!(pane.scroll_pos, (180.0, 0.0));
+    assert!(pane.tweening_idle());
+}
+
+#[test]
 fn cubic_out_curve_endpoints() {
     assert!((cubic_out(0.0) - 0.0).abs() < 1e-4, "cubic_out(0)=0");
     assert!((cubic_out(1.0) - 1.0).abs() < 1e-4, "cubic_out(1)=1");
