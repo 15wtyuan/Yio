@@ -823,7 +823,7 @@ dependencies = [
 
 [[package]]
 name = "yio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "cssparser",
@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "yio-compiler"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "etagere",
  "image",
@@ -855,7 +855,7 @@ dependencies = [
 
 [[package]]
 name = "yio-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "taffy",
@@ -867,7 +867,7 @@ version = "0.0.0"
 
 [[package]]
 name = "yio-fence"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "html5gum",
  "taffy",
@@ -876,7 +876,7 @@ dependencies = [
 
 [[package]]
 name = "yio-godot"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "godot",
  "serde_json",
@@ -885,7 +885,7 @@ dependencies = [
 
 [[package]]
 name = "yio-project"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "dunce",
  "pathdiff",
@@ -896,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "yio-runtime"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ab_glyph_rasterizer",
  "bincode",
@@ -914,7 +914,7 @@ dependencies = [
 
 [[package]]
 name = "yio_ffi_c"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "csbindgen",
  "taffy",
