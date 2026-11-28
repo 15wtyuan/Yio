@@ -104,13 +104,12 @@ pub(crate) fn on_tablist_key(
         .filter(|(_, id)| !activation_disabled(scene, *id)
             && scene.get(*id).is_some_and(|n| crate::scene::stacking::screen_node(scene, n)))
         .collect();
-    let mut enabled = enabled.into_iter();
     let next = match key_code {
-        KEY_HOME => enabled.next(),
+        KEY_HOME => enabled.first(),
         KEY_END => enabled.last(),
-        _ if delta < 0 => enabled.take_while(|(idx, _)| *idx < seed).last(),
-        _ => enabled.find(|(idx, _)| *idx > seed),
-    };
+        _ if delta < 0 => enabled.iter().rev().find(|(idx, _)| *idx < seed),
+        _ => enabled.iter().find(|(idx, _)| *idx > seed),
+    }.or_else(|| enabled.iter().find(|(idx, _)| *idx == seed)).copied();
     let Some((target_idx, target)) = next else { return true };
     if !manual {
         set_tablist_selected_index(scene, tablist, target_idx, out);

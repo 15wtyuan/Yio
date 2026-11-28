@@ -229,7 +229,7 @@ function wireTabs() {
         const index = enabled.indexOf(tab);
         if (!['Home','End',previous,following].includes(e.key) || index < 0) return;
         const next = e.key === 'Home' ? enabled[0] : e.key === 'End' ? enabled.at(-1)
-          : enabled[index + (e.key === following ? sign : -sign)];
+          : (enabled[index + (e.key === following ? sign : -sign)] || tab);
         e.preventDefault();
         if (!next) return;
         next.focus();
