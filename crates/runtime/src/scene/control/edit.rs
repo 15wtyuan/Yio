@@ -23,6 +23,45 @@ pub fn advance_cursor_blink(scene: &mut Scene, dt: f32) {
     }
 }
 
+fn display_caret(edit: &EditState, display: &str, range: Option<(usize, usize)>) -> usize {
+    match (&edit.composition, range) {
+        (Some(preedit), Some((start, end))) => {
+            start + value_to_display_byte(&preedit.text, &display[start..end], preedit.caret)
+        }
+        _ => value_to_display_byte(&edit.value, display, edit.cursor),
+    }
+}
+
+pub(crate) fn caret_rect(
+    edit: &EditState,
+    layout: &TextLayout,
+    display: &str,
+    range: Option<(usize, usize)>,
+    style: &crate::style::resolved::ResolvedStyle,
+    width: f32,
+) -> Option<crate::scene::Rect> {
+    use crate::render::resolve_lp;
+    use crate::style::resolved::TextAlign;
+    let ranges = line_byte_ranges(layout, display);
+    let (x, index) = cursor_pixel_x(layout, &ranges, display_caret(edit, display, range));
+    let line = layout.lines.get(index)?;
+    let css = &style.taffy_style;
+    let left = resolve_lp(css.border.left) + resolve_lp(css.padding.left);
+    let right = resolve_lp(css.border.right) + resolve_lp(css.padding.right);
+    let remaining = (width - left - right - line.width).max(0.0);
+    let aligned = match style.text_align {
+        TextAlign::Left => 0.0,
+        TextAlign::Center => remaining * 0.5,
+        TextAlign::Right => remaining,
+    };
+    Some(crate::scene::Rect {
+        x: left + aligned + x - edit.view_x,
+        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top) + line.y,
+        w: 1.0,
+        h: line.height,
+    })
+}
+
 fn scroll_to_caret(edit: &EditState, layout: &TextLayout, mask: Option<char>, width: f32) -> f32 {
     let (display, preedit) = display_value_masked(edit, mask);
     let ranges = line_byte_ranges(layout, &display);
@@ -34,10 +73,7 @@ fn scroll_to_caret(edit: &EditState, layout: &TextLayout, mask: Option<char>, wi
     if content <= width || width <= 0.0 {
         return 0.0;
     }
-    let pos = preedit.map_or_else(
-        || value_to_display_byte(&edit.value, &display, edit.cursor),
-        |(start, _)| start,
-    );
+    let pos = display_caret(edit, &display, preedit);
     let (x, _) = cursor_pixel_x(layout, &ranges, pos);
     let margin = 4.0_f32.min(width * 0.25);
     edit.view_x

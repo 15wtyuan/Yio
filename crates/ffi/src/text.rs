@@ -25,7 +25,7 @@ pub extern "C" fn yio_stage_set_text_input(
     })
 }
 
-/// UTF-8 预编辑文本作用于当前选区，无选区时使用光标位置。空文本取消预编辑。pos 是保留参数。
+/// UTF-8 预编辑文本作用于当前选区，无选区时使用光标位置。空文本取消预编辑。pos 是预编辑串内的 UTF-8 光标字节偏移。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_composition(
     h: *mut StageHandle,

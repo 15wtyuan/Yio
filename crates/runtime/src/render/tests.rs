@@ -4271,10 +4271,10 @@ fn textfield_value_emptied_clears_stale_text_mesh() {
         panic!("TextField 控件态必须在");
     }
     crate::scene::control::measure_text_controls(&mut scene, &fonts);
-    assert!(
-        scene.text_layouts[id.index()].is_none(),
-        "value 删空后必须清缓存（修前残留上帧 layout → render 画已删字符）"
-    );
+    let layout = scene.text_layouts[id.index()].as_ref().unwrap();
+    assert_eq!(layout.lines.len(), 1);
+    assert!(layout.lines[0].height > 0.0);
+    assert!(layout.lines[0].runs.iter().all(|run| run.glyphs.is_empty()));
     crate::scene::transform::compute_world_transforms(&mut scene);
     let (frame, _, _) = build_render_nodes(
         &scene,

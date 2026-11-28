@@ -33,6 +33,30 @@ public partial class InputProbe : Godot.Node
     [DllImport("imm32.dll",CharSet=CharSet.Unicode)]
     static extern bool ImmSetCompositionStringW(nint context,uint index,string text,int length,nint reading,int readingLength);
     nint WindowHandle() => (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle,GetWindow().GetWindowId());
+    [StructLayout(LayoutKind.Sequential)]
+    struct CandidateForm
+    {
+        public uint Index, Style;
+        public int X, Y, Left, Top, Right, Bottom;
+    }
+    [DllImport("imm32.dll")] static extern bool ImmGetCandidateWindow(nint context, uint index, out CandidateForm form);
+
+    unsafe bool CheckImeAnchor(Yio.TextField field)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        nint window = WindowHandle(), context = ImmGetContext(window);
+        if (context == 0) return false;
+        try
+        {
+            if (!ImmGetCandidateWindow(context, 0, out var form)) return false;
+            Yio.Bindings.CursorRectRepr rect;
+            Require(Yio.Bindings.Native.yio_stage_get_cursor_rect((Yio.Bindings.StageHandle*)stage.Host.StagePtr, field._id, &rect) == 0, "caret");
+            var expected = GetViewport().GetScreenTransform() * stage.ToViewport(new Vector2(rect.x, rect.y + rect.h));
+            Require(expected.DistanceTo(new Vector2(form.X, form.Y)) < 1.0f, $"IME anchor {form.X},{form.Y} expected {expected}");
+            return true;
+        }
+        finally { ImmReleaseContext(window, context); }
+    }
     bool NativePreedit(string value)
     {
         if (!OperatingSystem.IsWindows()) return false;
@@ -107,6 +131,14 @@ public partial class InputProbe : Godot.Node
             if(!nativePreedit)stage.SetImePreedit("中");
             await Frames(4);
             Require(field.Value=="AB" && DisplayText("name").Contains("中"),"single preedit displayed");
+            var verifiedImeAnchor = CheckImeAnchor(field);
+            var window = GetWindow();
+            float scale = window.ContentScaleFactor;
+            window.ContentScaleFactor = scale * 1.5f;
+            await Frames(4);
+            if (verifiedImeAnchor) Require(CheckImeAnchor(field), "IME anchor after stretch");
+            window.ContentScaleFactor = scale;
+            await Frames(4);
             await Commit('中');
             Require(field.Value=="A中" && field.Selection.Start==4 && field.Selection.End==4 && singleChanges>0,"single commit "+field.Value);
             memo.Focus();await Frames(3);memo.Value="甲";memo.Selection=new TextSelection(3,3);await Key(Godot.Key.Enter);
@@ -129,7 +161,7 @@ public partial class InputProbe : Godot.Node
             Require(banner.ScrollPos.X>0,"wheel");
             banner.Scrolled-=scroll;int before=offsets.Count;banner.ScrollToPage(0,ScrollBehavior.Instant);await Frames(8);
             Require(before==offsets.Count,"scroll unsubscribe");
-            var report=new{preeditSource=nativePreedit?"Windows IMM":"Godot host callback",commitSource=OperatingSystem.IsWindows()?"WM_CHAR":"InputEventKey",pressed,released,held,drags,clicks,single=field.Value,multiline=memo.Value,singleChanges,multiChanges,pages,scrollNotifications=offsets.Count,overshoot};
+            var report=new{verifiedImeAnchor,preeditSource=nativePreedit?"Windows IMM":"Godot host callback",commitSource=OperatingSystem.IsWindows()?"WM_CHAR":"InputEventKey",pressed,released,held,drags,clicks,single=field.Value,multiline=memo.Value,singleChanges,multiChanges,pages,scrollNotifications=offsets.Count,overshoot};
             string json=JsonSerializer.Serialize(report);var args=OS.GetCmdlineUserArgs();
             if(args.Length>0)File.WriteAllText(Path.Combine(args[0],"input.json"),json);
             GD.Print("YIO_INPUT_OK "+json);GetTree().Quit();

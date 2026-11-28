@@ -1554,6 +1554,7 @@ fn render_one_node(
             } else {
                 base_text_color
             };
+            let field_origin = (rect.x, rect.y);
             let rect = Rect {
                 x: rect.x - vx,
                 ..*rect
@@ -1580,6 +1581,11 @@ fn render_one_node(
                     crate::text::rich::weight_from_font_weight(s.font_weight),
                 )
             });
+            let caret = if scene.focused_node == Some(n.id) && !e.readonly && e.cursor_visible {
+                crate::scene::control::caret_rect(e, &layout, &display, comp_range, s, rect.w)
+            } else {
+                None
+            };
             if off_left != 0.0 || off_top != 0.0 {
                 bake_content_offset(&mut layout, off_left, off_top);
             }
@@ -1732,31 +1738,21 @@ fn render_one_node(
                     }
                 }
             }
-            if scene.focused_node == Some(n.id) && !e.readonly && e.cursor_visible {
-                let ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);
-                let cursor_d =
-                    crate::scene::control::value_to_display_byte(&value_plain, &display, e.cursor);
-                let (cx, li) =
-                    crate::scene::text_cursor::cursor_pixel_x(&layout, &ranges, cursor_d);
-                if let Some(line) = layout.lines.get(li) {
-                    // 横向偏移相对内容区，行的纵坐标已包含上内边距。
-                    let x = rect.x + off_left + cx;
-                    let y = rect.y + line.y;
-                    push_solid_quad(
-                        visible,
-                        nodes,
-                        tf_synth_id(node_id, TF_CURSOR_SYNTH_BYTE),
-                        parent_id,
-                        wm,
-                        alpha,
-                        0,
-                        x,
-                        y,
-                        1.0,
-                        line.height,
-                        s.caret_color.unwrap_or(text_color),
-                    );
-                }
+            if let Some(caret) = caret {
+                push_solid_quad(
+                    visible,
+                    nodes,
+                    tf_synth_id(node_id, TF_CURSOR_SYNTH_BYTE),
+                    parent_id,
+                    wm,
+                    alpha,
+                    0,
+                    field_origin.0 + caret.x,
+                    field_origin.1 + caret.y,
+                    caret.w,
+                    caret.h,
+                    s.caret_color.unwrap_or(text_color),
+                );
             }
             return;
         }

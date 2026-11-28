@@ -224,6 +224,7 @@ pub fn set_composition(edit: &mut EditState, text: &str, pos: usize) {
     };
     edit.composition = Some(Composition {
         text: text.into(),
+        caret: 0,
         replace,
     });
     edit.reset_caret();

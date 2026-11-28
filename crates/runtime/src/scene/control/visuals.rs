@@ -75,13 +75,6 @@ pub fn measure_text_controls(scene: &mut Scene, fonts: &crate::text::layout::Fon
         // 空值显示占位文字，测量时也要选用相同的文字和样式。
         let (display, placeholder_color) = if display.is_empty() {
             let ph = e.placeholder.clone();
-            if ph.is_empty() {
-                scene.text_layouts[id.index()] = None;
-                if id.index() < scene.text_layout_versions.len() {
-                    scene.text_layout_versions[id.index()] += 1;
-                }
-                continue;
-            }
             let c = crate::style::resolved::placeholder_render_color(
                 n.style.placeholder_color,
                 n.style.color,

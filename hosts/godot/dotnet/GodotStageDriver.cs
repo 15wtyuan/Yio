@@ -161,7 +161,8 @@ namespace Yio
 
         public override void _Notification(int what)
         {
-            if (what == NotificationOsImeUpdate && _ownsInput) SetImePreedit(DisplayServer.ImeGetText());
+            if (what == NotificationOsImeUpdate && _ownsInput)
+                _textInput?.SetPreedit(DisplayServer.ImeGetText(), DisplayServer.ImeGetSelection().X);
             if (what == NotificationWMWindowFocusOut) { _input?.CancelTouches(); _textInput?.Release(); }
             if (what == NotificationWMSizeChanged)
                 RecomputeAdaptation();

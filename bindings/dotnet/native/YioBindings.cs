@@ -740,7 +740,7 @@ namespace Yio.Bindings
         internal static extern int yio_stage_set_text_input(StageHandle* h, uint* codepoints, nuint len);
 
         /// <summary>
-        ///  UTF-8 预编辑文本作用于当前选区，无选区时使用光标位置。空文本取消预编辑。pos 是保留参数。
+        ///  UTF-8 预编辑文本作用于当前选区，无选区时使用光标位置。空文本取消预编辑。pos 是预编辑串内的 UTF-8 光标字节偏移。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_composition", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_composition(StageHandle* h, ulong node, byte* text, nuint text_len, nuint pos);

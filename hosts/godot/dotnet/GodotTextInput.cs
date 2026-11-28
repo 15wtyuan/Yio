@@ -10,6 +10,8 @@ namespace Yio
         readonly GodotStageDriver driver;
         ulong editing;
         string preedit = "";
+        int preeditCaret;
+        Vector2I? imePosition;
         int cursor = -1;
         bool hidMouse;
         public GodotTextInput(GodotStageDriver driver) { this.driver = driver; }
@@ -24,6 +26,7 @@ namespace Yio
             {
                 SetPreedit("");
                 editing = next;
+                imePosition = null;
                 if (DisplayServer.HasFeature(DisplayServer.Feature.Ime))
                     DisplayServer.WindowSetImeActive(editing != 0, window.GetWindowId());
             }
@@ -33,7 +36,12 @@ namespace Yio
                 var box = focused.Geometry.WorldRect;
                 var anchor = Native.yio_stage_get_cursor_rect(h, editing, &rect) == 0
                     ? new Vector2(rect.x, rect.y + rect.h) : new Vector2(box.X, box.Y + box.Height);
-                DisplayServer.WindowSetImePosition((Vector2I)driver.ToViewport(anchor), window.GetWindowId());
+                var point = (Vector2I)(driver.GetViewport().GetScreenTransform() * driver.ToViewport(anchor)).Round();
+                if (point != imePosition)
+                {
+                    DisplayServer.WindowSetImePosition(point, window.GetWindowId());
+                    imePosition = point;
+                }
             }
             int shape = (int)Native.yio_stage_cursor_query(h);
             if (shape == cursor) return;
@@ -51,13 +59,20 @@ namespace Yio
             }
         }
 
-        public void SetPreedit(string value)
+        public void SetPreedit(string value, int caret = 0)
         {
-            if (editing == 0 || preedit == value) return;
+            if (editing == 0 || (preedit == value && preeditCaret == caret)) return;
             preedit = value;
+            preeditCaret = caret;
+            int byteOffset = 0, characters = 0;
+            foreach (var rune in value.EnumerateRunes())
+            {
+                if (characters++ >= caret) break;
+                byteOffset += rune.Utf8SequenceLength;
+            }
             var bytes = Encoding.UTF8.GetBytes(value);
             fixed (byte* data = bytes)
-                Native.yio_stage_set_composition((StageHandle*)driver.Host.StagePtr, editing, data, (nuint)bytes.Length, 0);
+                Native.yio_stage_set_composition((StageHandle*)driver.Host.StagePtr, editing, data, (nuint)bytes.Length, (nuint)byteOffset);
         }
 
         public void Release()

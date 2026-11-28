@@ -355,6 +355,7 @@ impl AnimTable {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Composition {
     pub text: String,
+    pub(crate) caret: usize,
     pub(crate) replace: std::ops::Range<usize>,
 }
 

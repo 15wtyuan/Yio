@@ -370,8 +370,7 @@ impl Stage {
         true
     }
 
-    // The platform position is relative to its preedit string. The active field owns the document caret.
-    pub fn set_composition(&mut self, node: NodeId, text: &str, _platform_pos: usize) {
+    pub fn set_composition(&mut self, node: NodeId, text: &str, preedit_byte: usize) {
         if let Some((_, edit)) = self
             .scene
             .as_mut()
@@ -379,6 +378,9 @@ impl Stage {
             .and_then(crate::scene::node::ControlState::editor_mut)
         {
             crate::scene::control::set_composition(edit, text, edit.cursor);
+            if let Some(preedit) = &mut edit.composition {
+                preedit.caret = text.floor_char_boundary(preedit_byte);
+            }
         }
     }
 
@@ -488,10 +490,8 @@ impl Stage {
 
     /// 返回输入法候选窗使用的世界坐标矩形。掩码和预编辑状态使用实际显示文本定位。
     pub fn cursor_rect(&self, node: NodeId) -> Option<crate::scene::node::Rect> {
-        use crate::render::resolve_lp;
-        use crate::scene::control::{display_value_masked, value_to_display_byte};
+        use crate::scene::control::{caret_rect, display_value_masked};
         use crate::scene::node::ControlState;
-        use crate::scene::text_cursor::{cursor_pixel_x, line_byte_ranges};
         let scene = self.scene.as_ref()?;
         let n = scene.get(node)?;
         let e = match scene.controls.get(node)? {
@@ -503,30 +503,16 @@ impl Stage {
         let layout = scene.text_layouts.get(node.index())?.as_ref()?;
         let mask = n.style.text_security.map(crate::scene::control::mask_char);
         let (display, comp_range) = display_value_masked(e, mask);
-        if display.is_empty() {
-            return None;
-        }
-        let ranges = line_byte_ranges(layout, &display);
-        // 输入法候选窗定位在预编辑串的起点。
-        let cur = match comp_range {
-            Some((start, _)) => start,
-            None => value_to_display_byte(&e.value, &display, e.cursor),
-        };
-        let (cx, li) = cursor_pixel_x(layout, &ranges, cur);
-        let line = layout.lines.get(li)?;
-        let off_left = resolve_lp(n.style.taffy_style.border.left)
-            + resolve_lp(n.style.taffy_style.padding.left);
+        let caret = caret_rect(e, layout, &display, comp_range, &n.style, n.layout_rect.w)?;
         let wm = scene
             .world_transforms
             .get(node.index())
             .copied()
             .unwrap_or(crate::transform::IDENTITY);
-        let left = off_left + cx - e.view_x;
         let (center_x, center_y) =
-            crate::transform::apply_point(&wm, left + 0.5, line.y + line.height * 0.5);
-        // 光标宽度为 1。两条局部边在各世界轴上的投影长度之和就是外框尺寸。
-        let width = wm[0].abs() + (wm[2] * line.height).abs();
-        let height = wm[1].abs() + (wm[3] * line.height).abs();
+            crate::transform::apply_point(&wm, caret.x + caret.w * 0.5, caret.y + caret.h * 0.5);
+        let width = (wm[0] * caret.w).abs() + (wm[2] * caret.h).abs();
+        let height = (wm[1] * caret.w).abs() + (wm[3] * caret.h).abs();
         Some(Rect {
             x: center_x - width * 0.5,
             y: center_y - height * 0.5,
@@ -1145,6 +1131,56 @@ mod tests {
             None,
             "invalid node -> None"
         );
+    }
+
+    #[test]
+    fn ime_matches_the_drawn_caret_in_a_padded_password_field() {
+        use crate::asset::{ControlInit, EditInit};
+        use crate::render::node::NodePayload;
+        use crate::scene::node::NodeKind;
+        let mut stage = Stage::new_for_test();
+        let root = stage.create_root("div", "").unwrap();
+        let caret_color = [0.7, 0.1, 0.8, 1.0];
+        let mut style = crate::style::resolved::ResolvedStyle::default();
+        style.taffy_style.padding.top = taffy::prelude::length(8.0);
+        style.taffy_style.padding.left = taffy::prelude::length(12.0);
+        style.taffy_style.border.top = taffy::prelude::length(2.0);
+        style.text_security = Some(crate::style::resolved::TextSecurity::Disc);
+        style.caret_color = Some(caret_color);
+        let field = crate::scene::dynamic::create_node_from_template(
+            stage.scene.as_mut().unwrap(),
+            NodeKind::TextField,
+            style,
+            Some(ControlInit::TextField(EditInit {
+                value: String::new(),
+                placeholder: String::new(),
+                max_length: 0,
+                readonly: false,
+            })),
+        );
+        stage.append_child(root, field).unwrap();
+        stage.request_focus(field);
+        stage.tick_and_render();
+        let empty = stage.cursor_rect(field).unwrap();
+        assert_eq!((empty.x, empty.y), (12.0, 10.0));
+        let mut xs = vec![];
+        for byte in [0, 3, 7] {
+            stage.set_composition(field, "你🎮", byte);
+            let frame = stage.tick_and_render();
+            let anchor = stage.cursor_rect(field).unwrap();
+            let verts = frame
+                .nodes
+                .iter()
+                .find_map(|node| {
+                    let NodePayload::Mesh { verts, colors, .. } = &node.payload;
+                    (colors.first() == Some(&caret_color)).then_some(verts)
+                })
+                .expect("visible caret");
+            assert_eq!(verts[0], [anchor.x, anchor.y]);
+            assert_eq!(verts[2], [anchor.x + anchor.w, anchor.y + anchor.h]);
+            xs.push(anchor.x);
+        }
+        assert!(xs[0] < xs[1] && xs[1] < xs[2], "{xs:?}");
     }
 
     #[test]
