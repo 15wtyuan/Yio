@@ -4,7 +4,7 @@ use yio_core::asset::{ControlInit, EditInit, TemplateNode};
 use yio_core::scene::{
     AnimLen, AnimatableProps, KeyframeStopSelector, KeyframesRule, LenDomain, NodeKind,
 };
-use yio_core::style::mapping::{parse_box_shadow, parse_color, parse_ease, parse_transform_trs};
+use yio_core::style::mapping::{parse_box_shadow, parse_color, parse_ease, TransformList};
 use yio_fence::css_rules::{
     KeyframeStopSelector as FenceKeyframeStopSelector, KeyframesRule as FenceKeyframesRule,
 };
@@ -112,7 +112,7 @@ pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRul
                                 props.opacity = declaration.value.parse::<f32>().ok();
                             }
                             "transform" => {
-                                props.transform = parse_transform_trs(&declaration.value);
+                                props.transform = TransformList::parse(&declaration.value);
                             }
                             "background-color" => {
                                 props.bg_color = parse_color(&declaration.value);

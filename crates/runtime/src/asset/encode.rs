@@ -38,7 +38,7 @@ fn wide(n: usize) -> Result<u32, PkgError> {
         .map_err(|_| PkgError::Limit("package section exceeds u32"))
 }
 
-fn payload(out: &mut Vec<u8>, value: &impl serde::Serialize) -> Result<(), PkgError> {
+pub(super) fn payload(out: &mut Vec<u8>, value: &impl serde::Serialize) -> Result<(), PkgError> {
     let start = out.len();
     out.extend_from_slice(&[0; 4]);
     bincode::serialize_into(&mut *out, value)?;

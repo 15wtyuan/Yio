@@ -1,4 +1,3 @@
-use crate::scene::animation::TransformAnim;
 use crate::style::color_filter::{self, IDENTITY};
 use crate::style::resolved::{
     BackgroundSize, BorderImageSlice, BorderRadius, BorderStyle, BoxShadow, ClipPathDecl,
@@ -8,7 +7,6 @@ use crate::style::resolved::{
     ViewportUnit, WhiteSpace, WordBreak, GRADIENT_MAX_STOPS, MAX_INSET_SHADOW_LAYERS,
     MAX_OUTER_SHADOW_LAYERS,
 };
-use crate::transform::LenPct;
 use taffy::geometry::{Rect, Size};
 use taffy::style::{Dimension, LengthPercentage, LengthPercentageAuto};
 
@@ -813,85 +811,11 @@ fn parse_radial_gradient(inner: &str) -> Option<Gradient> {
     })
 }
 
+pub use super::transform_list::TransformList;
 use crate::style::resolved::LocalTransform;
-use crate::transform::{self, Affine2};
 
-/// 按 CSS 顺序组合静态变换。最左侧的函数对应最外层矩阵。
-pub fn parse_transform(value: &str) -> LocalTransform {
-    let mut m = transform::IDENTITY;
-    for (name, args) in iter_transform_funcs(value.trim()) {
-        if let Some(fm) = func_to_matrix(name, args) {
-            m = transform::mul(&m, &fm);
-        }
-    }
-    LocalTransform { matrix: m }
-}
-
-/// 关键帧分别插值平移、旋转和缩放。重复分量以后者为准，按平移、旋转、缩放的固定顺序组合。
-pub fn parse_transform_trs(value: &str) -> Option<TransformAnim> {
-    let value = value.trim();
-    if value == "none" {
-        return Some(TransformAnim::default());
-    }
-    let funcs = iter_transform_funcs(value);
-    if funcs.is_empty() {
-        return None;
-    }
-    let mut out = TransformAnim::default();
-    for (name, args) in funcs {
-        let parts: Vec<&str> = args.split(',').map(str::trim).collect();
-        match name {
-            "translate" => {
-                if parts.len() > 2 || parts.is_empty() {
-                    return None;
-                }
-                let x = parse_len_pct(parts[0])?;
-                let y = if let Some(y) = parts.get(1) {
-                    parse_len_pct(y)?
-                } else {
-                    LenPct::ZERO
-                };
-                out.translate = Some([x, y]);
-            }
-            "translateX" => {
-                if parts.len() != 1 {
-                    return None;
-                }
-                out.translate = Some([parse_len_pct(parts[0])?, LenPct::ZERO]);
-            }
-            "translateY" => {
-                if parts.len() != 1 {
-                    return None;
-                }
-                out.translate = Some([LenPct::ZERO, parse_len_pct(parts[0])?]);
-            }
-            "scale" => {
-                if parts.len() != 1 && parts.len() != 2 {
-                    return None;
-                }
-                let sx = parts[0].parse::<f32>().ok()?;
-                let sy = if let Some(y) = parts.get(1) {
-                    y.parse::<f32>().ok()?
-                } else {
-                    sx
-                };
-                out.scale = Some([sx, sy]);
-            }
-            "rotate" => {
-                if parts.len() != 1 {
-                    return None;
-                }
-                let deg = parts[0]
-                    .trim_end_matches("deg")
-                    .trim()
-                    .parse::<f32>()
-                    .ok()?;
-                out.rotate = Some(deg.to_radians());
-            }
-            _ => return None,
-        }
-    }
-    Some(out)
+pub fn parse_transform(value: &str) -> Option<LocalTransform> {
+    Some(TransformList::parse(value)?.compose())
 }
 
 /// 同时保留平移量的像素与百分比分量，待布局后按元素尺寸换算。
@@ -931,87 +855,6 @@ pub fn parse_transform_origin(value: &str) -> Option<TransformOrigin> {
             x: origin_kw(parts[0])?,
             y: origin_kw(parts[1])?,
         }),
-        _ => None,
-    }
-}
-
-fn iter_transform_funcs(s: &str) -> Vec<(&str, &str)> {
-    let mut out = Vec::new();
-    let bytes = s.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if i >= bytes.len() {
-            break;
-        }
-        let name_start = i;
-        while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'-') {
-            i += 1;
-        }
-        let name = &s[name_start..i];
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if i >= bytes.len() || bytes[i] != b'(' {
-            break;
-        }
-        i += 1;
-        let args_start = i;
-        while i < bytes.len() && bytes[i] != b')' {
-            i += 1;
-        }
-        let args = &s[args_start..i];
-        if i < bytes.len() {
-            i += 1;
-        }
-        if !name.is_empty() {
-            out.push((name, args));
-        }
-    }
-    out
-}
-
-fn func_to_matrix(name: &str, args: &str) -> Option<Affine2> {
-    let parts: Vec<&str> = args.split(',').map(|p| p.trim()).collect();
-    match name {
-        "translate" => {
-            let x = parse_px(parts.first().copied().unwrap_or("0"))?;
-            let y = parse_px(parts.get(1).copied().unwrap_or("0"))?;
-            Some(transform::from_translate(x, y))
-        }
-        "translateX" => {
-            let x = parse_px(parts.first().copied().unwrap_or("0"))?;
-            Some(transform::from_translate(x, 0.0))
-        }
-        "translateY" => {
-            let y = parse_px(parts.first().copied().unwrap_or("0"))?;
-            Some(transform::from_translate(0.0, y))
-        }
-        "rotate" => {
-            let deg = parts.first().copied().unwrap_or("0");
-            let deg = deg.trim_end_matches("deg").trim().parse::<f32>().ok()?;
-            Some(transform::from_rotate(deg.to_radians()))
-        }
-        "scale" => {
-            let sx = parts.first().copied().unwrap_or("1").parse::<f32>().ok()?;
-            let sy = parts
-                .get(1)
-                .copied()
-                .unwrap_or(&sx.to_string())
-                .parse::<f32>()
-                .ok()?;
-            Some(transform::from_scale(sx, sy))
-        }
-        "scaleX" => {
-            let sx = parts.first().copied().unwrap_or("1").parse::<f32>().ok()?;
-            Some(transform::from_scale(sx, 1.0))
-        }
-        "scaleY" => {
-            let sy = parts.first().copied().unwrap_or("1").parse::<f32>().ok()?;
-            Some(transform::from_scale(1.0, sy))
-        }
         _ => None,
     }
 }
@@ -1869,7 +1712,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "transform" => {
-            style.transform = parse_transform(value);
+            let Some(transform) = TransformList::parse(value) else {
+                return false;
+            };
+            style.transform = transform;
             true
         }
         "transform-origin" => match parse_transform_origin(value) {

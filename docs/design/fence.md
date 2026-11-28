@@ -327,7 +327,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `animation`——`<name> <duration> [easing] [iteration-count|infinite] [fill-mode] [direction] [play-state] [delay]` 简写。对齐 public-api.md「动画定义全在 CSS」终态契约：fence 校验拼写错误并解析存值（逗号多声明 → 多个 `AnimationSpec` bake 进 `base_style.animation`，委托 core `parse_animation` 共用同一解析器防双源语义漂移）。8 个长划子属性（`animation-name`/`animation-duration`/`animation-timing-function`/`animation-delay`/`animation-iteration-count`/`animation-direction`/`animation-fill-mode`/`animation-play-state`）已加入——**单值**子集（逗号列表不收，多动画用简写）：写入既有简写 spec 的对应字段，无简写时创建惰性 spec（`animation-name` 到位才启播，CSS「无 name 不播」）；`animation-name: none` 清空；长划在简写后出现则改字段、简写在长划后出现则整体替换；runtime 驱动（@keyframes 表查询 + KeyframePlayer 时间轴）**M2 已交付**（见 main-design §13）。`transition`——`<prop?> <dur> <ease?> <delay?>` 简写，逗号多 spec 解析存值（bake 进 `base_style.transition`，core transition 引擎消费）；ease 关键字按 §5.2 对齐表映射。**transition 可动通道全集（#10 起）**：`background-color` / `color` / `opacity` / `transform` / `width` / `height` / `flex-grow` / `box-shadow`。layout 通道（width/height）端点要求**同域显式值**——`px↔px` / `%↔%` / `vw↔vw`（vw/vh/vmin/vmax 同族各自动）；`auto` 与异域混合（如 `px↔%`）不可动画：`@keyframes` 停靠点端点 parse 期硬拒，元素静态可见端点（inline + 结构匹配 class 规则含伪类变体）打包期扫描硬拒（`FenceLayoutTransitionEndpoint` error），运行时 `add_class` 组合出的动态端点由 core 兜底——不建 tween 直接跳到新值 + `EVT_TRANSITION_SNAP` 警告事件。box-shadow 过渡按 css-backgrounds-3 语义：列表长度不匹配时短列表补「透明色零长空阴影」逐对平滑插值（新增层透明淡入），配对 inset 标志不匹配 → 整表离散跳变（同浏览器）。
 
-`@keyframes <name> { <stop> { decls } ... }` at-rule——`<style>` 内定义命名关键帧。stop 选择器子集：`from` / `to` / `<N>%`（0..=100 整数）；逗号多 stop（`0%,100%{...}`）按 CSS 语义展开为多条 stop（共享同声明块）。stop 声明块内可写 `animation-timing-function`（**per-stop timing**，CSS 标准语义：作用于本 stop 到下一 stop 的区段；未写回落 spec 级 timing）。transform 的 translate 分量收**百分比形**（`translateX(-50%)` / `translate(50%, 10px)`——相对自身布局尺寸，存储描述符、采样写入期解析；scale/rotate 无百分比概念照旧数值）。**停靠点可动属性全集（#10 起）**：`opacity` / `transform` / `background-color` / `color` / `width` / `height` / `flex-grow` / `box-shadow`——width/height 值须显式长度域（px/%/vw/vh/vmin/vmax，auto 拒）且同一 rule 内同域（`FenceLayoutTransitionEndpoint` error），box-shadow 收多层列表（插值语义同 transition 侧）。其他 at-rule（`@media` / `@font-face` 等）不在围栏子集，整块丢弃 + 诊断。
+`@keyframes <name> { <stop> { decls } ... }` at-rule——`<style>` 内定义命名关键帧。stop 选择器子集：`from` / `to` / `<N>%`（0..=100 整数）；逗号多 stop（`0%,100%{...}`）按 CSS 语义展开为多条 stop（共享同声明块）。stop 声明块内可写 `animation-timing-function`（**per-stop timing**，CSS 标准语义：作用于本 stop 到下一 stop 的区段；未写回落 spec 级 timing）。transform 的 translate 分量收**百分比形**（`translateX(-50%)` / `translate(50%, 10px)`——相对自身布局尺寸，在本帧布局后换算；scale/rotate 无百分比概念照旧数值）。**停靠点可动属性全集（#10 起）**：`opacity` / `transform` / `background-color` / `color` / `width` / `height` / `flex-grow` / `box-shadow`——width/height 值须显式长度域（px/%/vw/vh/vmin/vmax，auto 拒）且同一 rule 内同域（`FenceLayoutTransitionEndpoint` error），box-shadow 收多层列表（插值语义同 transition 侧）。其他 at-rule（`@media` / `@font-face` 等）不在围栏子集，整块丢弃 + 诊断。
 
 `/* @yio-hook <name> */` 注释锦点——写在 keyframes 的 stop 声明块内或块间（如 `from{...}/* @yio-hook start */ to{...}` 或 `from{/* @yio-hook start */ ...} to{...}`），挂在该 stop 上。合法锦点注释保留为内部 marker 供 stop 解析，普通注释照常移除；纯文本 `@yio-hook`（非注释上下文）不识别。运行时 player 跨越该 stop 百分比时 emit `AnimationHookEvent`，C# 经 `Animation.OnHook(name)` 或 `On<AnimationHookEvent>` 路由（见 public-api §9.4）。
 
@@ -633,10 +633,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 - **overflow** 支持 `visible`、`hidden`、`scroll`、`auto`。`overflow: hidden auto` 横向裁剪、纵向按需滚动。`overflow-x` 和 `overflow-y` 各接受一个值。未知关键字、空值及多余的值均会阻止构建。
 - **filter**：仅 `grayscale` / `brightness` / `contrast` / `saturate` / `hue-rotate` /
   `invert` / `sepia`；`blur` / `drop-shadow` 等被静默跳过。
-- **transform**：仅 `translate(X/Y)` / `rotate` / `scale(X/Y)`；`skew` / `matrix` 等
-  被静默跳过（唯一函数时整条声明退化为 identity）。translate 的 px 参数在**静态声明**下
-  仍是唯一形态（百分比相对自身尺寸，静态路径打包期无法解析）；**@keyframes stop 内**的
-  translate 收百分比形（运行时按节点布局尺寸解析，见 §4 @keyframes 节）。
+- **transform** 支持 `translate`、`translateX`、`translateY`、`rotate`、`scale`、`scaleX` 和 `scaleY`。平移接受 px、百分比和零。横向百分比按元素本帧边框盒的宽度换算，纵向按高度换算，适用于静态声明、状态、过渡和关键帧。复合函数保留 CSS 书写顺序。未知函数、非法单位和错误的参数个数会阻止构建。
 - `<style>` 规则的 Keyword 值域（此前不校验）与行内路径同门。
 
 ---

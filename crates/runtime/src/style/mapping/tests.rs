@@ -25,43 +25,24 @@ fn inset_declares_px_percent_auto() {
     assert_eq!(s.taffy_style.inset.top, LengthPercentageAuto::auto());
 }
 #[test]
-fn parse_transform_trs_decomposes_supported_functions() {
-    let trs = parse_transform_trs("translate(10px,20px) scale(2,.5) rotate(90deg)")
-        .expect("TRS transform");
-    let px = |v: f32| crate::transform::LenPct { px: v, pct: 0.0 };
-    assert_eq!(trs.translate, Some([px(10.0), px(20.0)]));
-    assert_eq!(trs.scale, Some([2.0, 0.5]));
-    assert!((trs.rotate.unwrap() - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
-    assert_eq!(
-        parse_transform_trs("translateY(20px)").unwrap().translate,
-        Some([
-            crate::transform::LenPct::ZERO,
-            crate::transform::LenPct { px: 20.0, pct: 0.0 }
-        ])
-    );
-    assert_eq!(parse_transform_trs("none"), Some(Default::default()));
+fn transform_chains_keep_translation_relative_to_the_border_box() {
+    let transform = parse_transform("rotate(90deg) translateX(50%) translateY(10px)").unwrap();
+    let m = transform.resolve(200.0, 40.0);
+    assert!((m[4] + 10.0).abs() < 0.0001 && (m[5] - 100.0).abs() < 0.0001);
+    assert!(!transform.is_identity());
 }
 
 #[test]
-fn parse_transform_trs_accepts_percent_translate() {
-    let pct = |v: f32| crate::transform::LenPct { px: 0.0, pct: v };
-    let trs = parse_transform_trs("translateX(-50%)").expect("百分比形不再拒");
-    assert_eq!(
-        trs.translate,
-        Some([pct(-50.0), crate::transform::LenPct::ZERO])
-    );
-    let trs = parse_transform_trs("translate(50%, 10px)").unwrap();
-    assert_eq!(
-        trs.translate,
-        Some([pct(50.0), crate::transform::LenPct { px: 10.0, pct: 0.0 }])
-    );
-    assert_eq!(parse_transform_trs("translate(50%%)"), None);
-}
-
-#[test]
-fn parse_transform_trs_rejects_non_trs_functions() {
-    assert_eq!(parse_transform_trs("skewX(10deg)"), None);
-    assert_eq!(parse_transform_trs("matrix(1,0,0,1,0,0)"), None);
+fn invalid_transform_functions_reject_the_entire_declaration() {
+    for value in [
+        "translate(50%%)",
+        "rotate(0deg) skewX(10deg)",
+        "translateX(1%, 2%)",
+        "translate(50%",
+        "scale(2) garbage",
+    ] {
+        assert!(parse_transform(value).is_none(), "{value}");
+    }
 }
 
 #[test]
@@ -414,7 +395,7 @@ use crate::transform::Affine2Ext;
 
 #[test]
 fn parse_single_translate() {
-    let t = parse_transform("translate(10px, 20px)");
+    let t = parse_transform("translate(10px, 20px)").unwrap();
     let (x, y) = t.matrix.apply_point(0.0, 0.0);
     assert_eq!((x, y), (10.0, 20.0));
     assert!(t.matrix.is_pure_translation(), "纯 translate 是纯平移");
@@ -422,7 +403,7 @@ fn parse_single_translate() {
 
 #[test]
 fn parse_single_rotate_radians() {
-    let t = parse_transform("rotate(90deg)");
+    let t = parse_transform("rotate(90deg)").unwrap();
     let (x, y) = t.matrix.apply_point(1.0, 0.0);
     assert!(
         x.abs() < 1e-5 && (y - 1.0).abs() < 1e-5,
@@ -432,25 +413,18 @@ fn parse_single_rotate_radians() {
 
 #[test]
 fn parse_single_scale_uniform() {
-    let t = parse_transform("scale(2)");
+    let t = parse_transform("scale(2)").unwrap();
     let (x, y) = t.matrix.apply_point(1.0, 1.0);
     assert_eq!((x, y), (2.0, 2.0), "scale(2) 双轴");
 }
 
 #[test]
 fn parse_scale_non_uniform_compose_with_rotate_is_skew() {
-    let t = parse_transform("scale(2, 1) rotate(45deg)");
+    let t = parse_transform("scale(2, 1) rotate(45deg)").unwrap();
     assert!(
         !t.matrix.is_pure_translation(),
         "非均匀缩放∘旋转 = 剪切，非纯平移"
     );
-}
-
-#[test]
-fn parse_unknown_functions_silently_skipped() {
-    let t = parse_transform("translate(5px, 0px) skew(10deg)");
-    let (x, y) = t.matrix.apply_point(0.0, 0.0);
-    assert_eq!((x, y), (5.0, 0.0), "skew 被跳过，translate 生效");
 }
 
 #[test]
@@ -461,7 +435,7 @@ fn apply_decl_transform_sets_style() {
     let applied = super::apply_decl(&mut s, "transform", "rotate(45deg)");
     assert!(applied, "transform 被识别");
     assert!(
-        !s.transform.matrix.is_pure_translation(),
+        !s.transform.compose().matrix.is_pure_translation(),
         "rotate 写进 style.transform"
     );
 }

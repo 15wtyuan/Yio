@@ -158,19 +158,8 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
             })
         }
         CssValueParser::Transform => {
-            if value.is_empty() || value.eq_ignore_ascii_case("none") {
-                return None;
-            }
-            // 函数参数可包含空格，只能在括号外切分。
-            let bad = split_transform_fns(value)
-                .into_iter()
-                .find(|name| !TRANSFORM_FNS.contains(&name.as_str()));
-            bad.map(|name| {
-                format!(
-                    "value \"{name}(...)\" is not valid for CSS property \"{prop}\" \
-                     (supported functions: {})",
-                    TRANSFORM_FNS.join(", ")
-                )
+            yio_core::style::transform_list::TransformList::parse(value).is_none().then(|| {
+                format!("value \"{value}\" is not valid for transform (supported functions: {}; translate accepts px, % or 0)", TRANSFORM_FNS.join(", "))
             })
         }
         _ => None,
@@ -373,27 +362,6 @@ pub fn transition_warnings(value: &str) -> Vec<String> {
         }
     }
     out
-}
-
-fn split_transform_fns(value: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut depth = 0usize;
-    let mut name = String::new();
-    for ch in value.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                if depth == 1 {
-                    out.push(name.trim().to_string());
-                    name.clear();
-                }
-            }
-            ')' => depth = depth.saturating_sub(1),
-            _ if depth == 0 => name.push(ch),
-            _ => {}
-        }
-    }
-    out.into_iter().filter(|n| !n.is_empty()).collect()
 }
 
 #[cfg(test)]

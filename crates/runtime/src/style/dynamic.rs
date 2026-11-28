@@ -145,6 +145,7 @@ pub const INLINE_BORDER_IMAGE_SOURCE: u64 = 1 << 40;
 pub const INLINE_BORDER_IMAGE_SLICE: u64 = 1 << 41;
 pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
+pub const INLINE_TRANSFORM: u64 = 1 << 46;
 
 /// 返回可单独写入或撤销的行内属性位。
 pub fn inline_bit(prop: &str) -> Option<u64> {
@@ -153,6 +154,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
     }
     match prop.trim() {
         "box-sizing" => Some(INLINE_BOX_SIZING),
+        "transform" => Some(INLINE_TRANSFORM),
         "width" => Some(INLINE_WIDTH),
         "height" => Some(INLINE_HEIGHT),
         "min-width" => Some(INLINE_MIN_WIDTH),
@@ -602,6 +604,7 @@ pub(super) fn apply_inline_override(
     cpy!(word_break, INH_WORD_BREAK);
     cpy!(text_wrap, INH_TEXT_WRAP);
     cpy!(taffy_style.box_sizing, INLINE_BOX_SIZING);
+    cpy!(transform, INLINE_TRANSFORM);
     cpy_slot!(taffy_style.size.width, width, INLINE_WIDTH);
     cpy_slot!(taffy_style.size.height, height, INLINE_HEIGHT);
     cpy_slot!(taffy_style.min_size.width, min_width, INLINE_MIN_WIDTH);
@@ -760,11 +763,7 @@ pub fn sync_animation_players(scene: &mut Scene) {
             spec.fill_mode,
             AnimationFillMode::Backwards | AnimationFillMode::Both
         ) {
-            let size = scene
-                .get(node)
-                .map(|n| [n.layout_rect.w, n.layout_rect.h])
-                .unwrap_or([0.0, 0.0]);
-            write_frame(&mut scene.anim, node, first.props, size);
+            write_frame(&mut scene.anim, node, first.props);
         }
     }
 }
@@ -794,7 +793,7 @@ pub(super) fn emit_transition_requests(
                 ease: ts.ease,
                 delay: ts.delay,
                 duration: ts.duration,
-                shadow: None,
+                data: None,
             });
         }
     }
@@ -811,7 +810,7 @@ pub(super) fn emit_transition_requests(
                 ease: ts.ease,
                 delay: ts.delay,
                 duration: ts.duration,
-                shadow: None,
+                data: None,
             });
         }
     }
@@ -825,29 +824,24 @@ pub(super) fn emit_transition_requests(
             ease: ts.ease,
             delay: ts.delay,
             duration: ts.duration,
-            shadow: None,
+            data: None,
         });
     }
-    if wants(TweenProp::Transform) {
-        let a = &old.transform.matrix;
-        let b = &new.transform.matrix;
-        let changed = (0..6).any(|i| (a[i] - b[i]).abs() > 1e-6);
-        if changed {
-            let start = match anim.and_then(|x| x.transform) {
-                Some(m) => crate::transform::decompose_trs(&m),
-                None => crate::transform::decompose_trs(a),
-            };
-            scene.pending_transitions.push(TransitionRequest {
-                node,
-                prop: TweenProp::Transform,
-                start,
-                end: crate::transform::decompose_trs(b),
-                ease: ts.ease,
-                delay: ts.delay,
-                duration: ts.duration,
-                shadow: None,
-            });
-        }
+    if wants(TweenProp::Transform) && old.transform != new.transform {
+        let start = anim
+            .and_then(|x| x.transform)
+            .map_or_else(|| old.transform.clone(), Into::into);
+        let end = new.transform.clone();
+        scene.pending_transitions.push(TransitionRequest {
+            node,
+            prop: TweenProp::Transform,
+            start: crate::transform::decompose_trs(&start.compose().matrix),
+            end: crate::transform::decompose_trs(&end.compose().matrix),
+            ease: ts.ease,
+            delay: ts.delay,
+            duration: ts.duration,
+            data: Some(Box::new(crate::tween::TweenData::Transform { start, end })),
+        });
     }
     let anim_width = anim.and_then(|x| x.width);
     let anim_height = anim.and_then(|x| x.height);
@@ -868,7 +862,7 @@ pub(super) fn emit_transition_requests(
                 ease: ts.ease,
                 delay: ts.delay,
                 duration: ts.duration,
-                shadow: None,
+                data: None,
             });
         }
     }
@@ -882,7 +876,7 @@ pub(super) fn emit_transition_requests(
             ease: ts.ease,
             delay: ts.delay,
             duration: ts.duration,
-            shadow: Some(Box::new(crate::tween::ShadowPair {
+            data: Some(Box::new(crate::tween::TweenData::BoxShadow {
                 start,
                 end: new.box_shadow.clone(),
             })),
@@ -932,7 +926,7 @@ fn emit_size_transition(
         ease: ts.ease,
         delay: ts.delay,
         duration: ts.duration,
-        shadow: None,
+        data: None,
     });
 }
 
@@ -2378,7 +2372,7 @@ mod tests {
             &mut s,
             rule(".btn:hover", "transform", "translate(10px, 0px)"),
         );
-        s.anim.ensure(bid).transform = Some(crate::transform::from_translate(4.0, 0.0));
+        s.anim.ensure(bid).transform = Some(crate::transform::from_translate(4.0, 0.0).into());
         s.get_mut(bid)
             .unwrap()
             .interaction
@@ -3074,13 +3068,12 @@ mod tests {
         assert_eq!(s.pending_transitions.len(), 1);
         let r = &s.pending_transitions[0];
         assert!(matches!(r.prop, TweenProp::BoxShadow));
-        let pair = r.shadow.as_ref().expect("列表载荷在 shadow 字段");
-        assert!(
-            pair.start.is_empty(),
-            "base 无阴影 → 空列表起点（透明淡入）"
-        );
-        assert_eq!(pair.end.len(), 1);
-        assert!((pair.end[0].oy - 8.0).abs() < 1e-5);
+        let Some(crate::tween::TweenData::BoxShadow { start, end }) = r.data.as_deref() else {
+            panic!("missing shadow endpoints")
+        };
+        assert!(start.is_empty(), "base 无阴影 → 空列表起点（透明淡入）");
+        assert_eq!(end.len(), 1);
+        assert!((end[0].oy - 8.0).abs() < 1e-5);
     }
 
     fn rule_decls(sel: &str, decls: &[(&str, &str)]) -> DynamicRule {

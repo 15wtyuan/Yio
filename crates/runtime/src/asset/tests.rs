@@ -798,14 +798,7 @@ fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
             KeyframeStop {
                 selector: KeyframeStopSelector::Percent(50),
                 props: AnimatableProps {
-                    transform: Some(TransformAnim {
-                        translate: Some([
-                            crate::transform::LenPct { px: 10.0, pct: 0.0 },
-                            crate::transform::LenPct { px: 20.0, pct: 0.0 },
-                        ]),
-                        scale: None,
-                        rotate: Some(0.5),
-                    }),
+                    transform: TransformAnim::parse("translate(10px,20px) rotate(30deg)"),
                     bg_color: Some([1.0, 0.0, 0.0, 1.0]),
                     ..Default::default()
                 },

@@ -189,7 +189,6 @@ mod tests {
     use super::*;
     use crate::scene::node::{Node, NodeFlags, NodeId, NodeKind, Rect, Scene};
     use crate::scene::transform::compute_world_transforms;
-    use crate::style::resolved::LocalTransform;
     use crate::transform;
     use crate::transform::Affine2Ext;
 
@@ -660,9 +659,7 @@ mod tests {
             w: 100.0,
             h: 100.0,
         };
-        parent.style.transform = LocalTransform {
-            matrix: transform::from_rotate(std::f32::consts::FRAC_PI_2),
-        };
+        parent.style.transform = transform::from_rotate(std::f32::consts::FRAC_PI_2).into();
         let mut child = Node::default();
         child.layout_rect = Rect {
             x: 0.0,

@@ -79,7 +79,7 @@ fn update_styles(
             transition.prop,
             &start,
             &end,
-            transition.shadow.as_deref(),
+            transition.data.as_deref(),
             0.0,
         );
         tweens.tween(
@@ -94,7 +94,7 @@ fn update_styles(
                 tag: TRANSITION_TAG,
                 repeat: 0,
                 yoyo: false,
-                shadow: transition.shadow,
+                data: transition.data,
             },
         );
     }

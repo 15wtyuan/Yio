@@ -7,7 +7,7 @@ use crate::scene::node::{AnimTable, NodeId, Scene};
 use crate::style::resolved::{
     AnimationDirection, AnimationFillMode, AnimationPlayState, AnimationSpec,
 };
-use crate::transform::{self, Affine2, Affine2Ext, LenPct};
+pub use crate::style::transform_list::TransformList as TransformAnim;
 use crate::tween::Ease;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,14 +87,6 @@ pub struct AnimatableProps {
     pub height: Option<AnimLen>,
     pub flex_grow: Option<f32>,
     pub box_shadow: Option<Vec<crate::style::resolved::BoxShadow>>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
-pub struct TransformAnim {
-    pub translate: Option<[LenPct; 2]>,
-    pub scale: Option<[f32; 2]>,
-    /// 弧度。
-    pub rotate: Option<f32>,
 }
 
 pub type PlayerKey = slotmap::DefaultKey;
@@ -258,10 +250,10 @@ fn lerp_props(from: &AnimatableProps, to: &AnimatableProps, t: f32) -> Animatabl
         opacity: lerp_opt_hold(from.opacity, to.opacity, t),
         bg_color: lerp_opt4_hold(from.bg_color, to.bg_color, t),
         text_color: lerp_opt4_hold(from.text_color, to.text_color, t),
-        transform: match (from.transform, to.transform) {
-            (Some(a), Some(b)) => normalize_transform(lerp_transform(a, b, t)),
-            (Some(v), None) => normalize_transform(lerp_transform(v, TransformAnim::default(), t)),
-            (None, Some(v)) => normalize_transform(lerp_transform(TransformAnim::default(), v, t)),
+        transform: match (&from.transform, &to.transform) {
+            (Some(a), Some(b)) => Some(a.interpolate(b, t)),
+            (Some(a), None) => Some(a.interpolate(&TransformAnim::default(), t)),
+            (None, Some(b)) => Some(TransformAnim::default().interpolate(b, t)),
             (None, None) => None,
         },
         width: lerp_len_hold(from.width, to.width, t),
@@ -286,58 +278,6 @@ fn lerp_len_hold(a: Option<AnimLen>, b: Option<AnimLen>, t: f32) -> Option<AnimL
     }
 }
 
-fn lerp_transform(a: TransformAnim, b: TransformAnim, t: f32) -> TransformAnim {
-    TransformAnim {
-        translate: lerp_opt_len2(a.translate, b.translate, t),
-        scale: lerp_opt2(a.scale, b.scale, t, [1.0, 1.0]),
-        rotate: lerp_opt(a.rotate, b.rotate, t, 0.0),
-    }
-}
-
-fn normalize_transform(t: TransformAnim) -> Option<TransformAnim> {
-    if t.translate.is_none() && t.scale.is_none() && t.rotate.is_none() {
-        None
-    } else {
-        Some(t)
-    }
-}
-
-fn lerp_opt(a: Option<f32>, b: Option<f32>, t: f32, identity: f32) -> Option<f32> {
-    match (a, b) {
-        (Some(x), Some(y)) => Some(x + (y - x) * t),
-        (Some(x), None) => Some(x + (identity - x) * t),
-        (None, Some(y)) => Some(identity + (y - identity) * t),
-        (None, None) => None,
-    }
-}
-
-fn lerp_opt2(
-    a: Option<[f32; 2]>,
-    b: Option<[f32; 2]>,
-    t: f32,
-    identity: [f32; 2],
-) -> Option<[f32; 2]> {
-    match (a, b) {
-        (Some(x), Some(y)) => Some(lerp_arr2(x, y, t)),
-        (Some(x), None) => Some(lerp_arr2(x, identity, t)),
-        (None, Some(y)) => Some(lerp_arr2(identity, y, t)),
-        (None, None) => None,
-    }
-}
-
-fn lerp_opt_len2(a: Option<[LenPct; 2]>, b: Option<[LenPct; 2]>, t: f32) -> Option<[LenPct; 2]> {
-    let lerp1 = |x: LenPct, y: LenPct| LenPct {
-        px: x.px + (y.px - x.px) * t,
-        pct: x.pct + (y.pct - x.pct) * t,
-    };
-    match (a, b) {
-        (Some(x), Some(y)) => Some([lerp1(x[0], y[0]), lerp1(x[1], y[1])]),
-        (Some(x), None) => Some([lerp1(x[0], LenPct::ZERO), lerp1(x[1], LenPct::ZERO)]),
-        (None, Some(y)) => Some([lerp1(LenPct::ZERO, y[0]), lerp1(LenPct::ZERO, y[1])]),
-        (None, None) => None,
-    }
-}
-
 fn lerp_opt_hold(a: Option<f32>, b: Option<f32>, t: f32) -> Option<f32> {
     match (a, b) {
         (Some(x), Some(y)) => Some(x + (y - x) * t),
@@ -350,10 +290,6 @@ fn lerp_opt4_hold(a: Option<[f32; 4]>, b: Option<[f32; 4]>, t: f32) -> Option<[f
         (Some(x), Some(y)) => Some(lerp_arr4(x, y, t)),
         _ => a.or(b),
     }
-}
-
-fn lerp_arr2(a: [f32; 2], b: [f32; 2], t: f32) -> [f32; 2] {
-    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
 
 fn lerp_arr4(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
@@ -448,17 +384,9 @@ pub fn play_programmatic_with_duration(
         spec.fill_mode,
         AnimationFillMode::Backwards | AnimationFillMode::Both
     ) {
-        let size = node_size(scene, node);
-        write_frame(&mut scene.anim, node, first.props, size);
+        write_frame(&mut scene.anim, node, first.props);
     }
     Some(key)
-}
-
-fn node_size(scene: &Scene, node: NodeId) -> [f32; 2] {
-    scene
-        .get(node)
-        .map(|n| [n.layout_rect.w, n.layout_rect.h])
-        .unwrap_or([0.0, 0.0])
 }
 
 fn crossed(prev: f32, cur: f32, pct: f32) -> bool {
@@ -602,12 +530,7 @@ pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<UiEvent>) {
                 AnimationFillMode::Forwards | AnimationFillMode::Both
             )
         {
-            let size = scene
-                .nodes
-                .get(p.node.to_key())
-                .map(|n| [n.layout_rect.w, n.layout_rect.h])
-                .unwrap_or([0.0, 0.0]);
-            write_frame(&mut scene.anim, p.node, frame.props, size);
+            write_frame(&mut scene.anim, p.node, frame.props);
         }
     }
     for (node, own) in completions {
@@ -640,21 +563,13 @@ fn holds_channels(p: &KeyframePlayer) -> bool {
     }
 }
 
-pub(crate) fn write_frame(
-    anim: &mut AnimTable,
-    node: NodeId,
-    props: AnimatableProps,
-    node_size: [f32; 2],
-) {
+pub(crate) fn write_frame(anim: &mut AnimTable, node: NodeId, props: AnimatableProps) {
     let a = anim.ensure(node);
     if let Some(v) = props.opacity {
         a.opacity = Some(v);
     }
-    if let Some(m) = props
-        .transform
-        .and_then(|ta| compose_transform(ta, node_size[0], node_size[1]))
-    {
-        a.transform = Some(m);
+    if let Some(transform) = props.transform {
+        a.transform = Some(transform.compose());
     }
     if let Some(v) = props.bg_color {
         a.bg_color = Some(v);
@@ -674,21 +589,6 @@ pub(crate) fn write_frame(
     if let Some(v) = props.box_shadow {
         a.box_shadow = Some(v);
     }
-}
-
-/// 先缩放、再旋转、后平移。平移百分比分别以节点的宽和高为基准。
-fn compose_transform(ta: TransformAnim, w: f32, h: f32) -> Option<Affine2> {
-    if ta.translate.is_none() && ta.scale.is_none() && ta.rotate.is_none() {
-        return None;
-    }
-    let t = ta.translate.unwrap_or([LenPct::ZERO, LenPct::ZERO]);
-    let s = ta.scale.unwrap_or([1.0, 1.0]);
-    let r = ta.rotate.unwrap_or(0.0);
-    Some(
-        transform::from_translate(t[0].resolve(w), t[1].resolve(h))
-            .mul(transform::from_rotate(r))
-            .mul(transform::from_scale(s[0], s[1])),
-    )
 }
 
 /// 顺序为 opacity、transform、背景色、文字色、width、height、flex-grow、box-shadow。
@@ -926,7 +826,6 @@ mod restart_tests {
 
     #[test]
     fn percent_translate_resolves_against_node_size_at_write() {
-        use crate::transform::LenPct;
         let (mut scene, ids) = scene_with_animated_nodes(1);
         let node = ids[0];
         scene.get_mut(node).unwrap().layout_rect.w = 200.0;
@@ -943,10 +842,7 @@ mod restart_tests {
                     KeyframeStop {
                         selector: KeyframeStopSelector::From,
                         props: AnimatableProps {
-                            transform: Some(TransformAnim {
-                                translate: Some([LenPct::ZERO, LenPct::ZERO]),
-                                ..Default::default()
-                            }),
+                            transform: TransformAnim::parse("translateX(0%)"),
                             ..Default::default()
                         },
                         timing: None,
@@ -955,16 +851,7 @@ mod restart_tests {
                     KeyframeStop {
                         selector: KeyframeStopSelector::To,
                         props: AnimatableProps {
-                            transform: Some(TransformAnim {
-                                translate: Some([
-                                    LenPct {
-                                        px: 0.0,
-                                        pct: -50.0,
-                                    },
-                                    LenPct::ZERO,
-                                ]),
-                                ..Default::default()
-                            }),
+                            transform: TransformAnim::parse("translateX(-50%)"),
                             ..Default::default()
                         },
                         timing: None,
@@ -979,7 +866,8 @@ mod restart_tests {
             .anim
             .get(node)
             .and_then(|a| a.transform)
-            .expect("transform override written");
+            .expect("transform override written")
+            .resolve(200.0, 100.0);
         assert!(
             (m[4] - (-25.0)).abs() < 1e-4,
             "p=0.25 → -50%×0.25 = -12.5% × w200 = -25px，got tx={}",

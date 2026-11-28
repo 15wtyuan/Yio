@@ -354,7 +354,7 @@ mod tests {
                 tag: 0,
                 repeat: 0,
                 yoyo: false,
-                shadow: None,
+                data: None,
             },
         );
         remove_node(&mut scene, &mut tweens, child);

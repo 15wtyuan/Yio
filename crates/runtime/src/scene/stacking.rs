@@ -30,10 +30,9 @@ fn context_layer(scene: &Scene, node: &Node) -> Option<Layer> {
     let style = &node.style;
     let animation = scene.anim.get(node.id);
     let opacity = animation.and_then(|a| a.opacity).unwrap_or(style.opacity);
-    let transformed = animation.and_then(|a| a.transform).map_or_else(
-        || !style.transform.is_identity(),
-        |m| !crate::transform::is_identity(&m),
-    );
+    let transformed = animation
+        .and_then(|a| a.transform)
+        .map_or(!style.transform.0.is_empty(), |m| !m.is_identity());
     match style.z_index {
         z if z < 0 => Some(Layer::Negative(z)),
         z if z > 0 => Some(Layer::Positive(z)),
@@ -169,7 +168,7 @@ pub(crate) fn open_popup_roots(scene: &Scene) -> Vec<NodeId> {
 mod tests {
     use super::*;
     use crate::scene::node::{Node, Scene};
-    use crate::style::resolved::{DisplayMode, LocalTransform, PositionDeclared};
+    use crate::style::resolved::{DisplayMode, PositionDeclared};
 
     fn ids_in_order(scene: &Scene) -> Vec<NodeId> {
         scene.nodes.values().map(|n| n.id).collect()
@@ -349,9 +348,7 @@ mod tests {
         underlay.style.position_declared = PositionDeclared::Absolute;
         let wrapper = Node::default();
         let mut scaled = Node::default();
-        scaled.style.transform = LocalTransform {
-            matrix: [2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
-        };
+        scaled.style.transform = [2.0, 0.0, 0.0, 2.0, 0.0, 0.0].into();
         let mut filtered = Node::default();
         filtered.style.color_filter = Some([1.0; 20]);
         let scene = Scene::from_nodes(

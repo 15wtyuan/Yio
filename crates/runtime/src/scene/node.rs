@@ -290,7 +290,7 @@ impl Default for Node {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct NodeAnim {
     pub opacity: Option<f32>,
-    pub transform: Option<crate::transform::Affine2>,
+    pub transform: Option<crate::style::LocalTransform>,
     pub bg_color: Option<[f32; 4]>,
     pub text_color: Option<[f32; 4]>,
     pub width: Option<crate::scene::animation::AnimLen>,

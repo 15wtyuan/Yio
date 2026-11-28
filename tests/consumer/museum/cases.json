@@ -26,5 +26,14 @@
   ],
   "L05": [
     {"checks":[{"id":"short","size":[200,96]},{"id":"long","size":[200,96]}]}
+  ],
+  "A01": [
+    {"checks":[{"id":"count","relative":"static-axis","pos":[-49,12],"size":[100,34]},{"id":"state-card","relative":"state-axis","pos":[1,12]},{"id":"frame-card","relative":"frame-axis","pos":[1,12]}]},
+    {"click":"variant","checks":[{"id":"count","relative":"static-axis","pos":[-79,12],"size":[160,34]}]},
+    {"click":"toggle-selected","checks":[{"id":"state-card","relative":"state-axis","pos":[-79,12]}]},
+    {"click":"toggle-playing","wait_ms":600,"checks":[{"id":"frame-card","relative":"frame-axis","pos":[-79,12]}]},
+    {"click":"toggle-turned","checks":[{"id":"count","relative":"static-axis","pos":[-68.52,0.73],"size":[139.04,56.54]}]},
+    {"click":"count","checks":[{"id":"readout","text":"1"}]},
+    {"click":"variant","checks":[{"id":"state-card","relative":"state-axis","pos":[-49,12]},{"id":"frame-card","relative":"frame-axis","pos":[-49,12]}]}
   ]
 }

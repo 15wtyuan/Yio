@@ -667,21 +667,46 @@ impl BorderImageSlice {
     }
 }
 
-/// 保留复合变换的完整矩阵，包括由缩放和旋转产生的剪切。
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct LocalTransform {
     pub matrix: crate::transform::Affine2,
+    /// 前置旋转或缩放可使自身宽、高分别影响最终平移的两个轴。
+    pub relative: [[f32; 2]; 2],
 }
 impl Default for LocalTransform {
     fn default() -> Self {
+        crate::transform::IDENTITY.into()
+    }
+}
+impl From<crate::transform::Affine2> for LocalTransform {
+    fn from(matrix: crate::transform::Affine2) -> Self {
         Self {
-            matrix: crate::transform::IDENTITY,
+            matrix,
+            relative: [[0.0; 2]; 2],
         }
     }
 }
 impl LocalTransform {
+    pub fn resolve(self, width: f32, height: f32) -> crate::transform::Affine2 {
+        let mut m = self.matrix;
+        for (axis, value) in m[4..].iter_mut().enumerate() {
+            *value += self.relative[0][axis] * width + self.relative[1][axis] * height;
+        }
+        m
+    }
+
+    pub fn then_translate(&mut self, [x, y]: [crate::transform::LenPct; 2]) {
+        let [a, b, c, d, _, _] = self.matrix;
+        self.matrix[4] += a * x.px + c * y.px;
+        self.matrix[5] += b * x.px + d * y.px;
+        self.relative[0][0] += a * (x.pct / 100.0);
+        self.relative[0][1] += b * (x.pct / 100.0);
+        self.relative[1][0] += c * (y.pct / 100.0);
+        self.relative[1][1] += d * (y.pct / 100.0);
+    }
+
     pub fn is_identity(&self) -> bool {
-        crate::transform::is_identity(&self.matrix)
+        crate::transform::is_identity(&self.matrix) && self.relative == [[0.0; 2]; 2]
     }
 }
 
@@ -762,7 +787,7 @@ pub struct ResolvedStyle {
     /// 显式 `z-index: 0` 也会创建层叠上下文，需要与默认值区分。
     pub z_declared: bool,
     pub touchable: bool,
-    pub transform: crate::style::LocalTransform,
+    pub transform: crate::style::transform_list::TransformList,
     pub transform_origin: TransformOrigin,
     /// 行主序 RGBA 仿射矩阵，四行各有一个偏移项。
     pub color_filter: Option<[f32; 20]>,
@@ -867,7 +892,7 @@ impl Default for ResolvedStyle {
             z_index: 0,
             z_declared: false,
             touchable: true,
-            transform: LocalTransform::default(),
+            transform: Default::default(),
             transform_origin: TransformOrigin::default(),
             color_filter: None,
             border_image_source: None,
@@ -1155,13 +1180,11 @@ mod tests {
     #[test]
     fn resolved_style_transform_bincode_roundtrip() {
         let mut s = ResolvedStyle::default();
-        s.transform = LocalTransform {
-            matrix: crate::transform::from_rotate(0.5),
-        };
+        s.transform = crate::transform::from_rotate(0.5).into();
         let bytes = bincode::serialize(&s).expect("serialize");
         let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
         assert_eq!(
-            back.transform.matrix, s.transform.matrix,
+            back.transform, s.transform,
             "transform 经 bincode round-trip"
         );
     }
