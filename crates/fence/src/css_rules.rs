@@ -6,6 +6,9 @@ use yio_core::style::dynamic::{
     AttrOp, AttrSelector, Combinator, Compound, Declaration, DynamicRule, NthChildExpr,
     ParsedSelector, Specificity,
 };
+use yio_core::style::syntax::{
+    block_end, comment_ranges, delimiter_offset, without_comments, DeclarationList,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeyframeStopSelector {
@@ -399,7 +402,7 @@ fn parse_block(
     let mut custom_decl_locs: Vec<(String, String, SourceLocation)> = Vec::new();
     let mut pos = 0;
     while pos < stripped.len() {
-        let Some(brace_open_rel) = stripped[pos..].find('{') else {
+        let Some(brace_open_rel) = delimiter_offset(&stripped[pos..], b'{') else {
             if !stripped[pos..].trim().is_empty() {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceBadCssValue,
@@ -447,7 +450,9 @@ fn parse_block(
             let at_kw_str = prelude.trim_start_matches('@').trim_start();
             let (at_name, at_rest) = split_at_keyword(at_kw_str);
             match at_name.as_str() {
-                "keyframes" => match parse_keyframes_rule(&at_rest, at_body, &loc) {
+                "keyframes" => match parse_keyframes_rule(&at_rest, at_body, &loc, &|offset| {
+                    line_map.source_location(after_open + offset, source_file.to_owned())
+                }) {
                     Ok(kf) => {
                         validate_keyframes_layout_endpoints(&kf, &loc, &mut diagnostics);
                         keyframes.push(kf);
@@ -463,7 +468,7 @@ fn parse_block(
             continue;
         }
 
-        let Some(brace_close_rel) = stripped[after_open..].find('}') else {
+        let Some((body, end_pos)) = find_matching_brace(&stripped, after_open) else {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceBadCssValue,
                 "missing } after declarations",
@@ -471,9 +476,8 @@ fn parse_block(
             ));
             break;
         };
-        let body = &stripped[after_open..after_open + brace_close_rel];
         let (body, _) = remove_hook_markers(body);
-        pos = after_open + brace_close_rel + 1;
+        pos = end_pos;
 
         if prelude.is_empty() {
             continue;
@@ -541,23 +545,8 @@ fn parse_block(
 }
 
 fn find_matching_brace(s: &str, start: usize) -> Option<(&str, usize)> {
-    let bytes = s.as_bytes();
-    let mut depth: i32 = 1;
-    let mut i = start;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'{' => depth += 1,
-            b'}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some((&s[start..i], i + 1));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    None
+    let end = start + block_end(&s[start..])?;
+    Some((&s[start..end], end + 1))
 }
 
 fn split_at_keyword(s: &str) -> (String, String) {
@@ -570,6 +559,7 @@ fn parse_keyframes_rule(
     name: &str,
     body: &str,
     loc: &SourceLocation,
+    locate: &dyn Fn(usize) -> SourceLocation,
 ) -> Result<KeyframesRule, Diagnostic> {
     let name = name.trim();
     if name.is_empty() {
@@ -583,7 +573,7 @@ fn parse_keyframes_rule(
     let mut pending_hooks: Vec<String> = Vec::new();
     let mut pos = 0;
     while pos < body.len() {
-        let Some(brace_open_rel) = body[pos..].find('{') else {
+        let Some(brace_open_rel) = delimiter_offset(&body[pos..], b'{') else {
             break;
         };
         let brace_open = pos + brace_open_rel;
@@ -612,7 +602,11 @@ fn parse_keyframes_rule(
         }
         let (inner_clean, inner_hooks) = remove_hook_markers(inner);
         let mut stop_diagnostics = Vec::new();
-        let decls = parse_declarations(&inner_clean, &|_| loc.clone(), &mut stop_diagnostics);
+        let decls = parse_declarations(
+            &inner_clean,
+            &|offset| locate(after_open + offset),
+            &mut stop_diagnostics,
+        );
         if let Some(error) = stop_diagnostics
             .into_iter()
             .find(|d| d.severity == crate::diagnostic::Severity::Error)
@@ -684,27 +678,21 @@ const YIO_HOOK_MARKER_START: char = '\u{1}';
 const YIO_HOOK_MARKER_END: char = '\u{2}';
 
 /// 普通注释填为空格，保留行号和字节偏移。动画标记留给关键帧解析器。
-fn strip_comments(css: &str) -> String {
-    let mut bytes = css.as_bytes().to_vec();
-    let mut pos = 0;
-    while let Some(offset) = css[pos..].find("/*") {
-        let start = pos + offset;
-        let close = css[start + 2..].find("*/").map(|n| start + 2 + n);
-        let end = close.map_or(css.len(), |n| n + 2);
-        for b in &mut bytes[start..end] {
-            if *b != b'\n' && *b != b'\r' {
-                *b = b' ';
+fn strip_comments(css: &str) -> std::borrow::Cow<'_, str> {
+    let mut clean = without_comments(css);
+    if css.contains("@yio-hook") {
+        for range in comment_ranges(css) {
+            let body = &css[range.start + 2..range.end];
+            if let Some(name) = body.strip_suffix("*/").and_then(parse_yio_hook_comment) {
+                let first = name.as_ptr() as usize - css.as_ptr() as usize;
+                let marker = format!("{YIO_HOOK_MARKER_START}{name}{YIO_HOOK_MARKER_END}");
+                clean
+                    .to_mut()
+                    .replace_range(first - 1..first + name.len() + 1, &marker);
             }
         }
-        if let Some(name) = close.and_then(|n| parse_yio_hook_comment(&css[start + 2..n])) {
-            let first = name.as_ptr() as usize - css.as_ptr() as usize;
-            bytes[first - 1] = YIO_HOOK_MARKER_START as u8;
-            bytes[first..first + name.len()].copy_from_slice(name.as_bytes());
-            bytes[first + name.len()] = YIO_HOOK_MARKER_END as u8;
-        }
-        pos = end;
     }
-    String::from_utf8(bytes).expect("comments replaced at UTF-8 boundaries")
+    clean
 }
 
 fn parse_yio_hook_comment(comment: &str) -> Option<&str> {
@@ -718,7 +706,10 @@ fn parse_yio_hook_comment(comment: &str) -> Option<&str> {
     tokens.next().is_none().then_some(name)
 }
 
-fn remove_hook_markers(s: &str) -> (String, Vec<String>) {
+fn remove_hook_markers(s: &str) -> (std::borrow::Cow<'_, str>, Vec<String>) {
+    if !s.contains(YIO_HOOK_MARKER_START) {
+        return (std::borrow::Cow::Borrowed(s), Vec::new());
+    }
     let mut clean = String::with_capacity(s.len());
     let mut hooks = Vec::new();
     let mut rest = s;
@@ -741,7 +732,7 @@ fn remove_hook_markers(s: &str) -> (String, Vec<String>) {
         clean.extend(std::iter::repeat_n(' ', end - start));
         rest = &rest[end..];
     }
-    (clean, hooks)
+    (std::borrow::Cow::Owned(clean), hooks)
 }
 
 fn parse_declarations(
@@ -750,13 +741,10 @@ fn parse_declarations(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<Declaration> {
     let mut decls = Vec::new();
-    for raw_decl in body.split(';') {
-        let raw_decl = raw_decl.trim();
-        if raw_decl.is_empty() {
-            continue;
-        }
-        let loc = locate(raw_decl.as_ptr() as usize - body.as_ptr() as usize);
-        let Some((prop, value)) = raw_decl.split_once(':') else {
+    for decl in DeclarationList::new(body).iter() {
+        let raw_decl = decl.raw;
+        let loc = locate(decl.offset);
+        let Some(value) = decl.value else {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceBadCssValue,
                 format!("expected property: value, found {raw_decl}"),
@@ -764,8 +752,7 @@ fn parse_declarations(
             ));
             continue;
         };
-        let prop = prop.trim();
-        let value = value.trim();
+        let prop = decl.name;
         if prop.is_empty() || value.is_empty() {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceBadCssValue,
@@ -1183,6 +1170,46 @@ mod tests {
         assert_eq!(rules[0].declarations[1].prop, "font-size");
         assert_eq!(rules[1].selector.raw, "div.bar");
         assert_eq!(rules[1].declarations[0].prop, "width");
+    }
+
+    #[test]
+    fn declaration_errors_point_to_each_original_occurrence() {
+        let css = ".a { --note: '字/* text */; }'; width: 12px;\n /* 注 */ width: ;\n malformed; unlisted: yes }";
+        let (rules, _, diags) = parse_style_block_named(css, "theme.css");
+        assert_eq!(rules[0].declarations[0].value, "'字/* text */; }'");
+        assert_eq!(diags.len(), 3, "{diags:?}");
+        let expected = [
+            (
+                DiagnosticCode::FenceBadCssValue,
+                css.rfind("width").unwrap(),
+            ),
+            (
+                DiagnosticCode::FenceBadCssValue,
+                css.find("malformed").unwrap(),
+            ),
+            (
+                DiagnosticCode::FenceUnknownCssProp,
+                css.find("unlisted").unwrap(),
+            ),
+        ];
+        for (diag, (code, offset)) in diags.iter().zip(expected) {
+            assert_eq!(diag.code, code);
+            assert_eq!(diag.location.offset, offset);
+            assert_eq!(
+                (diag.location.line, diag.location.column),
+                LineMap::new(css).locate(offset)
+            );
+        }
+        let keyframes = "@keyframes glow {\n to { opacity:1; opacity: }\n}";
+        let (_, _, errors) = parse_style_block_named(keyframes, "theme.css");
+        assert_eq!(errors.len(), 1);
+        assert_eq!(
+            errors[0].location.offset,
+            keyframes.rfind("opacity").unwrap()
+        );
+        let injected =
+            parse_runtime_css(".a { background-image:url('icons/a;b.png'); opacity:0.4 }").unwrap();
+        assert_eq!(injected[0].declarations[0].value, "url('icons/a;b.png')");
     }
 
     #[test]

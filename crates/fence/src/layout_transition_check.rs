@@ -104,11 +104,10 @@ pub fn check_layout_transition_endpoints(
             }
             let mut endpoints: Vec<(EndpointDomain, String)> = Vec::new();
             if let Some(attr) = el.attributes.iter().find(|a| a.name == "style") {
-                for decl in attr.value.split(';') {
-                    let mut it = decl.splitn(2, ':');
-                    if it.next().map(|p| p.trim()) == Some(prop_name) {
-                        let v = it.next().unwrap_or("").trim().to_string();
-                        endpoints.push((endpoint_domain_of(&v), v));
+                for decl in yio_core::style::syntax::DeclarationList::new(&attr.value).iter() {
+                    if decl.name == prop_name {
+                        let value = decl.value.unwrap_or("");
+                        endpoints.push((endpoint_domain_of(value), value.to_string()));
                     }
                 }
             }

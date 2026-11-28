@@ -7,6 +7,7 @@ use crate::schema::css::{
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
 use yio_core::style::mapping::apply_decl;
 use yio_core::style::resolved::{DisplayMode, ResolvedStyle, TextAlign, TextDecoration};
+use yio_core::style::syntax::DeclarationList;
 
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
     Some(match prop {
@@ -80,15 +81,9 @@ pub fn resolve_inline_styles_with_diags(
 
         if let Some(style_attr) = el.attributes.iter().find(|a| a.name == "style") {
             let mut el_customs: Vec<(String, String)> = Vec::new();
-            for decl in style_attr.value.split(';') {
-                let decl = decl.trim();
-                if decl.is_empty() {
-                    continue;
-                }
-                let (prop, value) = match decl.split_once(':') {
-                    Some((p, v)) => (p.trim(), v.trim()),
-                    None => continue,
-                };
+            for decl in DeclarationList::new(&style_attr.value).iter() {
+                let Some(value) = decl.value else { continue };
+                let prop = decl.name;
 
                 // 自定义属性由运行时按继承关系求值，打包时保留原声明。
                 if crate::var_check::is_custom_prop(prop) {

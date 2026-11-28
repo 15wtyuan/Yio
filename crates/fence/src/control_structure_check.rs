@@ -142,12 +142,14 @@ pub fn check_control_structure(tree: &IrTree, file: &str, line_map: &LineMap) ->
 }
 
 fn style_declares_display_none(style: &str) -> bool {
-    style.split(';').any(|decl| {
-        let Some((prop, val)) = decl.split_once(':') else {
-            return false;
-        };
-        prop.trim().eq_ignore_ascii_case("display") && val.trim().eq_ignore_ascii_case("none")
-    })
+    yio_core::style::syntax::DeclarationList::new(style)
+        .iter()
+        .any(|decl| {
+            decl.name.eq_ignore_ascii_case("display")
+                && decl
+                    .value
+                    .is_some_and(|value| value.eq_ignore_ascii_case("none"))
+        })
 }
 
 /// TabList 选中面板时会撤销自己的 display 覆盖，作者写的行内 `display:none` 仍会隐藏面板。

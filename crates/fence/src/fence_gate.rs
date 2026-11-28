@@ -177,12 +177,8 @@ fn validate_inline_style(
     line_map: &LineMap,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    for decl in style.split(';') {
-        let decl = decl.trim();
-        if decl.is_empty() {
-            continue;
-        }
-        let prop = decl.split(':').next().unwrap_or("").trim();
+    for decl in yio_core::style::syntax::DeclarationList::new(style).iter() {
+        let prop = decl.name;
         if prop.is_empty() {
             continue;
         }

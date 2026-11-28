@@ -260,15 +260,10 @@ fn extract_sprites(tree: &IrTree) -> Vec<String> {
                 }
             }
             if let Some(style) = el.attributes.iter().find(|a| a.name == "style") {
-                for decl in style.value.split(';') {
-                    let decl = decl.trim();
-                    if let Some(prop) = decl.split(':').next() {
-                        if prop.trim() == "background-image" {
-                            if let Some(value) = decl.split_once(':').map(|(_, v)| v.trim()) {
-                                if let Some(url) = parse_url(value) {
-                                    sprites.push(url);
-                                }
-                            }
+                for decl in yio_core::style::syntax::DeclarationList::new(&style.value).iter() {
+                    if decl.name == "background-image" {
+                        if let Some(url) = decl.value.and_then(parse_url) {
+                            sprites.push(url);
                         }
                     }
                 }
@@ -323,6 +318,35 @@ mod tests {
             "should collect all errors, got: {:?}",
             result.diagnostics
         );
+    }
+
+    #[test]
+    fn inline_and_linked_styles_keep_semicolons_in_image_paths() {
+        let html = r#"<head><link rel="stylesheet" href="styles/theme.css"></head>
+            <div class="card" style="width:40px;height:20px;/* icon; */ background-image:url('icons/药;草.png');background-size:cover;/* alpha; */opacity:0.5"></div>"#;
+        let result = parse_template_with_css(html, "ui/main.html", &|path| {
+            (path == "ui/styles/theme.css")
+                .then(|| ".card { background-image: url('图;}鉴.png'); opacity: 0.8 }".to_string())
+        });
+        assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
+        assert!(result
+            .referenced_sprites
+            .iter()
+            .any(|path| path == "icons/药;草.png"));
+        assert!(result
+            .styles
+            .iter()
+            .any(|s| s.background_image.as_deref() == Some("icons/药;草.png") && s.opacity == 0.5));
+        let rule = result
+            .dynamic_rules
+            .iter()
+            .find(|rule| rule.selector.raw == ".card")
+            .unwrap();
+        assert_eq!(
+            parse_url(&rule.declarations[0].value).as_deref(),
+            Some("styles/图;}鉴.png")
+        );
+        assert_eq!(rule.declarations[1].value, "0.8");
     }
 
     #[test]

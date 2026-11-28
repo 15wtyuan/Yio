@@ -6,6 +6,7 @@ use crate::scene::node::{Node, NodeFlags, NodeId, NodeKind, Scene};
 use crate::style::dynamic::inline_bit;
 use crate::style::mapping::apply_decl;
 use crate::style::resolved::{DisplayMode, ResolvedStyle};
+use crate::style::syntax::DeclarationList;
 
 pub fn kind_from_tag(tag: &str) -> Result<NodeKind, String> {
     match tag {
@@ -18,10 +19,10 @@ pub fn kind_from_tag(tag: &str) -> Result<NodeKind, String> {
 }
 
 pub fn apply_css(style: &mut ResolvedStyle, css: &str) {
-    for (name, value) in css.split(';').filter_map(|decl| decl.split_once(':')) {
-        let name = name.trim();
-        if apply_decl(style, name, value.trim()) {
-            style.inherited_set.0 |= crate::style::dynamic::inherited_bit(name).unwrap_or(0);
+    for decl in DeclarationList::new(css).iter() {
+        let Some(value) = decl.value else { continue };
+        if apply_decl(style, decl.name, value) {
+            style.inherited_set.0 |= crate::style::dynamic::inherited_bit(decl.name).unwrap_or(0);
         }
     }
 }
@@ -100,21 +101,15 @@ pub fn set_src(scene: &mut Scene, node: NodeId, src: &str) -> Result<(), String>
 /// 只写入行内覆盖支持的属性。先检查属性位，避免后续操作意外应用先前忽略的值。
 pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
-    for decl in css.split(';') {
-        let decl = decl.trim();
-        if decl.is_empty() {
+    for decl in DeclarationList::new(css).iter() {
+        let (Some(value), Some(bit)) = (decl.value, inline_bit(decl.name)) else {
             continue;
+        };
+        if apply_decl(&mut n.inline_override, decl.name, value) {
+            n.inline_set.0 |= bit;
         }
-        if let Some((prop, val)) = decl.split_once(':') {
-            let prop = prop.trim();
-            if let Some(bit) = inline_bit(prop) {
-                if apply_decl(&mut n.inline_override, prop, val.trim()) {
-                    n.inline_set.0 |= bit;
-                }
-                if prop == "display" && n.inline_override.display_mode == DisplayMode::Flex {
-                    n.rich_text_block = false;
-                }
-            }
+        if decl.name == "display" && n.inline_override.display_mode == DisplayMode::Flex {
+            n.rich_text_block = false;
         }
     }
     n.dirty_mesh = true;
@@ -641,6 +636,34 @@ mod tests {
         assert_eq!(s.taffy_style.size.width, Dimension::length(100.0));
         assert_eq!(s.taffy_style.size.height, Dimension::length(50.0));
         assert_eq!(s.background_color, Some([1.0, 0.0, 0.0, 1.0]));
+    }
+
+    #[test]
+    fn node_styles_keep_semicolons_inside_quoted_values() {
+        let mut scene = empty_scene();
+        let node = create_node(
+            &mut scene,
+            "div",
+            "background-image:url('icons/a;b.png'); /* alpha; */ opacity:0.6",
+        )
+        .unwrap();
+        let base = &scene.get(node).unwrap().base_style;
+        assert_eq!(base.background_image.as_deref(), Some("icons/a;b.png"));
+        assert_eq!(base.opacity, 0.6);
+
+        set_inline_override(
+            &mut scene,
+            node,
+            "font-family:'A/*;*/;opacity:0.2;B';/* note; */width:40px",
+        )
+        .unwrap();
+        let changed = &scene.get(node).unwrap().inline_override;
+        assert_eq!(changed.font_family.as_deref(), Some("A/*;*/;opacity:0.2;B"));
+        assert_eq!(changed.opacity, 1.0);
+        assert_eq!(
+            changed.taffy_style.size.width,
+            taffy::style::Dimension::length(40.0)
+        );
     }
 
     #[test]

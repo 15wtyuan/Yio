@@ -234,11 +234,10 @@ fn el_declares_sizing(
     sizing_rules: &[&ParsedSelector],
 ) -> bool {
     if let Some(style) = el.attributes.iter().find(|a| a.name == "style") {
-        if style.value.split(';').any(|d| {
-            d.split(':')
-                .next()
-                .is_some_and(|p| SIZING_PROPS.contains(&p.trim()))
-        }) {
+        if yio_core::style::syntax::DeclarationList::new(&style.value)
+            .iter()
+            .any(|decl| SIZING_PROPS.contains(&decl.name))
+        {
             return true;
         }
     }
