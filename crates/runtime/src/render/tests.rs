@@ -2675,7 +2675,7 @@ fn multiple_text_pages_take_consecutive_paint_slots() {
         payload: empty_mesh.clone(),
     };
 
-    let mut nodes = vec![
+    let mut nodes = [
         mk_rn(a_id, 2),
         mk_rn(a_sub1, 0),
         mk_rn(a_sub2, 0),
