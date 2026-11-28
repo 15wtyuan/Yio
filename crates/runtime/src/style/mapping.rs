@@ -919,14 +919,7 @@ fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>
                 style = BorderStyle::Dashed;
                 continue;
             }
-            "dotted" => {
-                style = BorderStyle::Dotted;
-                continue;
-            }
-            "double" => {
-                style = BorderStyle::Double;
-                continue;
-            }
+            "dotted" | "double" => return None,
             "none" => {
                 style = BorderStyle::None;
                 continue;
@@ -1470,9 +1463,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             style.border_style = match value.trim() {
                 "solid" => BorderStyle::Solid,
                 "dashed" => BorderStyle::Dashed,
-                "dotted" => BorderStyle::Dotted,
-                "double" => BorderStyle::Double,
-                _ => BorderStyle::None,
+                "none" => BorderStyle::None,
+                _ => return false,
             };
             true
         }

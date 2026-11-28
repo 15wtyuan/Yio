@@ -24,6 +24,11 @@ const TRANSFORM_FNS: &[&str] = &[
 
 /// 返回可显示给作者的值域错误，成功时返回 None。
 pub fn value_error(prop: &str, value: &str) -> Option<String> {
+    if matches!(prop, "border" | "border-left" | "border-top" | "border-right" | "border-bottom")
+        && value.split_ascii_whitespace().any(|v| matches!(v, "dotted" | "double"))
+    {
+        return Some(format!("unsupported border style in {prop}: {value}; use none, solid or dashed"));
+    }
     if let Some(msg) = length_family_error(prop, value) {
         return Some(msg);
     }

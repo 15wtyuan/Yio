@@ -307,7 +307,7 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         name: "border-style",
         default: "none",
         inherited: false,
-        parser: CssValueParser::Keyword(&["none", "solid", "dashed", "dotted", "double"]),
+        parser: CssValueParser::Keyword(&["none", "solid", "dashed"]),
     },
     CssPropSpec {
         name: "border-radius",

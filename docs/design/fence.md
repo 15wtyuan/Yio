@@ -272,7 +272,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 **边框**
 
-`border-color`, `border-style`（`none` / `solid` / `dashed` / `dotted` / `double`，默认 `none`）, `border-radius`。
+`border-color`, `border-style`（`none` / `solid` / `dashed`，默认 `none`）, `border-radius`。
 
 九宫格用 `border-image-source` 指定皮肤位图，用 `border-width` 设置布局中的显示边宽。`border-image-slice` 接受一至四个非负数或百分比，按上、右、下、左展开。无单位数表示源像素，百分比相对源图在该轴的尺寸。加 `fill` 会绘制中心，省略则露出底图。独立背景和子控件可以保留。完整写法和两种尺寸的操作见 [P04 标本](../../examples/museum/ui/museum/P04.html) 与 [CSS 边框图规范](https://www.w3.org/TR/css-backgrounds-3/#border-image-slice)。
 
