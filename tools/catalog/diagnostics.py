@@ -1,0 +1,80 @@
+"""Build the E01 fixtures in a disposable game and verify the last good package survives."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+def fixtures():
+    properties = [
+        ("background-size", "stretch", "100% 100%"),
+        ("object-fit", "scale-down", "object-fit"),
+        ("overflow-x", "hidden auto", "overflow-x"),
+        ("box-sizing", "padding-box", "box-sizing"),
+    ]
+    properties.extend(("resize", value, "resize") for value in ("both", "vertical", "horizontal"))
+    for style in ("dotted", "double"):
+        properties.append(("border-style", style, style))
+        properties.extend((prop, f"4px {style} #80b6a0", style)
+                          for prop in ("border", "border-top", "border-right", "border-bottom", "border-left"))
+    for prop, value, message in properties:
+        decl = f"{prop}: {value}"
+        for form, body in (
+            ("inline", f'<div class="panel" style="{decl}"></div>'),
+            ("rule", f'<style>.panel {{ {decl} }}</style>\n<div class="panel"></div>'),
+            ("state", f'<style>.panel:hover {{ {decl} }}</style>\n<div class="panel"></div>'),
+        ):
+            yield form, decl, body, message
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cli", type=lambda p: Path(p).resolve())
+    parser.add_argument("evidence", type=Path)
+    args = parser.parse_args()
+    results = []
+    with tempfile.TemporaryDirectory(prefix="yio-e01-") as temp:
+        game = Path(temp)
+        (game / "project.godot").write_text("config_version=5\n", encoding="utf-8")
+
+        def run(cmd, succeeds):
+            proc = subprocess.run([args.cli, "--root", game, "--json", cmd],
+                                  capture_output=True, timeout=45, check=False)
+            if (proc.returncode == 0) != succeeds:
+                raise AssertionError(f"{cmd} exited {proc.returncode}: {proc.stdout.decode('utf-8')}")
+            return json.loads(proc.stdout)
+
+        run("init", True)
+        page = game / "ui/main.html"
+        page.write_text('<div style="width:72px;height:72px;background-color:#80b6a0"></div>', encoding="utf-8")
+        active = Path(run("build", True)["path"])
+        package, = active.parent.rglob("*.pkg.bin")
+        previous = (digest(active), digest(package))
+        for form, decl, markup, hint in fixtures():
+            page.write_text("\n" + markup, encoding="utf-8")
+            observed = {}
+            for command in ("check", "build"):
+                diagnostics = run(command, False)["diagnostics"]
+                matches = [d for d in diagnostics if d["severity"] == "error" and hint in d["message"]
+                           and Path(d["file"]).name == "main.html" and d["line"] == 2 and d["column"] >= 1]
+                if not matches:
+                    raise AssertionError((command, form, decl, diagnostics))
+                observed[command] = matches[0]
+            if (digest(active), digest(package)) != previous:
+                raise AssertionError(f"failed build published a new generation for {form} {decl}")
+            results.append(dict(form=form, declaration=decl, observed=observed))
+    args.evidence.mkdir(parents=True, exist_ok=True)
+    report = dict(specimen="E01", cli_sha256=digest(args.cli), accepted_package_sha256=previous[1], cases=results)
+    (args.evidence / "E01.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    print(f"E01 passed {len(results)} rejected fixtures through check and build")
+
+
+if __name__ == "__main__":
+    main()

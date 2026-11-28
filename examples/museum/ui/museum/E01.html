@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>E01 · 构建诊断与成品保护</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.pair { display:flex; flex-direction:column; gap:14px; }
+.case { display:flex; flex-direction:column; gap:8px; padding:14px; background-color:#364b59; }
+.bad { display:none; }
+.variant .good { display:none; }
+.variant .bad { display:flex; }
+.code { color:#f4bd54; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收  /  E01</span></div>
+    <div class="intro"><div class="heading">构建诊断与成品保护</div><div class="caption">同一错误走行内、样式表及状态选择器三个入口</div></div>
+    <div class="work">
+      <div class="work-label">切换样例，核对错误指向的声明，以及上一次成功构建的包。</div>
+      <div id="sample" class="pair"><div class="case good"><span>有效声明</span><span class="code">background-size: 100% 100%</span><span>构建成功后记录活动清单与包的 SHA-256。</span></div><div class="case bad"><span>反例</span><span class="code">background-size: stretch</span><span>check 和 build 均返回非零，指向 main.html 的源声明，并提示 100% 100%。</span></div></div>
+    </div>
+    <div class="controls"><button class="action" id="variant">有效 / 反例</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>复跑命令为 python tools/catalog/diagnostics.py &lt;Yio CLI 路径&gt; &lt;报告目录&gt;。查看 E01.json 中每一条声明在 check 与 build 中的诊断。测试会实际读取磁盘，确认失败后活动清单与上一份包散列保持一致。</div><div class="source">ui/museum/E01.html</div></div>
+  </div>
+</body></html>
