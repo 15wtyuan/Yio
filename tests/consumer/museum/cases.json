@@ -255,7 +255,12 @@
   "L03": [
     {"tap":["sample",124,50],"checks":[{"id":"readout","text":"B"},{"id":"sample","at":[124,50],"color":"f0b43c"}]},
     {"click":"variant","checks":[{"id":"sample","at":[124,50],"color":"80b6a0"}]},
-    {"tap":["sample",124,50],"checks":[{"id":"readout","text":"A"}]}
+    {"tap":["sample",124,50],"checks":[{"id":"readout","text":"A"}]},
+    {"checks":[{"id":"frame","relative":"plane","pos":[12,4]},{"id":"log-back","relative":"frame","pos":[10,6]},{"id":"log-back","size":[110,50]},{"id":"log-ink","relative":"frame","pos":[78,24]}]},
+    {"tap":["plane",45,32],"checks":[{"id":"plane","at":[45,32],"color":"b6a6c9"},{"id":"readout","text":"back"}]},
+    {"tap":["plane",120,44],"checks":[{"id":"plane","at":[120,44],"color":"70aed4"},{"id":"readout","text":"sky"}]},
+    {"click":"toggle-moved","checks":[{"id":"frame","relative":"plane","pos":[32,8]},{"id":"log-ink","relative":"frame","pos":[78,24]},{"id":"log-sky","relative":"plane","pos":[88,32]}]},
+    {"tap":["plane",120,44],"checks":[{"id":"plane","at":[120,44],"color":"ef896b"},{"id":"readout","text":"ink"}]}
   ],
   "L04": [
     {"checks":[{"id":"vw","size":[240,28]},{"id":"vh","size":[160,28]},{"id":"vmin","size":[160,28]}]}
