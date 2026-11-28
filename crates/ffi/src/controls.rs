@@ -528,7 +528,8 @@ pub extern "C" fn yio_stage_get_radio_name(
     })
 }
 
-/// 读取选中项的 value，缺省时使用选项文本。没有选项返回 1，容量不足返回 -2 并写入所需字节数。
+/// 读取选中项的 UTF-8 value，缺省时使用选项文本。节点不存在、类型不是下拉框或无选中项时返回 1，out_len 为 0。
+/// 容量不足返回 -2 并写入所需字节数。舞台、场景或 out_len 为空时返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_dropdown_selected_value(
     h: *const StageHandle,

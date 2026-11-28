@@ -97,7 +97,7 @@ pub(crate) fn compound_statically_matches(comp: &Compound, el: &IrElement) -> bo
     })
 }
 
-/// 仅使用可以无条件匹配的单段选择器判断 display。
+/// 单段规则按元素匹配。遇到声明该 display 的多段选择器时，按可能匹配处理，避免误报。
 pub(crate) fn statically_declares_display(
     el: &IrElement,
     rules: &[&Compound],

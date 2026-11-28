@@ -211,7 +211,8 @@ namespace Yio.Bindings
         internal static extern byte* yio_stage_take_missing_glyphs(StageHandle* h, nuint* out_len);
 
         /// <summary>
-        ///  使用原始指针和返回的长度，释放由此库分配的输出缓冲区。
+        ///  仅释放 yio_make_test_pkg 或 yio_stage_take_missing_glyphs 移交给调用方的缓冲区。
+        ///  传入原始指针及对应的 out_len，每个缓冲区只能释放一次。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_bytes_free", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_bytes_free(byte* ptr, nuint len);
@@ -627,7 +628,8 @@ namespace Yio.Bindings
         internal static extern int yio_stage_get_radio_name(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
 
         /// <summary>
-        ///  读取选中项的 value，缺省时使用选项文本。没有选项返回 1，容量不足返回 -2 并写入所需字节数。
+        ///  读取选中项的 UTF-8 value，缺省时使用选项文本。节点不存在、类型不是下拉框或无选中项时返回 1，out_len 为 0。
+        ///  容量不足返回 -2 并写入所需字节数。舞台、场景或 out_len 为空时返回 -1。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_dropdown_selected_value", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_dropdown_selected_value(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);
@@ -1027,7 +1029,8 @@ namespace Yio.Bindings
         internal static extern int yio_stage_style_sheet_clear(StageHandle* h);
 
         /// <summary>
-        ///  返回最近一次解析错误的 NUL 结尾 UTF-8 消息。舞台持有缓冲区，下一次解析错误时覆盖。行列从 1 起算，输出指针可为空。
+        ///  最近一次解析错误的 UTF-8 消息以 NUL 结尾，由舞台持有，直到下次解析错误或舞台销毁。
+        ///  行列从 1 起算，输出指针可为空。尚无解析错误时，消息为空字符串，行列均为 0。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_style_sheet_last_error", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_style_sheet_last_error(StageHandle* h, uint* out_line, uint* out_col);

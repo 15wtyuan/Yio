@@ -94,8 +94,7 @@ impl IrTree {
         }
     }
 
-    /// Iterate all element node IDs (depth-first, roots first).
-    /// Used by Stages 3 (Fence Gate), 5 (Structural), and 6 (Annotate).
+    /// 按深度优先收集元素。每个节点的子元素保持文档顺序。
     pub fn all_element_ids(&self) -> Vec<IrNodeId> {
         let mut out = Vec::new();
         let mut stack: Vec<IrNodeId> = self.roots.to_vec();

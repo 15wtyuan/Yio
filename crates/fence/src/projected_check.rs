@@ -1,4 +1,4 @@
-//! 页面规则只能匹配页面作用域。仅出现在组件投影内容中的类交由组件样式处理。
+//! 检查页面选择器是否引用了只出现在组件投影内容中的类名。
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
@@ -46,7 +46,7 @@ pub(crate) fn warn_projected_only_rules(
     }
 
     for rule in dynamic_rules {
-        // 只诊断纯类选择器，更复杂的选择器可能匹配其他页面元素。
+        // 多段选择器的类名可能指向页面上的祖先，不能据此判断投影内容。
         let comp = &rule.selector.compound;
         if comp.len() != 1
             || comp[0].tag.is_some()

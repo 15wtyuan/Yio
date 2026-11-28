@@ -150,7 +150,7 @@ fn style_declares_display_none(style: &str) -> bool {
     })
 }
 
-/// 标签面板由 TabList 切换 hidden，固定的行内 display 会遮住已选面板。
+/// TabList 选中面板时会撤销自己的 display 覆盖，作者写的行内 `display:none` 仍会隐藏面板。
 pub fn check_tabpanel_author_hidden(
     tree: &IrTree,
     file: &str,

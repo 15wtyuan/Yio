@@ -65,7 +65,7 @@ pub struct TagSpec {
     pub void: bool,
     /// Structural attributes: validated, immutable, influence type/behaviour.
     pub structural_attrs: &'static [AttrSpec],
-    /// Content attributes: passthrough initial values (value, src, alt, -- .
+    /// 此标签接受的内容属性。控件角色允许的额外属性另行检查。
     pub content_attrs: &'static [&'static str],
 }
 

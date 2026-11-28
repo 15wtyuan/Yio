@@ -147,7 +147,7 @@ fn collect_template_classes(tree: &IrTree) -> HashSet<String> {
     out
 }
 
-/// 选择器没有字节偏移，诊断定位到样式文件开头。
+/// 规则没有保留源位置，作用域警告定位到组件 HTML 的开头。
 fn file_level_location(html_rel: &str) -> SourceLocation {
     SourceLocation {
         file: html_rel.to_string(),

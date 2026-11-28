@@ -67,7 +67,8 @@ pub extern "C" fn yio_stage_style_sheet_clear(h: *mut StageHandle) -> i32 {
     })
 }
 
-/// 返回最近一次解析错误的 NUL 结尾 UTF-8 消息。舞台持有缓冲区，下一次解析错误时覆盖。行列从 1 起算，输出指针可为空。
+/// 最近一次解析错误的 UTF-8 消息以 NUL 结尾，由舞台持有，直到下次解析错误或舞台销毁。
+/// 行列从 1 起算，输出指针可为空。尚无解析错误时，消息为空字符串，行列均为 0。
 #[no_mangle]
 pub extern "C" fn yio_stage_style_sheet_last_error(
     h: *mut StageHandle,

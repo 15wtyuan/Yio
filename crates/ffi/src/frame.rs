@@ -206,7 +206,8 @@ pub extern "C" fn yio_stage_take_missing_glyphs(
     })
 }
 
-/// 使用原始指针和返回的长度，释放由此库分配的输出缓冲区。
+/// 仅释放 yio_make_test_pkg 或 yio_stage_take_missing_glyphs 移交给调用方的缓冲区。
+/// 传入原始指针及对应的 out_len，每个缓冲区只能释放一次。
 #[no_mangle]
 pub extern "C" fn yio_bytes_free(ptr: *mut u8, len: usize) {
     ffi_guard((), || {
