@@ -258,7 +258,12 @@ fn next_focus(chain: &[NodeId], current: Option<NodeId>, backward: bool) -> Opti
 /// Stage tick 在 pointer process 后调。Tab 被导航消费（不发 keydown，照 DOM Tab 默认动作=移焦）。
 /// 控制键（Backspace/Delete/方向/Home/End/Enter/Escape/ctrl+A）被编辑内核消费（不发 keydown，
 /// 照现有 Tab 消费模式）；非控制键（如无 ctrl 的字母）透传 keydown（字符输入走 textinput 通道）。
-pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<UiEvent>) {
+pub(crate) fn process_keys_with_clipboard(
+    scene: &mut Scene,
+    keys: &[KeyEvent],
+    out: &mut Vec<UiEvent>,
+    clipboard: &dyn crate::scene::control::Clipboard,
+) {
     for ke in keys {
         let focused = scene.focused_node;
         if ke.is_down && ke.key_code == KEY_TAB {
@@ -437,14 +442,14 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                             // ctrl+C：复制选区到剪贴板。不改 value（非破坏性），不发 ValueChanged。
                             // copy_selection 经 host 回调写剪贴板（未注册回调则 no-op）。
                             KEY_C if ctrl => {
-                                crate::scene::control::copy_selection(e);
+                                crate::scene::control::copy_selection(e, clipboard);
                                 routed = true;
                             }
                             // ctrl+X：剪切（复制 + 删选区）。value 改变时发 ValueChanged
                             // （同其余编辑原语的 change 模式）。readonly 时 delete
                             // 自身 no-op（返 false→不发事件），但复制仍发生（readonly 不阻 copy）。
                             KEY_X if ctrl => {
-                                if crate::scene::control::cut_selection(e, editor_kind) {
+                                if crate::scene::control::cut_selection(e, clipboard) {
                                     changed = true;
                                 }
                                 routed = true;
@@ -453,7 +458,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                             // + sanitize + max_length 校验，返 true 才发 ValueChanged。
                             // 未注册 host 读回调 / 剪贴板空 / readonly → no-op，不发事件。
                             KEY_V if ctrl => {
-                                if crate::scene::control::paste(e, editor_kind) {
+                                if crate::scene::control::paste(e, editor_kind, clipboard) {
                                     changed = true;
                                 }
                                 routed = true;

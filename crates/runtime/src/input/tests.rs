@@ -6216,3 +6216,12 @@ fn drag_move_delta_and_button_payload() {
     assert_eq!(sample(up).button, 2, "Up 载荷带 button（pad[0]）");
     assert!(out.iter().any(|e| e.kind() == EVT_DRAG_END));
 }
+
+fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<UiEvent>) {
+    crate::input::process_keys_with_clipboard(
+        scene,
+        keys,
+        out,
+        &crate::scene::control::NoClipboard,
+    );
+}

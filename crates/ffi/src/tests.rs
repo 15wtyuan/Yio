@@ -670,8 +670,8 @@ static CLIP_FFI_TEST_LOCK: Mutex<()> = Mutex::new(());
 static FFI_TEST_CLIP: Mutex<String> = Mutex::new(String::new());
 
 /// test_get 把剪贴板内容 leak 成 'static 切片返稳定指针（host 须持有缓冲区至下次 get；
-/// 测试小量 leak 可接受，避免 dangling / static_mut_refs lint）。
-static FFI_TEST_GET_BYTES: Mutex<&'static [u8]> = Mutex::new(&[]);
+/// Host storage remains valid until its next read callback.
+static FFI_TEST_GET_BYTES: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 /// host 「写剪贴板」回调：拷 (ptr,len) 进 FFI_TEST_CLIP。返 0。
 unsafe extern "C" fn ffi_test_set(ptr: *const u8, len: usize) -> i32 {
@@ -682,12 +682,12 @@ unsafe extern "C" fn ffi_test_set(ptr: *const u8, len: usize) -> i32 {
 
 /// host 「读剪贴板」回调：把 FFI_TEST_CLIP 内容 leak 一份返稳定指针 + len。返 0。
 unsafe extern "C" fn ffi_test_get(out: *mut *mut u8, out_len: *mut usize) -> i32 {
-    let s = FFI_TEST_CLIP.lock().unwrap().clone();
-    let leaked: &'static [u8] = s.into_bytes().leak();
-    *FFI_TEST_GET_BYTES.lock().unwrap() = leaked;
+    let mut buffer = FFI_TEST_GET_BYTES.lock().unwrap();
+    buffer.clear();
+    buffer.extend_from_slice(FFI_TEST_CLIP.lock().unwrap().as_bytes());
     unsafe {
-        *out = leaked.as_ptr() as *mut u8;
-        *out_len = leaked.len();
+        *out = buffer.as_mut_ptr();
+        *out_len = buffer.len();
     }
     0
 }

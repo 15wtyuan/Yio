@@ -374,14 +374,7 @@ namespace Yio.Bindings
         internal static extern void yio_stage_set_key_input(StageHandle* h, KeyEvent* keys, nuint len);
 
         /// <summary>
-        ///  注册宿主剪贴板回调。set_fn/get_fn = 后端实现的剪贴板桥（如 Unity
-        ///  GUIUtility.systemCopyBuffer）：set 收 (ptr,len) UTF-8 字节拷走，get 写 (out_ptr,out_len)
-        ///  返宿主持有的缓冲区（活到下次 get）。传 null 解除注册。
-        ///
-        ///  core 是 cdylib，不能 extern 调宿主符号——故走回调注册。后端应在 Stage 启动后尽早
-        ///  注册一次。未注册时 Ctrl+C/X 仍走（写丢），Ctrl+V 读空串（no-op）。
-        ///
-        ///  **常驻（不 gate）。**
+        ///  Clipboard callbacks run on the host UI thread. A read buffer is valid until the next read.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_register_clipboard", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern void yio_register_clipboard(yio_register_clipboard_set_fn_delegate set_fn, yio_register_clipboard_get_fn_delegate get_fn);

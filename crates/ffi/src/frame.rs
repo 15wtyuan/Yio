@@ -16,7 +16,9 @@ pub extern "C" fn yio_stage_tick(h: *mut StageHandle, dt: f32) {
         sh.events.take();
         sh.legacy_events.take();
         sh.stage.advance_time(dt);
-        let frame = sh.stage.tick_and_render();
+        let frame = sh
+            .stage
+            .tick_with_clipboard(&crate::clipboard::HostClipboard);
         // parked slot keepalive 需读 scene（list 池状态）——tick 产完 FrameData 后 scene 可重新不可变借用。
         // scene=None（load 前）：仍产结构合法的空 blob（node_count=0），与旧行为逐字节一致。
         let empty;

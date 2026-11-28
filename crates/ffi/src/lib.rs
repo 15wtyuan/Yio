@@ -21,6 +21,7 @@
 pub mod blob;
 
 mod animation;
+mod clipboard;
 mod controls;
 mod event_packet;
 mod events;

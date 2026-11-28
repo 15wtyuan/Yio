@@ -2476,61 +2476,20 @@ fn set_composition_empty_clears_composition() {
     assert!(range.is_none());
 }
 
-// core 是 cdylib，不能 extern 调宿主剪贴板（Unity GUIUtility.systemCopyBuffer），故走
-// host callback 注册：测试注册一对 Rust fn（匹配 ClipboardSetFn/GetFn 签名）做内存中
-// round-trip，不依赖真实系统剪贴板。剪贴板测试共享全局 callback 槽 + 全局测试 buffer，
-// 须串行（cargo test 默认多线程并行）——用 CLIP_TEST_LOCK 把所有剪贴板测试串成独占段，
-// 防并发注册/读写互踩。锁取 poison-tolerant 访问（前测 panic 不连坐后测）。
+#[derive(Default)]
+struct MemoryClipboard(std::cell::RefCell<String>);
 
-use std::sync::atomic::Ordering;
-use std::sync::Mutex;
-
-/// 串行所有剪贴板测试（共享全局 callback + 测试 buffer，必须独占）。
-static CLIP_TEST_LOCK: Mutex<()> = Mutex::new(());
-
-/// 测试用剪贴板内容（test_set 写 / test_get 读）。
-static TEST_CLIP: Mutex<String> = Mutex::new(String::new());
-
-/// test_get 把剪贴板内容 leak 成 'static 切片返回稳定指针——host 须持有缓冲区至下次 get
-/// （见 ClipboardGetFn 契约）；测试小量 leak 可接受，避免 dangling / static_mut_refs lint。
-static TEST_GET_BYTES: Mutex<&'static [u8]> = Mutex::new(&[]);
-
-/// test_get 写回泄漏字节长度（'static 切片 len 在 leak 时固定，存一份供 read 校验）。
-static TEST_GET_LEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-/// host 「写剪贴板」回调：拷贝 (ptr,len) 进 TEST_CLIP。返 0。
-unsafe extern "C" fn test_set(ptr: *const u8, len: usize) -> i32 {
-    let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
-    *TEST_CLIP.lock().unwrap() = String::from_utf8_lossy(bytes).into_owned();
-    0
-}
-
-/// host 「读剪贴板」回调：把 TEST_CLIP 内容 leak 一份返稳定指针 + len。返 0。
-/// leak 进 TEST_GET_BYTES 持有 'static 引用防回收；长度另存 TEST_GET_LEN。
-unsafe extern "C" fn test_get(out: *mut *mut u8, out_len: *mut usize) -> i32 {
-    let s = TEST_CLIP.lock().unwrap().clone();
-    let leaked: &'static [u8] = s.into_bytes().leak();
-    TEST_GET_LEN.store(leaked.len(), Ordering::SeqCst);
-    *TEST_GET_BYTES.lock().unwrap() = leaked;
-    unsafe {
-        *out = leaked.as_ptr() as *mut u8;
-        *out_len = leaked.len();
+impl Clipboard for MemoryClipboard {
+    fn read(&self) -> String {
+        self.0.borrow().clone()
     }
-    0
-}
-
-/// 注册测试 callback 并取串行锁。返回锁 guard（测试体内持有）。结束时 register(None)
-/// 清回调槽（下个剪贴板测试从干净态开始）。
-fn clip_test_setup() -> std::sync::MutexGuard<'static, ()> {
-    let g = CLIP_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    *TEST_CLIP.lock().unwrap() = String::new();
-    register_clipboard(Some(test_set), Some(test_get));
-    g
+    fn write(&self, text: &str) {
+        self.0.replace(text.into());
+    }
 }
 
 #[test]
 fn selected_text_returns_selection() {
-    let _g = clip_test_setup();
     // value "hello", 选区 [0,3)="hel"。
     let mut e = EditState::from_init("hello".into(), "".into(), 0, false);
     e.anchor = 0;
@@ -2540,7 +2499,6 @@ fn selected_text_returns_selection() {
 
 #[test]
 fn selected_text_empty_when_no_selection() {
-    let _g = clip_test_setup();
     // 无选区（anchor==cursor）→ 空串。
     let e = EditState::from_init("hello".into(), "".into(), 0, false);
     assert_eq!(selected_text(&e), "");
@@ -2548,96 +2506,83 @@ fn selected_text_empty_when_no_selection() {
 
 #[test]
 fn copy_selection_fills_clipboard() {
-    let _g = clip_test_setup();
+    let clipboard = MemoryClipboard::default();
     let mut e = EditState::from_init("hello".into(), "".into(), 0, false);
     e.anchor = 0;
     e.cursor = 3;
-    let s = copy_selection(&e);
+    let s = copy_selection(&e, &clipboard);
     assert_eq!(s, "hel");
-    // host callback 把 "hel" 写进 TEST_CLIP。
-    assert_eq!(*TEST_CLIP.lock().unwrap(), "hel");
+    assert_eq!(clipboard.read(), "hel");
     assert_eq!(e.value, "hello", "copy does not mutate value");
 }
 
 #[test]
 fn cut_selection_copies_and_deletes() {
-    let _g = clip_test_setup();
+    let clipboard = MemoryClipboard::default();
     let mut e = EditState::from_init("hello".into(), "".into(), 0, false);
     e.anchor = 1;
     e.cursor = 4; // 选区 [1,4)="ell"
-    assert!(cut_selection(&mut e, NodeKind::TextField));
+    assert!(cut_selection(&mut e, &clipboard));
     assert_eq!(e.value, "ho", "selection removed");
-    assert_eq!(
-        *TEST_CLIP.lock().unwrap(),
-        "ell",
-        "clipboard filled with cut text"
-    );
+    assert_eq!(clipboard.read(), "ell", "clipboard filled with cut text");
     assert_eq!(e.cursor, 1, "cursor at selection start after cut");
 }
 
 #[test]
 fn cut_selection_noop_without_selection() {
-    let _g = clip_test_setup();
+    let clipboard = MemoryClipboard::default();
     let mut e = EditState::from_init("abc".into(), "".into(), 0, false);
-    // 无选区 → delete_selection 返 false（cut 返 false），value 不变。
-    *TEST_CLIP.lock().unwrap() = "already copied".into();
-    assert!(!cut_selection(&mut e, NodeKind::TextField));
-    assert_eq!(*TEST_CLIP.lock().unwrap(), "already copied");
+    clipboard.write("already copied");
+    assert!(!cut_selection(&mut e, &clipboard));
+    assert_eq!(clipboard.read(), "already copied");
     assert_eq!(e.value, "abc");
 }
 
 #[test]
 fn cut_selection_readonly_copies_but_does_not_delete() {
-    // 照 HTML：readonly 允许 copy、禁止修改。Ctrl+X 在 readonly 字段上应复制选区
-    // 到剪贴板，但不删 value、不发 ValueChanged（cut 返 false），选区保持不变。
-    let _g = clip_test_setup();
+    let clipboard = MemoryClipboard::default();
     let mut e = EditState::from_init("hello".into(), "".into(), 0, true); // readonly
     e.anchor = 1;
     e.cursor = 4; // 选区 [1,4)="ell"
     assert!(
-        !cut_selection(&mut e, NodeKind::TextField),
+        !cut_selection(&mut e, &clipboard),
         "readonly cut returns false (no mutation)"
     );
     assert_eq!(e.value, "hello", "readonly value untouched");
     assert_eq!(e.anchor, 1, "selection anchor intact");
     assert_eq!(e.cursor, 4, "selection cursor intact");
-    assert_eq!(*TEST_CLIP.lock().unwrap(), "ell", "copy still happened");
+    assert_eq!(clipboard.read(), "ell", "copy still happened");
 }
 
 #[test]
 fn paste_inserts_clipboard_at_cursor() {
-    let _g = clip_test_setup();
-    *TEST_CLIP.lock().unwrap() = "hi".into();
+    let clipboard = MemoryClipboard::default();
+    clipboard.write("hi");
     let mut e = EditState::from_init("XY".into(), "".into(), 0, false);
-    // 光标在末尾（from_init 默认）→ 插 "hi" → "XYhi"。
-    assert!(paste(&mut e, NodeKind::TextField));
+    assert!(paste(&mut e, NodeKind::TextField, &clipboard));
     assert_eq!(e.value, "XYhi");
 }
 
 #[test]
 fn paste_replaces_selection() {
-    let _g = clip_test_setup();
-    *TEST_CLIP.lock().unwrap() = "QQ".into();
+    let clipboard = MemoryClipboard::default();
+    clipboard.write("QQ");
     let mut e = EditState::from_init("hello".into(), "".into(), 0, false);
     e.anchor = 1;
     e.cursor = 4; // 选区 "ell"
-    assert!(paste(&mut e, NodeKind::TextField));
+    assert!(paste(&mut e, NodeKind::TextField, &clipboard));
     assert_eq!(e.value, "hQQo", "selection replaced with clipboard");
 }
 
 #[test]
 fn cut_then_paste_roundtrip() {
-    let _g = clip_test_setup();
-    // 完整 round-trip：cut 把 "ell" 进剪贴板 + 删（value "hello"→"ho"，cursor=1），
-    // paste 在 cursor=1 插 "ell" → "h"+"ell"+"o" = "hello"（原地 cut/paste 还原原文，
-    // insert_str(idx,...) 在 idx 前插入，把原本的 'o' 推到末尾）。这是 std insert_str 语义，
-    // 非逻辑错误——cut 后 paste 在同一位置插回选区文本，等价于撤销删除。
+    let clipboard = MemoryClipboard::default();
     let mut e = EditState::from_init("hello".into(), "".into(), 0, false);
     e.anchor = 1;
     e.cursor = 4;
-    assert!(cut_selection(&mut e, NodeKind::TextField));
+    assert!(cut_selection(&mut e, &clipboard));
     assert_eq!(e.value, "ho");
-    assert!(paste(&mut e, NodeKind::TextField));
+    assert!(paste(&mut e, NodeKind::TextField, &clipboard));
     assert_eq!(
         e.value, "hello",
         "paste at the cut gap reinserts text in place"
@@ -2647,38 +2592,20 @@ fn cut_then_paste_roundtrip() {
 
 #[test]
 fn paste_filters_non_numeric_for_number_field() {
-    // NumberField 的 keydown-paste 渠道须与 textinput/IME-commit 共享输入 guard
-    // （filter_number_field_text，三渠同语义防漂移）：粘贴 "1a2" → 滤掉 'a' → "12"。
-    let _g = clip_test_setup();
-    *TEST_CLIP.lock().unwrap() = "1a2".into();
+    let clipboard = MemoryClipboard::default();
+    clipboard.write("1a2");
     let mut e = EditState::from_init("".into(), "".into(), 0, false);
-    assert!(paste(&mut e, NodeKind::NumberField));
+    assert!(paste(&mut e, NodeKind::NumberField, &clipboard));
     assert_eq!(e.value, "12", "paste 滤掉 'a' 仅留数字语法字符");
 }
 
 #[test]
-fn read_clipboard_empty_when_unregistered() {
-    // 注销 callback 后 read_clipboard 返空串（no-op，不 panic）。
-    let _g = CLIP_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    register_clipboard(None, None);
-    assert_eq!(read_clipboard(), "");
-    // 复原（注册回测试 callback，防污染后续测试）。
-    register_clipboard(Some(test_set), Some(test_get));
-}
-
-#[test]
-fn write_clipboard_noop_when_unregistered() {
-    // 注销 set 后 write_clipboard 是 no-op（不 panic），TEST_CLIP 不被写。
-    let _g = CLIP_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    *TEST_CLIP.lock().unwrap() = "sentinel".into();
-    register_clipboard(None, None);
-    write_clipboard("ignored");
-    assert_eq!(
-        *TEST_CLIP.lock().unwrap(),
-        "sentinel",
-        "unregistered write is no-op"
-    );
-    register_clipboard(Some(test_set), Some(test_get));
+fn unavailable_clipboard_yields_no_input() {
+    NoClipboard.write("ignored");
+    assert_eq!(NoClipboard.read(), "");
+    let mut edit = EditState::from_init("game".into(), String::new(), 0, false);
+    assert!(!paste(&mut edit, NodeKind::TextField, &NoClipboard));
+    assert_eq!(edit.value, "game");
 }
 
 #[test]

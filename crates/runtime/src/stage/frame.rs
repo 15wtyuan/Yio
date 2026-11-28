@@ -34,6 +34,7 @@ impl FrameInput {
         &mut self,
         scene: &mut Scene,
         pointer: &mut PointerState,
+        clipboard: &dyn control::Clipboard,
         dt: f32,
         out: &mut Vec<UiEvent>,
     ) {
@@ -51,7 +52,7 @@ impl FrameInput {
         scroll::advance_all(dt, scene);
         scroll::drain_scroll_events(scene, out);
         scroll::drain_page_events(scene, out);
-        input::process_keys(scene, &self.keys, out);
+        input::process_keys_with_clipboard(scene, &self.keys, out, clipboard);
         self.keys.clear();
         input::process_text_input(scene, &self.text, out);
         self.text.clear();
@@ -141,6 +142,10 @@ impl FrameHistory {
 
 impl Stage {
     pub fn tick_and_render(&mut self) -> FrameData {
+        self.tick_with_clipboard(&control::NoClipboard)
+    }
+
+    pub fn tick_with_clipboard(&mut self, clipboard: &dyn control::Clipboard) -> FrameData {
         self.last_events.clear();
         let Some(scene) = self.scene.as_mut() else {
             self.input = FrameInput::default();
@@ -158,7 +163,7 @@ impl Stage {
         animation::update_all(scene, dt, events);
         control::advance_cursor_blink(scene, dt);
         self.input
-            .dispatch(scene, &mut self.pointer_state, dt, events);
+            .dispatch(scene, &mut self.pointer_state, clipboard, dt, events);
         update_styles(
             scene,
             &mut self.tweens,
