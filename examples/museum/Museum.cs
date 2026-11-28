@@ -29,9 +29,11 @@ public partial class Museum : Godot.Node
     void Open(string name)
     {
         var next = stage.Instantiate("museum", name) ?? throw new InvalidOperationException(name);
+        CloseSpecimen();
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "H01") BindStageSpecimen();
         if (name == "H03") BindShaderSpecimen();
         foreach (var button in page.Query<Yio.Button>())
         {

@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>H01 · 舞台与原生场景</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .bench { display:flex; flex-direction:row; align-items:center; gap:26px; }
+  .native { width:180px; height:112px; background-color:#30483d; }
+  .hit { box-sizing:border-box; width:148px; height:64px; display:flex; align-items:center; justify-content:center; background-color:#4d7667; color:#ffffff; }
+  .reading { color:#d9ecbf; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">宿主与世界 UI  /  H01</span></div>
+  <div class="intro"><span class="heading">舞台与原生场景</span><span class="caption">同一点击区域叠放两个舞台，左侧插槽挂载独立的 3D 场景。</span></div>
+  <div class="work"><div class="bench"><img class="native" id="native-slot" src="../reference/foil-neutral.png" alt="原生场景插槽"><button id="stage-hit" class="hit">点击重叠区</button></div><span class="reading" id="stage-reading">底层 0  /  上层 0  ·  输入 上层  ·  场景 1</span></div>
+  <div class="controls"><button class="action" id="switch-stage">切换输入舞台</button><button class="link" id="switch-scene">解绑 / 重挂场景</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>金边来自上层舞台。每点一次重叠区，只有当前输入舞台的计数加一。解绑后插槽恢复灰图，场景数回到零。</div><div class="source">浏览器使用原生场景参考图。Godot 加载 effects/section.tscn 和第二个舞台。</div></div>
+</div></body></html>
