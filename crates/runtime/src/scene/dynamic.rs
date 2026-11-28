@@ -427,7 +427,7 @@ mod tests {
         assert!(scene.anim.get(child).is_none(), "anim 清");
         assert!(scene.scroll.get(child).is_none(), "scroll 清");
         assert!(
-            tweens.active.iter().all(|t| t.node != child || t.killed),
+            tweens.active.iter().all(|t| t.node != child),
             "tween killed"
         );
         assert!(

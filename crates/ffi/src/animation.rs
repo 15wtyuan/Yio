@@ -384,7 +384,7 @@ pub extern "C" fn yio_stage_set_animation_time(h: *mut StageHandle, key: u64, ti
             return;
         };
         if let Some(p) = scene.players.get_mut(player_key_from_u64(key)) {
-            p.elapsed = time;
+            p.seek(time);
         }
     })
 }

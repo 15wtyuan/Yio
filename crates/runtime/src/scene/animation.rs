@@ -159,46 +159,36 @@ pub struct PlayerFrame {
     pub play_state: PlayerPlayState,
 }
 
-/// 一个进行中的 @keyframes player（Scene.players 条目）。时间轴推进见 `advance`。
-///
-/// 纯时间轴状态机：不持有场景引用、不写 NodeAnim、不发事件——`advance` 只推进
-/// elapsed/iteration/last_progress 并返回 `PlayerFrame`，副作用由消费方（tick 集成、
-/// 事件层）执行。**elapsed 是唯一时间源头**：iteration/current_time/progress 全从它推导
-/// （防 direction 用到旧 iteration）。
-///
-/// 字段可见性为 pub：`Scene.players` 是 pub 字段，clippy -D warnings 下更私有的类型会报
-/// private_interfaces；集成测试也需要构造/断言。玩家结构仍是 core 内部实现细节，C# 只见
-/// PlayerKey 句柄。
 #[derive(Debug, Clone)]
 pub struct KeyframePlayer {
     pub node: NodeId,
     pub spec: AnimationSpec,
-    /// keyframes 值拷贝（表小，避免生命周期绑定；启动时从 Scene.keyframes 全局表复制）。
-    pub keyframes: KeyframesRule,
-    /// 累计时间（含 delay 计时），唯一时间源头。
+    keyframes: KeyframesRule,
     pub elapsed: f32,
-    /// 上帧 directed progress（OnKey 跨越检测用，事件层消费）。
     pub last_progress: f32,
-    /// 当前（0-based）迭代序号（每帧从 elapsed 推导后回写）。
     pub iteration: u32,
     pub play_state: PlayerPlayState,
-    /// 程序化 player（node.Play 建）：sync_animation_players 完全跳过
-    /// （不受 class 声明管——声明消失不回收、同名不视为已启动），靠 Stop/句柄回收。
-    /// class 声明触发的 player = false。
     pub programmatic: bool,
-    /// FFI 注册的 OnKey 百分比阈值（事件层检测用）。
     pub on_key_percents: Vec<f32>,
-    /// 已触发的阈值（防同 iteration 重复触发）。
-    pub fired_keys: Vec<f32>,
-    /// 已触发的 hook stop 百分比（防同 iteration 重复；与 fired_keys 分离——
-    /// OnKey 与同百分点 hook 可各自独立触发）。
-    pub fired_hooks: Vec<f32>,
-    pub fired_start: bool,
+    fired_keys: Vec<f32>,
+    fired_hooks: Vec<f32>,
+    fired_start: bool,
 }
 
 impl KeyframePlayer {
-    /// 建新 player（elapsed 从 0 起，Playing）。
-    pub fn new(node: NodeId, spec: AnimationSpec, keyframes: KeyframesRule) -> Self {
+    pub fn new(node: NodeId, spec: AnimationSpec, mut keyframes: KeyframesRule) -> Self {
+        keyframes
+            .stops
+            .sort_by(|a, b| a.selector.percent().total_cmp(&b.selector.percent()));
+        // Equal stops use the last authored declaration, including its easing and hook.
+        keyframes.stops.dedup_by(|later, earlier| {
+            if later.selector.percent() == earlier.selector.percent() {
+                std::mem::swap(later, earlier);
+                true
+            } else {
+                false
+            }
+        });
         Self {
             node,
             spec,
@@ -215,102 +205,51 @@ impl KeyframePlayer {
         }
     }
 
-    /// 推进时间轴一帧（纯函数：不写 NodeAnim、不 emit 事件）。
-    ///
-    /// Paused 跳过推进（elapsed 不变，返回当前时刻帧，幂等）。Stopped 是 scene 层**终态**：
-    /// 本函数仅不推进（幂等），消费方 update_all 下帧清通道 + 回收 player——不可恢复，
-    /// 勿当"可恢复暂停"。
-    pub fn advance(&mut self, dt: f32) -> PlayerFrame {
-        if matches!(
-            self.play_state,
-            PlayerPlayState::Paused | PlayerPlayState::Stopped
-        ) {
-            return self.compute_frame();
+    pub fn seek(&mut self, time: f32) {
+        if !time.is_finite() || self.play_state == PlayerPlayState::Stopped {
+            return;
         }
-        self.elapsed += dt;
-        self.compute_frame()
+        self.elapsed = time;
+        if self.play_state == PlayerPlayState::Completed {
+            self.play_state = PlayerPlayState::Paused;
+        }
     }
 
-    /// 从 `self.elapsed` 推导本帧取值 + 状态，回写 iteration/last_progress/play_state。
-    /// Paused 时也走这里（elapsed 不变 → 幂等）。
-    fn compute_frame(&mut self) -> PlayerFrame {
-        let was_completed = self.play_state == PlayerPlayState::Completed;
-
-        // delay 阶段：backwards/both fill 显首帧值，否则无 override。
-        if self.elapsed < self.spec.delay {
-            self.iteration = 0;
-            self.last_progress = 0.0;
-            let props = if matches!(
-                self.spec.fill_mode,
-                AnimationFillMode::Backwards | AnimationFillMode::Both
-            ) {
-                // 首帧值 = progress 0 处采样（无 0% stop 时保持首个 keyframe 值）。
-                sample(&self.keyframes, 0.0, self.spec.timing_function)
-            } else {
-                AnimatableProps::default()
-            };
-            return PlayerFrame {
-                props,
-                completed: false,
-                iteration_boundary: None,
-                play_state: self.play_state,
-            };
+    pub fn advance(&mut self, dt: f32) -> PlayerFrame {
+        use crate::playback::{position, Phase};
+        if self.play_state == PlayerPlayState::Playing && dt.is_finite() {
+            self.elapsed += dt.max(0.0);
         }
-
-        let duration = self.spec.duration;
-        let (iteration, progress) = if duration > 0.0 {
-            let anim_time = self.elapsed - self.spec.delay;
-            let iteration = (anim_time / duration) as u32;
-            (iteration, (anim_time % duration) / duration)
-        } else {
-            // 0 时长：越过 delay 即到达终点。iteration 取 MAX 保证完成判定恒成立。
-            (u32::MAX, 1.0)
-        };
-        let prev_iteration = self.iteration;
-        self.iteration = iteration;
-
-        // 完成判定（sticky：fill forwards/both 的 Completed player 持续保持）。
-        let completed =
-            was_completed || matches!(self.spec.iteration_count, Some(n) if iteration >= n);
-
-        // 迭代边界：本帧跨越到新迭代 → 报"刚结束的迭代序号"（0-based）。
-        let iteration_boundary = if !was_completed && duration > 0.0 && iteration > prev_iteration {
-            Some(iteration - 1)
-        } else {
-            None
-        };
-
-        // direction 应用到 progress（用本帧当前 iteration，非旧值）。
-        let directed = apply_direction(self.spec.direction, iteration, progress);
-
-        let (props, sample_progress) = if completed {
-            if matches!(
-                self.spec.fill_mode,
-                AnimationFillMode::Forwards | AnimationFillMode::Both
-            ) {
-                // 末值按 direction：动画最后一轮迭代（count-1）结束点的 directed progress。
-                let final_iter = self.spec.iteration_count.unwrap_or(0).saturating_sub(1);
-                let end_p = apply_direction(self.spec.direction, final_iter, 1.0);
-                (
-                    sample(&self.keyframes, end_p, self.spec.timing_function),
-                    end_p,
-                )
-            } else {
-                // fill none/backwards：完成即回退 base（无 override）。
-                (AnimatableProps::default(), directed)
-            }
-        } else {
-            (
-                sample(&self.keyframes, directed, self.spec.timing_function),
-                directed,
-            )
-        };
-
-        self.last_progress = sample_progress;
+        let cursor = position(
+            self.elapsed,
+            self.spec.delay,
+            self.spec.duration,
+            self.spec.iteration_count.map(u64::from),
+        );
+        let progress = apply_direction(self.spec.direction, cursor.cycle, cursor.fraction);
+        let completed = cursor.phase == Phase::Finished;
+        let iteration_boundary = (cursor.cycle > self.iteration).then(|| cursor.cycle - 1);
+        self.iteration = cursor.cycle;
+        self.last_progress = progress;
         if completed {
             self.play_state = PlayerPlayState::Completed;
         }
-
+        let applied = match cursor.phase {
+            Phase::Before => matches!(
+                self.spec.fill_mode,
+                AnimationFillMode::Backwards | AnimationFillMode::Both
+            ),
+            Phase::Playing => true,
+            Phase::Finished => matches!(
+                self.spec.fill_mode,
+                AnimationFillMode::Forwards | AnimationFillMode::Both
+            ),
+        };
+        let props = if applied {
+            sample(&self.keyframes, progress, self.spec.timing_function)
+        } else {
+            AnimatableProps::default()
+        };
         PlayerFrame {
             props,
             completed,
@@ -336,61 +275,22 @@ fn apply_direction(direction: AnimationDirection, iteration: u32, progress: f32)
     }
 }
 
-/// 在 keyframes stops 间定位 progress 落点并插值。
-///
-/// 语义：
-/// - stops 按 selector percent 排序，同 percent 合并（后者胜，CSS 同位置 keyframe 后者优先；
-///   fence 的 `from, 0%` 逗号多 stop 会展开出同位 stop）；
-/// - p 落在段外（无 0%/100% stop）→ 保持最近端 stop 原始值（CSS：from/to 取首个/末个 keyframe）；
-///   恰等于某 stop 位置也取原始值（不经 ease，避免 Step 边界跳变）；
-/// - 段内 per-property lerp：opacity/颜色双端 Some 才插值（单端保持）；transform TRS
-///   各分量 lerp（translate 是 LenPct 双域各自 lerp），缺分量用 identity
-///   （translate 0 / scale [1,1] / rotate 0）；
-/// - ease 取**段起始 stop** 的 per-stop timing（CSS per-keyframe animation-timing-function
-///   作用于该 keyframe 到下一 keyframe 的区段），None 回落 spec 级 timing。
-fn sample(keyframes: &KeyframesRule, progress: f32, default_ease: Ease) -> AnimatableProps {
-    if keyframes.stops.is_empty() {
-        return AnimatableProps::default();
-    }
-    let mut sorted: Vec<&KeyframeStop> = keyframes.stops.iter().collect();
-    sorted.sort_by(|a, b| {
-        a.selector
-            .percent()
-            .partial_cmp(&b.selector.percent())
-            .expect("stop percent 恒为有限值")
-    });
-    // 同 percent 去重：保留 source 顺序靠后的（pop+push = 后者覆盖前者）。
-    let mut stops: Vec<&KeyframeStop> = Vec::with_capacity(sorted.len());
-    for s in sorted {
-        let same = stops
+fn sample(rule: &KeyframesRule, progress: f32, default_ease: Ease) -> AnimatableProps {
+    let stops = &rule.stops;
+    let split = stops.partition_point(|s| s.selector.percent() < progress);
+    let Some(right) = stops.get(split) else {
+        return stops
             .last()
-            .is_some_and(|u| u.selector.percent() == s.selector.percent());
-        if same {
-            stops.pop();
-        }
-        stops.push(s);
+            .map_or_else(AnimatableProps::default, |last| last.props.clone());
+    };
+    if split == 0 || right.selector.percent() == progress {
+        return right.props.clone();
     }
-
-    let first = stops[0];
-    if progress <= first.selector.percent() {
-        return first.props.clone();
-    }
-    let last = stops[stops.len() - 1];
-    if progress >= last.selector.percent() {
-        return last.props.clone();
-    }
-    for pair in stops.windows(2) {
-        let (a, b) = (pair[0], pair[1]);
-        let (pa, pb) = (a.selector.percent(), b.selector.percent());
-        if pb > pa && pa <= progress && progress <= pb {
-            let local_t = (progress - pa) / (pb - pa);
-            let ease = a.timing.unwrap_or(default_ease);
-            let t = ease.evaluate(local_t, 1.0);
-            return lerp_props(&a.props, &b.props, t);
-        }
-    }
-    // 全 stop 同 percent（退化段）→ 去重后仅剩一个，直接取它。
-    last.props.clone()
+    let left = &stops[split - 1];
+    let from = left.selector.percent();
+    let fraction = (progress - from) / (right.selector.percent() - from);
+    let eased = left.timing.unwrap_or(default_ease).evaluate(fraction, 1.0);
+    lerp_props(&left.props, &right.props, eased)
 }
 
 /// 段内 per-property 插值。opacity/颜色：双端 Some 才插值，单端保持（None = 该通道无
@@ -540,8 +440,9 @@ pub fn player_key_from_u64(v: u64) -> PlayerKey {
 /// `player.on_key_percents`，update_all 每帧检测跨越。同 pct 重复注册去重。
 pub fn register_on_key(scene: &mut Scene, key: PlayerKey, pct: f32) {
     if let Some(p) = scene.players.get_mut(key) {
-        if !p.on_key_percents.contains(&pct) {
+        if pct.is_finite() && (0.0..=1.0).contains(&pct) && !p.on_key_percents.contains(&pct) {
             p.on_key_percents.push(pct);
+            p.on_key_percents.sort_by(f32::total_cmp);
         }
     }
 }
@@ -647,38 +548,110 @@ fn crossed(prev: f32, cur: f32, pct: f32) -> bool {
     (prev < pct && cur >= pct) || (prev > pct && cur <= pct)
 }
 
-/// 每 tick 推进所有活跃 player 并写 NodeAnim。
-///
-/// 在 `TweenManager.update` **之后**调用——写入顺序即优先级：animation 同通道覆盖
-/// transition。
-///
-/// 状态处理：
-/// - Playing/Paused：写本帧帧值（Paused elapsed 不推进，位置保持）；
-/// - Completed + fill forwards/both：每帧续写末值，**不回收**（player 是"动画已结束"的
-///   标记，sync_animation_players 靠它防止声明仍存在时重启）；
-/// - Completed + fill none/backwards：**完成转变帧一次性**清掉本 player 自己持有的通道
-///   （NodeAnim 回 None → 下帧 tween/base 接管），其后 player 惰性保留在 Completed 态
-///   （不再写也不再清，回收由 sync/Stop 负责）。完成清带掩码（own ∩ ¬同节点其他活跃
-///   player 持有）——多 animation 共享通道时保留他人本帧已写的值，防一帧闪 base；
-/// - Stopped（显式 Stop）：清通道 + 从 players 表移除；
-/// - 悬空 NodeId（节点已删）：同 Stopped 移除（与 tween.rs 同款双保险）。
-///
-/// 事件（advance 后按 PlayerFrame + player 状态判定，emit 进 `out`）：
-/// - START：首帧 advance 一次（`fired_start` 防重）；
-/// - ITERATION：iteration 边界跨越（`PlayerFrame.iteration_boundary`，报刚结束的 0-based
-///   迭代序号）。完成帧不发 ITERATION——CSS：最后一次 iteration 结束只发 END
-///   （animationiteration 不因最后一次 iteration 触发）；非完成边界跨越才发。
-/// - END：完成转变帧一次（`frame.completed && !was_completed`；fill 续写帧不重发）；
-/// - KEY：`on_key_percents` 跨越（`fired_keys` 防同 iteration 重；iteration 边界清表，
-///   下一 iteration 重新可发）；
-/// - HOOK：keyframes stop 的 `hook` 锚点跨越（`fired_hooks` 同 KEY 语义）。0% (From)
-///   hook 不触发——crossing 语义下起点即 0.0 恒无跨越，与 100% 不对称，已知取舍。
-///
-/// KEY/HOOK 跨越基准 prev 的选取：首帧/出 delay 帧从 t=0 的 directed progress 起算
-/// （reverse/alternate-reverse 起点是 1.0，用 last_progress 初始 0.0 会首帧误发）；
-/// 迭代边界帧从新 iteration 起点（`apply_direction(direction, iteration, 0)`）起算
-/// （progress 回绕不误判为跨越）；其余帧用上帧 sampled progress。delay 期 progress
-/// 冻结（elapsed < delay），不发 KEY/HOOK。
+impl KeyframePlayer {
+    fn emit(
+        &self,
+        key: PlayerKey,
+        phase: AnimationPhase,
+        names: &mut crate::event::EventNames,
+        out: &mut Vec<UiEvent>,
+    ) {
+        out.push(UiEvent::new(
+            self.node,
+            Signal::Animation {
+                player: key,
+                name: names.intern(&self.spec.name),
+                phase,
+            },
+        ));
+    }
+
+    fn emit_markers(
+        &mut self,
+        key: PlayerKey,
+        from: f32,
+        to: f32,
+        names: &mut crate::event::EventNames,
+        out: &mut Vec<UiEvent>,
+    ) {
+        if from == to {
+            return;
+        }
+        let mut markers = Vec::new();
+        for &pct in &self.on_key_percents {
+            if crossed(from, to, pct) && !self.fired_keys.contains(&pct) {
+                self.fired_keys.push(pct);
+                markers.push((pct, AnimationPhase::Key(pct)));
+            }
+        }
+        for stop in &self.keyframes.stops {
+            if let Some(hook) = &stop.hook {
+                let pct = stop.selector.percent();
+                if crossed(from, to, pct) && !self.fired_hooks.contains(&pct) {
+                    self.fired_hooks.push(pct);
+                    markers.push((pct, AnimationPhase::Hook(names.intern(hook))));
+                }
+            }
+        }
+        markers.sort_by(|(a, _), (b, _)| {
+            if to > from {
+                a.total_cmp(b)
+            } else {
+                b.total_cmp(a)
+            }
+        });
+        for (_, phase) in markers {
+            self.emit(key, phase, names, out);
+        }
+    }
+
+    fn step(
+        &mut self,
+        key: PlayerKey,
+        dt: f32,
+        names: &mut crate::event::EventNames,
+        out: &mut Vec<UiEvent>,
+    ) -> PlayerFrame {
+        let old_cycle = self.iteration;
+        let previous = self.last_progress;
+        let in_delay = self.elapsed < self.spec.delay;
+        let first = !self.fired_start;
+        let was_complete = self.play_state == PlayerPlayState::Completed;
+        let frame = self.advance(dt);
+        if first {
+            self.fired_start = true;
+            self.emit(key, AnimationPhase::Start, names, out);
+        }
+        if self.elapsed < self.spec.delay || (was_complete && !first) {
+            return frame;
+        }
+        let mut from = if first || in_delay {
+            apply_direction(self.spec.direction, old_cycle, 0.0)
+        } else {
+            previous
+        };
+        if let Some(last_finished) = frame.iteration_boundary {
+            self.emit_markers(
+                key,
+                from,
+                apply_direction(self.spec.direction, old_cycle, 1.0),
+                names,
+                out,
+            );
+            // A render tick publishes the last crossed boundary even when the host skipped several cycles.
+            self.emit(key, AnimationPhase::Iteration(last_finished), names, out);
+            self.fired_keys.clear();
+            self.fired_hooks.clear();
+            from = apply_direction(self.spec.direction, self.iteration, 0.0);
+        }
+        self.emit_markers(key, from, self.last_progress, names, out);
+        if frame.completed {
+            self.emit(key, AnimationPhase::End, names, out);
+        }
+        frame
+    }
+}
+
 pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<UiEvent>) {
     if scene.players.is_empty() {
         return;
@@ -706,69 +679,7 @@ pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<UiEvent>) {
         // 完成转变检测（一次性）：本帧前非 Completed、本帧到达完成态。
         let was_completed = p.play_state == PlayerPlayState::Completed;
         // 事件判定快照（advance 覆写 last_progress/iteration/play_state）。
-        let prev_sample = p.last_progress;
-        let was_in_delay = p.elapsed < p.spec.delay;
-        let frame = p.advance(dt);
-
-        let first_advance = !p.fired_start;
-        p.fired_start = true;
-        let completion = frame.completed && !was_completed;
-        let emit = |names: &mut crate::event::EventNames, phase| {
-            UiEvent::new(
-                p.node,
-                Signal::Animation {
-                    player: k,
-                    name: names.intern(&p.spec.name),
-                    phase,
-                },
-            )
-        };
-        if first_advance {
-            out.push(emit(&mut scene.event_strs, AnimationPhase::Start));
-        }
-        if let Some(i) = frame.iteration_boundary {
-            // CSS：animationiteration 不因最后一次 iteration 触发——完成帧只发 END，
-            // 非完成 iteration 边界跨越才发 ITERATION（count=1 完成帧同理只发 END）。
-            if !completion {
-                out.push(emit(&mut scene.event_strs, AnimationPhase::Iteration(i)));
-            }
-        }
-        // KEY/HOOK 跨越检测（delay 期 progress 冻结，不发）。
-        if p.elapsed >= p.spec.delay {
-            let next_iteration = frame.iteration_boundary.is_some() && !completion;
-            let seed = if first_advance || was_in_delay {
-                apply_direction(p.spec.direction, 0, 0.0)
-            } else if next_iteration {
-                apply_direction(p.spec.direction, p.iteration, 0.0)
-            } else {
-                prev_sample
-            };
-            let cur = p.last_progress;
-            if next_iteration {
-                p.fired_keys.clear();
-                p.fired_hooks.clear();
-            }
-            for &pct in &p.on_key_percents {
-                if crossed(seed, cur, pct) && !p.fired_keys.contains(&pct) {
-                    p.fired_keys.push(pct);
-                    out.push(emit(&mut scene.event_strs, AnimationPhase::Key(pct)));
-                }
-            }
-            for stop in &p.keyframes.stops {
-                if let Some(hook) = &stop.hook {
-                    let hp = stop.selector.percent();
-                    if crossed(seed, cur, hp) && !p.fired_hooks.contains(&hp) {
-                        p.fired_hooks.push(hp);
-                        let hook_name = scene.event_strs.intern(hook);
-                        out.push(emit(&mut scene.event_strs, AnimationPhase::Hook(hook_name)));
-                    }
-                }
-            }
-        }
-        if completion {
-            // END 在 KEY/HOOK 之后：完成帧上阈值跨越发生在完成之前的进度段，时序更接近真实。
-            out.push(emit(&mut scene.event_strs, AnimationPhase::End));
-        }
+        let frame = p.step(k, dt, &mut scene.event_strs, out);
         if frame.completed
             && !was_completed
             && !matches!(
@@ -1087,8 +998,61 @@ mod restart_tests {
         (scene, ids)
     }
 
-    /// #77：百分比 translate 采样 → write_frame 按节点布局尺寸解析成矩阵。
-    /// from translateX(0) to translateX(-50%)，w=200：半程 = -25% = -50px。
+    #[test]
+    fn seeking_a_finished_player_exposes_the_requested_frame() {
+        let mut player = KeyframePlayer::new(NodeId(1), spec(), rule());
+        assert!(player.advance(2.0).completed);
+        player.seek(0.125);
+        let at = player.advance(1.0);
+        assert_eq!(at.play_state, PlayerPlayState::Paused);
+        assert_eq!(at.props.opacity, Some(0.25));
+    }
+
+    #[test]
+    fn reverse_backfill_uses_the_directed_first_value() {
+        let mut animation = spec();
+        animation.delay = 0.4;
+        animation.direction = AnimationDirection::Reverse;
+        let mut player = KeyframePlayer::new(NodeId(1), animation, rule());
+        assert_eq!(player.advance(0.0).props.opacity, Some(1.0));
+        assert_eq!(player.advance(2.0).props.opacity, Some(0.0));
+    }
+
+    #[test]
+    fn a_late_frame_delivers_terminal_markers_even_without_forwards_fill() {
+        let (mut scene, ids) = scene_with_animated_nodes(1);
+        let mut animation = spec();
+        animation.fill_mode = AnimationFillMode::None;
+        let mut frames = rule();
+        frames.stops[1].hook = Some("landing".into());
+        let key = scene
+            .players
+            .insert(KeyframePlayer::new(ids[0], animation, frames));
+        register_on_key(&mut scene, key, 0.75);
+        register_on_key(&mut scene, key, 0.25);
+        let mut events = Vec::new();
+        update_all(&mut scene, 3.0, &mut events);
+        update_all(&mut scene, 0.5, &mut events);
+        let phases: Vec<_> = events
+            .into_iter()
+            .filter_map(|e| match e.signal {
+                Signal::Animation { phase, .. } => Some(phase),
+                _ => None,
+            })
+            .collect();
+        let hook = scene.event_strs.intern("landing");
+        assert_eq!(
+            phases,
+            vec![
+                AnimationPhase::Start,
+                AnimationPhase::Key(0.25),
+                AnimationPhase::Key(0.75),
+                AnimationPhase::Hook(hook),
+                AnimationPhase::End
+            ]
+        );
+    }
+
     #[test]
     fn percent_translate_resolves_against_node_size_at_write() {
         use crate::transform::LenPct;

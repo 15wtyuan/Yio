@@ -23,6 +23,7 @@ pub mod host;
 pub mod input;
 pub mod layout;
 pub mod list;
+mod playback;
 pub mod render;
 pub mod scene;
 pub mod scroll;

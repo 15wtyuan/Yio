@@ -462,56 +462,16 @@ use crate::event::UiEvent;
 use crate::scene::node::{AnimTable, NodeId, Scene};
 use crate::transform::{self};
 
-/// 一个进行中的 tween（`TweenManager.active`/`pool` 复用槽）。
-/// pub(crate) 字段供测试断言（kill 后验全 killed、transition drain 验 start/end/tag）+
-/// Stage 联动查（killed/node）。
 #[derive(Debug, Clone)]
 pub(crate) struct Tween {
     pub(crate) node: NodeId,
-    pub(crate) prop: TweenProp,
-    pub(crate) start: TweenValue,
-    pub(crate) end: TweenValue,
-    ease: Ease,
-    delay: f32,
-    duration: f32,
-    repeat: u32,
-    yoyo: bool,
+    spec: TweenSpec,
     elapsed: f32,
-    pub(crate) tag: u32,
-    started: bool,
-    pub(crate) killed: bool,
-    /// BoxShadow 通道载荷（其余通道 None；与 start/end 并列存储）。
-    shadow: Option<Box<ShadowPair>>,
 }
 
-impl Tween {
-    /// 池化复用：覆写全部可变字段，回炉当新 tween（省 per-spawn 分配）。
-    fn recycle(&mut self, node: NodeId, spec: TweenSpec) {
-        self.node = node;
-        self.prop = spec.prop;
-        self.start = spec.start;
-        self.end = spec.end;
-        self.ease = spec.ease;
-        self.delay = spec.delay;
-        self.duration = spec.duration;
-        self.repeat = spec.repeat;
-        self.yoyo = spec.yoyo;
-        self.elapsed = 0.0;
-        self.tag = spec.tag;
-        self.started = false;
-        self.killed = false;
-        self.shadow = spec.shadow;
-    }
-}
-
-/// Tween 引擎：active 池推进每 tick、完成/被杀回 pool 复用，写 scene.anim，
-/// 完成时产 EVT_TWEEN_COMPLETE。
 #[derive(Debug, Default)]
 pub struct TweenManager {
-    /// pub(crate) 供测试断言（kill_node 后验全 killed）+ Stage 联动查。
     pub(crate) active: Vec<Tween>,
-    /// 回收池：update 末尾死 tween（完成/被杀/悬空）入池，tween() 优先复用。
-    pub(crate) pool: Vec<Tween>,
 }
 
 impl TweenManager {
@@ -519,159 +479,87 @@ impl TweenManager {
         Self::default()
     }
 
-    /// 清空所有 tween（load 重建 scene 时调，防残留指向失效 node_id）。
-    /// pool 一并清——池内槽同样可能持过期 node 语义（tag/ease 等由 recycle 全覆写，
-    /// 清不清皆可，但保持「clear = 全归零」的直觉一致）。
     pub fn clear(&mut self) {
         self.active.clear();
-        self.pool.clear();
     }
 
-    /// 杀该节点所有 tween（remove_node 联动调）。标 killed，update 末尾回池。
-    /// 与 `kill(node, prop)`（单 prop）不同——此杀该 node 全部 prop 的 tween。
     pub fn kill_node(&mut self, node: NodeId) {
-        for t in &mut self.active {
-            if t.node == node && !t.killed {
-                t.killed = true;
-            }
-        }
+        self.active.retain(|t| t.node != node);
     }
 
     pub(crate) fn kill_nodes(&mut self, retired: &std::collections::HashSet<NodeId>) {
-        for tween in &mut self.active {
-            if retired.contains(&tween.node) {
-                tween.killed = true;
-            }
-        }
+        self.active.retain(|t| !retired.contains(&t.node));
     }
 
-    /// 注册一个 tween（优先复用池槽）。越界 node 由 update 跳过。
-    /// prop=BoxShadow 须带 shadow 载荷（缺 = 无效提交，拒收）。
+    pub fn kill(&mut self, node: NodeId, prop: TweenProp) {
+        self.active
+            .retain(|t| t.node != node || t.spec.prop != prop);
+    }
+
     pub fn tween(&mut self, node: NodeId, spec: TweenSpec) {
-        if spec.prop == TweenProp::BoxShadow && spec.shadow.is_none() {
+        if !spec.duration.is_finite()
+            || !spec.delay.is_finite()
+            || (spec.prop == TweenProp::BoxShadow && spec.shadow.is_none())
+        {
             return;
         }
         self.kill(node, spec.prop);
-        if let Some(mut t) = self.pool.pop() {
-            t.recycle(node, spec);
-            self.active.push(t);
-        } else {
-            self.active.push(Tween {
-                node,
-                prop: spec.prop,
-                start: spec.start,
-                end: spec.end,
-                ease: spec.ease,
-                delay: spec.delay,
-                duration: spec.duration,
-                repeat: spec.repeat,
-                yoyo: spec.yoyo,
-                elapsed: 0.0,
-                tag: spec.tag,
-                started: false,
-                killed: false,
-                shadow: spec.shadow,
-            });
-        }
+        self.active.push(Tween {
+            node,
+            spec,
+            elapsed: 0.0,
+        });
     }
 
-    /// 停该节点该 prop 的 tween（killed，override 保留末值）。
-    pub fn kill(&mut self, node: NodeId, prop: TweenProp) {
-        for t in &mut self.active {
-            if t.node == node && t.prop == prop && !t.killed {
-                t.killed = true;
-            }
-        }
-    }
-
-    /// 每 tick：推进 active tween，写 scene.anim，产 complete 事件；
-    /// 死槽（完成/被杀/悬空）原位分流回 pool（保活序稳定）。
     pub fn update(&mut self, dt: f32, scene: &mut Scene, out: &mut Vec<UiEvent>) {
-        if self.active.is_empty() {
-            return;
-        }
-        for t in &mut self.active {
-            if t.killed {
-                continue;
-            }
-            // 悬空/无效 NodeId（不在 scene.nodes）→ 标 killed 跳过 apply + 不产 complete。
-            // 双保险：remove_node 联动 kill_node 主动杀；此处兜底——若 tween 残留指向已删 node
-            // （HashMap 对任意 NodeId 都能插条目，故须显式校验 live，防悬空 tween 写幽灵槽）。
+        use crate::playback::{position, Phase};
+        self.active.retain_mut(|t| {
             if scene.get(t.node).is_none() {
-                t.killed = true;
-                continue;
+                return false;
             }
-            t.elapsed += dt;
-            if t.elapsed < t.delay {
-                continue;
+            let spec = &t.spec;
+            t.elapsed += dt.max(0.0);
+            let cursor = position(
+                t.elapsed,
+                spec.delay,
+                spec.duration,
+                Some(u64::from(spec.repeat) + 1),
+            );
+            if cursor.phase == Phase::Before {
+                return true;
             }
-            t.started = true;
-            let tt = t.elapsed - t.delay;
-            // 多轮播放：cycles 轮 × duration；yoyo 奇偶轮反向（末值↔首值往返）。
-            let cycles = t.repeat.saturating_add(1) as f32;
-            let total = t.duration * cycles;
-            let (norm, done) = if tt >= total {
-                // 完成帧：取最后一轮的终态（yoyo 且末轮为奇数轮 → 回到 start）。
-                let last_forward = !t.yoyo || t.repeat % 2 == 0;
-                (if last_forward { 1.0 } else { 0.0 }, true)
+            let finished = cursor.phase == Phase::Finished;
+            let mut value = if finished {
+                1.0
             } else {
-                let cycle = if t.duration > 0.0 {
-                    (tt / t.duration) as u32
-                } else {
-                    0
-                };
-                let local = tt - cycle as f32 * t.duration;
-                let clamped = if local >= t.duration {
-                    t.duration
-                } else {
-                    local
-                };
-                let mut n = t.ease.evaluate(clamped, t.duration);
-                if t.yoyo && cycle % 2 == 1 {
-                    n = 1.0 - n;
-                }
-                (n, false)
+                spec.ease.evaluate(cursor.fraction, 1.0)
             };
+            if spec.yoyo && !cursor.cycle.is_multiple_of(2) {
+                value = 1.0 - value;
+            }
             apply(
                 &mut scene.anim,
                 t.node,
-                t.prop,
-                &t.start,
-                &t.end,
-                t.shadow.as_deref(),
-                norm,
+                spec.prop,
+                &spec.start,
+                &spec.end,
+                spec.shadow.as_deref(),
+                value,
             );
-            if done {
-                t.killed = true;
+            if finished {
                 out.push(UiEvent::new(
                     t.node,
                     Signal::TweenComplete {
-                        property: t.prop,
-                        tag: t.tag,
+                        property: spec.prop,
+                        tag: spec.tag,
                     },
                 ));
             }
-        }
-        // 死槽回池：活槽稳定前移（保序），死槽从尾部 pop 入 pool。
-        let mut w = 0usize;
-        for r in 0..self.active.len() {
-            if !self.active[r].killed {
-                self.active.swap(w, r);
-                w += 1;
-            }
-        }
-        while self.active.len() > w {
-            let t = self.active.pop().expect("len > w 保证有槽");
-            self.pool.push(t);
-        }
+            !finished
+        });
     }
 }
 
-/// 逐分量 lerp start→end 写入 anim 对应通道（n=已算的 normalized；TweenValue 共享原语）。
-/// 经 AnimTable::ensure(node) 取可变 NodeAnim（HashMap entry，缺则插 default）。
-/// Width/Height 的域码在载荷第 2 槽（同域保证下 lerp 恒等，apply 端读回）。
-/// pub(crate)：transition drain 提交 tween 时以 n=0 预写起始值（首帧 solve 读
-/// override 而非级联终点，消掉端点一帧闪现；Stage tick ⑥.5 调）。
 pub(crate) fn apply(
     anim: &mut AnimTable,
     node: NodeId,
@@ -1308,11 +1196,11 @@ mod tests {
         );
         mgr.kill_node(nid);
         assert!(
-            mgr.active.iter().all(|t| t.node != nid || t.killed),
+            mgr.active.iter().all(|t| t.node != nid),
             "kill_node 杀该 node 全 tween"
         );
         assert!(
-            mgr.active.iter().any(|t| t.node == other && !t.killed),
+            mgr.active.iter().any(|t| t.node == other),
             "其他 node tween 不被误杀"
         );
         // update 后 killed(nid) 的被分流回池；nid 不产 complete（被 kill 不推进）。
@@ -1330,20 +1218,18 @@ mod tests {
     }
 
     #[test]
-    fn completed_tweens_recycle_into_pool_and_reuse() {
-        // 池化闭环：完成后槽入 pool；再 spawn 优先复用池槽（active+pool 总量不变）。
+    fn completed_tweens_release_payloads_and_reuse_vector_capacity() {
         let (mut s, nid) = one_node_scene();
         let mut mgr = TweenManager::new();
         mgr.tween(
             nid,
             spec(TweenProp::Opacity, [0.0; 5], [1.0, 0.0, 0.0, 0.0, 0.0]),
         );
-        assert_eq!(mgr.pool.len(), 0);
+        let capacity = mgr.active.capacity();
         let mut out = Vec::new();
         mgr.update(1.0, &mut s, &mut out);
         assert_eq!(mgr.active.len(), 0, "完成后清出 active");
-        assert_eq!(mgr.pool.len(), 1, "完成槽回池");
-        // 复用：新 spawn 不再分配
+        assert_eq!(mgr.active.capacity(), capacity);
         mgr.tween(
             nid,
             TweenSpec {
@@ -1352,11 +1238,10 @@ mod tests {
                 ..spec(TweenProp::Opacity, [0.0; 5], [1.0, 0.0, 0.0, 0.0, 0.0])
             },
         );
-        assert_eq!(mgr.pool.len(), 0, "spawn 复用池槽");
+        assert_eq!(mgr.active.capacity(), capacity);
         assert_eq!(mgr.active.len(), 1);
-        assert_eq!(mgr.active[0].tag, 9, "复用槽字段已覆写");
-        assert!((mgr.active[0].duration - 2.0).abs() < 1e-6);
-        // 活序稳定：三个 tween，中间一个完成，其余两个保序留在 active。
+        assert_eq!(mgr.active[0].spec.tag, 9, "复用槽字段已覆写");
+        assert!((mgr.active[0].spec.duration - 2.0).abs() < 1e-6);
         let mut mgr2 = TweenManager::new();
         mgr2.tween(
             nid,
@@ -1384,11 +1269,9 @@ mod tests {
         );
         let mut out2 = Vec::new();
         mgr2.update(1.0, &mut s, &mut out2);
-        let tags: Vec<u32> = mgr2.active.iter().map(|t| t.tag).collect();
+        let tags: Vec<u32> = mgr2.active.iter().map(|t| t.spec.tag).collect();
         assert_eq!(tags, vec![1, 3], "活槽保序（tag2 完成回池）");
     }
-
-    // —— #10 layout / box-shadow 通道 ——
 
     use crate::style::resolved::BoxShadow;
 
