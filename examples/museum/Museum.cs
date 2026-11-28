@@ -39,6 +39,7 @@ public partial class Museum : Godot.Node
             page.Get<Yio.Tree>("tree").SelectionChanged += _ =>
                 page.Get<TextElement>("selections").TextContent = (++selections).ToString();
         }
+        if (name == "E04") BindDeviceSpecimen();
         if (name == "E05") BindPerformanceSpecimen();
         if (name == "T03")
         {

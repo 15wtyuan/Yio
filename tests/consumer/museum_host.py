@@ -69,6 +69,12 @@ def browser_stage(game, cli, executable, out, specimen):
                     assert len(row["framesMs"]) == 120 and row["p50"] <= row["p95"] <= row["p99"] <= row["max"], row
                 assert report["readings"][0]["nodes"] > 1000 and report["readings"][1]["nodes"] < 200
                 (out/"E05-browser.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+            elif specimen == "E04":
+                page.locator("#device-mark").click()
+                page.locator("#device-refresh").click()
+                assert page.locator("#device-life").inner_text().endswith("标记 1")
+                assert "960 × 540" in page.locator("#device-window").inner_text()
+                assert "HTML/CSS" in page.locator("#device-package").inner_text()
             browser.close()
     finally:
         preview("--stop")
@@ -100,7 +106,7 @@ def main():
                       "--host-audit",args.evidence], game)
         if "MUSEUM_HOST_OK" not in output:
             raise RuntimeError(output)
-        if args.specimen in ("H01","H02","C03","E05"):
+        if args.specimen in ("H01","H02","C03","E04","E05"):
             browser_stage(game, cli, args.browser, args.evidence, args.specimen)
         print(args.evidence / (args.specimen + ".json"))
 
