@@ -187,7 +187,8 @@
   "S01": [
     {"checks":[{"id":"readout","text":"0"}]},
     {"click":"count","checks":[{"id":"readout","text":"1"}]},
-    {"click":"reset","checks":[{"id":"readout","text":"0"}]}
+    {"click":"reset","checks":[{"id":"readout","text":"0"}]},
+    {"click":"read-tree","checks":[{"id":"tree-reading","text":"sample / mark · count · readout"},{"id":"mark","size":[48,24]},{"id":"mark","at":[22,3],"color":"80b6a0"}]}
   ],
   "S03": [
     {"checks":[{"id":"inherited","at":[4,4],"color":"80b6a0"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]},

@@ -12,9 +12,9 @@
     <div class="intro"><div class="heading">文档外壳与节点</div><div class="caption">页面骨架、稳定 ID 与控件类型</div></div>
     <div class="work">
       <div class="work-label">点击展签上的按钮，检查旁边的文本节点。</div>
-      <div id="sample" class="label"><button id="count">触发一次</button><span id="readout">0</span></div>
+      <div id="sample" class="label"><img id="mark" src="../reference/wide.png" alt="色谱" style="width:48px;height:24px;"><button id="count">触发一次</button><span id="readout">0</span></div><span id="tree-reading">尚未读取</span>
     </div>
-    <div class="controls"><button class="link" id="reset">复位</button></div>
-    <div class="notes"><div>标本是带唯一 ID 的容器，按钮与计数文字是它的子节点。点击只改变计数，复位回到 0。</div><div class="source">ui/museum/S01.html</div></div>
+    <div class="controls"><button class="action" id="read-tree">读取节点树</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>读取节点树会按顺序列出三个子节点。色谱图和计数按钮使用不同类型，点击按钮后计数递增。</div><div class="source">ui/museum/S01.html</div></div>
   </div>
 </body></html>

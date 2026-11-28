@@ -105,6 +105,19 @@ public partial class Museum : Godot.Node
             }
             else if (id.StartsWith("toggle-", StringComparison.Ordinal))
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle(id.Substring(7));
+            else if (id == "read-tree")
+                button.Clicked += () => {
+                    var sample = page.Get<Yio.Container>("sample");
+                    var image = sample.Get<Yio.Image>("mark");
+                    var trigger = sample.Get<Yio.Button>("count");
+                    var counter = sample.Get<TextElement>("readout");
+                    if (image.Parent == sample && trigger.Parent == sample && counter.Parent == sample)
+                    {
+                        var ids = new System.Collections.Generic.List<string>();
+                        foreach (var child in sample.Children) if (child.Id.Length > 0) ids.Add(child.Id);
+                        page.Get<TextElement>("tree-reading").TextContent = sample.Id + " / " + string.Join(" · ", ids);
+                    }
+                };
             else if (id == "count")
             {
                 int taps = 0;
