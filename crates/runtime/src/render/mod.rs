@@ -21,6 +21,7 @@ use taffy::style::LengthPercentage;
 const LOW_56_BITS: u64 = 0x00FF_FFFF_FFFF_FFFF;
 const FRONT_SHADOW_SYNTH_BYTE: u64 = 36;
 const BACK_SHADOW_SYNTH_BYTE: u64 = 44;
+const BORDER_IMAGE_SYNTH_BYTE: u64 = 48;
 
 fn front_shadow_id(primary: u64, idx: u32) -> u64 {
     (primary & LOW_56_BITS) | ((FRONT_SHADOW_SYNTH_BYTE + idx as u64) << 56)
@@ -70,21 +71,6 @@ fn src_size(image_sizes: &ImageSizeTable, path: &str) -> (f32, f32) {
         .filter(|(w, h)| *w != 0 && *h != 0)
         .map(|&(w, h)| (w as f32, h as f32))
         .unwrap_or((64.0, 64.0))
-}
-
-/// 介于 0 和 1 之间的切片值表示源图边长的比例，其他值沿用像素单位。
-pub fn resolve_slice_percent(
-    s: &crate::style::resolved::SliceInsets,
-    src_w: f32,
-    src_h: f32,
-) -> crate::style::resolved::SliceInsets {
-    let r = |v: f32, src: f32| if v > 0.0 && v < 1.0 { v * src } else { v };
-    crate::style::resolved::SliceInsets {
-        top: r(s.top, src_h),
-        bottom: r(s.bottom, src_h),
-        left: r(s.left, src_w),
-        right: r(s.right, src_w),
-    }
 }
 
 /// 以裁剪盒左上角为原点。`radii` 为 None 表示直角。
@@ -184,11 +170,8 @@ fn build_container_mesh(
     let (rw, rh) = (rect.w, rect.h);
     let radii = n.style.border_radius.as_corners(rw, rh);
     let all_zero = radii.iter().all(|&(rx, ry)| rx <= 0.0 || ry <= 0.0);
-    let has_slice = n.style.border_image_slice.is_some();
-    let use_gradient =
-        !has_image && !has_slice && !clip_text && n.style.background_gradient.is_some();
+    let use_gradient = !has_image && !clip_text && n.style.background_gradient.is_some();
     let draw_rect = if !use_gradient
-        && !has_slice
         && matches!(
             n.style.background_size,
             crate::style::resolved::BackgroundSize::Contain
@@ -206,7 +189,6 @@ fn build_container_mesh(
     // 圆角裁剪使用单张图片。只有直角盒才能沿选定的轴平铺。
     let repeat = n.style.background_repeat;
     let do_tile = has_image
-        && !has_slice
         && !clip_text
         && all_zero
         && repeat != crate::style::resolved::BackgroundRepeat::NoRepeat
@@ -226,7 +208,6 @@ fn build_container_mesh(
         None
     };
     let analytic_fill = !has_image
-        && !has_slice
         && !use_gradient
         && !has_filter
         && !all_zero
@@ -259,56 +240,24 @@ fn build_container_mesh(
             )
         }
     } else {
-        match (has_slice, all_zero) {
-            (false, true) => crate::render::mesh::quad(
+        if all_zero {
+            mesh::quad(
                 &draw_rect,
                 color,
                 [u_min[0], u_max[1]],
                 [u_max[0], u_min[1]],
-            ),
-            (false, false) => crate::render::mesh::rounded_rect(
+            )
+        } else {
+            mesh::rounded_rect(
                 &draw_rect,
                 color,
                 &radii,
                 [u_min[0], u_max[1]],
                 [u_max[0], u_min[1]],
-            ),
-            (true, true) => {
-                let resolved_slice = resolve_slice_percent(
-                    n.style.border_image_slice.as_ref().unwrap(),
-                    src_w,
-                    src_h,
-                );
-                crate::render::mesh::nine_slice(
-                    rect,
-                    color,
-                    &resolved_slice,
-                    src_w,
-                    src_h,
-                    [u_min[0], u_max[1]],
-                    [u_max[0], u_min[1]],
-                )
-            }
-            (true, false) => {
-                let resolved_slice = resolve_slice_percent(
-                    n.style.border_image_slice.as_ref().unwrap(),
-                    src_w,
-                    src_h,
-                );
-                crate::render::mesh::nine_slice_rounded(
-                    rect,
-                    color,
-                    &resolved_slice,
-                    &radii,
-                    src_w,
-                    src_h,
-                    [u_min[0], u_max[1]],
-                    [u_max[0], u_min[1]],
-                )
-            }
+            )
         }
     };
-    if !analytic_fill && !all_zero && !has_image && !has_slice && !use_gradient && color[3] > 0.0 {
+    if !analytic_fill && !all_zero && !has_image && !use_gradient && color[3] > 0.0 {
         let count = background.0.len();
         let half_width = 0.5 * draw_rect.w.min(draw_rect.h).clamp(0.0, 1.0);
         mesh::feather_contour(&mut background, 1..count, |_| half_width);
@@ -317,6 +266,7 @@ fn build_container_mesh(
     // 纯色边框可以追加到背景网格。图片或渐变使用不同的着色方式，需要独立的绘制行。
     if !has_image
         && !use_gradient
+        && n.style.border_image_source.is_none()
         && n.style.border_style != crate::style::resolved::BorderStyle::None
     {
         if let Some(border_col) = n.style.border_color {
@@ -1275,6 +1225,45 @@ fn render_one_node(
     let node_id = n.id.0;
     let parent_id = n.parent.map(|p| p.0);
     let color_tint = anim.and_then(|a| a.text_color).unwrap_or(n.style.color);
+    if let Some(source) = &n.style.border_image_source {
+        let bw = n.style.taffy_style.border;
+        let widths = if n.style.border_style == crate::style::resolved::BorderStyle::None {
+            [0.0; 4]
+        } else {
+            [bw.top, bw.right, bw.bottom, bw.left].map(resolve_lp)
+        };
+        let (w, h) = src_size(image_sizes, source);
+        let (verts, uvs, colors, indices) =
+            mesh::border_image(rect, widths, &n.style.border_image_slice, w, h);
+        if !indices.is_empty() {
+            nodes.push(RenderNode {
+                mount_root_id: 0,
+                node_id: tf_synth_id(node_id, BORDER_IMAGE_SYNTH_BYTE),
+                parent_id,
+                visible,
+                alpha,
+                color_tint,
+                world_matrix: wm,
+                blend: BlendMode::Normal,
+                mask_context: MaskContext(0),
+                sort_key: 0,
+                change_level: ChangeLevel::Full,
+                reuse_key: n.reuse_key,
+                effect: EffectBlock::default(),
+                shadow_params: [0.0; 6],
+                gradient: Default::default(),
+                payload: NodePayload::Mesh {
+                    verts,
+                    uvs,
+                    colors,
+                    indices,
+                    image_path: Some(source.clone()),
+                    program: if has_filter { 3 } else { 0 },
+                    color_matrix,
+                },
+            });
+        }
+    }
     let rn = match n.kind {
         // 这些控件靠自身背景显示，空的控件也需要绘制一行。
         k if k.is_container()
@@ -1402,7 +1391,6 @@ fn render_one_node(
             let image_path = Some(src.clone());
             let uv_min = [0.0, 0.0];
             let uv_max = [1.0, 1.0];
-            let (src_w, src_h) = src_size(image_sizes, &src);
             // 纹理依透明度覆盖元素底色。
             let bg_opt = anim.and_then(|a| a.bg_color).or(n.style.background_color);
             let has_bg = bg_opt.map(|c| c[3] > 0.0).unwrap_or(false);
@@ -1418,26 +1406,12 @@ fn render_one_node(
             } else {
                 0u32
             };
-            let (v, uvc, col, idx) = match &n.style.border_image_slice {
-                Some(slice) => {
-                    let resolved = resolve_slice_percent(slice, src_w, src_h);
-                    crate::render::mesh::nine_slice(
-                        rect,
-                        vertex_color,
-                        &resolved,
-                        src_w,
-                        src_h,
-                        [uv_min[0], uv_max[1]],
-                        [uv_max[0], uv_min[1]],
-                    )
-                }
-                None => crate::render::mesh::quad(
-                    rect,
-                    vertex_color,
-                    [uv_min[0], uv_max[1]],
-                    [uv_max[0], uv_min[1]],
-                ),
-            };
+            let (v, uvc, col, idx) = mesh::quad(
+                rect,
+                vertex_color,
+                [uv_min[0], uv_max[1]],
+                [uv_max[0], uv_min[1]],
+            );
             RenderNode {
                 mount_root_id: 0,
                 node_id,

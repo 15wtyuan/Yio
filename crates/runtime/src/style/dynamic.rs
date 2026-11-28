@@ -141,6 +141,8 @@ pub const INLINE_OPACITY: u64 = 1 << 31;
 pub const INLINE_Z_INDEX: u64 = 1 << 32;
 pub const INLINE_TEXT_DECORATION: u64 = 1 << 36;
 pub const INLINE_CURSOR: u64 = 1 << 37;
+pub const INLINE_BORDER_IMAGE_SOURCE: u64 = 1 << 40;
+pub const INLINE_BORDER_IMAGE_SLICE: u64 = 1 << 41;
 pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 
@@ -162,6 +164,11 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "margin" => Some(INLINE_MARGIN),
         "margin-top" | "margin-right" | "margin-bottom" | "margin-left" => Some(INLINE_MARGIN),
         "border-width" => Some(INLINE_BORDER_WIDTH),
+        "border" => {
+            Some(INLINE_BORDER_WIDTH | INLINE_BORDER_IMAGE_SOURCE | INLINE_BORDER_IMAGE_SLICE)
+        }
+        "border-image-source" => Some(INLINE_BORDER_IMAGE_SOURCE),
+        "border-image-slice" => Some(INLINE_BORDER_IMAGE_SLICE),
         "border-top" | "border-right" | "border-bottom" | "border-left" => {
             Some(INLINE_BORDER_WIDTH)
         }
@@ -604,6 +611,8 @@ pub(super) fn apply_inline_override(
     }
     if s & INLINE_TOP != 0 {
         style.taffy_style.inset.top = inline.taffy_style.inset.top;
+    cpy!(border_image_source, INLINE_BORDER_IMAGE_SOURCE);
+    cpy!(border_image_slice, INLINE_BORDER_IMAGE_SLICE);
         style.viewport.inset[0] = inline.viewport.inset[0];
     }
     if s & INLINE_RIGHT != 0 {

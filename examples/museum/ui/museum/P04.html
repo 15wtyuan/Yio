@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>P04 · 九宫格皮肤</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .tray { display:flex; flex-direction:row; gap:36px; align-items:center; }
+    .source-image { width:96px; height:96px; }
+    .panel { display:flex; align-items:center; justify-content:center; gap:8px;
+      box-sizing:border-box; width:240px; height:116px; background-color:#364b59;
+      border-style:solid; border-width:12px 8px 16px 8px;
+      border-image-source:url("../reference/panel.png"); border-image-slice:24 16 32 16; }
+    .panel.wide { width:320px; }
+    .panel.tall { height:152px; }
+    .panel.filled { border-image-slice:24 16 32 16 fill; }
+    .tap { display:flex; align-items:center; justify-content:center; color:#172b23;
+      width:100px; height:42px; background-color:#f0eee6; font-size:16px; }
+    .count { width:24px; color:#ffffff; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P04</span></div>
+    <div class="intro"><div class="heading">九宫格皮肤</div><div class="caption">源图 96 × 96　上 24 · 右 16 · 下 32 · 左 16</div></div>
+    <div class="work">
+      <div class="work-label">左侧为原图。右侧面板以一半宽度绘制四边。</div>
+      <div class="tray">
+        <img class="source-image" src="../reference/panel.png" alt="九宫格源图">
+        <div id="sample" class="panel">
+          <button id="count" class="tap">测试命中</button><span id="readout" class="count">0</span>
+        </div>
+      </div>
+    </div>
+    <div class="controls"><button class="action" id="toggle-wide">切换宽度</button><button class="link" id="toggle-tall">切换高度</button><button class="link" id="toggle-filled">切换填心</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>放大时四角保留尺寸。填心时出现条纹，再次点按露出底色。每次点击面板按钮，计数加一。</div><div class="source">ui/museum/P04.html　·　ui/reference/panel.png</div></div>
+  </div>
+</body></html>

@@ -130,12 +130,9 @@ fn pack_components_inner(
                     cl.tag() == taffy::style::CompactLength::LENGTH_TAG && cl.value() > 0.0
                 });
             let has_image = s.background_image.is_some();
-            let has_slice = s.border_image_slice.is_some();
-            let use_gradient = !has_image
-                && !has_slice
-                && !s.background_clip_text
-                && s.background_gradient.is_some();
-            if border_renderable && (has_image || use_gradient) {
+            let use_gradient =
+                !has_image && !s.background_clip_text && s.background_gradient.is_some();
+            if border_renderable && s.border_image_source.is_none() && (has_image || use_gradient) {
                 let where_ = match &tn.id_attr {
                     Some(id) => format!("#{id}"),
                     None => format!("{:?}", tn.kind),
@@ -258,8 +255,10 @@ pub(crate) fn normalize_bg_rules(
 ) {
     for r in table.rules.iter_mut() {
         for d in r.declarations.iter_mut() {
-            if (d.prop == "background-image" || d.prop == "background")
-                && !d.value.trim().starts_with("linear-gradient(")
+            if matches!(
+                d.prop.as_str(),
+                "background-image" | "background" | "border-image-source"
+            ) && !d.value.trim().starts_with("linear-gradient(")
             {
                 if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
                     let norm = normalize_bg_ref(html_rel, &path, refs);

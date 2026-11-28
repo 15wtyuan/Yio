@@ -269,7 +269,9 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 **边框**
 
-`border-color`, `border-style`（`none` / `solid` / `dashed` / `dotted` / `double`，默认 `none`）, `border-radius`, `border-image-slice`
+`border-color`, `border-style`（`none` / `solid` / `dashed` / `dotted` / `double`，默认 `none`）, `border-radius`。
+
+九宫格用 `border-image-source` 指定皮肤位图，用 `border-width` 设置布局中的显示边宽。`border-image-slice` 接受一至四个非负数或百分比，按上、右、下、左展开。无单位数表示源像素，百分比相对源图在该轴的尺寸。加 `fill` 会绘制中心，省略则露出底图。独立背景和子控件可以保留。完整写法和两种尺寸的操作见 [P04 标本](../../examples/museum/ui/museum/P04.html) 与 [CSS 边框图规范](https://www.w3.org/TR/css-backgrounds-3/#border-image-slice)。
 
 > **border 两条运行时限制**：① `border-color` 四边共享单色——同元素四边异色时后写者覆盖、四边全变（静默错渲染，非报错）；② 彩色边框环与 background-image/gradient 互斥——有图/渐变时边框不画（静默）。
 
@@ -370,7 +372,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 | `TextStroke` | `width color` |
 | `BackgroundClipText` | `text` 触发渐变字形 |
 | `BorderRadius` | 1-4 值 px/%/视口单位 + `/` 垂直值 |
-| `FourSidedPx` | 1-4 值 px（九宫格等） |
+| `BorderImageSlice` | 1–4 个源像素数或百分比，可在开头或末尾写 `fill` |
 | `FourSidedMargin` | 1-4 值 px/%/auto |
 | `Raw` | 原样存储，不校验 |
 

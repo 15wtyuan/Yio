@@ -637,13 +637,34 @@ impl BorderRadius {
     }
 }
 
-/// 切片宽度。小于 1 的正值表示源图边长的比例。
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct SliceInsets {
-    pub top: f32,
-    pub right: f32,
-    pub bottom: f32,
-    pub left: f32,
+pub struct BorderImageSlice {
+    pub offsets: [LengthPercentage; 4],
+    pub fill: bool,
+}
+
+impl Default for BorderImageSlice {
+    fn default() -> Self {
+        Self {
+            offsets: [LengthPercentage::percent(1.0); 4],
+            fill: false,
+        }
+    }
+}
+
+impl BorderImageSlice {
+    pub fn source_pixels(&self, width: f32, height: f32) -> [f32; 4] {
+        std::array::from_fn(|i| {
+            let limit = if i % 2 == 0 { height } else { width };
+            let raw = self.offsets[i].into_raw();
+            let value = if raw.tag() == taffy::style::CompactLength::PERCENT_TAG {
+                raw.value() * limit
+            } else {
+                raw.value()
+            };
+            value.min(limit)
+        })
+    }
 }
 
 /// 保留复合变换的完整矩阵，包括由缩放和旋转产生的剪切。
@@ -745,7 +766,8 @@ pub struct ResolvedStyle {
     pub transform_origin: TransformOrigin,
     /// 行主序 RGBA 仿射矩阵，四行各有一个偏移项。
     pub color_filter: Option<[f32; 20]>,
-    pub border_image_slice: Option<SliceInsets>,
+    pub border_image_source: Option<String>,
+    pub border_image_slice: BorderImageSlice,
     /// 按 CSS 声明顺序保存，首项最靠近观察者。
     pub box_shadow: Vec<BoxShadow>,
     pub transition: Vec<TransitionSpec>,
@@ -848,7 +870,8 @@ impl Default for ResolvedStyle {
             transform: LocalTransform::default(),
             transform_origin: TransformOrigin::default(),
             color_filter: None,
-            border_image_slice: None,
+            border_image_source: None,
+            border_image_slice: BorderImageSlice::default(),
             box_shadow: Vec::new(),
             transition: Vec::new(),
             animation: Vec::new(),
@@ -1171,7 +1194,7 @@ mod tests {
     fn color_filter_default_is_none() {
         let s = ResolvedStyle::default();
         assert!(s.color_filter.is_none(), "默认无 color_filter");
-        assert!(s.border_image_slice.is_none(), "默认无 border_image_slice");
+        assert!(s.border_image_source.is_none());
     }
 
     #[test]
@@ -1190,12 +1213,7 @@ mod tests {
     #[test]
     fn border_image_slice_bincode_roundtrip() {
         let mut s = ResolvedStyle::default();
-        s.border_image_slice = Some(SliceInsets {
-            top: 10.0,
-            right: 10.0,
-            bottom: 10.0,
-            left: 10.0,
-        });
+        s.border_image_slice = crate::style::mapping::parse_slice("2 4 6 8 fill").unwrap();
         let bytes = bincode::serialize(&s).expect("serialize");
         let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
         assert_eq!(

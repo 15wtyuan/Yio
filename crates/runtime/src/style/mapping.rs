@@ -1,11 +1,12 @@
 use crate::scene::animation::TransformAnim;
 use crate::style::color_filter::{self, IDENTITY};
 use crate::style::resolved::{
-    BackgroundSize, BorderRadius, BorderStyle, BoxShadow, ClipPathDecl, CornerRadius, CursorStyle,
-    DeferredLength, DisplayMode, GradCoord, Gradient, GradientStop, OverflowMode, OverflowWrap,
-    RadialExtent, RadialShape, ResolvedStyle, SafeSide, SliceInsets, SnapAlign, SnapTypeMode,
-    TextAlign, TextDecoration, TextSecurity, TextWrap, TransformOrigin, ViewportLen, ViewportUnit,
-    WhiteSpace, WordBreak, GRADIENT_MAX_STOPS, MAX_INSET_SHADOW_LAYERS, MAX_OUTER_SHADOW_LAYERS,
+    BackgroundSize, BorderImageSlice, BorderRadius, BorderStyle, BoxShadow, ClipPathDecl,
+    CornerRadius, CursorStyle, DeferredLength, DisplayMode, GradCoord, Gradient, GradientStop,
+    OverflowMode, OverflowWrap, RadialExtent, RadialShape, ResolvedStyle, SafeSide, SnapAlign,
+    SnapTypeMode, TextAlign, TextDecoration, TextSecurity, TextWrap, TransformOrigin, ViewportLen,
+    ViewportUnit, WhiteSpace, WordBreak, GRADIENT_MAX_STOPS, MAX_INSET_SHADOW_LAYERS,
+    MAX_OUTER_SHADOW_LAYERS,
 };
 use crate::transform::LenPct;
 use taffy::geometry::{Rect, Size};
@@ -373,31 +374,34 @@ fn parse_flex_basis(tok: &str) -> Option<Dimension> {
     })
 }
 
-/// 百分比保存为源图对应边长的比例，绘制时换算。
-fn parse_slice(value: &str) -> Option<SliceInsets> {
-    let nums: Vec<f32> = value
-        .split_whitespace()
-        .map(|tok| {
-            if let Some(p) = tok.strip_suffix('%') {
-                p.parse::<f32>().ok().map(|v| v / 100.0)
-            } else {
-                tok.parse::<f32>().ok()
+pub fn parse_slice(value: &str) -> Option<BorderImageSlice> {
+    let tokens: Vec<_> = value.split_whitespace().collect();
+    let (tokens, fill) = match tokens.as_slice() {
+        ["fill", rest @ ..] | [rest @ .., "fill"] => (rest, true),
+        rest => (rest, false),
+    };
+    let offsets: Vec<_> = tokens
+        .iter()
+        .map(|s| {
+            let raw: f32 = s.trim_end_matches('%').parse().ok()?;
+            if !raw.is_finite() || raw < 0.0 || s.ends_with("%%") {
+                return None;
             }
+            Some(if s.ends_with('%') {
+                LengthPercentage::percent(raw / 100.0)
+            } else {
+                LengthPercentage::length(raw)
+            })
         })
-        .collect::<Option<Vec<_>>>()?;
-    let (t, r, b, l) = match nums.len() {
-        1 => (nums[0], nums[0], nums[0], nums[0]),
-        2 => (nums[0], nums[1], nums[0], nums[1]),
-        3 => (nums[0], nums[1], nums[2], nums[1]),
-        4 => (nums[0], nums[1], nums[2], nums[3]),
+        .collect::<Option<_>>()?;
+    let offsets = match offsets.as_slice() {
+        [a] => [*a; 4],
+        [a, b] => [*a, *b, *a, *b],
+        [a, b, c] => [*a, *b, *c, *b],
+        [a, b, c, d] => [*a, *b, *c, *d],
         _ => return None,
     };
-    Some(SliceInsets {
-        top: t,
-        right: r,
-        bottom: b,
-        left: l,
-    })
+    Some(BorderImageSlice { offsets, fill })
 }
 
 fn parse_radius_group(s: &str) -> Option<([LengthPercentage; 4], [Option<DeferredLength>; 4])> {
@@ -1282,6 +1286,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             let Some((w, bstyle, color)) = parse_border_value(value) else {
                 return false;
             };
+            style.border_image_source = None;
+            style.border_image_slice = BorderImageSlice::default();
             let lp = LengthPercentage::length(w);
             ts.border = Rect {
                 left: lp,
@@ -1523,9 +1529,20 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             style.color_filter = parse_filter(value);
             true
         }
+        "border-image-source" => match parse_url(value) {
+            Some(url) => {
+                style.border_image_source = Some(url);
+                true
+            }
+            None if value == "none" => {
+                style.border_image_source = None;
+                true
+            }
+            None => false,
+        },
         "border-image-slice" => match parse_slice(value) {
             Some(ins) => {
-                style.border_image_slice = Some(ins);
+                style.border_image_slice = ins;
                 true
             }
             None => false,

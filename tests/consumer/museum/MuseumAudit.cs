@@ -63,6 +63,8 @@ public partial class Museum
             await ClickNode("open-home");
             if (current != "home") throw new InvalidOperationException("Return to catalog failed");
             File.WriteAllText(Path.Combine(directory, "S02.json"), JsonSerializer.Serialize(checks));
+            await ClickNode("open-P04");
+            await AuditBorderImage(directory);
             GD.Print("MUSEUM_AUDIT_OK");
             GetTree().Quit();
         }
@@ -71,5 +73,34 @@ public partial class Museum
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    async Task AuditBorderImage(string directory)
+    {
+        var states = new Dictionary<string, object>();
+        foreach (string state in new[] { "initial", "wide", "tall", "filled", "empty", "reset" })
+        {
+            if (state == "reset") await ClickNode("reset");
+            else if (state != "initial") await ClickNode("toggle-" + (state == "empty" ? "filled" : state));
+            await ClickNode("count");
+            var box = page.Get<Yio.Node>("sample").Geometry.WorldRect;
+            var button = page.Get<Yio.Node>("count").Geometry.WorldRect;
+            using var frame = GetViewport().GetTexture().GetImage();
+            string Sample(float x, float y)
+            {
+                var p = stage.ToViewport(new Vector2(box.X + x, box.Y + y));
+                return frame.GetPixel((int)p.X, (int)p.Y).ToHtml(false);
+            }
+            states[state] = new {
+                size = new[] { box.Width, box.Height },
+                colors = new[] { Sample(2,2), Sample(box.Width-2,2), Sample(2,box.Height-2),
+                                 Sample(box.Width-2,box.Height-2), Sample(10,24) },
+                button = new[] { button.X - box.X, button.Y - box.Y, button.Width, button.Height },
+                count = page.Get<Yio.TextElement>("readout").TextContent,
+            };
+            if (frame.SavePng(Path.Combine(directory, $"P04-{state}.png")) != Error.Ok)
+                throw new IOException("Unable to save P04 " + state);
+        }
+        File.WriteAllText(Path.Combine(directory, "P04.json"), JsonSerializer.Serialize(states));
     }
 }

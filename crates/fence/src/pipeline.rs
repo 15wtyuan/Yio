@@ -238,8 +238,10 @@ fn rewrite_bg_urls_to_html_base(rules: &mut [DynamicRule], css_rel: &str, html_r
     let html_dir = parent_dir(html_rel);
     for r in rules.iter_mut() {
         for d in r.declarations.iter_mut() {
-            if (d.prop == "background-image" || d.prop == "background")
-                && !d.value.trim().starts_with("linear-gradient(")
+            if matches!(
+                d.prop.as_str(),
+                "background-image" | "background" | "border-image-source"
+            ) && !d.value.trim().starts_with("linear-gradient(")
             {
                 if let Some(path) = parse_url(&d.value) {
                     let ws = lexical_join(css_dir, &path);

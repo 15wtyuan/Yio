@@ -2183,136 +2183,61 @@ fn build_container_with_bg_image_and_filter_sets_program_4() {
 }
 
 #[test]
-fn build_container_with_slice_uses_nine_slice() {
+fn border_image_draws_independently_above_the_panel_background() {
     let mut n = container_node(
         0,
         None,
         Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
+            x: 0.,
+            y: 0.,
+            w: 80.,
+            h: 80.,
         },
-        Some([1.0, 0.0, 0.0, 1.0]),
-    );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 10.0,
-        right: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-    });
-    let mut scene = Scene::from_nodes(vec![n], vec![]);
-    crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
-    let (frame, _, _) = build_render_nodes(
-        &scene,
-        &fonts,
-        &std::collections::HashMap::new(),
-        &empty_sizes(),
-        &mut test_glyph_atlas(),
-    );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { verts, .. } => {
-            assert_eq!(verts.len(), 16, "slice → nine_slice 16 顶点");
-        }
-        _ => panic!("expected Mesh"),
-    }
-}
-
-#[test]
-fn build_container_with_slice_uv_proportional_to_real_image_size() {
-    let mut n = container_node(
-        0,
         None,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
-        },
-        Some([1.0, 0.0, 0.0, 1.0]),
     );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 10.0,
-        right: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-    });
+    n.style.background_image = Some("background.png".into());
+    n.style.border_image_source = Some("skin.png".into());
+    n.style.border_image_slice = crate::style::mapping::parse_slice("10% 0.5 4 12 fill").unwrap();
+    crate::style::mapping::apply_decl(&mut n.style, "border", "4px solid #ff0000");
+    assert!(n.style.border_image_source.is_none());
+    n.style.border_image_source = Some("skin.png".into());
+    n.style.border_image_slice = crate::style::mapping::parse_slice("10% 0.5 4 12 fill").unwrap();
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
     let (frame, _, _) = build_render_nodes(
         &scene,
-        &fonts,
+        &test_font_table(),
         &std::collections::HashMap::new(),
-        &sizes("skin.png", 80, 80),
+        &sizes("skin.png", 80, 60),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { uvs, verts, .. } => {
-            assert_eq!(verts.len(), 16, "nine_slice 16 顶点");
-            assert!(
-                (uvs[1][0] - 0.125).abs() < 1e-4,
-                "左切片 UV.x=0.125（slice 10 / src 80），got {}",
-                uvs[1][0]
-            );
-            assert!(
-                (uvs[2][0] - 0.875).abs() < 1e-4,
-                "右切片 UV.x=0.875（(80-10)/80），got {}",
-                uvs[2][0]
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
-}
-
-#[test]
-fn build_container_with_slice_uv_falls_back_to_64_when_no_size() {
-    let mut n = container_node(
-        0,
-        None,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
-        },
-        Some([1.0, 0.0, 0.0, 1.0]),
-    );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 10.0,
-        right: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-    });
-    let mut scene = Scene::from_nodes(vec![n], vec![]);
-    crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
-    let (frame, _, _) = build_render_nodes(
-        &scene,
-        &fonts,
-        &std::collections::HashMap::new(),
-        &empty_sizes(),
-        &mut test_glyph_atlas(),
-    );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { uvs, .. } => {
-            let expected = 10.0 / 64.0;
-            assert!(
-                (uvs[1][0] - expected).abs() < 1e-4,
-                "fallback 64：左切片 UV.x={}（10/64），got {}",
-                expected,
-                uvs[1][0]
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
+    let find = |name| {
+        frame
+            .nodes
+            .iter()
+            .find(|row| {
+                matches!(&row.payload,
+        NodePayload::Mesh { image_path: Some(path), .. } if path == name)
+            })
+            .unwrap()
+    };
+    let skin = find("skin.png");
+    assert!(skin.sort_key > find("background.png").sort_key);
+    let NodePayload::Mesh {
+        verts,
+        uvs,
+        indices,
+        ..
+    } = &skin.payload
+    else {
+        unreachable!()
+    };
+    assert_eq!(verts.len(), 16);
+    assert_eq!(indices.len(), 54);
+    assert_eq!(verts[5], [4., 4.]);
+    assert!((uvs[5][0] - 12. / 80.).abs() < 1e-5);
+    assert!((uvs[5][1] - 0.9).abs() < 1e-5);
+    assert!((uvs[2][0] - (1. - 0.5 / 80.)).abs() < 1e-5);
 }
 
 #[test]
@@ -3400,86 +3325,6 @@ fn shadow_sigma_is_monotonic_and_floored() {
         super::shadow_sigma(0.6) >= super::shadow_sigma(0.3),
         "blur↑ 但 σ↓"
     );
-}
-
-#[test]
-fn nine_slice_percent_resolves_to_pixels() {
-    let mut slice = crate::style::resolved::SliceInsets {
-        top: 0.25,
-        right: 0.25,
-        bottom: 0.25,
-        left: 0.25,
-    };
-    let src_w = 100.0;
-    let src_h = 100.0;
-    let resolved = resolve_slice_percent(&slice, src_w, src_h);
-    assert!(
-        (resolved.left - 25.0).abs() < 1e-3,
-        "% resolve 成像素，got {}",
-        resolved.left
-    );
-    assert!((resolved.top - 25.0).abs() < 1e-3, "top % resolve 成像素");
-    slice.left = 10.0;
-    let r2 = resolve_slice_percent(&slice, src_w, src_h);
-    assert!(
-        (r2.left - 10.0).abs() < 1e-3,
-        "像素值 10 不动，got {}",
-        r2.left
-    );
-    slice.left = 0.25;
-    slice.right = 20.0;
-    let r3 = resolve_slice_percent(&slice, src_w, src_h);
-    assert!((r3.left - 25.0).abs() < 1e-3, "left % → 25px");
-    assert!((r3.right - 20.0).abs() < 1e-3, "right px → 20px 不动");
-}
-
-#[test]
-fn build_container_slice_percent_resolves_in_render() {
-    let mut n = container_node(
-        0,
-        None,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
-        },
-        Some([1.0, 0.0, 0.0, 1.0]),
-    );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 0.25,
-        right: 0.25,
-        bottom: 0.25,
-        left: 0.25,
-    });
-    let mut scene = Scene::from_nodes(vec![n], vec![]);
-    crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
-    let (frame, _, _) = build_render_nodes(
-        &scene,
-        &fonts,
-        &std::collections::HashMap::new(),
-        &sizes("skin.png", 80, 80),
-        &mut test_glyph_atlas(),
-    );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { verts, uvs, .. } => {
-            assert_eq!(verts.len(), 16, "% resolve 后 nine_slice 16 顶点");
-            assert!(
-                (uvs[1][0] - 0.25).abs() < 1e-3,
-                "resolve 后 UV 左切片 = 0.25（非 0.003），实 {}",
-                uvs[1][0]
-            );
-            assert!(
-                (uvs[2][0] - 0.75).abs() < 1e-3,
-                "resolve 后 UV 右切片 = 0.75，实 {}",
-                uvs[2][0]
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
 }
 
 #[test]

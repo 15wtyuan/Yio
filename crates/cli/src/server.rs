@@ -940,11 +940,7 @@ mod shell {
 }
 
 mod simlib {
-    pub const BOOT_JS: &str = concat!(
-        include_str!("../templates/nine-slice.js"),
-        "\n",
-        include_str!("../templates/preview/lib/boot.js")
-    );
+    pub const BOOT_JS: &str = include_str!("../templates/preview/lib/boot.js");
     pub const EXPAND_JS: &str = concat!(
         include_str!("../templates/preview/lib/expand-loader.js"),
         "\n",

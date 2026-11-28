@@ -33,6 +33,16 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
     })?;
     let value = value.trim();
     match prop {
+        "border-image-source"
+            if value != "none" && yio_core::style::mapping::parse_url(value).is_none() =>
+        {
+            return Some(format!(
+                "invalid border-image-source \"{value}\": use url(...) or none"
+            ));
+        }
+        "border-image-slice" if yio_core::style::mapping::parse_slice(value).is_none() => {
+            return Some(format!("invalid border-image-slice \"{value}\": use 1–4 nonnegative source pixel numbers or percentages, with optional fill"));
+        }
         "transform-origin" => {
             if yio_core::style::mapping::parse_transform_origin(value).is_some() {
                 return None;

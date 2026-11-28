@@ -5,5 +5,10 @@ for (const button of document.querySelectorAll('button[id]')) {
     button.addEventListener('click', () => location.reload());
   } else if (button.id === 'variant') {
     button.addEventListener('click', () => document.getElementById('sample').classList.toggle('variant'));
+  } else if (button.id.startsWith('toggle-')) {
+    button.addEventListener('click', () => document.getElementById('sample').classList.toggle(button.id.slice(7)));
+  } else if (button.id === 'count') {
+    let taps = 0;
+    button.addEventListener('click', () => { document.getElementById('readout').textContent = String(++taps); });
   }
 }

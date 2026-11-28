@@ -19,7 +19,7 @@ pub enum CssValueParser {
     Color,
     Number,
     Integer,
-    FourSidedPx,
+    BorderImageSlice,
     FourSidedMargin,
     BorderRadius,
     Transform,
@@ -316,10 +316,16 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         parser: CssValueParser::BorderRadius,
     },
     CssPropSpec {
-        name: "border-image-slice",
+        name: "border-image-source",
         default: "none",
         inherited: false,
-        parser: CssValueParser::FourSidedPx,
+        parser: CssValueParser::Raw,
+    },
+    CssPropSpec {
+        name: "border-image-slice",
+        default: "100%",
+        inherited: false,
+        parser: CssValueParser::BorderImageSlice,
     },
     CssPropSpec {
         name: "background-color",

@@ -34,6 +34,43 @@ def run(command, cwd, timeout=240):
     return result.stdout
 
 
+def browser_border_image(page, evidence):
+    states = {}
+    page.locator("#open-P04").click()
+    for state in ("initial", "wide", "tall", "filled", "empty", "reset"):
+        if state == "reset":
+            page.locator("#reset").click()
+        elif state != "initial":
+            page.locator("#toggle-" + ("filled" if state == "empty" else state)).click()
+        page.locator("#count").click()
+        page.evaluate("document.fonts.ready")
+        image = Image.open(io.BytesIO(page.screenshot(path=evidence / f"P04-{state}.png"))).convert("RGB")
+        b = page.locator("#sample").bounding_box()
+        btn = page.locator("#count").bounding_box()
+        w, h = b["width"], b["height"]
+        points = [(2,2), (w-2,2), (2,h-2), (w-2,h-2), (10,24)]
+        states[state] = {
+            "size": [w, h],
+            "colors": [bytes(image.getpixel((int(b["x"]+x), int(b["y"]+y)))).hex() for x,y in points],
+            "button": [btn["x"]-b["x"], btn["y"]-b["y"], btn["width"], btn["height"]],
+            "count": page.locator("#readout").inner_text(),
+        }
+    return states
+
+
+def check_border_image(results):
+    for i, (state, expected_size) in enumerate([
+        ("initial", [240,116]), ("wide", [320,116]), ("tall", [320,152]),
+        ("filled", [320,152]), ("empty", [320,152]), ("reset", [240,116]),
+    ]):
+        actual = results[state]
+        assert actual["size"] == expected_size, (state, actual)
+        assert actual["count"] == str(1 if state == "reset" else i + 1), (state, actual)
+        assert actual["colors"] == ["f4bd54", "ef896b", "aba7dc", "70aed4",
+                                     "597f63" if state == "filled" else "364b59"], (state, actual)
+    assert results["tall"]["button"] == results["filled"]["button"] == results["empty"]["button"]
+
+
 def browser_measurements(base, browser_exe, evidence):
     with urlopen(base + "/api/workspace.json", timeout=8) as response:
         workspace = json.load(response)
@@ -62,11 +99,12 @@ def browser_measurements(base, browser_exe, evidence):
             results[state] = colors
         page.locator("#open-home").click()
         page.locator("#open-S02").wait_for()
+        border = browser_border_image(page, evidence)
         version = browser.version
         browser.close()
         if errors:
             raise AssertionError(errors)
-    return results, version
+    return results, border, version
 
 
 def main():
@@ -105,7 +143,7 @@ def main():
         native = json.loads((godot_dir / "S02.json").read_text())
         base = yio("preview", "--serve", "--port", "0")["url"]
         try:
-            web, browser = browser_measurements(base, args.browser, browser_dir)
+            web, web_border, browser = browser_measurements(base, args.browser, browser_dir)
         finally:
             yio("preview", "--stop")
         for platform, result in (("Godot", native), ("Chromium", web)):
@@ -119,7 +157,15 @@ def main():
             "package_sha256": hashlib.sha256(next(game.rglob("museum.pkg.bin")).read_bytes()).hexdigest(),
         }
         (args.evidence / "S02.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(args.evidence / "S02.json")
+        native_border = json.loads((godot_dir / "P04.json").read_text())
+        for results in (web_border, native_border):
+            check_border_image(results)
+        report.pop("expected")
+        report.update(specimen="P04")
+        report["godot"]["observed"] = native_border
+        report["chromium"]["observed"] = web_border
+        (args.evidence / "P04.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(args.evidence)
 
 
 if __name__ == "__main__":

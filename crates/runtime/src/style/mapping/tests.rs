@@ -722,19 +722,27 @@ fn apply_decl_filter_multi_function_concat_order_matches_css() {
 fn apply_decl_border_image_slice_four_values() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border-image-slice", "10 20 30 40"));
-    let sl = s.border_image_slice.expect("slice 设了");
-    assert_eq!(sl.top, 10.0);
-    assert_eq!(sl.right, 20.0);
-    assert_eq!(sl.bottom, 30.0);
-    assert_eq!(sl.left, 40.0);
-}
-
-#[test]
-fn apply_decl_border_image_slice_percent() {
-    let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "border-image-slice", "25%"));
-    let sl = s.border_image_slice.expect("slice 设了");
-    assert!((sl.top - 0.25).abs() < 1e-4, "25% 存 0.25，渲染期 resolve");
+    assert_eq!(
+        s.border_image_slice.source_pixels(100., 100.),
+        [10., 20., 30., 40.]
+    );
+    assert!(!s.border_image_slice.fill);
+    assert!(apply_decl(&mut s, "border-image-slice", "25% 0.5 fill"));
+    assert_eq!(
+        s.border_image_slice.source_pixels(96., 80.),
+        [20., 0.5, 20., 0.5]
+    );
+    assert!(s.border_image_slice.fill);
+    for bad in [
+        "fill",
+        "4px",
+        "-2",
+        "2 fill 4",
+        "NaN",
+        "10% 20% 30% 40% 50%",
+    ] {
+        assert!(!apply_decl(&mut s, "border-image-slice", bad), "{bad}");
+    }
 }
 
 #[test]

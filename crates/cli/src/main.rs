@@ -469,10 +469,9 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
             let (source, component_css, mut body) =
                 components::render(source, &source_rel, &project.ui, &registry)?;
             body.push_str("<script>");
-            body.push_str(include_str!("../templates/nine-slice.js"));
             body.push_str(include_str!("../templates/progress.js"));
             body.push_str(include_str!("../templates/preview/lib/controls.js"));
-            body.push_str("\nwireNineSlices();wireControls();</script>");
+            body.push_str("\nwireControls();</script>");
             head.push_str(&component_css);
             let mut preview = html::preview_document(&source, &head);
             if !body.is_empty() {

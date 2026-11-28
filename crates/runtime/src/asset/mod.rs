@@ -14,7 +14,7 @@ use decode::{string_at, Reader};
 pub use encode::{try_write_package, write_package, write_package_with_scopes};
 
 pub const PKG_MAGIC: u32 = u32::from_le_bytes(*b"YPKG");
-pub const PKG_FORMAT_VERSION: u32 = 59;
+pub const PKG_FORMAT_VERSION: u32 = 60;
 pub(crate) const MIN_VERSION: u32 = PKG_FORMAT_VERSION;
 pub(crate) const MAX_VERSION: u32 = PKG_FORMAT_VERSION;
 const NULL_IDX: u16 = 0xFFFF;
