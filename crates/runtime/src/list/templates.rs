@@ -31,7 +31,7 @@ pub(super) fn adopt_blueprint(scene: &mut Scene, ul: NodeId, src: NodeId) -> Res
             src.0
         ));
     }
-    let master = crate::scene::dynamic::clone_node_recursive(scene, src);
+    let master = scene.clone_subtree(src)?;
     let Some(ls) = scene.lists.get_mut(ul) else {
         // 不可达（调用方保证 ul 已进数据驱动态，clone_node_recursive 不动 lists 表）——
         // 防御分支，master 游离不注册即弃。

@@ -536,6 +536,14 @@ impl TweenManager {
         }
     }
 
+    pub(crate) fn kill_nodes(&mut self, retired: &std::collections::HashSet<NodeId>) {
+        for tween in &mut self.active {
+            if retired.contains(&tween.node) {
+                tween.killed = true;
+            }
+        }
+    }
+
     /// 注册一个 tween（优先复用池槽）。越界 node 由 update 跳过。
     /// prop=BoxShadow 须带 shadow 载荷（缺 = 无效提交，拒收）。
     pub fn tween(&mut self, node: NodeId, spec: TweenSpec) {

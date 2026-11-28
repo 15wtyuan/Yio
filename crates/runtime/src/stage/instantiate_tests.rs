@@ -248,6 +248,62 @@ fn malformed_component_cannot_leave_nodes_or_rules_in_an_existing_scene() {
 }
 
 #[test]
+fn cloned_links_keep_their_target_and_keyboard_access_without_live_focus() {
+    let nodes = [
+        TemplateNode::default(),
+        TemplateNode {
+            kind: NodeKind::Link,
+            parent_idx: Some(0),
+            href: Some("inventory/details".into()),
+            tabindex: Some(3),
+            draggable: true,
+            ..TemplateNode::default()
+        },
+    ];
+    let rules = crate::style::dynamic::DynamicRuleTable::default();
+    let package = PackageInput {
+        components: vec![("row", &nodes, &rules, &[])],
+    };
+    let mut stage = Stage::new_for_test();
+    stage.create_root("div", "").unwrap();
+    stage
+        .load_package("bag", &crate::asset::write_package(&package))
+        .unwrap();
+    let row = stage.instantiate("bag", "row").unwrap();
+    let link = stage.get_children(row).unwrap()[0];
+    stage.request_focus(link);
+    let copy = stage.clone_subtree(row).unwrap();
+    let new_link = stage.get_children(copy).unwrap()[0];
+    let scene = stage.scene.as_ref().unwrap();
+    assert_eq!(scene.link_hrefs[&new_link], "inventory/details");
+    let interaction = &scene.get(new_link).unwrap().interaction;
+    assert_eq!(interaction.tabindex, Some(3));
+    assert!(interaction.draggable);
+    assert!(!interaction.flags.contains(NodeFlags::FOCUSED));
+}
+
+#[test]
+fn deep_subtrees_clone_and_disconnect_in_child_first_order() {
+    let mut stage = Stage::new_for_test();
+    let root = stage.create_root("div", "").unwrap();
+    let mut leaf = root;
+    for _ in 0..1024 {
+        let next = stage.create_node("div", "").unwrap();
+        stage.append_child(leaf, next).unwrap();
+        leaf = next;
+    }
+    let copy = stage.clone_subtree(root).unwrap();
+    stage.remove_node(root);
+    let retired = stage.drain_removed_nodes();
+    assert_eq!(retired.first(), Some(&leaf));
+    assert_eq!(retired.last(), Some(&root));
+    assert_eq!(retired.len(), 1025);
+    assert_eq!(stage.get_child_count(copy), Some(1));
+    stage.remove_node(copy);
+    assert!(stage.scene.as_ref().unwrap().nodes.is_empty());
+}
+
+#[test]
 fn instantiate_multi_instance_independent() {
     let mut s = Stage::new_for_test();
     s.create_root("div", "").unwrap();

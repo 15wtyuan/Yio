@@ -933,6 +933,9 @@ impl Scene {
         self.control_inits.remove(&id);
         self.roles.remove(id);
         self.lists.remove(id);
+        self.pending_lists.remove(&id);
+        self.exit_classes.remove(&id);
+        self.exiting_rows.remove(&id);
         self.text_contents.remove(&id);
         self.image_srcs.remove(&id);
         self.link_hrefs.remove(&id);

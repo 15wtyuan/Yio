@@ -8,6 +8,7 @@ pub mod dynamic;
 mod instance;
 pub mod node;
 pub mod stacking;
+mod subtree;
 pub mod text_cursor;
 pub mod transform;
 mod tree;

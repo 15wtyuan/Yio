@@ -69,11 +69,9 @@ fn execute_one(scene: &mut Scene, op: PendingOps) {
             }
             // 同蓝图池空 → 从该蓝图克隆扩容（高水位只增）。
             None => {
-                let node = crate::scene::dynamic::clone_node_recursive(scene, bp_master);
-                // clone_node_recursive 不复制 inline_override / inline_set——grown slot 从模板
-                // 的"干净态"开始，无 display:none 泄漏风险（对比 unpark 路径复用 parked slot 时
-                // 显式 unset_inline_override 清 display 便签）。
-                // 标 LOOKUP_SCOPE（不打 SCOPE_ROOT：slot 根 CSS 规则仍按页面根 scope 匹配）。
+                let Ok(node) = scene.clone_subtree(bp_master) else {
+                    continue;
+                };
                 if let Some(n) = scene.get_mut(node) {
                     n.interaction.flags.insert(NodeFlags::LOOKUP_SCOPE);
                 }

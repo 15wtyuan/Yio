@@ -1,11 +1,11 @@
+pub use super::subtree::remove_node;
 pub use super::tree::{append_child, insert_before, remove_child};
 
 use crate::asset::ControlInit;
 use crate::scene::node::{Node, NodeFlags, NodeId, NodeKind, Scene};
-use crate::style::dynamic::{inline_bit, ScopedRule};
+use crate::style::dynamic::inline_bit;
 use crate::style::mapping::apply_decl;
 use crate::style::resolved::{DisplayMode, ResolvedStyle};
-use crate::tween::TweenManager;
 
 pub fn kind_from_tag(tag: &str) -> Result<NodeKind, String> {
     match tag {
@@ -60,96 +60,6 @@ pub fn create_node_from_template(
     initial: Option<ControlInit>,
 ) -> NodeId {
     scene.spawn(Node::styled(kind, style), initial.as_ref())
-}
-
-pub(crate) fn clone_node_recursive(scene: &mut Scene, src: NodeId) -> NodeId {
-    let mut id_map: std::collections::HashMap<NodeId, NodeId> = std::collections::HashMap::new();
-    let new_root = clone_node_inner(scene, src, &mut id_map);
-    // 组件展开域规则重锚：源子树内锚定的 ScopedRule（scope_root ∈ 子树，即展开 host 的组件
-    // 内部规则）按 id_map 克隆到新子树对应 host——克隆出的组件实例与源实例 scope 隔离。
-    // 全局规则（scope_root=INVALID）与子树外锚定规则（如页面根）不在 map，天然跳过：
-    // 后者对克隆节点依旧按外层 scope 匹配，语义不变。
-    let extra: Vec<ScopedRule> = scene
-        .dynamic_rules
-        .entries
-        .iter()
-        .filter_map(|sr| {
-            id_map.get(&sr.scope_root).map(|&new_anchor| ScopedRule {
-                rule: sr.rule.clone(),
-                scope_root: new_anchor,
-            })
-        })
-        .collect();
-    scene.dynamic_rules.entries.extend(extra);
-    new_root
-}
-
-/// clone_node_recursive 的递归体：id_map 记录 源NodeId → 克隆NodeId（规则重锚用）。
-fn clone_node_inner(
-    scene: &mut Scene,
-    src: NodeId,
-    id_map: &mut std::collections::HashMap<NodeId, NodeId>,
-) -> NodeId {
-    // 先取出源节点的不可变快照（kind/base_style/classes/id_attr/text/image_srcs/rich_text_block），
-    // drop 借后再可变借建新节点——避免边读边写 scene 的借用冲突。
-    let (
-        kind,
-        base_style,
-        classes,
-        id_attr,
-        custom_tag,
-        scope_flags,
-        content,
-        src_path,
-        role_info,
-        control_init,
-        rich_text_block,
-    ) = {
-        let n = scene.get(src).expect("live src");
-        // 只拷贝作用域三标记（结构语义，克隆子树应与源同构）：HOVERED 等交互态位不拷
-        //（克隆是干净模板，运行时态由调用方重设——与 EditState/scroll 同口径）。
-        let scope_flags = n.interaction.flags
-            & (NodeFlags::SCOPE_ROOT | NodeFlags::LOOKUP_SCOPE | NodeFlags::HOST_IN_PARENT_SCOPE);
-        (
-            n.kind,
-            n.base_style.clone(),
-            n.classes.clone(),
-            n.id_attr.clone(),
-            n.custom_tag.clone(),
-            scope_flags,
-            scene.text_contents.get(&src).cloned(),
-            scene.image_srcs.get(&src).cloned(),
-            scene.roles.get(src).cloned(),
-            scene.control_inits.get(&src).cloned(),
-            n.rich_text_block,
-        )
-    };
-    let new_id = create_node_from_template(scene, kind, base_style, control_init);
-    {
-        let n = scene.get_mut(new_id).unwrap();
-        n.classes = classes;
-        n.id_attr = id_attr;
-        n.custom_tag = custom_tag;
-        n.rich_text_block = rich_text_block;
-        n.interaction.flags.insert(scope_flags);
-    }
-    if let Some(c) = content {
-        scene.text_contents.insert(new_id, c);
-    }
-    if let Some(sp) = src_path {
-        scene.image_srcs.insert(new_id, sp);
-    }
-    if let Some(info) = role_info {
-        scene.roles.insert(new_id, info);
-    }
-    id_map.insert(src, new_id);
-    // 递归克隆子（先 clone children，避免边迭代边改 slotmap 的借用冲突）。
-    let children = scene.get(src).expect("live src").children.clone();
-    for child in children {
-        let new_child = clone_node_inner(scene, child, id_map);
-        append_child(scene, new_id, new_child).expect("new clone is detached");
-    }
-    new_id
 }
 
 /// 改 Text 节点 content + 标 dirty_text。非 Text 节点 → Err。
@@ -374,87 +284,12 @@ pub fn set_reuse_key(scene: &mut Scene, node: NodeId, key: u32) {
     }
 }
 
-/// 删节点：递归删子 → 从父/roots 摘除 → 联动清 anim/scroll/tween → slotmap remove。
-///
-/// NodeId 此后失效（slotmap gen++，Scene::get 返 None）。子树递归删。
-/// anim/scroll/tween 联动清（HashMap remove / tween kill），防悬空残留。
-/// 槽位可复用（slotmap remove 释放槽，下次 insert 复用 + gen++）。
-///
-/// 调用方须保证 `id` 为 live NodeId（已删节点 no-op：scene.get 返 None 直接返回）。
-pub fn remove_node(scene: &mut Scene, tweens: &mut TweenManager, id: NodeId) {
-    // 0. 已删/无效节点 → no-op（防重复删或悬空 id 调用 panic）。
-    //    先取 children + parent（持有不可变借），drop 后再递归/可变借。
-    let (children, parent_id, was_css_scope, _was_lookup_scope) = match scene.get(id) {
-        Some(n) => (
-            n.children.clone(),
-            n.parent,
-            n.interaction.flags.contains(NodeFlags::SCOPE_ROOT),
-            n.interaction.flags.contains(NodeFlags::LOOKUP_SCOPE),
-        ),
-        None => return,
-    };
-    // 1. 递归删子（先 clone 了 children，避免边迭代边改 slotmap）。
-    for c in children {
-        remove_node(scene, tweens, c);
-    }
-    // 2. 从父摘除（或 roots）
-    match parent_id {
-        Some(pid) => {
-            if let Some(p) = scene.get_mut(pid) {
-                p.children.retain(|&c| c != id);
-            }
-        }
-        None => scene.roots.retain(|&r| r != id),
-    }
-    // 3. per-node side table 联动清（单一入口 free_node_slot：Vec 索引表清初值 +
-    //    anim/scroll/controls/control_inits/roles/lists/text_contents/image_srcs remove。
-    //    新增 per-node 表只改 free_node_slot 一处，不在此逐表列）。
-    //    ListView 蓝图 master 是游离子树（parent=None、不在 roots、不在任何父的 children），
-    //    remove_node 的递归删子够不到它们。删 ul 前取全部蓝图根，随 ul 一并递归释放，
-    //    否则 ListState 条目被清后这些游离子树成孤儿、slotmap 槽永久泄漏。
-    //    enter 前的 pending 模板配置一并清（缓冲的源引用随节点死亡失效）。
-    let list_blueprint_roots: Vec<NodeId> = scene
-        .lists
-        .get(id)
-        .map(|ls| ls.blueprints.iter().map(|b| b.root).collect())
-        .unwrap_or_default();
-    scene.pending_lists.remove(&id);
-    scene.exit_classes.remove(&id);
-    scene.exiting_rows.remove(&id);
-    scene.free_node_slot(id);
-    tweens.kill_node(id);
-    // pending_transitions 不清：每帧首由 Stage drain/clear（stage.rs），瞬态，非持久泄漏；
-    // 消费方对悬空 NodeId 有 None-check 兜底。
-    // 3b. focused_node 联动清：删焦点节点后 focused_node 不应悬空（否则 FOCUS_OUT 带 stale node_id）。
-    //     全局单一焦点，== Some(id) 检查对每个被删节点都做（递归删子时若子是焦点同样清）。
-    if scene.focused_node == Some(id) {
-        scene.focused_node = None;
-    }
-    // 3c. PointerState（Stage 层）的 down_node/hovered_chain/drag_target 等不在此清：
-    //     消费点（input.rs）全有 scene.get None-check 兜底，悬空 NodeId 仅向已删节点发 stale 事件
-    //     （RollOut/DRAG_MOVE），无 panic；强清需把 pointer_state 传进 remove_node（改签名），YAGNI。
-    // 4. slotmap remove（gen++，NodeId 失效，槽位可复用）。
-    //    经 key_for(NodeId) 桥接到 DefaultKey。
-    scene.nodes.remove(scene.key_for(id));
-    // 5. 作用域根销毁 → 连带清理其贡献的 dynamic_rules（scope_root == id）。
-    //    防规则跨页残留污染（坑：旧实现不清理，切页后规则只增不减，跨组件同名 class 互相覆盖）。
-    //    remove_node 递归删子，子作用域根的规则在此同样被清（每层递归各自清自己的 scope）。
-    was_css_scope.then(|| {
-        scene.dynamic_rules.entries.retain(|sr| sr.scope_root != id);
-    });
-    // 6. ListView 全部蓝图 master 游离子树随 ul 一并释放（见上方 list_blueprint_roots 注释）。
-    //    蓝图根 != id 且与 id 无父子关系（游离），递归删它不会重入 id。
-    for tpl in list_blueprint_roots {
-        remove_node(scene, tweens, tpl);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::scene::node::NodeKind;
     use crate::style::resolved::ResolvedStyle;
-    use crate::tween::{Ease, TweenProp, TweenSpec};
+    use crate::tween::{Ease, TweenManager, TweenProp, TweenSpec};
 
     /// 建 3 层树：root → child → grandchild。用 Scene::build（不依赖动态建树 API）。
     fn build_3level() -> (Scene, NodeId, NodeId, NodeId) {
