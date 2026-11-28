@@ -151,3 +151,29 @@ E02	keep	host	ReadTextFile ReadBytesFile
 E01	keep	pack-diagnostic	DuplicateComponentName ComponentNameRequiresHyphen ComponentMultipleRoots ComponentKeyframesNameCollision FontFileMissing SpriteMissingFromAtlas SpriteAtlasConflict AtlasImageOverflow PackError ConfigInvalid PreviewDataFillWithoutSim
 E02	keep	cli	atlas atlas/list atlas/set atlas/remove font font/list font/set font/remove
 E03	keep	cli	help verify version init package package/set package/remove scaffold upgrade new list show design check build preview
+A01	keep	api-member	Node.Transform NodeTransform.Origin NodeTransform.Position NodeTransform.Rotation NodeTransform.Scale
+A02	keep	api-member	Node.Tween TweenBuilder.Delay TweenBuilder.Duration TweenBuilder.Ease TweenBuilder.EaseBezier TweenBuilder.From TweenBuilder.FromPct TweenBuilder.FromPx TweenBuilder.FromShadow TweenBuilder.FromVw TweenBuilder.OnComplete TweenBuilder.Repeat TweenBuilder.Start TweenBuilder.Tag TweenBuilder.To TweenBuilder.ToPct TweenBuilder.ToPx TweenBuilder.ToShadow TweenBuilder.ToVw
+A03	keep	api-member	AnimationHandle.IsPlaying AnimationHandle.Name AnimationHandle.OnEnd AnimationHandle.OnHook AnimationHandle.OnKey AnimationHandle.OnStart AnimationHandle.Pause AnimationHandle.Resume AnimationHandle.Stop AnimationHandle.Time Container.RestartAnimations Node.Play
+A04	keep	api-member	NodeStyle.Opacity
+C01	keep	api-member	Container.GetTemplate CustomElement.Tag UIContext.RegisterComponent UIPackage.GetTemplate UITemplate.Instantiate UITemplate.Name
+C02	keep	api-member	Container.AddChild Container.ChildCount Container.Children Container.GetChildAt Container.GetChildIndex Container.InsertChild Container.RemoveChild Container.SetChildIndex Container.SwapChildren Container.SwapChildrenAt Node.Context Node.Dispose Node.Get Node.IsDisposed Node.On Node.OnUpdate Node.Query Node.RemoveFromParent Node.TryGet UIContext.CallAfterLayout UIContext.CallLater UIContext.CallNextFrame UIContext.Create UIContext.PumpRemovedNodes
+C03	keep	api-member	ListItem.Index ListView.BindItem ListView.ChildCount ListView.Children ListView.ItemCount ListView.ItemExitClass ListView.ItemTemplate ListView.NotifyInserted ListView.NotifyMoved ListView.NotifyRemoved ListView.RefreshItem ListView.RefreshItems ListView.ScrollToItem ListView.TemplateSelector
+H01	keep	api-member	UIContext.LoadPackage UIContext.Root UIContext.UnloadPackage UIPackage.Instantiate UIPackage.Name
+I01	keep	api-member	Button.Clicked Button.Disabled Node.Blur Node.Focus Node.Focusable Node.Touchable UIContext.FocusedNode UIContext.IsPointerOnUI UIContext.Pick
+I02	keep	api-member	TextArea.Disabled TextArea.MaxLength TextArea.Placeholder TextArea.ReadOnly TextArea.Selection TextArea.Value TextArea.ValueChanged TextField.Disabled TextField.MaxLength TextField.Placeholder TextField.ReadOnly TextField.Selection TextField.Submitted TextField.Value TextField.ValueChanged
+I03	keep	api-member	NumberField.Disabled NumberField.Max NumberField.Min NumberField.ReadOnly NumberField.Step NumberField.Value NumberField.ValueChanged ProgressBar.AnimateValue ProgressBar.IsIndeterminate ProgressBar.Max ProgressBar.Min ProgressBar.Value Slider.ChangeCommitted Slider.Disabled Slider.Max Slider.Min Slider.Step Slider.Value Slider.ValueChanged
+I04	keep	api-member	Dropdown.Disabled Dropdown.IsOpen Dropdown.SelectedIndex Dropdown.SelectedValue Dropdown.SelectionChanged OptionItem.Disabled OptionItem.Index OptionItem.Selected OptionItem.Value RadioButton.CheckedChanged RadioButton.Disabled RadioButton.IsChecked RadioButton.Name Toggle.CheckedChanged Toggle.Disabled Toggle.IsChecked
+I05	keep	api-member	ExpandChangedEvent.Expanded ExpandChangedEvent.Item Tab.Disabled Tab.Selected TabList.Activation TabList.Disabled TabList.SelectedIndex TabList.SelectionChanged Tree.CollapseAll Tree.ExpandAll Tree.SelectedItem Tree.SelectionChanged TreeItem.Expanded TreeItem.ExpandedChanged TreeItem.IsBranch TreeItem.Level TreeItem.Select TreeItem.Selected TreeSelectionChangedEvent.SelectedItem TreeSelectionChangedEvent.Tree
+I06	keep	api-member	Node.CancelClick Node.Draggable Node.SetPointerCapture
+L01	keep	api-member	NodeStyle.Height NodeStyle.Margin NodeStyle.MaxHeight NodeStyle.MaxWidth NodeStyle.MinHeight NodeStyle.MinWidth NodeStyle.Padding NodeStyle.Width
+L02	keep	api-member	NodeStyle.AlignItems NodeStyle.Display NodeStyle.FlexDirection NodeStyle.FlexWrap NodeStyle.Gap NodeStyle.JustifyContent
+L03	keep	api-member	Node.Geometry NodeGeometry.GlobalToLocal NodeGeometry.LayoutRect NodeGeometry.LocalToGlobal NodeGeometry.WorldRect NodeStyle.Bottom NodeStyle.Left NodeStyle.Position NodeStyle.Right NodeStyle.Top NodeStyle.ZIndex
+L05	keep	api-member	Container.PageChanged Container.PageIndex Container.ScrollPos Container.ScrollTo Container.ScrollToPage Container.Scrolled NodeStyle.OverflowX NodeStyle.OverflowY
+P01	keep	api-member	NodeStyle.BackgroundColor
+P02	keep	api-member	Image.Src
+P03	keep	api-member	NodeStyle.BorderWidth
+S01	keep	api-member	Node.Id Node.Parent
+S02	keep	api-member	ClassList.Add ClassList.Contains ClassList.Remove ClassList.Replace ClassList.Set ClassList.Toggle Node.Classes Node.Computed Node.Style NodeComputedStyle.Background NodeComputedStyle.Border NodeComputedStyle.Color NodeComputedStyle.Display NodeComputedStyle.FlexDirection NodeComputedStyle.FontSize NodeComputedStyle.FontWeight NodeComputedStyle.LetterSpacing NodeComputedStyle.LineHeight NodeComputedStyle.Opacity NodeComputedStyle.OverflowX NodeComputedStyle.OverflowY NodeComputedStyle.TextAlign StyleSheet.Add StyleSheet.Clear UIContext.StyleSheet
+S03	keep	api-member	NodeStyle.RemoveVar NodeStyle.SetVar
+T01	keep	api-member	Container.TextContent NodeStyle.TextColor NodeStyle.YioColor TextMetrics.H TextMetrics.LineCount TextMetrics.W TextNode.Text UIContext.MeasureText
+T03	keep	api-member	Link.Clicked Link.Href

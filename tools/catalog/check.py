@@ -39,6 +39,26 @@ def section(source, pattern):
     return match.group(1)
 
 
+def public_node_members(source):
+    owner = None
+    for line in source.splitlines():
+        if re.match(r"^    \S", line) and not line.startswith(("    {", "    [")):
+            declaration = re.match(r"^    public (?:\w+ )*(?:class|struct) (\w+)", line)
+            owner = declaration.group(1) if declaration else None
+        if owner is None or not line.startswith("        public "):
+            continue
+        signature = re.split(r"=>|\{|\(|;", line.strip(), 1)[0]
+        signature = re.sub(r"<[^<>]*(?:<[^<>]*>[^<>]*)*>", "", signature)
+        signature = signature.rstrip()
+        fields = signature.split()
+        if len(fields) < 3 or fields[-1] == owner:
+            continue
+        for name in re.split(r",\s*", re.sub(r"^.*?\s(\w+(?:,\s*\w+)*)$", r"\1", signature)):
+            if not name.isidentifier():
+                raise ValueError(f"unrecognized public member of {owner}: {line}")
+            yield "api-member", f"{owner}.{name}"
+
+
 def source_inventory():
     selector = section(read("crates/fence/src/css_rules.rs"),
                        r"else if let Some\(r\) = rest\.strip_prefix\(':'\).*?match name \{(.*?)\n\s*other =>")
@@ -88,6 +108,7 @@ def source_inventory():
     nodes = read("bindings/dotnet/core/Public/Yio.Nodes.cs")
     yield from entries("api-type", nodes,
                        r"^    public (?:[\w]+ )*(?:class|struct) ([A-Z]\w*)")
+    yield from public_node_members(nodes)
     for name in ["GodotStageDriver", "GodotWorld"]:
         host = read(f"hosts/godot/dotnet/{name}.cs")
         yield from entries("host", host, r"^        (?:\[Export\] )?public "
