@@ -174,8 +174,8 @@ def main():
         report["chromium"]["observed"] = web_border
         (args.evidence / "P04.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         native_cases = json.loads((godot_dir / "cases.json").read_text())
-        verify_cases(CASES, native_cases, "Godot")
-        verify_cases(CASES, web_cases, "Chromium")
+        verify_cases(CASES, native_cases, "Godot", godot_dir)
+        verify_cases(CASES, web_cases, "Chromium", browser_dir)
         for id_ in CASES:
             report.update(specimen=id_, expected=CASES[id_])
             report["godot"]["observed"] = native_cases[id_]

@@ -44,6 +44,9 @@ def browser_cases(page, home, cases, evidence):
                 if "relative" in probe:
                     root = page.locator("#" + probe["relative"]).bounding_box()
                     reading["pos"] = [rect["x"] - root["x"], rect["y"] - root["y"]]
+                if "ellipsis" in probe:
+                    reference = page.locator("#ellipsis-reference").bounding_box()
+                    reading["glyphBoxes"] = [[b[k] for k in ("x", "y", "width", "height")] for b in (rect, reference)]
                 if "at" in probe:
                     x, y = probe["at"]
                     reading["color"] = bytes(image.getpixel((int(rect["x"] + x), int(rect["y"] + y)))).hex()
@@ -55,11 +58,41 @@ def browser_cases(page, home, cases, evidence):
     return results
 
 
-def verify_cases(cases, results, platform):
+def ends_with_ellipsis(png, boxes):
+    def ink(rect):
+        x, y, w, h = rect
+        row = png.crop((round(x), round(y), round(x + w), round(y + h)))
+        mask = row.convert("L").point(lambda level: 255 if level < 110 else 0)
+        return mask.crop(mask.getbbox()) if mask.getbbox() else mask
+
+    actual, marker = (ink(rect) for rect in boxes)
+    def columns(image):
+        return [x for x in range(image.width) if image.crop((x,0,x+1,image.height)).getbbox()]
+
+    expected = columns(marker)
+    for width in range(max(1, marker.width-1), min(actual.width, marker.width+1) + 1):
+        strip = actual.crop((actual.width-width, 0, actual.width, actual.height))
+        if not strip.getbbox():
+            continue
+        ending = strip.crop(strip.getbbox())
+        if abs(ending.height-marker.height) > 1:
+            continue
+        observed = columns(ending)
+        if len(expected) == len(observed) and all(abs(a-b) <= 1 for a,b in zip(expected, observed)):
+            return True
+    return False
+
+
+def verify_cases(cases, results, platform, frames):
     assert cases.keys() == results.keys(), (platform, results.keys())
     for id_, steps in cases.items():
-        for step, observations in zip(steps, results[id_], strict=True):
+        for index, (step, observations) in enumerate(zip(steps, results[id_], strict=True)):
             for probe, result in zip(step["checks"], observations, strict=True):
+                if "ellipsis" in probe:
+                    with Image.open(frames / f"{id_}-{index}.png") as image:
+                        found = ends_with_ellipsis(image, result["glyphBoxes"])
+                    assert found == probe["ellipsis"], f"{platform} {id_} #{probe['id']} ellipsis: {found}"
+                    result["ellipsis"] = found
                 for key in ("color", "size", "pos", "text"):
                     if key not in probe:
                         continue

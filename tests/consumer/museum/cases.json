@@ -42,6 +42,15 @@
     {"checks":[{"id":"inherited","at":[4,4],"color":"80b6a0"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]},
     {"click":"variant","checks":[{"id":"inherited","at":[4,4],"color":"f0b43c"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]}
   ],
+  "T02": [
+    {"checks":[{"id":"hard","size":[128,72]},{"id":"soft","size":[128,48]},{"id":"long-cn","size":[128,24],"ellipsis":true},{"id":"long-en","size":[128,24],"ellipsis":true},{"id":"short-name","size":[128,24],"ellipsis":false},{"id":"pre","size":[128,36]},{"id":"pre-wrap","size":[128,54]},{"id":"pre-line","size":[128,36]}]},
+    {"click":"toggle-split","checks":[{"id":"soft","size":[128,24]}]},
+    {"click":"toggle-split","checks":[{"id":"soft","size":[128,48]}]},
+    {"click":"toggle-unwrapped","checks":[{"id":"soft","size":[128,24]},{"id":"hard","size":[128,72]}]},
+    {"click":"variant","checks":[{"id":"long-cn","size":[248,24],"ellipsis":false},{"id":"long-en","size":[248,24],"ellipsis":false}]},
+    {"click":"read-name","checks":[{"id":"detail","text":"远行者的星图手抄本 / Quartermaster Logbook"}]},
+    {"click":"reset","checks":[{"id":"soft","size":[128,48]},{"id":"detail","text":"点击「读取原名」查看完整名称。"}]}
+  ],
   "L01": [
     {"checks":[{"id":"content","size":[276,40]},{"id":"border","size":[240,28]}]},
     {"click":"variant","checks":[{"id":"content","size":[240,28]},{"id":"border","size":[240,28]}]}

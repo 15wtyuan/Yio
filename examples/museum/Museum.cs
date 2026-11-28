@@ -49,6 +49,9 @@ public partial class Museum : Godot.Node
                 button.Clicked += () => page.Get<TextElement>("readout").TextContent = id.Substring(4);
             else if (id == "reset")
                 button.Clicked += () => Open(name);
+            else if (id == "read-name")
+                button.Clicked += () => page.Get<TextElement>("detail").TextContent =
+                    page.Get<Yio.Container>("long-cn").TextContent + " / " + page.Get<Yio.Container>("long-en").TextContent;
             else if (id == "inspect-input")
                 button.Clicked += () => {
                     int length = page.Get<TextField>("limited").Value.Length;
