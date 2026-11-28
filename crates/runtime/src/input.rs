@@ -74,7 +74,9 @@ pub const KEY_BACKSPACE: u32 = 8;
 pub const KEY_RETURN: u32 = 13;
 pub const KEY_SPACE: u32 = 32;
 pub const KEY_ESCAPE: u32 = 27;
-pub const KEY_DELETE: u32 = 323;
+pub const KEY_DELETE: u32 = 127;
+// Older native clients sent 323 for forward delete.
+const LEGACY_KEY_DELETE: u32 = 323;
 pub const KEY_LEFT: u32 = 276;
 pub const KEY_RIGHT: u32 = 275;
 pub const KEY_UP: u32 = 273;
@@ -344,7 +346,7 @@ pub(crate) fn process_keys_with_clipboard(
                                 }
                                 routed = true;
                             }
-                            KEY_DELETE => {
+                            KEY_DELETE | LEGACY_KEY_DELETE => {
                                 let deleted = if ctrl {
                                     crate::scene::control::delete_word(e, false)
                                 } else {

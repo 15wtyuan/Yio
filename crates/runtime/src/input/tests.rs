@@ -4318,11 +4318,6 @@ fn grip_no_hit_on_non_thumb_area() {
     );
 }
 
-// 这些测试直接调 process_keys（隔离 PointerState/Stage）。focused 节点带正确的 NodeKind
-// + 注入 ControlState（TextField/TextArea）。常量 KEY_* / EVT_SUBMITTED 在 input.rs 定义。
-// KeyCode 数值取 Unity KeyCode 枚举（与 unity/package/.../Yio.Types.cs 的 KeyCode enum 对齐——
-// YioInputCollector 用 (uint)UnityEngine.KeyCode 直传，core 须匹配同值）。
-
 /// root + focused TextField(value)。kind 设 NodeKind::TextField（路由按 kind 分派单行/多行）。
 fn focused_textfield_scene(value: &str) -> (Scene, NodeId) {
     let mut root = Node::default();
@@ -6055,26 +6050,25 @@ fn number_field_delete_key_works() {
 }
 
 #[test]
-fn delete_key_routes_with_unity_keycode_value() {
-    // Unity KeyCode.Delete == 323（C# CollectKeys 传 (uint)KeyCode）。core KEY_DELETE 须匹配此值，
-    // 否则 C# 传 323、core 期望 127 → Delete 键不路由（showcase NumberField 删除键失效根因）。
-    let (mut s, nf) = focused_numberfield_scene("123");
-    if let Some(ControlState::NumberField { edit, .. }) = s.controls.get_mut(nf) {
-        edit.cursor = 0;
-        edit.anchor = 0;
+fn current_and_legacy_delete_codes_remove_the_next_character() {
+    for code in [127, 323] {
+        let (mut scene, field) = focused_numberfield_scene("123");
+        if let Some(ControlState::NumberField { edit, .. }) = scene.controls.get_mut(field) {
+            edit.cursor = 0;
+            edit.anchor = 0;
+        }
+        process_keys(
+            &mut scene,
+            &[KeyEvent {
+                key_code: code,
+                modifiers: 0,
+                is_down: true,
+                pad: [0, 0],
+            }],
+            &mut Vec::new(),
+        );
+        assert_eq!(nf_edit(&scene, field).value, "23", "key code {code}");
     }
-    let mut out = Vec::new();
-    process_keys(
-        &mut s,
-        &[KeyEvent {
-            key_code: 323, // Unity KeyCode.Delete（C# 实传值，非 core 常量）
-            modifiers: 0,
-            is_down: true,
-            pad: [0, 0],
-        }],
-        &mut out,
-    );
-    assert_eq!(nf_edit(&s, nf).value, "23", "Unity Delete(323) 删首位 '1'");
 }
 
 #[test]

@@ -98,6 +98,10 @@ public partial class InputProbe : Godot.Node
             Require(stage.Host.Context.FocusedNode?.Id=="name","keyboard focus");
             int singleChanges=0,multiChanges=0;
             field.ValueChanged+=e=>singleChanges++;memo.ValueChanged+=e=>multiChanges++;
+            field.Value="A中B";
+            field.Selection=new TextSelection(1,1);
+            await Key(Godot.Key.Delete,0x7f);
+            Require(field.Value=="AB" && field.Selection.Start==1,"forward delete removes one character");
             field.Value="AB";field.Selection=new TextSelection(1,2);await Frames(3);
             bool nativePreedit=NativePreedit("中");
             if(!nativePreedit)stage.SetImePreedit("中");

@@ -114,9 +114,7 @@ namespace Yio
         Px = 0, Pct = 1, Vw = 2, Vh = 3, Vmin = 4, Vmax = 5,
     }
 
-    /// <summary>box-shadow 单层（tween 载荷形态，CSS box-shadow 层镜像）。颜色是
-    /// linear f32 RGBA（Public 层不引 UnityEngine）。多层动画 = params 数组；列表长度
-    /// 不匹配时 core 按浏览器语义补透明零长阴影逐对插值，配对 inset 不匹配整体离散。</summary>
+    /// <summary>一层 CSS 阴影。缺少的层以透明阴影补齐，inset 不匹配时离散切换。</summary>
     public struct TweenShadow
     {
         public float OffsetX, OffsetY, Spread, Blur;
@@ -149,9 +147,6 @@ namespace Yio
 
     public enum YioKeyCode
     {
-        // 键码 FFI 契约（引擎中立）：数值族 = GLFW 同源码位（Unity KeyCode 沿用同族），
-        // raw u32 透传、core 不解释语义。各引擎后端负责把自家键枚举映射到本族
-        // （Unity：KeyCode 直接同值；Godot：Godot.Key → 本表映射）。加键先加这里再补引擎映射。
         None = 0,
         Enter = 13,
         Escape = 27,
@@ -163,6 +158,7 @@ namespace Yio
         Right = 275,    // RightArrow
         Up = 273,       // UpArrow
         Down = 274,     // DownArrow
+        Home = 278, End = 279,
         A = 97, B = 98, C = 99, D = 100, E = 101, F = 102, G = 103,
         H = 104, I = 105, J = 106, K = 107, L = 108, M = 109,
         N = 110, O = 111, P = 112, Q = 113, R = 114, S = 115,
