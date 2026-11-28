@@ -774,8 +774,16 @@ pub fn sync_animation_players(scene: &mut Scene) {
                 Some((k, ps, _)) => {
                     used.insert(*k);
                     if ps != spec {
-                        remove_keys.push(*k);
-                        insert_specs.push((node, spec.clone()));
+                        let player = &mut scene.players[*k];
+                        if ps.play_state != spec.play_state
+                            || player.play_state == PlayerPlayState::Completed
+                        {
+                            player.play_state = match spec.play_state {
+                                AnimationPlayState::Running => PlayerPlayState::Playing,
+                                AnimationPlayState::Paused => PlayerPlayState::Paused,
+                            };
+                        }
+                        player.spec = spec.clone();
                     }
                 }
                 None => insert_specs.push((node, spec.clone())),
@@ -818,6 +826,7 @@ pub fn sync_animation_players(scene: &mut Scene) {
             continue;
         };
         let mut player = KeyframePlayer::new(node, spec.clone(), rule);
+        player.set_underlying(&scene.nodes[node.to_key()].style);
         if spec.play_state == AnimationPlayState::Paused {
             player.play_state = PlayerPlayState::Paused;
         }
@@ -1024,7 +1033,7 @@ fn push_snap_warning(scene: &mut Scene, node: NodeId, prop: crate::tween::TweenP
         .push(UiEvent::new(node, Signal::TransitionSnap(prop)));
 }
 
-fn size_anim_len(
+pub(crate) fn size_anim_len(
     vp: Option<crate::style::resolved::DeferredLength>,
     dim: &taffy::style::Dimension,
 ) -> Option<crate::scene::AnimLen> {

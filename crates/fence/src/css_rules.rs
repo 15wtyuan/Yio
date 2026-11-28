@@ -622,6 +622,34 @@ fn parse_keyframes_rule(
             sel_parsed.push(s);
         }
         let (inner_clean, inner_hooks) = remove_hook_markers(inner);
+        for decl in DeclarationList::new(&inner_clean).iter() {
+            let prop = decl.name;
+            let reason = if !matches!(
+                prop,
+                "opacity"
+                    | "transform"
+                    | "color"
+                    | "background-color"
+                    | "width"
+                    | "height"
+                    | "flex-grow"
+                    | "box-shadow"
+                    | "animation-timing-function"
+            ) {
+                Some("property is outside the keyframe channels")
+            } else if decl.value.is_some_and(crate::var_check::value_has_var) {
+                Some("variable endpoints cannot be resolved inside keyframes")
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                return Err(Diagnostic::error(
+                    DiagnosticCode::FenceBadCssValue,
+                    format!("@keyframes {name}, {prop}: {reason}"),
+                    locate(after_open + decl.offset),
+                ));
+            }
+        }
         let mut stop_diagnostics = Vec::new();
         let decls = parse_declarations(
             &inner_clean,
@@ -1276,7 +1304,7 @@ mod tests {
 
     #[test]
     fn parse_style_block_keyframes_from_to() {
-        let css = "@keyframes charge { from{filter:brightness(.7)} to{filter:brightness(1)} }";
+        let css = "@keyframes charge { from{opacity:.7} to{opacity:1} }";
         let (_rules, keyframes, diags) = parse_style_block(css);
         assert!(diags.is_empty(), "diags: {diags:?}");
         assert_eq!(keyframes.len(), 1, "应解析出 1 个 @keyframes");
@@ -1286,7 +1314,7 @@ mod tests {
         assert_eq!(kf.stops[0].selector, KeyframeStopSelector::From);
         assert_eq!(kf.stops[1].selector, KeyframeStopSelector::To);
         assert_eq!(kf.stops[0].declarations.len(), 1);
-        assert_eq!(kf.stops[0].declarations[0].prop, "filter");
+        assert_eq!(kf.stops[0].declarations[0].prop, "opacity");
     }
 
     #[test]

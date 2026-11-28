@@ -1760,7 +1760,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "animation" => {
-            style.animation = parse_animation(value);
+            let Some(specs) = try_parse_animation(value) else {
+                return false;
+            };
+            style.animation = specs;
             true
         }
         "animation-name"
@@ -1826,13 +1829,18 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
     }
 }
 
-/// 解析逗号分隔的动画声明。忽略无效项，时长与延迟的单位为秒。
-pub fn parse_animation(value: &str) -> Vec<crate::style::resolved::AnimationSpec> {
-    use crate::style::resolved::AnimationSpec;
+pub fn try_parse_animation(value: &str) -> Option<Vec<crate::style::resolved::AnimationSpec>> {
+    if value.trim().eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
+    }
     split_top_level_commas(value)
         .into_iter()
-        .filter_map(|decl| parse_one_animation(decl.trim()))
-        .collect::<Vec<AnimationSpec>>()
+        .map(parse_one_animation)
+        .collect()
+}
+
+pub fn parse_animation(value: &str) -> Vec<crate::style::resolved::AnimationSpec> {
+    try_parse_animation(value).unwrap_or_default()
 }
 
 /// 没有 animation-name 时，先保存其他长属性，等名称到位后再启动。
@@ -1859,7 +1867,7 @@ fn apply_animation_longhand(
             iteration_count: Some(1),
             direction: AnimationDirection::Normal,
             fill_mode: AnimationFillMode::None,
-            timing_function: crate::tween::Ease::CubicOut,
+            timing_function: css_ease_keyword("ease").unwrap(),
             play_state: AnimationPlayState::Running,
         });
     }
@@ -1874,14 +1882,14 @@ fn apply_animation_longhand(
                 }
             }
             "animation-duration" | "animation-delay" => match parse_time_seconds(value) {
-                Some(secs) => {
+                Some(secs) if prop == "animation-delay" || secs >= 0.0 => {
                     if prop == "animation-duration" {
                         spec.duration = secs;
                     } else {
                         spec.delay = secs;
                     }
                 }
-                None => ok = false,
+                _ => ok = false,
             },
             "animation-timing-function" => match parse_ease(value) {
                 Some(e) => spec.timing_function = e,
@@ -1928,64 +1936,63 @@ fn parse_one_animation(decl: &str) -> Option<crate::style::resolved::AnimationSp
     use crate::style::resolved::{
         AnimationDirection, AnimationFillMode, AnimationPlayState, AnimationSpec,
     };
-    if decl.is_empty() || decl.eq_ignore_ascii_case("none") {
-        return None;
-    }
-    let mut tokens = decl.split_whitespace();
-    let name = tokens.next()?;
-    if !is_valid_animation_name(name) {
-        return None;
-    }
-    let mut spec = AnimationSpec {
-        name: name.to_string(),
-        duration: 0.0,
-        delay: 0.0,
-        iteration_count: Some(1),
-        direction: AnimationDirection::Normal,
-        fill_mode: AnimationFillMode::None,
-        timing_function: crate::tween::Ease::CubicBezier {
-            x1: 0.25,
-            y1: 0.1,
-            x2: 0.25,
-            y2: 1.0,
-        },
-        play_state: AnimationPlayState::Running,
-    };
-    let mut time_count = 0;
-    for tok in tokens {
-        if let Some(secs) = parse_time_seconds(tok) {
-            if time_count == 0 {
-                spec.duration = secs;
-            } else {
-                spec.delay = secs;
+    let mut times = Vec::with_capacity(2);
+    let mut name = None;
+    let mut count = None;
+    let mut direction = None;
+    let mut fill = None;
+    let mut play = None;
+    let mut ease = None;
+    for token in split_top_level_ws(decl) {
+        let t = token.as_str();
+        if let Some(secs) = parse_time_seconds(t) {
+            if times.len() == 2 || (times.is_empty() && secs < 0.0) {
+                return None;
             }
-            time_count += 1;
-        } else if tok.eq_ignore_ascii_case("infinite") {
-            spec.iteration_count = None;
-        } else if tok.chars().all(|c| c.is_ascii_digit()) {
-            spec.iteration_count = tok.parse::<u32>().ok();
-        } else if let Some(e) = parse_ease(tok) {
-            spec.timing_function = e;
-        } else {
-            match tok.to_ascii_lowercase().as_str() {
-                "normal" => spec.direction = AnimationDirection::Normal,
-                "reverse" => spec.direction = AnimationDirection::Reverse,
-                "alternate" => spec.direction = AnimationDirection::Alternate,
-                "alternate-reverse" => spec.direction = AnimationDirection::AlternateReverse,
-                "none" => spec.fill_mode = AnimationFillMode::None,
-                "forwards" => spec.fill_mode = AnimationFillMode::Forwards,
-                "backwards" => spec.fill_mode = AnimationFillMode::Backwards,
-                "both" => spec.fill_mode = AnimationFillMode::Both,
-                "running" => spec.play_state = AnimationPlayState::Running,
-                "paused" => spec.play_state = AnimationPlayState::Paused,
-                _ => {}
+            times.push(secs);
+            continue;
+        }
+        let duplicate = match t {
+            "normal" => direction.replace(AnimationDirection::Normal).is_some(),
+            "reverse" => direction.replace(AnimationDirection::Reverse).is_some(),
+            "alternate" => direction.replace(AnimationDirection::Alternate).is_some(),
+            "alternate-reverse" => direction
+                .replace(AnimationDirection::AlternateReverse)
+                .is_some(),
+            "none" => fill.replace(AnimationFillMode::None).is_some(),
+            "forwards" => fill.replace(AnimationFillMode::Forwards).is_some(),
+            "backwards" => fill.replace(AnimationFillMode::Backwards).is_some(),
+            "both" => fill.replace(AnimationFillMode::Both).is_some(),
+            "running" => play.replace(AnimationPlayState::Running).is_some(),
+            "paused" => play.replace(AnimationPlayState::Paused).is_some(),
+            "infinite" => count.replace(None).is_some(),
+            _ if t.bytes().all(|c| c.is_ascii_digit()) => {
+                count.replace(Some(t.parse().ok()?)).is_some()
             }
+            _ => {
+                if let Some(curve) = parse_ease(t) {
+                    ease.replace(curve).is_some()
+                } else if is_valid_animation_name(t) {
+                    name.replace(token).is_some()
+                } else {
+                    return None;
+                }
+            }
+        };
+        if duplicate {
+            return None;
         }
     }
-    if time_count == 0 {
-        return None;
-    }
-    Some(spec)
+    Some(AnimationSpec {
+        name: name?,
+        duration: *times.first()?,
+        delay: times.get(1).copied().unwrap_or(0.0),
+        iteration_count: count.unwrap_or(Some(1)),
+        direction: direction.unwrap_or(AnimationDirection::Normal),
+        fill_mode: fill.unwrap_or(AnimationFillMode::None),
+        timing_function: ease.unwrap_or_else(|| css_ease_keyword("ease").unwrap()),
+        play_state: play.unwrap_or(AnimationPlayState::Running),
+    })
 }
 
 fn is_valid_animation_name(s: &str) -> bool {
@@ -2053,7 +2060,9 @@ fn parse_one_transition(
     let mut times = Vec::with_capacity(2);
     let mut ease = None;
     let invalid = || {
-        TransitionError::Invalid(format!("invalid transition \"{part}\"; expected one property, a nonnegative duration, optional easing and delay"))
+        TransitionError::Invalid(format!(
+            "invalid transition \"{part}\"; expected one property, a nonnegative duration, optional easing and delay"
+        ))
     };
     for token in split_top_level_ws(part) {
         if let Some(secs) = parse_time_seconds(&token) {
@@ -2062,13 +2071,7 @@ fn parse_one_transition(
             }
             times.push(secs);
         } else if let Some(curve) = parse_ease(&token) {
-            if !matches!(
-                curve,
-                crate::tween::Ease::Linear
-                    | crate::tween::Ease::Step { .. }
-                    | crate::tween::Ease::CubicBezier { .. }
-            ) || ease.replace(curve).is_some()
-            {
+            if ease.replace(curve).is_some() {
                 return Err(invalid());
             }
         } else if let Some((_, channel)) =
@@ -2102,10 +2105,15 @@ fn parse_one_transition(
 }
 
 fn parse_time_seconds(tok: &str) -> Option<f32> {
-    if let Some(num) = tok.strip_suffix("ms") {
-        return num.parse::<f32>().ok().map(|n| n / 1000.0);
-    }
-    tok.strip_suffix('s')?.parse::<f32>().ok()
+    let (number, scale) = tok
+        .strip_suffix("ms")
+        .map(|v| (v, 0.001))
+        .or_else(|| tok.strip_suffix('s').map(|v| (v, 1.0)))?;
+    number
+        .parse::<f32>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .map(|v| v * scale)
 }
 
 /// CSS 与 Yio 扩展的缓动关键字映射。

@@ -20,6 +20,8 @@ def fixtures():
         properties.append(("border-style", style, style))
         properties.extend((prop, f"4px {style} #80b6a0", style)
                           for prop in ("border", "border-top", "border-right", "border-bottom", "border-left"))
+    for decl in ("filter: grayscale(1)", "border-radius: 4px", "opacity: var(--alpha, .5)"):
+        yield "keyframe", decl, f"<style>@keyframes trace {{ to {{ {decl} }} }}</style><div></div>", decl.split(":")[0]
     for prop, value, message in properties:
         decl = f"{prop}: {value}"
         for form, body in (

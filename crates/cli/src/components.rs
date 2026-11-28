@@ -50,9 +50,6 @@ pub fn render(
     root: &Path,
     registry: &ComponentRegistry,
 ) -> Result<(String, String, String), String> {
-    if registry.entries().next().is_none() {
-        return Ok((source.to_owned(), String::new(), String::new()));
-    }
     let source_dir = root.join(file).parent().unwrap().to_path_buf();
     let prefix = format!("{}/", crate::file_reference(root, &source_dir));
     let parent = |file: &str| {
@@ -83,14 +80,14 @@ pub fn render(
                     )
                 }
             };
-            css.push_str(&part.replace("/ws/", &prefix));
+            css.push_str(&crate::preview_easing::for_browser(&part).replace("/ws/", &prefix));
         }
         head.push_str(&format!(
             "<style data-yio-comp-style=\"{tag}\">{css}</style>\n"
         ));
         definitions.insert(
             tag.to_owned(),
-            json!({"src":content,"url":crate::file_reference(&path,&source_dir)}),
+            json!({"src":crate::server::rewrite_style_in_html(&content),"url":crate::file_reference(&path,&source_dir)}),
         );
     }
     let raw = parse_html_to_ir_named(source, file.to_owned());
@@ -105,13 +102,17 @@ pub fn render(
                 let rel = resolve_ws_rel(&parent(file), &href)
                     .ok_or_else(|| format!("invalid stylesheet {href}"))?;
                 let css = fs::read_to_string(root.join(&rel)).map_err(|e| e.to_string())?;
-                if css.contains("::part(") {
-                    let css = absolutize_urls(&rewrite_part_pseudo(&css), &parent(&rel))
+                let translated = crate::preview_easing::for_browser(&css);
+                if css.contains("::part(") || translated != css {
+                    let css = absolutize_urls(&rewrite_part_pseudo(&translated), &parent(&rel))
                         .replace("/ws/", &prefix);
                     source.replace_range(span.start..span.end, &format!("<style>{css}</style>"));
                 }
             }
         }
+    }
+    if definitions.is_empty() {
+        return Ok((source, head, String::new()));
     }
     let data = serde_json::to_string(&definitions)
         .unwrap()

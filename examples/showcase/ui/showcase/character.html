@@ -28,7 +28,7 @@
   .skill-icon { width:40px; height:40px; }
   .skill-name { color:#e0e6ec; font-size:15px; flex-grow:1; }
   .skill-lv { color:#d4a44e; font-size:14px; font-weight:700; }
-  @keyframes charge { from{filter:brightness(.7)} to{filter:brightness(1)} }
+  @keyframes charge { from{opacity:.7} to{opacity:1} }
   [role="progressbar"] { animation:charge 2s infinite alternate; background-color:rgba(26,47,69,0.85); border-radius:4px; overflow:hidden; }
   [role="progressbar"] [data-slot="fill"] { background-color:#5fb4d4; height:100%; }
   </style>

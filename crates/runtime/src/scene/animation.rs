@@ -117,6 +117,7 @@ pub struct KeyframePlayer {
     pub node: NodeId,
     pub spec: AnimationSpec,
     keyframes: KeyframesRule,
+    underlying: AnimatableProps,
     pub elapsed: f32,
     pub last_progress: f32,
     pub iteration: u32,
@@ -133,19 +134,21 @@ impl KeyframePlayer {
         keyframes
             .stops
             .sort_by(|a, b| a.selector.percent().total_cmp(&b.selector.percent()));
-        // Equal stops use the last authored declaration, including its easing and hook.
         keyframes.stops.dedup_by(|later, earlier| {
-            if later.selector.percent() == earlier.selector.percent() {
-                std::mem::swap(later, earlier);
-                true
-            } else {
-                false
-            }
+            if later.selector.percent() != earlier.selector.percent() { return false; }
+            macro_rules! take_later { ($($field:ident),+) => { $(
+                if later.props.$field.is_some() { earlier.props.$field = later.props.$field.take(); }
+            )+ }; }
+            take_later!(opacity, transform, bg_color, text_color, width, height, flex_grow, box_shadow);
+            earlier.timing = later.timing.or(earlier.timing);
+            if later.hook.is_some() { earlier.hook = later.hook.take(); }
+            true
         });
         Self {
             node,
             spec,
             keyframes,
+            underlying: AnimatableProps::default(),
             elapsed: 0.0,
             last_progress: 0.0,
             iteration: 0,
@@ -156,6 +159,20 @@ impl KeyframePlayer {
             fired_hooks: Vec::new(),
             fired_start: false,
         }
+    }
+
+    pub(crate) fn set_underlying(&mut self, style: &crate::style::resolved::ResolvedStyle) {
+        use crate::style::dynamic::size_anim_len;
+        self.underlying = AnimatableProps {
+            opacity: Some(style.opacity),
+            transform: Some(style.transform.clone()),
+            bg_color: Some(style.background_color.unwrap_or([0.0; 4])),
+            text_color: Some(style.color),
+            width: size_anim_len(style.viewport.width, &style.taffy_style.size.width),
+            height: size_anim_len(style.viewport.height, &style.taffy_style.size.height),
+            flex_grow: Some(style.taffy_style.flex_grow),
+            box_shadow: Some(style.box_shadow.clone()),
+        };
     }
 
     pub fn seek(&mut self, time: f32) {
@@ -179,7 +196,12 @@ impl KeyframePlayer {
             self.spec.duration,
             self.spec.iteration_count.map(u64::from),
         );
-        let progress = apply_direction(self.spec.direction, cursor.cycle, cursor.fraction);
+        let fraction = if self.spec.iteration_count == Some(0) {
+            0.0
+        } else {
+            cursor.fraction
+        };
+        let progress = apply_direction(self.spec.direction, cursor.cycle, fraction);
         let completed = cursor.phase == Phase::Finished;
         let iteration_boundary = (cursor.cycle > self.iteration).then(|| cursor.cycle - 1);
         self.iteration = cursor.cycle;
@@ -199,7 +221,12 @@ impl KeyframePlayer {
             ),
         };
         let props = if applied {
-            sample(&self.keyframes, progress, self.spec.timing_function)
+            sample(
+                &self.keyframes,
+                progress,
+                self.spec.timing_function,
+                &self.underlying,
+            )
         } else {
             AnimatableProps::default()
         };
@@ -226,70 +253,88 @@ fn apply_direction(direction: AnimationDirection, iteration: u32, progress: f32)
     }
 }
 
-fn sample(rule: &KeyframesRule, progress: f32, default_ease: Ease) -> AnimatableProps {
+fn sample(
+    rule: &KeyframesRule,
+    progress: f32,
+    default_ease: Ease,
+    base: &AnimatableProps,
+) -> AnimatableProps {
     let stops = &rule.stops;
-    let split = stops.partition_point(|s| s.selector.percent() < progress);
-    let Some(right) = stops.get(split) else {
-        return stops
-            .last()
-            .map_or_else(AnimatableProps::default, |last| last.props.clone());
-    };
-    if split == 0 || right.selector.percent() == progress {
-        return right.props.clone();
+    macro_rules! channel {
+        ($field:ident, $mix:expr) => {
+            sample_channel(
+                stops,
+                progress,
+                default_ease,
+                base.$field.as_ref(),
+                |p| p.$field.as_ref(),
+                $mix,
+            )
+        };
     }
-    let left = &stops[split - 1];
-    let from = left.selector.percent();
-    let fraction = (progress - from) / (right.selector.percent() - from);
-    let eased = left.timing.unwrap_or(default_ease).evaluate(fraction, 1.0);
-    lerp_props(&left.props, &right.props, eased)
-}
-
-/// 颜色与透明度只有一端声明时保持该端。缺失的变换分量则按单位变换插值。
-fn lerp_props(from: &AnimatableProps, to: &AnimatableProps, t: f32) -> AnimatableProps {
+    fn number(a: &f32, b: &f32, t: f32) -> f32 {
+        a + (b - a) * t
+    }
+    fn length(a: &AnimLen, b: &AnimLen, t: f32) -> AnimLen {
+        if a.domain == b.domain {
+            AnimLen {
+                domain: a.domain,
+                value: number(&a.value, &b.value, t),
+            }
+        } else if t < 0.5 {
+            *a
+        } else {
+            *b
+        }
+    }
     AnimatableProps {
-        opacity: lerp_opt_hold(from.opacity, to.opacity, t),
-        bg_color: lerp_opt4_hold(from.bg_color, to.bg_color, t),
-        text_color: lerp_opt4_hold(from.text_color, to.text_color, t),
-        transform: match (&from.transform, &to.transform) {
-            (Some(a), Some(b)) => Some(a.interpolate(b, t)),
-            (Some(a), None) => Some(a.interpolate(&TransformAnim::default(), t)),
-            (None, Some(b)) => Some(TransformAnim::default().interpolate(b, t)),
-            (None, None) => None,
-        },
-        width: lerp_len_hold(from.width, to.width, t),
-        height: lerp_len_hold(from.height, to.height, t),
-        flex_grow: lerp_opt_hold(from.flex_grow, to.flex_grow, t),
-        box_shadow: match (&from.box_shadow, &to.box_shadow) {
-            (Some(a), Some(b)) => Some(crate::tween::lerp_shadow_list(a, b, t)),
-            (a, b) => a.clone().or_else(|| b.clone()),
-        },
+        opacity: channel!(opacity, number),
+        transform: channel!(transform, TransformAnim::interpolate),
+        bg_color: channel!(bg_color, |a, b, t| lerp_arr4(*a, *b, t)),
+        text_color: channel!(text_color, |a, b, t| lerp_arr4(*a, *b, t)),
+        width: channel!(width, length),
+        height: channel!(height, length),
+        flex_grow: channel!(flex_grow, number),
+        box_shadow: channel!(box_shadow, |a, b, t| crate::tween::lerp_shadow_list(
+            a, b, t
+        )),
     }
 }
 
-/// 长度在相同单位内插值。不同单位间在中点切换。
-fn lerp_len_hold(a: Option<AnimLen>, b: Option<AnimLen>, t: f32) -> Option<AnimLen> {
-    match (a, b) {
-        (Some(x), Some(y)) if x.domain == y.domain => Some(AnimLen {
-            domain: x.domain,
-            value: x.value + (y.value - x.value) * t,
-        }),
-        (Some(x), Some(y)) => Some(if t < 0.5 { x } else { y }),
-        (a, b) => a.or(b),
+// Each property has its own stops. Missing end stops use the underlying style.
+fn sample_channel<T: Clone>(
+    stops: &[KeyframeStop],
+    progress: f32,
+    ease: Ease,
+    base: Option<&T>,
+    value: impl Fn(&AnimatableProps) -> Option<&T>,
+    mix: impl Fn(&T, &T, f32) -> T,
+) -> Option<T> {
+    let mut left = None;
+    let mut right = None;
+    for stop in stops {
+        let Some(v) = value(&stop.props) else {
+            continue;
+        };
+        let position = stop.selector.percent();
+        if position <= progress {
+            left = Some((position, v, stop.timing.unwrap_or(ease)));
+        } else {
+            right = Some((position, v));
+            break;
+        }
     }
-}
-
-fn lerp_opt_hold(a: Option<f32>, b: Option<f32>, t: f32) -> Option<f32> {
-    match (a, b) {
-        (Some(x), Some(y)) => Some(x + (y - x) * t),
-        _ => a.or(b),
+    if left.is_none() && right.is_none() {
+        return None;
     }
-}
-
-fn lerp_opt4_hold(a: Option<[f32; 4]>, b: Option<[f32; 4]>, t: f32) -> Option<[f32; 4]> {
-    match (a, b) {
-        (Some(x), Some(y)) => Some(lerp_arr4(x, y, t)),
-        _ => a.or(b),
+    let fallback = left.map(|(_, v, _)| v).or_else(|| right.map(|(_, v)| v))?;
+    let (from, a, curve) = left.unwrap_or((0.0, base.unwrap_or(fallback), ease));
+    let (to, b) = right.unwrap_or((1.0, base.unwrap_or(fallback)));
+    if to <= from {
+        return Some(a.clone());
     }
+    let t = curve.evaluate((progress - from) / (to - from), 1.0);
+    Some(mix(a, b, t))
 }
 
 fn lerp_arr4(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
@@ -377,6 +422,7 @@ pub fn play_programmatic_with_duration(
         play_state: AnimationPlayState::Running,
     };
     let mut player = KeyframePlayer::new(node, spec.clone(), rule);
+    player.set_underlying(&scene.get(node)?.style);
     player.programmatic = true;
     let first = player.advance(0.0);
     let key = scene.players.insert(player);
@@ -463,12 +509,12 @@ impl KeyframePlayer {
         let first = !self.fired_start;
         let was_complete = self.play_state == PlayerPlayState::Completed;
         let frame = self.advance(dt);
+        if self.elapsed < self.spec.delay || (was_complete && !first) {
+            return frame;
+        }
         if first {
             self.fired_start = true;
             self.emit(key, AnimationPhase::Start, names, out);
-        }
-        if self.elapsed < self.spec.delay || (was_complete && !first) {
-            return frame;
         }
         let mut from = if first || in_delay {
             apply_direction(self.spec.direction, old_cycle, 0.0)
@@ -876,6 +922,51 @@ mod restart_tests {
     }
 
     #[test]
+    fn sparse_stops_share_the_underlying_value_and_duplicate_offsets_cascade_by_property() {
+        let (mut scene, ids) = scene_with_animated_nodes(1);
+        let node = ids[0];
+        scene.get_mut(node).unwrap().style.opacity = 0.25;
+        scene.get_mut(node).unwrap().style.animation[0].duration = 1.0;
+        let stop = |percent, props| KeyframeStop {
+            selector: KeyframeStopSelector::Percent(percent),
+            props,
+            timing: None,
+            hook: None,
+        };
+        let mut rule = rule();
+        rule.stops = vec![
+            stop(
+                50,
+                AnimatableProps {
+                    opacity: Some(0.75),
+                    ..Default::default()
+                },
+            ),
+            stop(
+                50,
+                AnimatableProps {
+                    flex_grow: Some(2.0),
+                    ..Default::default()
+                },
+            ),
+            stop(
+                100,
+                AnimatableProps {
+                    opacity: Some(1.0),
+                    ..Default::default()
+                },
+            ),
+        ];
+        scene.keyframes.insert("fade".into(), rule);
+        crate::style::dynamic::sync_animation_players(&mut scene);
+        update_all(&mut scene, 0.25, &mut Vec::new());
+        assert_eq!(scene.anim.get(node).unwrap().opacity, Some(0.5));
+        update_all(&mut scene, 0.25, &mut Vec::new());
+        assert_eq!(scene.anim.get(node).unwrap().flex_grow, Some(2.0));
+        assert_eq!(scene.anim.get(node).unwrap().opacity, Some(0.75));
+    }
+
+    #[test]
     fn per_stop_timing_applies_to_segment() {
         let kf = KeyframesRule {
             name: "mix".into(),
@@ -909,15 +1000,15 @@ mod restart_tests {
                 },
             ],
         };
-        let mid1 = sample(&kf, 0.25, Ease::Linear);
+        let mid1 = sample(&kf, 0.25, Ease::Linear, &AnimatableProps::default());
         assert!((mid1.opacity.unwrap() - 0.25).abs() < 1e-5);
-        let mid2 = sample(&kf, 0.75, Ease::Linear);
+        let mid2 = sample(&kf, 0.75, Ease::Linear, &AnimatableProps::default());
         assert!(
             (mid2.opacity.unwrap() - 0.5).abs() < 1e-5,
             "step-end 段内保持段首值，got {}",
             mid2.opacity.unwrap()
         );
-        let end = sample(&kf, 1.0, Ease::Linear);
+        let end = sample(&kf, 1.0, Ease::Linear, &AnimatableProps::default());
         assert!((end.opacity.unwrap() - 1.0).abs() < 1e-5);
     }
 
@@ -986,7 +1077,12 @@ mod restart_tests {
                 },
             ],
         };
-        let mid = sample(&kf, 0.5, crate::tween::Ease::Linear);
+        let mid = sample(
+            &kf,
+            0.5,
+            crate::tween::Ease::Linear,
+            &AnimatableProps::default(),
+        );
         let w = mid.width.expect("width 通道采样");
         assert_eq!(w.domain, LenDomain::Px);
         assert!((w.value - 100.0).abs() < 1e-5, "px 同域半程 = 100");
@@ -1023,13 +1119,23 @@ mod restart_tests {
                 },
             ],
         };
-        let before = sample(&kf, 0.49, crate::tween::Ease::Linear);
+        let before = sample(
+            &kf,
+            0.49,
+            crate::tween::Ease::Linear,
+            &AnimatableProps::default(),
+        );
         assert_eq!(
             before.width.unwrap().domain,
             LenDomain::Px,
             "t<0.5 取 from 域"
         );
-        let after = sample(&kf, 0.5, crate::tween::Ease::Linear);
+        let after = sample(
+            &kf,
+            0.5,
+            crate::tween::Ease::Linear,
+            &AnimatableProps::default(),
+        );
         assert_eq!(
             after.width.unwrap().domain,
             LenDomain::Pct,
@@ -1089,7 +1195,12 @@ mod restart_tests {
                 },
             ],
         };
-        let mid = sample(&kf, 0.5, crate::tween::Ease::Linear);
+        let mid = sample(
+            &kf,
+            0.5,
+            crate::tween::Ease::Linear,
+            &AnimatableProps::default(),
+        );
         let list = mid.box_shadow.expect("box-shadow 通道采样");
         assert_eq!(list.len(), 2, "补齐空阴影成对");
         assert!(

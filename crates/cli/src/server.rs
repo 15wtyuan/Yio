@@ -537,7 +537,7 @@ fn serve_comp_style(shared: &Shared, rest: &str) -> Response {
         css.push('\n');
     }
     let body = css;
-    let body = rewrite_env_to_vars(&body);
+    let body = rewrite_preview_css(&body);
     Response::new(200, "OK", "text/css; charset=utf-8", body)
 }
 
@@ -593,7 +593,7 @@ fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) ->
     let mut resp = match std::fs::read(&canon) {
         Ok(b) => {
             let body = if mime.starts_with("text/css") {
-                rewrite_env_to_vars(&crate::components::rewrite_part_pseudo(
+                rewrite_preview_css(&crate::components::rewrite_part_pseudo(
                     &String::from_utf8_lossy(&b),
                 ))
                 .into_bytes()
@@ -760,15 +760,16 @@ fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
 }
 
 /// 预览通过 CSS 变量模拟安全区，由设备预设给出四边的实际值。
-pub(crate) fn rewrite_env_to_vars(css: &str) -> String {
-    css.replace("env(safe-area-inset-top)", "var(--yio-safe-top, 0px)")
+pub(crate) fn rewrite_preview_css(css: &str) -> String {
+    crate::preview_easing::for_browser(css)
+        .replace("env(safe-area-inset-top)", "var(--yio-safe-top, 0px)")
         .replace("env(safe-area-inset-right)", "var(--yio-safe-right, 0px)")
         .replace("env(safe-area-inset-bottom)", "var(--yio-safe-bottom, 0px)")
         .replace("env(safe-area-inset-left)", "var(--yio-safe-left, 0px)")
 }
 
 /// 只改写样式表与行内 style，游戏脚本和页面正文保持原样。
-fn rewrite_env_in_html(html: &str) -> String {
+pub(crate) fn rewrite_style_in_html(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut out = String::with_capacity(html.len());
     let mut i = 0;
@@ -781,7 +782,7 @@ fn rewrite_env_in_html(html: &str) -> String {
             && open_end <= close_at
         {
             out.push_str(&html[i..open_end]);
-            out.push_str(&rewrite_env_to_vars(&html[open_end..close_at]));
+            out.push_str(&rewrite_preview_css(&html[open_end..close_at]));
             i = close_at;
             continue;
         }
@@ -832,7 +833,7 @@ fn rewrite_env_in_tag(tag: &str) -> String {
         };
         let val_end = val_start + rel;
         out.push_str(&tag[consumed..val_start]);
-        out.push_str(&rewrite_env_to_vars(&tag[val_start..val_end]));
+        out.push_str(&rewrite_preview_css(&tag[val_start..val_end]));
         consumed = val_end;
         match lower[consumed..].find("style=") {
             Some(next) => at = consumed + next,
@@ -849,7 +850,7 @@ fn rewrite_part_pseudo_in_html(html: &str) -> String {
 }
 
 pub fn inject_preview_scripts(html: &str, page_dir: &Path, stem: &str, fonts_css: &str) -> String {
-    let html = &rewrite_env_in_html(html);
+    let html = &rewrite_style_in_html(html);
     let html = insert_fonts_style(html, fonts_css);
     let mut tags = String::from(
         r#"<script type="module">import {ready} from "/yio-preview/lib/boot.js"; await ready;"#,

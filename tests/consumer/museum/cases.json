@@ -172,6 +172,18 @@
     {"click":"variant","wait_ms":2200,"checks":[{"id":"bar","size":[64,24],"at":[4,4],"color":"506050"},{"id":"chip","relative":"chip-rail","pos":[0,0]}]},
     {"click":"variant","wait_ms":3000,"checks":[{"id":"bar","size":[160,24],"at":[4,4],"color":"b0c0b0"},{"id":"chip","relative":"chip-rail","pos":[136,0]}]}
   ],
+  "A03": [
+    {"checks":[{"id":"line","relative":"line-rail","pos":[40.0,3]},{"id":"split","relative":"split-rail","pos":[0,3]},{"id":"back","relative":"back-rail","pos":[130.79,3]},{"id":"elastic","relative":"elastic-rail","pos":[145.86,3]},{"id":"bounce","relative":"bounce-rail","pos":[75.62,3]},{"id":"loop","relative":"loop-rail","pos":[120,3]}]},
+    {"click":"variant","checks":[{"id":"line","relative":"line-rail","pos":[120.0,3]},{"id":"split","relative":"split-rail","pos":[80.0,3]},{"id":"back","relative":"back-rail","pos":[170.26,3]},{"id":"elastic","relative":"elastic-rail","pos":[160.88,3]},{"id":"bounce","relative":"bounce-rail","pos":[155.62,3]},{"id":"loop","relative":"loop-rail","pos":[40,3]}]},
+    {"click":"toggle-reverse","checks":[{"id":"line","relative":"line-rail","pos":[40.0,3]},{"id":"split","relative":"split-rail","pos":[0,3]},{"id":"back","relative":"back-rail","pos":[130.79,3]},{"id":"elastic","relative":"elastic-rail","pos":[145.86,3]},{"id":"bounce","relative":"bounce-rail","pos":[75.62,3]},{"id":"loop","relative":"loop-rail","pos":[120,3]}]},
+    {"click":"toggle-finished","checks":[{"id":"loop","relative":"loop-rail","pos":[160,3]}]},
+    {"click":"toggle-released","checks":[{"id":"loop","relative":"loop-rail","pos":[16,3]}]},
+    {"click":"reset","checks":[{"id":"line","relative":"line-rail","pos":[40.0,3]},{"id":"split","relative":"split-rail","pos":[0,3]},{"id":"back","relative":"back-rail","pos":[130.79,3]},{"id":"elastic","relative":"elastic-rail","pos":[145.86,3]},{"id":"bounce","relative":"bounce-rail","pos":[75.62,3]},{"id":"loop","relative":"loop-rail","pos":[120,3]}]},
+    {"click":"toggle-live","wait_ms":240,"checks":[{"id":"line","relative":"line-rail","pos":[[64,116],3]}]},
+    {"click":"toggle-live","wait_ms":300,"checks":[{"id":"line","relative":"line-rail","pos":[[65,140],3]}]},
+    {"click":"toggle-live","wait_ms":2200,"checks":[{"id":"line","relative":"line-rail","pos":[160,3]}]},
+    {"click":"play-events","wait_ms":1100,"checks":[{"id":"events-reading","text":"开始 / 25% / half / 结束"},{"id":"iteration-reading","text":"重复 1"},{"id":"event-target","relative":"events-rail","pos":[160,3]}]}
+  ],
   "A04": [
     {"checks":[{"id":"plate","at":[3,5],"color":"e04040"},{"id":"art","at":[3,5],"color":"409860"},{"id":"cost","at":[16,20],"color":"f8b934"},{"id":"first-ink","at":[4,5],"color":"4080c0"}]},
     {"click":"variant","wait_ms":1000,"checks":[{"id":"plate","at":[3,5],"color":["9b4848","bb5757"]},{"id":"art","at":[3,5],"color":["528868","679575"]},{"id":"cost","at":[16,20],"color":["d7b95c","e9bd85"]}]},

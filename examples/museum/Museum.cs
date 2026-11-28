@@ -53,6 +53,7 @@ public partial class Museum : Godot.Node
         if (name == "H01") BindStageSpecimen();
         if (name == "H02") BindProjectionSpecimen();
         if (name == "H03") BindShaderSpecimen();
+        if (name == "A03") BindAnimationSpecimen();
         foreach (var button in page.Query<Yio.Button>())
         {
             string id = button.Id;

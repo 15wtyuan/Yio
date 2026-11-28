@@ -715,38 +715,7 @@ pub fn find_shorthand(name: &str) -> Option<&'static ShorthandSpec> {
 
 /// 校验动画简写，逗号分隔的每一段各自描述一个动画。
 pub fn validate_animation_value(value: &str) -> bool {
-    let v = value.trim();
-    if v.is_empty() {
-        return false;
-    }
-    yio_core::style::mapping::split_top_level_commas(v)
-        .into_iter()
-        .all(|decl| validate_one_animation_decl(decl.trim()))
-}
-
-fn validate_one_animation_decl(decl: &str) -> bool {
-    if decl.is_empty() {
-        return false;
-    }
-    if decl.eq_ignore_ascii_case("none") {
-        return true;
-    }
-    let mut tokens = decl.split_whitespace();
-    let Some(name) = tokens.next() else {
-        return false;
-    };
-    if !is_valid_animation_name(name) {
-        return false;
-    }
-    let mut saw_time = false;
-    for tok in tokens {
-        if is_time_token(tok) {
-            saw_time = true;
-        } else if !is_animation_keyword(tok) {
-            return false;
-        }
-    }
-    saw_time
+    yio_core::style::mapping::try_parse_animation(value).is_some()
 }
 
 pub fn parse_animation_value(value: &str) -> Vec<AnimationSpec> {
@@ -755,58 +724,6 @@ pub fn parse_animation_value(value: &str) -> Vec<AnimationSpec> {
 
 pub fn parse_transition_value(value: &str) -> Vec<TransitionSpec> {
     yio_core::style::mapping::parse_transition(value)
-}
-
-fn is_valid_animation_name(s: &str) -> bool {
-    let mut chars = s.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if !(first.is_ascii_alphabetic() || first == '_' || first == '-') {
-        return false;
-    }
-    if first == '-' {
-        match chars.next() {
-            Some('-') => return false,
-            Some(c) if !(c.is_ascii_alphanumeric() || c == '_' || c == '-') => return false,
-            None => return false,
-            _ => {}
-        }
-    }
-    s.chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-}
-
-fn is_time_token(s: &str) -> bool {
-    let stripped = s.strip_suffix("ms").or_else(|| s.strip_suffix("s"));
-    let Some(num_part) = stripped else {
-        return false;
-    };
-    !num_part.is_empty() && num_part.chars().all(|c| c.is_ascii_digit() || c == '.')
-}
-
-fn is_animation_keyword(s: &str) -> bool {
-    matches!(
-        s.trim().to_ascii_lowercase().as_str(),
-        |"infinite"| "linear"
-            | "ease"
-            | "ease-in"
-            | "ease-out"
-            | "ease-in-out"
-            | "step-start"
-            | "step-end"
-            | "none"
-            | "forwards"
-            | "backwards"
-            | "both"
-            | "normal"
-            | "reverse"
-            | "alternate"
-            | "alternate-reverse"
-            | "running"
-            | "paused"
-    ) || s.chars().all(|c| c.is_ascii_digit())
-        || yio_core::style::mapping::parse_ease(s.trim()).is_some()
 }
 
 #[cfg(test)]

@@ -263,3 +263,18 @@ fn inline_transition_bakes_into_base_style() {
         }
     );
 }
+
+#[test]
+fn duration_first_negative_delay_and_spaced_bezier_share_the_package_grammar() {
+    let s = &parse_animation_value("2s cubic-bezier(.3, .1, .7, 1) -.4s pulse")[0];
+    assert_eq!(s.name, "pulse");
+    assert!((s.delay + 0.4).abs() < 1e-6);
+    for bad in [
+        "pulse -1s",
+        "pulse 100ms 100ms 1s",
+        "pulse 1s paused running",
+        "pulse 1s, typo 2s ghost",
+    ] {
+        assert!(!validate_animation_value(bad), "{bad}");
+    }
+}

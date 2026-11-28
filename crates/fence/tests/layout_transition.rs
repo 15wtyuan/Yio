@@ -106,7 +106,9 @@ fn transition_all_must_name_its_channels() {
 
 #[test]
 fn named_channels_accept_timing_first_and_commas_in_bezier() {
-    let errs = errors("<div style=\"width:24px; transition: .3s cubic-bezier(.2, .4, .6, .8) width -20ms, box-shadow .2s, ease flex-grow .4s\"></div>");
+    let errs = errors(
+        "<div style=\"width:24px; transition: .3s cubic-bezier(.2, .4, .6, .8) width -20ms, box-shadow .2s, ease flex-grow .4s\"></div>",
+    );
     assert!(errs.is_empty(), "{errs:?}");
 }
 
@@ -137,6 +139,10 @@ fn resolved_variables_keep_the_same_channel_and_endpoint_checks() {
         .fast { --speed:50ms; }</style><div class="card"></div>"#,
     );
     assert!(allowed.is_empty(), "{allowed:?}");
+    assert!(errors(
+        r#"<style>.card { transition:opacity 1s ease-out-back; }</style><div class="card"></div>"#
+    )
+    .is_empty());
     let fallback = errors(r#"<div style="transition:opacity var(--time, .3s)"></div>"#);
     assert!(fallback.is_empty(), "{fallback:?}");
     for src in [
@@ -144,7 +150,7 @@ fn resolved_variables_keep_the_same_channel_and_endpoint_checks() {
         r#"<div style="transition:var(--unknown) 1s"></div>"#,
         r#"<style>.card { --channel:opacity; transition:var(--channel) 1s; } .alt { --channel:margin; }</style><div class="card"></div>"#,
         r#"<style>.card { width:20px; --channel:width; transition:var(--channel) 1s; } .card:hover { width:auto; }</style><div class="card"></div>"#,
-        r#"<style>.card { transition:opacity 1s ease-out-back; }</style><div class="card"></div>"#,
+        r#"<style>.card { transition:opacity 1s unsupported-ease; }</style><div class="card"></div>"#,
     ] {
         assert!(!errors(src).is_empty(), "{src}");
     }

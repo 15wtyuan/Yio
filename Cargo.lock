@@ -835,6 +835,7 @@ dependencies = [
  "yio-core",
  "yio-fence",
  "yio-project",
+ "yio-runtime",
 ]
 
 [[package]]

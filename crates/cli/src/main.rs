@@ -4,6 +4,7 @@ mod html;
 mod install;
 mod managed;
 mod preview_comp_style;
+mod preview_easing;
 mod resources;
 mod server;
 mod verify;
@@ -473,7 +474,8 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
             body.push_str(include_str!("../templates/preview/lib/controls.js"));
             body.push_str("\nwireControls();</script>");
             head.push_str(&component_css);
-            let mut preview = html::preview_document(&source, &head);
+            let mut preview =
+                html::preview_document(&server::rewrite_style_in_html(&source), &head);
             if !body.is_empty() {
                 let end = preview
                     .to_ascii_lowercase()
