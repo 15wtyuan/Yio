@@ -58,7 +58,10 @@ impl Scene {
         flags.set(NodeFlags::DISABLED, source.disabled);
         flags.set(NodeFlags::SCOPE_ROOT, root || source.component_scope);
         // A template's blueprint is accessible through GetTemplate, outside live descendant queries.
-        flags.set(NodeFlags::LOOKUP_SCOPE, root || source.component_scope || source.kind == NodeKind::Template);
+        flags.set(
+            NodeFlags::LOOKUP_SCOPE,
+            root || source.component_scope || source.kind == NodeKind::Template,
+        );
         flags.set(NodeFlags::HOST_IN_PARENT_SCOPE, source.component_scope);
         let id = self.spawn(node, source.control_init.as_ref());
         if let Some(text) = &source.content {

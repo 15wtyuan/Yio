@@ -201,8 +201,14 @@ fn compute(
         computed.inherit(&parent.style);
     }
     let border = &mut computed.style.taffy_style.border;
-    for (width, style) in [&mut border.top, &mut border.right, &mut border.bottom, &mut border.left]
-        .into_iter().zip(computed.style.border_style)
+    for (width, style) in [
+        &mut border.top,
+        &mut border.right,
+        &mut border.bottom,
+        &mut border.left,
+    ]
+    .into_iter()
+    .zip(computed.style.border_style)
     {
         if style == super::resolved::BorderStyle::None {
             *width = taffy::style::LengthPercentage::length(0.);

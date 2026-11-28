@@ -1,6 +1,8 @@
 use crate::event::{Signal, UiEvent};
-use crate::input::{activation_disabled, focus_node, KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT,
-    KEY_RETURN, KEY_RIGHT, KEY_SPACE, KEY_UP};
+use crate::input::{
+    activation_disabled, focus_node, KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT, KEY_RETURN, KEY_RIGHT,
+    KEY_SPACE, KEY_UP,
+};
 use crate::scene::node::{ControlState, NodeId, Scene};
 
 use super::roles::ROLE_TAB;
@@ -101,16 +103,24 @@ pub(crate) fn on_tablist_key(
     let seed = focused_tab_index(scene, tablist).unwrap_or(current);
     let enabled: Vec<_> = tabs(scene, tablist)
         .enumerate()
-        .filter(|(_, id)| !activation_disabled(scene, *id)
-            && scene.get(*id).is_some_and(|n| crate::scene::stacking::screen_node(scene, n)))
+        .filter(|(_, id)| {
+            !activation_disabled(scene, *id)
+                && scene
+                    .get(*id)
+                    .is_some_and(|n| crate::scene::stacking::screen_node(scene, n))
+        })
         .collect();
     let next = match key_code {
         KEY_HOME => enabled.first(),
         KEY_END => enabled.last(),
         _ if delta < 0 => enabled.iter().rev().find(|(idx, _)| *idx < seed),
         _ => enabled.iter().find(|(idx, _)| *idx > seed),
-    }.or_else(|| enabled.iter().find(|(idx, _)| *idx == seed)).copied();
-    let Some((target_idx, target)) = next else { return true };
+    }
+    .or_else(|| enabled.iter().find(|(idx, _)| *idx == seed))
+    .copied();
+    let Some((target_idx, target)) = next else {
+        return true;
+    };
     if !manual {
         set_tablist_selected_index(scene, tablist, target_idx, out);
     }

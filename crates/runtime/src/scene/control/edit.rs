@@ -37,8 +37,15 @@ pub(crate) fn single_line_inset(node: &crate::scene::Node, layout: &TextLayout) 
         return 0.0;
     }
     let css = &node.style.taffy_style;
-    let edges: f32 = [css.border.top, css.border.bottom, css.padding.top, css.padding.bottom]
-        .into_iter().map(crate::render::resolve_lp).sum();
+    let edges: f32 = [
+        css.border.top,
+        css.border.bottom,
+        css.padding.top,
+        css.padding.bottom,
+    ]
+    .into_iter()
+    .map(crate::render::resolve_lp)
+    .sum();
     ((node.layout_rect.h - edges - layout.text_height) * 0.5).max(0.0)
 }
 
@@ -66,8 +73,11 @@ pub(crate) fn caret_rect(
     };
     Some(crate::scene::Rect {
         x: left + aligned + x - edit.view_x,
-        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top)
-            + single_line_inset(node, layout) + line.y - edit.view_y,
+        y: resolve_lp(css.border.top)
+            + resolve_lp(css.padding.top)
+            + single_line_inset(node, layout)
+            + line.y
+            - edit.view_y,
         w: 1.0,
         h: line.height,
     })

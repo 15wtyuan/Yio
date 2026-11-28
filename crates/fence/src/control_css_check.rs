@@ -22,7 +22,8 @@ fn node_role(el: &IrElement) -> Option<&str> {
 }
 
 fn is_control(el: &IrElement) -> bool {
-    matches!(el.tag.as_str(), "input" | "textarea") || node_role(el).is_some_and(|r| CONTROL_ROLES.contains(&r))
+    matches!(el.tag.as_str(), "input" | "textarea")
+        || node_role(el).is_some_and(|r| CONTROL_ROLES.contains(&r))
 }
 
 fn any_rule_matches(rules: &[DynamicRule], tree: &IrTree, node_idx: usize) -> bool {
@@ -250,9 +251,9 @@ fn fix_hint_for(el: &IrElement) -> String {
              `[aria-checked]` attribute selector to style checked/unchecked states — there is \
              no separate check-mark child element."
         ),
-        _ if matches!(tag, "input" | "textarea") => format!(
-            "Style <{tag}> with a background or border and a visible caret-color."
-        ),
+        _ if matches!(tag, "input" | "textarea") => {
+            format!("Style <{tag}> with a background or border and a visible caret-color.")
+        }
         Some("spinbutton") => format!(
             "Provide CSS for <{tag}> (background/border and caret-color so the number field is \
              visible)."

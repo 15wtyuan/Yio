@@ -55,7 +55,9 @@ pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<UiEv
         return out;
     };
     match state {
-        ControlState::Toggle { .. } | ControlState::Radio { .. } => activate_checked(scene, id, &mut out),
+        ControlState::Toggle { .. } | ControlState::Radio { .. } => {
+            activate_checked(scene, id, &mut out)
+        }
         ControlState::Slider { .. } => {
             if let Some(ControlState::Slider { dragging, .. }) = scene.controls.get_mut(id) {
                 *dragging = true;
@@ -257,7 +259,9 @@ pub fn set_checked(scene: &mut Scene, id: NodeId, value: bool) -> Option<bool> {
         for (other, state) in scene.controls.0.iter_mut() {
             if *other != id {
                 if let ControlState::Radio { name, checked } = state {
-                    if *name == group { *checked = false; }
+                    if *name == group {
+                        *checked = false;
+                    }
                 }
             }
         }
@@ -287,8 +291,13 @@ pub(crate) fn on_choice_key(
     down: bool,
     out: &mut Vec<UiEvent>,
 ) -> bool {
-    use crate::input::{activation_disabled, focus_node, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_UP};
-    if !matches!(scene.controls.get(id), Some(ControlState::Toggle { .. } | ControlState::Radio { .. })) {
+    use crate::input::{
+        activation_disabled, focus_node, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_UP,
+    };
+    if !matches!(
+        scene.controls.get(id),
+        Some(ControlState::Toggle { .. } | ControlState::Radio { .. })
+    ) {
         return false;
     }
     if key == KEY_SPACE {
@@ -299,25 +308,36 @@ pub(crate) fn on_choice_key(
         }
         return true;
     }
-    let Some(ControlState::Radio { name, .. }) = scene.controls.get(id) else { return false };
+    let Some(ControlState::Radio { name, .. }) = scene.controls.get(id) else {
+        return false;
+    };
     if !down || !matches!(key, KEY_DOWN | KEY_UP | KEY_RIGHT | KEY_LEFT) {
         return false;
     }
     let mut radios = Vec::new();
     let mut pending: Vec<_> = scene.roots.iter().rev().copied().collect();
     while let Some(candidate) = pending.pop() {
-        let Some(node) = scene.get(candidate) else { continue };
-        if !crate::scene::stacking::screen_node(scene, node) || activation_disabled(scene, candidate) {
+        let Some(node) = scene.get(candidate) else {
+            continue;
+        };
+        if !crate::scene::stacking::screen_node(scene, node)
+            || activation_disabled(scene, candidate)
+        {
             continue;
         }
-        if matches!(scene.controls.get(candidate), Some(ControlState::Radio { name: group, .. }) if group == name) {
+        if matches!(scene.controls.get(candidate), Some(ControlState::Radio { name: group, .. }) if group == name)
+        {
             radios.push(candidate);
         }
         pending.extend(node.children.iter().rev().copied());
     }
     if let Some(index) = radios.iter().position(|candidate| *candidate == id) {
         let len = radios.len();
-        let offset = if matches!(key, KEY_UP | KEY_LEFT) { len - 1 } else { 1 };
+        let offset = if matches!(key, KEY_UP | KEY_LEFT) {
+            len - 1
+        } else {
+            1
+        };
         let next = radios[(index + offset) % len];
         focus_node(scene, Some(next), out);
         activate_checked(scene, next, out);
@@ -360,9 +380,23 @@ fn slider_pos_to_value(scene: &Scene, slider: NodeId, pos: [f32; 2]) -> Option<f
     Some(v.clamp(min, max))
 }
 
-pub(crate) fn on_slider_key(scene: &mut Scene, id: NodeId, key: u32, out: &mut Vec<UiEvent>) -> bool {
+pub(crate) fn on_slider_key(
+    scene: &mut Scene,
+    id: NodeId,
+    key: u32,
+    out: &mut Vec<UiEvent>,
+) -> bool {
     use crate::input::{KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT, KEY_RIGHT, KEY_UP};
-    let Some(ControlState::Slider { value, min, max, step, .. }) = scene.controls.get(id) else {return false};
+    let Some(ControlState::Slider {
+        value,
+        min,
+        max,
+        step,
+        ..
+    }) = scene.controls.get(id)
+    else {
+        return false;
+    };
     let increment = if *step > 0.0 { *step } else { 1.0 };
     let next = match key {
         KEY_LEFT | KEY_DOWN => *value - increment,

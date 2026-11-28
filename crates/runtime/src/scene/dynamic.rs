@@ -123,7 +123,11 @@ pub fn set_image_texture(scene: &mut Scene, node: NodeId, slot: u64) -> Result<(
 }
 
 pub(crate) fn image_draw_path(src: String, slot: u64) -> String {
-    if slot == 0 { src } else { format!("yio-texture://{slot}") }
+    if slot == 0 {
+        src
+    } else {
+        format!("yio-texture://{slot}")
+    }
 }
 
 /// 只写入行内覆盖支持的属性。先检查属性位，避免后续操作意外应用先前忽略的值。

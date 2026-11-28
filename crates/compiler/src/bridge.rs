@@ -25,7 +25,10 @@ pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
     let mut nodes = Vec::new();
     for (index, node) in parsed.tree.nodes.iter().enumerate() {
         let parent = node.parent.and_then(|p| indices[p.0]);
-        if node.parent.is_some_and(|p| textarea_element(&parsed.tree.nodes[p.0].kind)) {
+        if node
+            .parent
+            .is_some_and(|p| textarea_element(&parsed.tree.nodes[p.0].kind))
+        {
             continue;
         }
         if let Some(template) = lower_node(parsed, index, parent)? {
@@ -335,7 +338,9 @@ pub(crate) fn extract_control_init(
         }),
         NodeKind::TextField | NodeKind::TextArea => {
             let value = if kind == NodeKind::TextField {
-                attr(el, "value").unwrap_or_default().replace(['\r', '\n'], "")
+                attr(el, "value")
+                    .unwrap_or_default()
+                    .replace(['\r', '\n'], "")
             } else {
                 // HTML discards the first LF immediately following the textarea start tag.
                 let text = collect_element_text(ir_idx, tree);
@@ -347,7 +352,11 @@ pub(crate) fn extract_control_init(
                 max_length: attr(el, "maxlength").and_then(|v| v.parse().ok()),
                 readonly: attr(el, "readonly").is_some(),
             };
-            Some(if kind == NodeKind::TextField {ControlInit::TextField(edit)} else {ControlInit::TextArea(edit)})
+            Some(if kind == NodeKind::TextField {
+                ControlInit::TextField(edit)
+            } else {
+                ControlInit::TextArea(edit)
+            })
         }
         NodeKind::Dropdown => Some(ControlInit::Dropdown {
             selected_index: dropdown_selected_index(ir_idx, tree),

@@ -396,7 +396,12 @@ impl EditState {
         max_length: usize,
         readonly: bool,
     ) -> Self {
-        Self::with_limit(value, placeholder, (max_length != 0).then_some(max_length), readonly)
+        Self::with_limit(
+            value,
+            placeholder,
+            (max_length != 0).then_some(max_length),
+            readonly,
+        )
     }
 
     pub(crate) fn with_limit(

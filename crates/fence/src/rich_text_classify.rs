@@ -142,7 +142,10 @@ pub(crate) fn check_inline_content(
         let IrNodeKind::Element(el) = &node.kind else {
             continue;
         };
-        if !matches!(el.semantic, Some(SemanticKind::Link | SemanticKind::LineBreak)) {
+        if !matches!(
+            el.semantic,
+            Some(SemanticKind::Link | SemanticKind::LineBreak)
+        ) {
             continue;
         }
         let outside = match node.parent {

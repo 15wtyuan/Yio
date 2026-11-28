@@ -156,7 +156,11 @@ fn ancestors(scene: &Scene, start: Option<NodeId>) -> impl Iterator<Item = &crat
 pub(crate) fn activation_disabled(scene: &Scene, id: NodeId) -> bool {
     ancestors(scene, Some(id)).any(|node| {
         node.interaction.flags.contains(NodeFlags::DISABLED)
-            || scene.roles.get(node.id).and_then(|role| role.attr("aria-disabled")) == Some("true")
+            || scene
+                .roles
+                .get(node.id)
+                .and_then(|role| role.attr("aria-disabled"))
+                == Some("true")
     })
 }
 
@@ -233,11 +237,18 @@ pub(crate) fn build_tab_chain_from(scene: &Scene, mut work: Vec<NodeId>) -> Vec<
             continue;
         }
         let listed = if let Some((owner, index)) = crate::scene::control::tab_index(scene, id) {
-            match scene.focused_node.and_then(|focused| crate::scene::control::tab_index(scene, focused)) {
-                Some((focused_owner, focused_index)) if focused_owner == owner => focused_index == index,
+            match scene
+                .focused_node
+                .and_then(|focused| crate::scene::control::tab_index(scene, focused))
+            {
+                Some((focused_owner, focused_index)) if focused_owner == owner => {
+                    focused_index == index
+                }
                 _ => crate::scene::control::tab_selected(scene, id) == Some(true),
             }
-        } else { true };
+        } else {
+            true
+        };
         match node.interaction.tabindex.filter(|_| listed) {
             Some(0) => natural.push(id),
             Some(index) if index > 0 => ordered.push((index, id)),
@@ -321,13 +332,19 @@ pub(crate) fn process_keys_with_clipboard(
             scene.space_pressed_button = None;
             continue;
         }
-        if focused.is_some_and(|id| crate::scene::control::on_choice_key(scene, id, ke.key_code, ke.is_down, out)) {
+        if focused.is_some_and(|id| {
+            crate::scene::control::on_choice_key(scene, id, ke.key_code, ke.is_down, out)
+        }) {
             continue;
         }
         if ke.is_down {
             if let Some(fid) = focused {
                 let kind = scene.get(fid).map(|n| n.kind);
-                if kind == Some(NodeKind::Slider) && crate::scene::control::on_slider_key(scene, fid, ke.key_code, out) { continue; }
+                if kind == Some(NodeKind::Slider)
+                    && crate::scene::control::on_slider_key(scene, fid, ke.key_code, out)
+                {
+                    continue;
+                }
                 if matches!(ke.key_code, KEY_UP | KEY_DOWN) {
                     if let Some(state @ ControlState::NumberField { .. }) =
                         scene.controls.get_mut(fid)
@@ -541,7 +558,9 @@ pub(crate) fn process_keys_with_clipboard(
                     modifiers: ke.modifiers,
                 },
             ));
-            if scene.get(n).is_some_and(|node| node.kind == NodeKind::Button)
+            if scene
+                .get(n)
+                .is_some_and(|node| node.kind == NodeKind::Button)
                 && crate::scene::stacking::on_screen(scene, n)
             {
                 let activate = match (ke.key_code, ke.is_down) {

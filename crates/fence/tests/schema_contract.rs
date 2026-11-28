@@ -4,7 +4,9 @@ use yio_fence::schema::tag::{find_tag, is_shell_tag, Category, ContentModel, Dis
 
 #[test]
 fn all_runtime_tags_have_specs() {
-    let tags = ["input","textarea","div", "span", "button", "img", "br", "a", "template", "slot"];
+    let tags = [
+        "input", "textarea", "div", "span", "button", "img", "br", "a", "template", "slot",
+    ];
     for t in tags {
         assert!(find_tag(t).is_some(), "<{t}> must be in TAGS");
     }
@@ -30,8 +32,8 @@ fn shell_tags_are_eight() {
 #[test]
 fn removed_tags_rejected() {
     for removed in [
-        "p", "header", "nav", "ol", "canvas", "strong", "em", "label",
-        "select", "option", "progress", "ul", "li",
+        "p", "header", "nav", "ol", "canvas", "strong", "em", "label", "select", "option",
+        "progress", "ul", "li",
     ] {
         assert!(
             find_tag(removed).is_none(),

@@ -704,7 +704,6 @@ fn pkg_v27_rejects_v26() {
 
 #[test]
 fn pkg_v29_roundtrip_with_aria_controls() {
-
     let mut node = tn(NodeKind::Container);
     node.role = Some("tab".into());
     node.data_slot = Some("thumb".into());
@@ -765,7 +764,6 @@ fn pkg_v29_rejects_v28() {
 
 #[test]
 fn pkg_v30_keyframes_and_animation_roundtrip_via_pkg() {
-
     use crate::scene::animation::{
         AnimatableProps, KeyframeStop, KeyframeStopSelector, KeyframesRule, TransformAnim,
     };
@@ -887,7 +885,6 @@ fn pkg_v32_rejects_v31() {
 
 #[test]
 fn pkg_v46_roundtrip_preserves_link_href() {
-
     let mut root = tn(NodeKind::Container);
     root.rich_text_block = true;
     let mut link = tn(NodeKind::Link);
@@ -961,7 +958,6 @@ fn pkg_v33_rejects_v32() {
 
 #[test]
 fn pkg_v34_roundtrip_preserves_gradient() {
-
     use crate::style::resolved::{GradCoord, Gradient, GradientStop, RadialExtent};
     let mut root = tn(NodeKind::Container);
     root.style.background_gradient = Some(Gradient::Radial {

@@ -492,7 +492,13 @@ pub fn measure_text(
     let ascent = font.ascent(font_size);
     let descent = font.descent(font_size);
 
-    let line_h = strut_height(line_height, font_size, ascent, descent, font.line_gap(font_size));
+    let line_h = strut_height(
+        line_height,
+        font_size,
+        ascent,
+        descent,
+        font.line_gap(font_size),
+    );
     let baseline = (line_h + ascent - descent) / 2.0 - descent.abs();
 
     let measure_width =
@@ -745,7 +751,11 @@ pub fn measure_rich_text(
     for (ri, r) in runs.iter().enumerate() {
         match &r.kind {
             crate::text::rich::RichKind::Break => tokens.push(Tok {
-                text: "", run_idx: ri, w: 0.0, is_break: true, droppable_ws: false,
+                text: "",
+                run_idx: ri,
+                w: 0.0,
+                is_break: true,
+                droppable_ws: false,
             }),
             crate::text::rich::RichKind::Text { text } => {
                 let size = r.size_px as f32;
@@ -998,8 +1008,13 @@ pub fn measure_rich_text(
         ti += 1;
     }
 
-    if lines.last().is_some_and(Vec::is_empty) && tokens.iter().rev().find(|t| !t.droppable_ws)
-        .is_some_and(|t| matches!(runs[t.run_idx].kind, crate::text::rich::RichKind::Break)) {
+    if lines.last().is_some_and(Vec::is_empty)
+        && tokens
+            .iter()
+            .rev()
+            .find(|t| !t.droppable_ws)
+            .is_some_and(|t| matches!(runs[t.run_idx].kind, crate::text::rich::RichKind::Break))
+    {
         lines.pop();
     }
     let mut out_lines: Vec<Line> = Vec::new();
@@ -1041,7 +1056,9 @@ pub fn measure_rich_text(
         let mut text_extents: Vec<(usize, f32, f32)> = Vec::new(); // (段索引, 左界, 右界)
         let mut img_extents: Vec<(usize, f32, f32, f32, f32)> = Vec::new(); // (段索引, x, y, 宽, 高)
         for &ti in line_toks {
-            if tokens[ti].is_break { continue; }
+            if tokens[ti].is_break {
+                continue;
+            }
             let r = &runs[tokens[ti].run_idx];
             match &r.kind {
                 crate::text::rich::RichKind::Break => continue,
@@ -2873,17 +2890,27 @@ mod tests {
         let font = test_font();
         let stack = FontStack::single(&font, 0);
         let text = |s: &str| RichRun::text(s, [1.; 4], 0, 24, NodeId(1));
-        let hard = RichRun { kind: RichKind::Break, ..text("") };
-        let style = WrapControl { white_space: crate::style::resolved::WhiteSpace::Nowrap, ..Default::default() };
+        let hard = RichRun {
+            kind: RichKind::Break,
+            ..text("")
+        };
+        let style = WrapControl {
+            white_space: crate::style::resolved::WhiteSpace::Nowrap,
+            ..Default::default()
+        };
         for (runs, count) in [
             (vec![text("A"), hard.clone(), hard.clone(), text("B")], 3),
             (vec![text("A"), hard.clone()], 1),
             (vec![hard.clone(), hard.clone()], 2),
             (vec![text("A"), text("\n"), text("B")], 1),
         ] {
-            let layout = measure_rich_text(&runs, Some(10.), 1.25, 0., TextAlign::Left, style, &stack);
+            let layout =
+                measure_rich_text(&runs, Some(10.), 1.25, 0., TextAlign::Left, style, &stack);
             assert_eq!(layout.lines.len(), count);
-            assert!(layout.lines.iter().all(|line| (line.height - 30.).abs() < 0.01));
+            assert!(layout
+                .lines
+                .iter()
+                .all(|line| (line.height - 30.).abs() < 0.01));
         }
     }
 
@@ -2892,16 +2919,37 @@ mod tests {
         let font = test_font();
         let stack = FontStack::single(&font, 0);
         let runs = [RichRun::text("Foxtrot-Uniform", [1.; 4], 0, 24, NodeId(1))];
-        let full = measure_rich_text(&runs, None, 1.25, 0., TextAlign::Left, Default::default(), &stack);
-        let marker = Ellipsis { size:24., color:[1.;4], weight:RichWeight::Normal };
-        let visible = |layout: &TextLayout| layout.lines[0].runs.iter().flat_map(|r| &r.glyphs)
-            .map(|g| char::from_u32(g.codepoint).unwrap()).collect::<String>();
+        let full = measure_rich_text(
+            &runs,
+            None,
+            1.25,
+            0.,
+            TextAlign::Left,
+            Default::default(),
+            &stack,
+        );
+        let marker = Ellipsis {
+            size: 24.,
+            color: [1.; 4],
+            weight: RichWeight::Normal,
+        };
+        let visible = |layout: &TextLayout| {
+            layout.lines[0]
+                .runs
+                .iter()
+                .flat_map(|r| &r.glyphs)
+                .map(|g| char::from_u32(g.codepoint).unwrap())
+                .collect::<String>()
+        };
         let mut drawn = full.clone();
         marker.paint(&mut drawn, &stack, full.text_width);
         assert_eq!(visible(&drawn), "Foxtrot-Uniform");
         marker.paint(&mut drawn, &stack, 71.);
         let painted = visible(&drawn);
-        assert!(painted.ends_with('…') && painted.chars().count() > 1, "{painted}");
+        assert!(
+            painted.ends_with('…') && painted.chars().count() > 1,
+            "{painted}"
+        );
         let x = drawn.lines[0].runs.last().unwrap().glyphs[0].x;
         assert!(drawn.run_rects.iter().all(|r| r.x + r.w <= x + 0.01));
         assert!(drawn.text_width <= 71.);

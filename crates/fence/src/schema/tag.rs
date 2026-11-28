@@ -93,14 +93,13 @@ pub fn resolve_semantic(tag: &str, role: Option<&str>) -> Option<SemanticKind> {
             return Some(*kind);
         }
     }
-    find_tag(tag).map(|spec| spec.semantic)
+    find_tag(tag)
+        .map(|spec| spec.semantic)
         .or_else(|| tag.contains('-').then_some(SemanticKind::CustomElement))
 }
 
 pub fn is_known_role(role: &str) -> bool {
-    role == "tabpanel"
-        || role == "dialog"
-        || ROLE_TO_SEMANTIC.iter().any(|(r, _)| *r == role)
+    role == "tabpanel" || role == "dialog" || ROLE_TO_SEMANTIC.iter().any(|(r, _)| *r == role)
 }
 
 pub fn known_roles_list() -> String {
@@ -272,22 +271,13 @@ mod tests {
             resolve_semantic("button", Some("slider")),
             Some(SemanticKind::Slider)
         );
-        assert_eq!(
-            resolve_semantic("div", None),
-            Some(SemanticKind::Container)
-        );
+        assert_eq!(resolve_semantic("div", None), Some(SemanticKind::Container));
         assert_eq!(
             resolve_semantic("span", None),
             Some(SemanticKind::TextElement)
         );
-        assert_eq!(
-            resolve_semantic("button", None),
-            Some(SemanticKind::Button)
-        );
-        assert_eq!(
-            resolve_semantic("img", None),
-            Some(SemanticKind::Image)
-        );
+        assert_eq!(resolve_semantic("button", None), Some(SemanticKind::Button));
+        assert_eq!(resolve_semantic("img", None), Some(SemanticKind::Image));
     }
 
     #[test]
@@ -321,9 +311,12 @@ mod tests {
 
     #[test]
     fn all_runtime_tags_present() {
-        let expected = ["input", "textarea", "div", "span", "button", "img", "br", "a", "template", "slot"];
+        let expected = [
+            "input", "textarea", "div", "span", "button", "img", "br", "a", "template", "slot",
+        ];
         for removed in [
-            "p", "header", "nav", "ol", "canvas", "strong", "em", "label", "select", "option", "progress", "ul", "li",
+            "p", "header", "nav", "ol", "canvas", "strong", "em", "label", "select", "option",
+            "progress", "ul", "li",
         ] {
             assert!(find_tag(removed).is_none(), "<{removed}> 应已从围栏移除");
         }

@@ -152,7 +152,8 @@ fn project(
             );
             let children = &mut pending[start..];
             if original.display_mode == crate::style::resolved::DisplayMode::Flex {
-                children.sort_by_key(|child| scene.get_live(child.id, "flex layout order").style.order);
+                children
+                    .sort_by_key(|child| scene.get_live(child.id, "flex layout order").style.order);
             }
             children.reverse();
         }

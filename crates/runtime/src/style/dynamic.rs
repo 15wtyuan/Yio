@@ -436,7 +436,8 @@ fn synth_aria_value(scene: &Scene, id: NodeId, aria: &str) -> Option<String> {
             return crate::scene::control::tree_item_selected(scene, id).map(|b| b.to_string());
         }
         if node.kind == NodeKind::OptionItem {
-            return crate::scene::control::option_selected(scene, id).map(|value| value.to_string());
+            return crate::scene::control::option_selected(scene, id)
+                .map(|value| value.to_string());
         }
         if node.kind != NodeKind::Tab {
             return None;
@@ -475,7 +476,14 @@ fn synth_aria_value(scene: &Scene, id: NodeId, aria: &str) -> Option<String> {
             checked.to_string()
         }
         ("expanded", ControlState::Dropdown { open, .. }) => open.to_string(),
-        ("activedescendant", ControlState::Dropdown { open: true, selected_index, .. }) => {
+        (
+            "activedescendant",
+            ControlState::Dropdown {
+                open: true,
+                selected_index,
+                ..
+            },
+        ) => {
             let options = crate::scene::control::dropdown_option_list(scene, id);
             return scene.get(options.get(*selected_index)?.0)?.id_attr.clone();
         }

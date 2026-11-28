@@ -111,7 +111,11 @@ pub extern "C" fn yio_stage_set_control_checked(
             Some(s) => s,
             None => return -1,
         };
-        if yio_core::scene::control::set_checked(scene, NodeId(node_id), checked).is_some() { 0 } else { -1 }
+        if yio_core::scene::control::set_checked(scene, NodeId(node_id), checked).is_some() {
+            0
+        } else {
+            -1
+        }
     })
 }
 
