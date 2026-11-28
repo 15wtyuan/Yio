@@ -112,6 +112,18 @@ def capture_browser(url, catalog):
                     page.wait_for_function(
                         "Array.from(document.querySelectorAll('.nav-card')).every(n=>getComputedStyle(n).opacity==='1')"
                     )
+                    launch = page.locator("#hero-inventory")
+                    box = launch.bounding_box()
+                    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] - 0.5)
+                    assert launch.evaluate("""async button => {
+                        for (let i = 0; i < 12; i++) {
+                            await new Promise(requestAnimationFrame);
+                            if (!button.matches(':hover')) return false;
+                        }
+                        return true;
+                    }"""), "stationary pointer lost hover at the bottom edge"
+                    page.mouse.move(0, 0)
+                    assert not launch.evaluate("button => button.matches(':hover')")
                 await_ready = page.locator("body").evaluate(
                     "root=>root.getBoundingClientRect().width"
                 )

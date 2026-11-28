@@ -8,9 +8,9 @@
   .body {display:flex;flex-direction:column; flex-grow:1; padding:32px; gap:24px; overflow-y:auto; }
   .page-title { color:#e0e6ec; font-size:28px; font-weight:700; }
   .grid {display:flex; flex-direction:row; flex-wrap:wrap; gap:24px; }
-  .product {display:flex;flex-direction:column; width:320px; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:20px; gap:14px; transition:transform .15s; }
-  .product:hover { transform:translateY(-6px); }
-  .product-img { width:140px; height:140px; background-color:rgba(26,47,69,0.85); border-radius:10px; align-self:center; }
+  .product {display:flex;flex-direction:column; width:320px; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:20px; gap:14px; }
+  .product:hover .product-img { transform:translateY(-6px); }
+  .product-img { width:140px; height:140px; background-color:rgba(26,47,69,0.85); border-radius:10px; align-self:center; transition:transform .15s; }
   .product-name { color:#e0e6ec; font-size:18px; font-weight:700; }
   .product-price { color:#d4a44e; font-size:20px; font-weight:700; }
   .product-meta {display:flex; flex-direction:row; justify-content:space-between; align-items:center; }

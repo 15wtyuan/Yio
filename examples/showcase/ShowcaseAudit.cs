@@ -96,6 +96,19 @@ public partial class ShowcaseMain
             GD.Print("[audit] " + name);
             switch (name)
             {
+            case "home":
+                var launch = page.Get<Yio.Button>("hero-inventory");
+                var bounds = launch.Geometry.WorldRect;
+                var edge = stage.ToViewport(new Vector2(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height - .5f));
+                Input.ParseInputEvent(new InputEventMouseMotion { Position = edge });
+                for (int i = 0; i < 12; i++)
+                {
+                    await Frames(1);
+                    Assert(Math.Abs(launch.Geometry.WorldRect.Y - bounds.Y) < .01f, "hover moved the hit box");
+                }
+                Input.ParseInputEvent(new InputEventMouseMotion { Position = Vector2.Zero });
+                await Frames(2);
+                break;
             case "inventory":
                 await TapRow("inv-list", 2);
                 checks[name] = page.Get<TextElement>("inv-name").TextContent;
