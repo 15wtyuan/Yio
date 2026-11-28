@@ -126,8 +126,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="yio-m2-museum-") as temp:
         game = Path(temp) / "museum"
         shutil.copytree(REPO / "examples/museum", game)
-        for probe in (REPO / "tests/consumer/museum").glob("*.cs"):
-            shutil.copyfile(probe, game / probe.name)
+        for name in ("MuseumAudit.cs", "MuseumCases.cs", "MuseumInputAudit.cs"):
+            shutil.copyfile(REPO / "tests/consumer/museum" / name, game / name)
         shutil.copyfile(REPO / "tests/consumer/museum/cases.json", game / "MuseumCases.json")
 
         def yio(*cmd):
