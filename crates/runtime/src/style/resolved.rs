@@ -169,6 +169,14 @@ pub enum BackgroundSize {
     Contain = 2,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ObjectFit {
+    #[default]
+    Fill,
+    Contain,
+    Cover,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum BackgroundRepeat {
@@ -746,6 +754,7 @@ pub struct ResolvedStyle {
     pub background_color: Option<[f32; 4]>, // RGBA，分量范围 0 到 1。
     pub background_image: Option<String>,
     pub background_size: BackgroundSize,
+    pub object_fit: ObjectFit,
     pub background_repeat: BackgroundRepeat,
     pub background_gradient: Option<Gradient>,
     /// 启用时由字形承载背景渐变。
@@ -857,6 +866,7 @@ impl Default for ResolvedStyle {
             background_color: None,
             background_image: None,
             background_size: BackgroundSize::Stretch,
+            object_fit: ObjectFit::Fill,
             background_repeat: BackgroundRepeat::Repeat,
             background_gradient: None,
             background_clip_text: false,

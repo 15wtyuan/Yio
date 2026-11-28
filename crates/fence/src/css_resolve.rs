@@ -12,7 +12,7 @@ use yio_core::style::syntax::DeclarationList;
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
     Some(match prop {
         "visibility" => "Yio has no visibility:hidden. To hide an element use `display:none` (removes layout space) or `opacity:0` (keeps space).",
-        "cursor" | "outline" | "user-select" | "object-fit" => {
+        "cursor" | "outline" | "user-select" => {
             "not supported by fence — remove this declaration."
         }
         _ => return None,

@@ -1,6 +1,7 @@
 //! 将排版好的场景转换为宿主绘制列表。
 
 pub mod batch;
+mod bitmap;
 pub mod border;
 pub mod dirty;
 pub mod gradient;
@@ -22,6 +23,8 @@ const LOW_56_BITS: u64 = 0x00FF_FFFF_FFFF_FFFF;
 const FRONT_SHADOW_SYNTH_BYTE: u64 = 36;
 const BACK_SHADOW_SYNTH_BYTE: u64 = 44;
 const BORDER_IMAGE_SYNTH_BYTE: u64 = 48;
+const REPLACED_BACKGROUND: u64 = 49;
+const REPLACED_BORDER: u64 = 50;
 
 fn front_shadow_id(primary: u64, idx: u32) -> u64 {
     (primary & LOW_56_BITS) | ((FRONT_SHADOW_SYNTH_BYTE + idx as u64) << 56)
@@ -1238,7 +1241,14 @@ fn render_one_node(
         if !indices.is_empty() {
             nodes.push(RenderNode {
                 mount_root_id: 0,
-                node_id: tf_synth_id(node_id, BORDER_IMAGE_SYNTH_BYTE),
+                node_id: tf_synth_id(
+                    node_id,
+                    if n.kind == NodeKind::Image {
+                        REPLACED_BORDER
+                    } else {
+                        BORDER_IMAGE_SYNTH_BYTE
+                    },
+                ),
                 parent_id,
                 visible,
                 alpha,
@@ -1388,12 +1398,37 @@ fn render_one_node(
         }
         NodeKind::Image => {
             let src = scene.image_srcs.get(&n.id).cloned().unwrap_or_default();
-            let image_path = Some(src.clone());
-            let uv_min = [0.0, 0.0];
-            let uv_max = [1.0, 1.0];
-            // 纹理依透明度覆盖元素底色。
+            let image_path = Some(crate::scene::dynamic::image_draw_path(
+                src.clone(),
+                n.image_texture,
+            ));
+            let content = bitmap::content_box(rect, &n.style);
             let bg_opt = anim.and_then(|a| a.bg_color).or(n.style.background_color);
-            let has_bg = bg_opt.map(|c| c[3] > 0.0).unwrap_or(false);
+            let decorated = n.style.background_image.is_some()
+                || n.style.background_gradient.is_some()
+                || n.style.border_style != crate::style::resolved::BorderStyle::None;
+            let separate = decorated
+                || (bg_opt.is_some()
+                    && (n.style.object_fit == crate::style::resolved::ObjectFit::Contain
+                        || content.w != rect.w
+                        || content.h != rect.h));
+            if separate {
+                nodes.push(build_container_mesh(
+                    visible,
+                    n,
+                    tf_synth_id(node_id, REPLACED_BACKGROUND),
+                    parent_id,
+                    rect,
+                    wm,
+                    alpha,
+                    color_tint,
+                    has_filter,
+                    color_matrix,
+                    anim,
+                    image_sizes,
+                ));
+            }
+            let has_bg = !separate && bg_opt.is_some_and(|c| c[3] > 0.0);
             let vertex_color = if has_bg { bg_opt.unwrap() } else { [1.0; 4] };
             let program = if has_filter {
                 if has_bg {
@@ -1406,11 +1441,11 @@ fn render_one_node(
             } else {
                 0u32
             };
-            let (v, uvc, col, idx) = mesh::quad(
-                rect,
+            let (v, uvc, col, idx) = bitmap::fit(
+                &content,
+                src_size(image_sizes, &src),
+                n.style.object_fit,
                 vertex_color,
-                [uv_min[0], uv_max[1]],
-                [uv_max[0], uv_min[1]],
             );
             RenderNode {
                 mount_root_id: 0,

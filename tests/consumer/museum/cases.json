@@ -1,4 +1,8 @@
 {
+  "P02": [
+    {"checks":[{"id":"fill","size":[96,96],"at":[4,48],"color":"ef896b"},{"id":"contain","at":[4,4],"color":"364b59"},{"id":"contain","at":[4,48],"color":"ef896b"},{"id":"cover","at":[4,48],"color":"80b6a0"},{"id":"cover","at":[48,48],"color":"f4bd54"}]},
+    {"click":"swap-bitmap","checks":[{"id":"fill","size":[96,96],"at":[48,4],"color":"ef896b"},{"id":"contain","at":[4,48],"color":"364b59"},{"id":"contain","at":[48,4],"color":"ef896b"},{"id":"cover","at":[48,4],"color":"80b6a0"},{"id":"cover","at":[48,48],"color":"f4bd54"}]}
+  ],
   "S01": [
     {"checks":[{"id":"readout","text":"0"}]},
     {"click":"count","checks":[{"id":"readout","text":"1"}]},

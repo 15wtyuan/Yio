@@ -340,6 +340,12 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         parser: CssValueParser::BackgroundImage,
     },
     CssPropSpec {
+        name: "object-fit",
+        default: "fill",
+        inherited: false,
+        parser: CssValueParser::Keyword(&["fill", "contain", "cover"]),
+    },
+    CssPropSpec {
         name: "background-size",
         default: "stretch",
         inherited: false,

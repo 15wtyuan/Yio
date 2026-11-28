@@ -145,7 +145,7 @@ def main():
         run(["dotnet", "build", "YioGame.csproj", "-p:NuGetAudit=false", "--nologo", "-v:q"], game)
         run([args.godot, "--path", game, "--headless", "--import", "--frame-delay", "1000"], game)
         log = run([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
-                   "--quit-after", "900", "--", "--audit", godot_dir], game)
+                   "--", "--audit", godot_dir], game)
         if "MUSEUM_AUDIT_OK" not in log:
             raise RuntimeError(log)
         native = json.loads((godot_dir / "S02.json").read_text())

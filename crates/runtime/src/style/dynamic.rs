@@ -143,6 +143,7 @@ pub const INLINE_TEXT_DECORATION: u64 = 1 << 36;
 pub const INLINE_CURSOR: u64 = 1 << 37;
 pub const INLINE_BORDER_IMAGE_SOURCE: u64 = 1 << 40;
 pub const INLINE_BORDER_IMAGE_SLICE: u64 = 1 << 41;
+pub const INLINE_OBJECT_FIT: u64 = 1 << 42;
 pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 pub const INLINE_TRANSFORM: u64 = 1 << 46;
@@ -171,6 +172,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         }
         "border-image-source" => Some(INLINE_BORDER_IMAGE_SOURCE),
         "border-image-slice" => Some(INLINE_BORDER_IMAGE_SLICE),
+        "object-fit" => Some(INLINE_OBJECT_FIT),
         "border-top" | "border-right" | "border-bottom" | "border-left" => {
             Some(INLINE_BORDER_WIDTH)
         }
@@ -614,6 +616,9 @@ pub(super) fn apply_inline_override(
     cpy_slot!(taffy_style.padding, padding, INLINE_PADDING);
     cpy_slot!(taffy_style.margin, margin, INLINE_MARGIN);
     cpy!(taffy_style.border, INLINE_BORDER_WIDTH);
+    cpy!(border_image_source, INLINE_BORDER_IMAGE_SOURCE);
+    cpy!(border_image_slice, INLINE_BORDER_IMAGE_SLICE);
+    cpy!(object_fit, INLINE_OBJECT_FIT);
     if s & INLINE_GAP != 0 {
         style.taffy_style.gap = inline.taffy_style.gap;
         style.viewport.row_gap = inline.viewport.row_gap;
@@ -632,8 +637,6 @@ pub(super) fn apply_inline_override(
     }
     if s & INLINE_TOP != 0 {
         style.taffy_style.inset.top = inline.taffy_style.inset.top;
-    cpy!(border_image_source, INLINE_BORDER_IMAGE_SOURCE);
-    cpy!(border_image_slice, INLINE_BORDER_IMAGE_SLICE);
         style.viewport.inset[0] = inline.viewport.inset[0];
     }
     if s & INLINE_RIGHT != 0 {

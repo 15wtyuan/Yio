@@ -54,6 +54,15 @@ public partial class Museum : Godot.Node
             else if (id == "variant")
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle("variant");
             else if (id.StartsWith("toggle-", StringComparison.Ordinal))
+            else if (id == "swap-bitmap")
+            {
+                bool tall = false;
+                button.Clicked += () => {
+                    tall = !tall;
+                    foreach (var image in page.Query<Yio.Image>())
+                        image.Src = tall ? "reference/tall.png" : "reference/wide.png";
+                };
+            }
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle(id.Substring(7));
             else if (id == "count")
             {

@@ -1437,6 +1437,16 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             };
             true
         }
+        "object-fit" => {
+            use crate::style::resolved::ObjectFit;
+            style.object_fit = match value.trim() {
+                "fill" => ObjectFit::Fill,
+                "contain" => ObjectFit::Contain,
+                "cover" => ObjectFit::Cover,
+                _ => return false,
+            };
+            true
+        }
         "background-repeat" => {
             style.background_repeat = match value.trim() {
                 "repeat" => crate::style::resolved::BackgroundRepeat::Repeat,

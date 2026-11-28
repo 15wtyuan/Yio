@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>P02 · 位图适配</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .samples { display:flex; flex-direction:row; gap:16px; }
+    .column { display:flex; flex-direction:column; gap:8px; }
+    .spec-image { width:96px; height:96px; background-color:#364b59; }
+    .fit-fill { object-fit:fill; }
+    .fit-contain { object-fit:contain; }
+    .fit-cover { object-fit:cover; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P02</span></div>
+    <div class="intro"><div class="heading">位图适配</div><div class="caption">同一张两端异色、中心带圆的位图，装入三个 96 × 96 格位。</div></div>
+    <div class="work"><div class="work-label">前景图 · object-fit</div>
+      <div id="sample" class="samples">
+        <div class="column"><img id="fill" class="spec-image fit-fill" src="../reference/wide.png" alt="拉伸"><span>fill</span></div>
+        <div class="column"><img id="contain" class="spec-image fit-contain" src="../reference/wide.png" alt="完整显示"><span>contain</span></div>
+        <div class="column"><img id="cover" class="spec-image fit-cover" src="../reference/wide.png" alt="居中裁切"><span>cover</span></div>
+      </div>
+    </div>
+    <div class="controls"><button class="action" id="swap-bitmap">切换宽图 / 高图</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>中格两端齐全，有留白。右格铺满，只保留中心一段。两格的圆形均保持正圆；换图后所有格位外框保持不动。</div><div class="source">ui/museum/P02.html</div></div>
+  </div>
+</body></html>

@@ -19,6 +19,7 @@ def browser_cases(page, home, cases, evidence):
             if "wait_ms" in step:
                 page.wait_for_timeout(step["wait_ms"])
             page.evaluate("document.fonts.ready")
+            page.evaluate("Promise.all(Array.from(document.images, img => img.decode()))")
             image = Image.open(io.BytesIO(page.screenshot(path=evidence / f"{specimen}-{len(states)}.png"))).convert("RGB")
             observations = []
             for probe in step["checks"]:

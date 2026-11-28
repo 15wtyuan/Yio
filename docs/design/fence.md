@@ -282,6 +282,8 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `background-color`, `background-image`, `background-size`（`cover` / `contain` / `100%` / `stretch`）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`
 
+`<img>` 使用 `object-fit: fill`（默认）、`contain` 或 `cover`。图像在内容区居中，等比留白和裁切均保留元素的完整命中框。
+
 **渐变**（`background-image` / `background` 值域，core `parse_gradient` 单一真相源）
 
 - `linear-gradient([angle|to-dir], stop[, stop]*)`：角度 `<N>deg`（0=to top 顺时针，任意值）或 4 正向关键字（`to top/right/bottom/left`）；缺省 `to bottom`。stop = `color [pos%]`，1..=8 个（超出打包期报错）；色支持 hex/`rgb()`/`rgba()`/`transparent`；位置缺省按 CSS 规则烘（首 0% / 末 100% / 中间相邻中点）。
