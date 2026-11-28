@@ -42,6 +42,19 @@
     {"checks":[{"id":"inherited","at":[4,4],"color":"80b6a0"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]},
     {"click":"variant","checks":[{"id":"inherited","at":[4,4],"color":"f0b43c"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]}
   ],
+  "T03": [
+    {"checks":[{"id":"passage","size":[100,96]},{"id":"link-reading","text":"0 / 尚未选择"}]},
+    {"tap":["passage",10,16],"checks":[{"id":"link-reading","text":"0 / 尚未选择"}]},
+    {"tap":["passage",50,16],"checks":[{"id":"link-reading","text":"1 / map/index"}]},
+    {"tap":["passage",10,48],"checks":[{"id":"link-reading","text":"2 / map/index"}]},
+    {"tap":["passage",30,48],"checks":[{"id":"link-reading","text":"3 / supplies/list"}]},
+    {"tap":["passage",70,48],"checks":[{"id":"link-reading","text":"3 / supplies/list"}]},
+    {"click":"variant","checks":[{"id":"passage","size":[240,32]}]},
+    {"tap":["passage",110,16],"checks":[{"id":"link-reading","text":"4 / map/index"}]},
+    {"tap":["passage",130,16],"checks":[{"id":"link-reading","text":"5 / supplies/list"}]},
+    {"tap":["passage",190,16],"checks":[{"id":"link-reading","text":"5 / supplies/list"}]},
+    {"click":"reset","checks":[{"id":"link-reading","text":"0 / 尚未选择"}]}
+  ],
   "T02": [
     {"checks":[{"id":"hard","size":[128,72]},{"id":"soft","size":[128,48]},{"id":"long-cn","size":[128,24],"ellipsis":true},{"id":"long-en","size":[128,24],"ellipsis":true},{"id":"short-name","size":[128,24],"ellipsis":false},{"id":"pre","size":[128,36]},{"id":"pre-wrap","size":[128,54]},{"id":"pre-line","size":[128,36]}]},
     {"click":"toggle-split","checks":[{"id":"soft","size":[128,24]}]},

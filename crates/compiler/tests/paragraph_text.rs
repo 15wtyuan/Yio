@@ -1,4 +1,4 @@
-use yio_compiler::build::{pack_components, Component};
+use yio_compiler::build::{Component, pack_components};
 use yio_core::{asset::read_package, scene::NodeKind};
 
 fn paragraph(html: &str) -> Component {
@@ -11,7 +11,9 @@ fn paragraph(html: &str) -> Component {
 
 #[test]
 fn packed_paragraph_preserves_breaks_text_and_overflow_style() {
-    let component = paragraph("<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>");
+    let component = paragraph(
+        "<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>",
+    );
     let pkg = pack_components(&[component]).unwrap();
     let package = read_package(&pkg.bytes).unwrap();
     let nodes = &package.components["paragraph"].nodes;
@@ -54,9 +56,47 @@ fn background_clip_requires_a_supported_painting_area_before_packaging() {
             pack_components(&[paragraph(&html)]).unwrap();
         }
         for value in ["padding-box", "content-box"] {
-            let html = format!("<style>.ink{{{property}:{value}}}</style>\n<div class='ink'>Ink</div>");
+            let html =
+                format!("<style>.ink{{{property}:{value}}}</style>\n<div class='ink'>Ink</div>");
             let errors = pack_components(&[paragraph(&html)]).unwrap_err();
-            assert!(errors.diagnostics.iter().any(|d| d.file == "paragraph.html"));
+            assert!(
+                errors
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.file == "paragraph.html")
+            );
         }
+    }
+}
+
+#[test]
+fn invalid_link_contents_and_targets_stop_packaging() {
+    for (body, code) in [
+        ("<div>看<a>索引</a></div>", "FenceLinkHrefRequired"),
+        (
+            "<div>看<a href='  '>索引</a></div>",
+            "FenceLinkHrefRequired",
+        ),
+        (
+            "<div style='display:flex'><a href='index'>索引</a></div>",
+            "FenceLinkOutsideRich",
+        ),
+        (
+            "<div>看<a href='a'><a href='b'>索引</a></a></div>",
+            "FenceLinkInvalidChild",
+        ),
+        (
+            "<div>看<a href='a'><img src='a.png'></a></div>",
+            "FenceLinkInvalidChild",
+        ),
+    ] {
+        let errors = pack_components(&[paragraph(body)]).unwrap_err();
+        assert!(
+            errors
+                .diagnostics
+                .iter()
+                .any(|d| { d.file == "paragraph.html" && d.line == 1 && d.code == code }),
+            "{body}: {errors:?}"
+        );
     }
 }

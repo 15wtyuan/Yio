@@ -34,6 +34,12 @@ public partial class Museum : Godot.Node
         page = next;
         current = name;
         if (name == "E05") BindPerformanceSpecimen();
+        if (name == "T03")
+        {
+            int activations = 0;
+            foreach (var link in page.Query<Yio.Link>())
+                link.Clicked += () => page.Get<TextElement>("link-reading").TextContent = $"{++activations} / {link.Href}";
+        }
         if (name == "C03") BindListSpecimen();
         if (name == "C02") BindClones();
         if (name == "H01") BindStageSpecimen();
