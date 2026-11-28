@@ -1,0 +1,1534 @@
+{
+  "legacyCommit": "5d4bc7b5f3baa754e35b2275b19eadf352186819",
+  "beforeCommit": "32bb9b6727246d3595b74970763f935f18ea9bfb",
+  "currentCommit": "8f617950e0e5a10d8c4c735ec549edcdc5f2e570",
+  "minimumBodyTokens": 30,
+  "methodColumns": [
+    "symbol",
+    "currentLine",
+    "legacySymbol",
+    "legacyLine",
+    "bodyTokens"
+  ],
+  "areas": [
+    {"area": "cli", "before": {"examined": 75, "identical": 28}, "current": {"examined": 75, "identical": 28}},
+    {"area": "compiler", "before": {"examined": 56, "identical": 33}, "current": {"examined": 56, "identical": 33}},
+    {"area": "core", "before": {"examined": 14, "identical": 0}, "current": {"examined": 14, "identical": 0}},
+    {"area": "dotnet/core", "before": {"examined": 295, "identical": 242}, "current": {"examined": 295, "identical": 234}},
+    {"area": "fence", "before": {"examined": 132, "identical": 92}, "current": {"examined": 126, "identical": 70}},
+    {"area": "ffi", "before": {"examined": 197, "identical": 178}, "current": {"examined": 198, "identical": 175}},
+    {"area": "project", "before": {"examined": 17, "identical": 0}, "current": {"examined": 17, "identical": 0}},
+    {"area": "runtime", "before": {"examined": 624, "identical": 384}, "current": {"examined": 633, "identical": 357}}
+  ],
+  "files": [
+    {
+      "path": "bindings/dotnet/core/Boot/YioBootstrapper.cs",
+      "legacyPath": "csharp/core/Boot/YioBootstrapper.cs",
+      "methods": [
+        ["YioBootstrapper.YioBootstrapper", 23, "YioBootstrapper.YioBootstrapper", 44, 41],
+        ["YioBootstrapper.Boot", 42, "YioBootstrapper.Boot", 65, 327],
+        ["YioBootstrapper.RegisterFonts", 92, "YioBootstrapper.RegisterFonts", 123, 123],
+        ["YioBootstrapper.MergeSpriteSizes", 110, "YioBootstrapper.MergeSpriteSizes", 146, 137]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/FrameBlob.cs",
+      "legacyPath": "csharp/core/FrameBlob.cs",
+      "methods": [
+        ["FrameBlob.IsPureTranslation", 107, "FrameBlob.IsPureTranslation", 116, 51],
+        ["FrameBlob.ClipContextIds", 233, "FrameBlob.ClipContextIds", 320, 64],
+        ["MeshSegment.MeshSegment", 271, "MeshSegment.MeshSegment", 368, 34]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/Host/YioHost.cs",
+      "legacyPath": "csharp/core/Host/YioHost.cs",
+      "methods": [
+        ["YioHost.SetSafeArea", 51, "YioHost.SetSafeArea", 105, 35],
+        ["YioHost.SetNodeRenderVisible", 60, "YioHost.SetNodeRenderVisible", 119, 34],
+        ["YioHost.RegisterFont", 150, "YioHost.RegisterFont", 256, 83],
+        ["YioHost.SetFallbackFamilies", 163, "YioHost.SetFallbackFamilies", 272, 69],
+        ["YioHost.DumpSceneJson", 203, "YioHost.DumpSceneJson", 317, 108],
+        ["YioHost.DumpSceneTree", 217, "YioHost.DumpSceneTree", 337, 156],
+        ["YioHost.EnsureSceneRoot", 233, "YioHost.EnsureSceneRoot", 358, 96],
+        ["YioHost.Instantiate", 249, "YioHost.Instantiate", 379, 120]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/Projection/CssValueConvert.cs",
+      "legacyPath": "csharp/core/Projection/CssValueConvert.cs",
+      "methods": [
+        ["CssValueConvert.ToCss", 10, "CssValueConvert.ToCss", 20, 88],
+        ["CssValueConvert.ToCss", 41, "CssValueConvert.ToCss", 60, 36],
+        ["CssValueConvert.ToCss", 50, "CssValueConvert.ToCss", 69, 42],
+        ["CssValueConvert.ToCss", 60, "CssValueConvert.ToCss", 79, 36],
+        ["CssValueConvert.ToCss", 69, "CssValueConvert.ToCss", 91, 54],
+        ["CssValueConvert.ToCss", 81, "CssValueConvert.ToCss", 103, 48],
+        ["CssValueConvert.ToCss", 92, "CssValueConvert.ToCss", 114, 42],
+        ["CssValueConvert.ToCss", 103, "CssValueConvert.ToCss", 126, 36],
+        ["CssValueConvert.ToCss", 112, "CssValueConvert.ToCss", 139, 135]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/Projection/EventDemuxer.cs",
+      "legacyPath": "csharp/core/Projection/EventDemuxer.cs",
+      "methods": [
+        ["EventDemuxer.DispatchTyped", 203, "EventDemuxer.DispatchTyped", 311, 39],
+        ["EventDemuxer.NewCore", 210, "EventDemuxer.NewCore", 329, 36],
+        ["EventDemuxer.ReadEventString", 226, "EventDemuxer.ReadEventString", 383, 143]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/Projection/NodeFactory.cs",
+      "legacyPath": "csharp/core/Projection/NodeFactory.cs",
+      "methods": [
+        ["NodeFactory.CreateTyped", 9, "NodeFactory.CreateTyped", 33, 355]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/Public/Yio.Nodes.cs",
+      "legacyPath": "csharp/core/Public/Yio.Nodes.cs",
+      "methods": [
+        ["Node.Id.get", 36, "Node.Id.get", 49, 57],
+        ["Node.Parent.get", 48, "Node.Parent.get", 62, 56],
+        ["Node.Computed.get", 97, "Node.Computed.get", 132, 67],
+        ["Node.RemoveFromParent", 142, "Node.RemoveFromParent", 193, 53],
+        ["Node.Get", 160, "Node.Get", 237, 49],
+        ["Node.TryGet", 170, "Node.TryGet", 253, 151],
+        ["Node.Query", 192, "Node.Query", 287, 42],
+        ["Node.Query", 201, "Node.Query", 305, 103],
+        ["Node.Play", 217, "Node.Play", 334, 126],
+        ["Node.Play", 236, "Node.Play", 358, 128],
+        ["Node.Focus", 262, "Node.Focus", 398, 31],
+        ["Node.SetPointerCapture", 277, "Node.SetPointerCapture", 420, 33],
+        ["Node.CancelClick", 285, "Node.CancelClick", 431, 31],
+        ["Node.OnUpdate", 292, "Node.OnUpdate", 438, 32],
+        ["Node.On", 299, "Node.On", 457, 41],
+        ["Node.IsInSubtree", 313, "Node.IsInSubtree", 483, 69],
+        ["Node.DfsPreOrder", 327, "Node.DfsPreOrder", 506, 43],
+        ["Node.IsLookupScopeBoundary", 341, "Node.IsLookupScopeBoundary", 525, 30],
+        ["Node.ParseSelector", 347, "Node.ParseSelector", 536, 97],
+        ["Node.MatchesTag", 358, "Node.MatchesTag", 555, 79],
+        ["Node.TagToNodeKind", 369, "Node.TagToNodeKind", 582, 80],
+        ["Node.GetNodeTouchable", 391, "Node.GetNodeTouchable", 642, 62],
+        ["Node.GetNodeFocusable", 404, "Node.GetNodeFocusable", 655, 62],
+        ["Node.GetNodeDraggable", 417, "Node.GetNodeDraggable", 668, 62],
+        ["NodeComputedStyle.NodeComputedStyle", 452, "NodeComputedStyle.NodeComputedStyle", 721, 245],
+        ["NodeStyle.CallSetVar", 684, "NodeStyle.CallSetVar", 967, 67],
+        ["NodeStyle.FfiSetVar", 693, "NodeStyle.FfiSetVar", 977, 96],
+        ["NodeStyle.FfiRemoveVar", 703, "NodeStyle.FfiRemoveVar", 987, 85],
+        ["NodeTransform.FlushTransform", 742, "NodeTransform.FlushTransform", 1062, 61],
+        ["NodeGeometry.LayoutRect.get", 764, "NodeGeometry.LayoutRect.get", 1098, 69],
+        ["NodeGeometry.LocalToGlobal", 783, "NodeGeometry.LocalToGlobal", 1125, 62],
+        ["NodeGeometry.GlobalToLocal", 790, "NodeGeometry.GlobalToLocal", 1135, 101],
+        ["NodeGeometry.LocalToGlobal", 799, "NodeGeometry.LocalToGlobal", 1144, 47],
+        ["NodeGeometry.GlobalToLocal", 806, "NodeGeometry.GlobalToLocal", 1151, 86],
+        ["NodeGeometry.GetWorldMatrix", 814, "NodeGeometry.GetWorldMatrix", 1163, 94],
+        ["NodeGeometry.InverseAffine", 822, "NodeGeometry.InverseAffine", 1173, 111],
+        ["NodeGeometry.TransformAABB", 841, "NodeGeometry.TransformAABB", 1193, 265],
+        ["Container.ChildCount.get", 870, "Container.ChildCount.get", 1227, 43],
+        ["Container.TextContent.set", 899, "Container.TextContent.set", 1271, 216],
+        ["Container.GetChildAt", 993, "Container.GetChildAt", 1400, 59],
+        ["Container.SetChildIndex", 1018, "Container.SetChildIndex", 1436, 83],
+        ["Container.SwapChildren", 1032, "Container.SwapChildren", 1460, 238],
+        ["Container.RestartAnimations", 1067, "Container.RestartAnimations", 1508, 31],
+        ["Container.ScrollPos.get", 1077, "Container.ScrollPos.get", 1520, 55],
+        ["Container.ScrollTo", 1087, "Container.ScrollTo", 1530, 54],
+        ["Container.PageIndex.get", 1097, "Container.PageIndex.get", 1542, 43],
+        ["Container.ScrollToPage", 1108, "Container.ScrollToPage", 1555, 48],
+        ["Container.this.add", 1118, "Container.this.add", 1567, 77],
+        ["Container.this.remove", 1127, "Container.this.remove", 1576, 34],
+        ["Container.GetTemplate", 1152, "Container.GetTemplate", 1588, 310],
+        ["Container.MaterializeChildren", 1192, "Container.MaterializeChildren", 1638, 161],
+        ["Container.AppendDescendantText", 1228, "Container.AppendDescendantText", 1710, 44],
+        ["TextNode.Text.get", 1250, "TextNode.Text.get", 1753, 57],
+        ["TextNode.Text.set", 1257, "TextNode.Text.set", 1760, 74],
+        ["Image.Src.get", 1277, "Image.Src.get", 1791, 57],
+        ["Image.Src.set", 1284, "Image.Src.set", 1798, 74],
+        ["Link.Href.get", 1311, "Link.Href.get", 1835, 81],
+        ["Link.this.add", 1327, "Link.this.add", 1853, 65],
+        ["Link.this.remove", 1336, "Link.this.remove", 1862, 34],
+        ["Button.GetNodeDisabled", 1361, "Button.GetNodeDisabled", 1888, 40],
+        ["Button.this.add", 1366, "Button.this.add", 1897, 71],
+        ["Button.this.remove", 1375, "Button.this.remove", 1906, 34],
+        ["TextControlFFI.GetControlText", 1388, "TextControlFFI.GetControlText", 1925, 31],
+        ["TextControlFFI.SetControlText", 1391, "TextControlFFI.SetControlText", 1928, 69],
+        ["TextControlFFI.GetControlPlaceholder", 1401, "TextControlFFI.GetControlPlaceholder", 1938, 31],
+        ["TextControlFFI.SetControlPlaceholder", 1404, "TextControlFFI.SetControlPlaceholder", 1941, 69],
+        ["TextControlFFI.GetSelection", 1414, "TextControlFFI.GetSelection", 1951, 63],
+        ["TextControlFFI.SetSelection", 1422, "TextControlFFI.SetSelection", 1959, 43],
+        ["TextControlFFI.SetControlReadonly", 1428, "TextControlFFI.SetControlReadonly", 1965, 35],
+        ["TextControlFFI.GetControlReadonly", 1434, "TextControlFFI.GetControlReadonly", 1974, 46],
+        ["TextControlFFI.SetControlMaxLength", 1447, "TextControlFFI.SetControlMaxLength", 1989, 58],
+        ["TextControlFFI.GetControlMaxLength", 1456, "TextControlFFI.GetControlMaxLength", 1999, 47],
+        ["TextControlFFI.ReadText", 1472, "TextControlFFI.ReadText", 2020, 189],
+        ["TextControlFFI.ReadTextOrNull", 1493, "TextControlFFI.ReadTextOrNull", 2044, 207],
+        ["TextField.this.add", 1556, "TextField.this.add", 2116, 79],
+        ["TextField.this.remove", 1566, "TextField.this.remove", 2126, 34],
+        ["TextField.this.add", 1580, "TextField.this.add", 2141, 67],
+        ["TextField.this.remove", 1589, "TextField.this.remove", 2150, 34],
+        ["NumberField.this.add", 1635, "NumberField.this.add", 2211, 79],
+        ["NumberField.this.remove", 1644, "NumberField.this.remove", 2220, 34],
+        ["NumberField.GetNumberValue", 1654, "NumberField.GetNumberValue", 2232, 52],
+        ["NumberField.SetNumberValue", 1661, "NumberField.SetNumberValue", 2239, 43],
+        ["NumberField.GetControlMin", 1672, "NumberField.GetControlMin", 2253, 52],
+        ["NumberField.GetControlMax", 1679, "NumberField.GetControlMax", 2260, 52],
+        ["NumberField.GetControlStep", 1686, "NumberField.GetControlStep", 2267, 52],
+        ["NumberField.SetControlMin", 1693, "NumberField.SetControlMin", 2275, 43],
+        ["NumberField.SetControlMax", 1699, "NumberField.SetControlMax", 2281, 43],
+        ["NumberField.SetControlStep", 1705, "NumberField.SetControlStep", 2287, 43],
+        ["Slider.this.add", 1743, "Slider.this.add", 2329, 79],
+        ["Slider.this.remove", 1752, "Slider.this.remove", 2338, 34],
+        ["Slider.this.add", 1766, "Slider.this.add", 2352, 67],
+        ["Slider.this.remove", 1775, "Slider.this.remove", 2361, 34],
+        ["Slider.GetControlValue", 1785, "Slider.GetControlValue", 2372, 60],
+        ["Slider.SetControlValue", 1792, "Slider.SetControlValue", 2379, 51],
+        ["Slider.GetControlMin", 1798, "Slider.GetControlMin", 2385, 60],
+        ["Slider.SetControlMin", 1805, "Slider.SetControlMin", 2392, 51],
+        ["Slider.GetControlMax", 1811, "Slider.GetControlMax", 2398, 60],
+        ["Slider.SetControlMax", 1818, "Slider.SetControlMax", 2405, 51],
+        ["Slider.GetControlStep", 1824, "Slider.GetControlStep", 2411, 60],
+        ["Slider.SetControlStep", 1831, "Slider.SetControlStep", 2418, 51],
+        ["Slider.GetNodeDisabled", 1842, "Slider.GetNodeDisabled", 2429, 40],
+        ["Toggle.this.add", 1865, "Toggle.this.add", 2456, 79],
+        ["Toggle.this.remove", 1874, "Toggle.this.remove", 2465, 34],
+        ["Toggle.GetControlChecked", 1884, "Toggle.GetControlChecked", 2476, 60],
+        ["Toggle.SetControlChecked", 1891, "Toggle.SetControlChecked", 2483, 51],
+        ["Toggle.GetNodeDisabled", 1902, "Toggle.GetNodeDisabled", 2494, 40],
+        ["RadioButton.Name.get", 1923, "RadioButton.Name.get", 2517, 57],
+        ["RadioButton.this.add", 1936, "RadioButton.this.add", 2533, 79],
+        ["RadioButton.this.remove", 1945, "RadioButton.this.remove", 2542, 34],
+        ["RadioButton.GetControlChecked", 1955, "RadioButton.GetControlChecked", 2552, 60],
+        ["RadioButton.SetControlChecked", 1962, "RadioButton.SetControlChecked", 2559, 51],
+        ["RadioButton.GetNodeDisabled", 1973, "RadioButton.GetNodeDisabled", 2570, 40],
+        ["TextArea.this.add", 2017, "TextArea.this.add", 2619, 79],
+        ["TextArea.this.remove", 2027, "TextArea.this.remove", 2629, 34],
+        ["Dropdown.SelectedValue.get", 2062, "Dropdown.SelectedValue.get", 2671, 57],
+        ["Dropdown.this.add", 2075, "Dropdown.this.add", 2690, 103],
+        ["Dropdown.this.remove", 2089, "Dropdown.this.remove", 2707, 34],
+        ["Dropdown.GetDropdownSelectedIndex", 2100, "Dropdown.GetDropdownSelectedIndex", 2719, 52],
+        ["Dropdown.SetDropdownSelectedIndex", 2107, "Dropdown.SetDropdownSelectedIndex", 2726, 43],
+        ["Dropdown.GetNodeDisabled", 2118, "Dropdown.GetNodeDisabled", 2737, 32],
+        ["OptionItem.Value.get", 2134, "OptionItem.Value.get", 2760, 57],
+        ["OptionItem.Selected.get", 2145, "OptionItem.Selected.get", 2771, 58],
+        ["OptionItem.Index.get", 2158, "OptionItem.Index.get", 2785, 56],
+        ["OptionItem.GetNodeDisabled", 2176, "OptionItem.GetNodeDisabled", 2804, 40],
+        ["CustomElement.Tag.get", 2198, "CustomElement.Tag.get", 2844, 57],
+        ["TabList.this.add", 2237, "TabList.this.add", 2912, 78],
+        ["TabList.this.remove", 2246, "TabList.this.remove", 2921, 34],
+        ["TabList.GetTabListSelectedIndex", 2257, "TabList.GetTabListSelectedIndex", 2932, 52],
+        ["TabList.SetTabListSelectedIndex", 2264, "TabList.SetTabListSelectedIndex", 2939, 43],
+        ["TabList.GetTabActivation", 2270, "TabList.GetTabActivation", 2945, 54],
+        ["TabList.SetTabActivation", 2277, "TabList.SetTabActivation", 2952, 43],
+        ["TabList.GetNodeDisabled", 2288, "TabList.GetNodeDisabled", 2963, 32],
+        ["Tab.Selected.get", 2303, "Tab.Selected.get", 2985, 58],
+        ["Tab.GetNodeDisabled", 2321, "Tab.GetNodeDisabled", 3004, 32],
+        ["Tree.SelectedItem.get", 2337, "Tree.SelectedItem.get", 3028, 87],
+        ["Tree.SelectedItem.set", 2348, "Tree.SelectedItem.set", 3039, 76],
+        ["Tree.SetAllExpanded", 2363, "Tree.SetAllExpanded", 3054, 65],
+        ["Tree.this.add", 2375, "Tree.this.add", 3069, 71],
+        ["Tree.this.remove", 2384, "Tree.this.remove", 3078, 34],
+        ["TreeItem.IsBranch.get", 2408, "TreeItem.IsBranch.get", 3111, 47],
+        ["TreeItem.Expanded.get", 2421, "TreeItem.Expanded.get", 3125, 66],
+        ["TreeItem.Expanded.set", 2431, "TreeItem.Expanded.set", 3135, 65],
+        ["TreeItem.Selected.get", 2443, "TreeItem.Selected.get", 3148, 32],
+        ["TreeItem.Level.get", 2454, "TreeItem.Level.get", 3159, 63],
+        ["TreeItem.Select", 2469, "TreeItem.Select", 3175, 32],
+        ["TreeItem.OwnerTree", 2476, "TreeItem.OwnerTree", 3182, 46],
+        ["TreeItem.this.add", 2490, "TreeItem.this.add", 3198, 77],
+        ["TreeItem.this.remove", 2499, "TreeItem.this.remove", 3207, 34],
+        ["ProgressBar.AnimateValue", 2550, "ProgressBar.AnimateValue", 3272, 87],
+        ["ProgressBar.AnimateStep", 2567, "ProgressBar.AnimateStep", 3289, 73],
+        ["ProgressBar.GetControlIndeterminate", 2589, "ProgressBar.GetControlIndeterminate", 3313, 62],
+        ["ProgressBar.SetControlIndeterminate", 2597, "ProgressBar.SetControlIndeterminate", 3321, 61],
+        ["ProgressBar.GetControlValue", 2604, "ProgressBar.GetControlValue", 3330, 60],
+        ["ProgressBar.SetControlValue", 2612, "ProgressBar.SetControlValue", 3338, 51],
+        ["ProgressBar.GetControlMax", 2618, "ProgressBar.GetControlMax", 3344, 60],
+        ["ProgressBar.SetControlMax", 2626, "ProgressBar.SetControlMax", 3352, 51],
+        ["ProgressBar.GetControlMin", 2632, "ProgressBar.GetControlMin", 3358, 60],
+        ["ProgressBar.SetControlMin", 2640, "ProgressBar.SetControlMin", 3366, 51],
+        ["ListView.ItemTemplate.set", 2695, "ListView.ItemTemplate.set", 3445, 75],
+        ["ListView.ScrollToItem", 2786, "ListView.ScrollToItem", 3564, 112],
+        ["ListView.RefreshItem", 2802, "ListView.RefreshItem", 3581, 94],
+        ["ListView.RefreshItems", 2817, "ListView.RefreshItems", 3596, 63],
+        ["AnimationHandle.IsPlaying.get", 2922, "AnimationHandle.IsPlaying.get", 3721, 74],
+        ["AnimationHandle.Time.get", 2944, "AnimationHandle.Time.get", 3751, 41],
+        ["AnimationHandle.Time.set", 2950, "AnimationHandle.Time.set", 3757, 41],
+        ["AnimationHandle.Pause", 2958, "AnimationHandle.Pause", 3766, 39],
+        ["AnimationHandle.Resume", 2965, "AnimationHandle.Resume", 3774, 39],
+        ["AnimationHandle.Stop", 2973, "AnimationHandle.Stop", 3785, 43],
+        ["AnimationHandle.OnStart", 2981, "AnimationHandle.OnStart", 3794, 49],
+        ["AnimationHandle.OnEnd", 2990, "AnimationHandle.OnEnd", 3803, 49],
+        ["AnimationHandle.OnKey", 2999, "AnimationHandle.OnKey", 3816, 89],
+        ["AnimationHandle.OnHook", 3011, "AnimationHandle.OnHook", 3832, 73],
+        ["AnimationHandle.FireStart", 3020, "AnimationHandle.FireStart", 3844, 42],
+        ["AnimationHandle.FireEnd", 3027, "AnimationHandle.FireEnd", 3852, 52],
+        ["AnimationHandle.FireKey", 3043, "AnimationHandle.FireKey", 3870, 57],
+        ["AnimationHandle.FireHook", 3053, "AnimationHandle.FireHook", 3881, 57],
+        ["ClassList.Contains", 3078, "ClassList.Contains", 3927, 34],
+        ["ClassList.CallAdd", 3089, "ClassList.CallAdd", 3953, 63],
+        ["ClassList.CallRemove", 3097, "ClassList.CallRemove", 3961, 63],
+        ["ClassList.CallHas", 3105, "ClassList.CallHas", 3969, 64],
+        ["StyleSheet.DoAdd", 3136, "StyleSheet.DoAdd", 4010, 149],
+        ["StyleSheet.ReadUtf8Nul", 3156, "StyleSheet.ReadUtf8Nul", 4031, 50],
+        ["StyleSheet.RuleSetRegistration.Dispose", 3169, "StyleSheet.RuleSetRegistration.Dispose", 4045, 51],
+        ["UITemplate.Instantiate", 3204, "UITemplate.Instantiate", 4087, 41],
+        ["TweenBuilder.TweenBuilder", 3293, "TweenBuilder.TweenBuilder", 4180, 76],
+        ["TweenBuilder.EaseBezier", 3369, "TweenBuilder.EaseBezier", 4262, 55],
+        ["TweenBuilder.PackShadows", 3451, "TweenBuilder.PackShadows", 4354, 155],
+        ["TweenBuilder.CopyValues", 3466, "TweenBuilder.CopyValues", 4369, 77],
+        ["UIContext.UIContext", 3505, "UIContext.UIContext", 4447, 30],
+        ["UIContext.RegisterComponent", 3520, "UIContext.RegisterComponent", 4478, 66],
+        ["UIContext.PumpLogic", 3586, "UIContext.PumpLogic", 4552, 262],
+        ["UIContext.InvokeLogicGuarded", 3629, "UIContext.InvokeLogicGuarded", 4598, 32],
+        ["UIContext.PumpAfterLayout", 3639, "UIContext.PumpAfterLayout", 4615, 42],
+        ["UIContext.RegisterUpdateHook", 3647, "UIContext.RegisterUpdateHook", 4624, 58],
+        ["UIContext.RemoveUpdateHook", 3659, "UIContext.RemoveUpdateHook", 4637, 39],
+        ["UIContext.FocusedNode.get", 3754, "UIContext.FocusedNode.get", 4759, 56],
+        ["UIContext.MeasureText", 3774, "UIContext.MeasureText", 4789, 238],
+        ["UIContext.UnloadPackage", 3846, "UIContext.UnloadPackage", 4877, 128],
+        ["UIContext.Create", 3864, "UIContext.Create", 4904, 215],
+        ["UIContext.Pick", 3899, "UIContext.Pick", 4947, 90],
+        ["UIContext.CallLater", 3910, "UIContext.CallLater", 4962, 46],
+        ["UIContext.IsPointerOnUI.get", 3933, "UIContext.IsPointerOnUI.get", 5000, 35],
+        ["UIPackage.Instantiate", 3956, "UIPackage.Instantiate", 5032, 33],
+        ["UIPackage.GetTemplate", 3964, "UIPackage.GetTemplate", 5044, 32]
+      ]
+    },
+    {
+      "path": "bindings/dotnet/core/Public/Yio.Types.cs",
+      "legacyPath": "csharp/core/Public/Yio.Types.cs",
+      "methods": [
+        ["TweenShadow.Outer", 105, "TweenShadow.Outer", 127, 39],
+        ["TweenShadow.InsetShadow", 107, "TweenShadow.InsetShadow", 129, 39]
+      ]
+    },
+    {
+      "path": "crates/cli/src/components.rs",
+      "legacyPath": "crates/packer/pkg/src/preview.rs",
+      "methods": [
+        ["rewrite_part_pseudo", 7, "rewrite_part_pseudo", 1089, 265]
+      ]
+    },
+    {
+      "path": "crates/cli/src/preview_comp_style.rs",
+      "legacyPath": "crates/packer/pkg/src/preview_comp_style.rs",
+      "methods": [
+        ["scan_segments", 44, "scan_segments", 73, 583],
+        ["skip_comment", 144, "skip_comment", 175, 62],
+        ["skip_string", 152, "skip_string", 184, 68],
+        ["at_keyword", 168, "at_keyword", 201, 87],
+        ["rewrite_rule", 182, "rewrite_rule", 216, 318],
+        ["strip_host_led", 234, "strip_host_led", 277, 82],
+        ["split_commas", 245, "split_commas", 290, 166],
+        ["split_compounds", 276, "split_compounds", 324, 172],
+        ["insert_attr_in_compound", 309, "insert_attr_in_compound", 359, 111],
+        ["absolutize_urls", 325, "absolutize_urls", 377, 186],
+        ["rewrite_url_token", 347, "rewrite_url_token", 400, 190],
+        ["resolve_ws_rel", 373, "resolve_ws_rel", 427, 128],
+        ["parent_dir", 397, "parent_dir", 452, 36]
+      ]
+    },
+    {
+      "path": "crates/cli/src/server.rs",
+      "legacyPath": "crates/packer/pkg/src/preview.rs",
+      "methods": [
+        ["fnv1a", 148, "fnv1a", 235, 39],
+        ["bind_listener", 157, "bind_listener", 244, 152],
+        ["new_token", 178, "new_token", 349, 85],
+        ["accept_loop", 196, "accept_loop", 372, 54],
+        ["Request::header", 211, "Request::header", 387, 40],
+        ["handle_conn", 219, "handle_conn", 395, 110],
+        ["read_request", 234, "read_request", 411, 371],
+        ["write_response", 321, "write_response", 500, 160],
+        ["route", 354, "route", 537, 685],
+        ["http_date", 611, "http_date", 818, 321],
+        ["normalize_rel", 645, "normalize_rel", 853, 92],
+        ["rewrite_env_in_tag", 815, "rewrite_env_in_tag", 1051, 217],
+        ["insert_fonts_style", 882, "insert_fonts_style", 1161, 217],
+        ["http_call", 909, "http_call", 1194, 152]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/atlas/collect.rs",
+      "legacyPath": "crates/packer/pkg/src/atlas/collect.rs",
+      "methods": [
+        ["collect_pngs", 12, "collect_pngs", 16, 172]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/atlas/pack.rs",
+      "legacyPath": "crates/packer/pkg/src/atlas/pack.rs",
+      "methods": [
+        ["new_page", 99, "new_page", 108, 57]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/atlas/validate.rs",
+      "legacyPath": "crates/packer/pkg/src/atlas/validate.rs",
+      "methods": [
+        ["assign_and_validate", 6, "assign_and_validate", 10, 152]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/bridge.rs",
+      "legacyPath": "crates/packer/pkg/src/bridge.rs",
+      "methods": [
+        ["translate_keyframes", 90, "translate_keyframes", 133, 330],
+        ["parse_anim_len", 148, "parse_anim_len", 196, 174],
+        ["validate_template_children", 174, "validate_template_children", 226, 155],
+        ["semantic_to_kind", 202, "semantic_to_kind", 256, 257],
+        ["map_semantic", 230, "map_semantic", 286, 36],
+        ["attr", 240, "attr", 296, 34],
+        ["extract_attrs", 251, "extract_attrs", 309, 78],
+        ["extract_control_init", 260, "extract_control_init", 333, 759],
+        ["extract_edit_init_with_value", 366, "extract_edit_init_with_value", 460, 57],
+        ["collect_element_text", 378, "collect_element_text", 476, 56],
+        ["dropdown_selected_index", 388, "dropdown_selected_index", 494, 66],
+        ["dropdown_option_values", 401, "dropdown_option_values", 510, 34],
+        ["visit_options", 407, "visit_options", 519, 127],
+        ["tab_children", 424, "tab_children", 540, 73],
+        ["tree_items_preorder", 435, "tree_items_preorder", 554, 77],
+        ["tree_selected_item", 447, "tree_selected_item", 567, 75],
+        ["has_nested_treeitem", 460, "has_nested_treeitem", 583, 61],
+        ["extract_classes", 467, "extract_classes", 590, 34]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/build.rs",
+      "legacyPath": "crates/packer/pkg/src/build.rs",
+      "methods": [
+        ["normalize_bg_rules", 254, "normalize_bg_rules", 410, 106],
+        ["normalize_sprite_key", 274, "normalize_sprite_key", 437, 147]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/diag.rs",
+      "legacyPath": "crates/packer/pkg/src/diag.rs",
+      "methods": [
+        ["Severity as From<yio_fence::diagnostic::Severity>::from", 27, "Severity as From<yio_fence::diagnostic::Severity>::from", 51, 38],
+        ["PackDiagnostic::synthetic_error", 81, "PackDiagnostic::synthetic_error", 114, 54],
+        ["PackDiagnostic::synthetic_warning", 99, "PackDiagnostic::synthetic_warning", 133, 54],
+        ["PackDiagnostic::render", 117, "PackDiagnostic::render", 153, 164]
+      ]
+    },
+    {
+      "path": "crates/compiler/src/expand.rs",
+      "legacyPath": "crates/packer/pkg/src/expand.rs",
+      "methods": [
+        ["ComponentRegistry::empty", 33, "ComponentRegistry::empty", 50, 33],
+        ["ComponentRegistry::from_sources_with_css", 55, "ComponentRegistry::from_sources_with_css", 82, 119],
+        ["ComponentRegistry::used_refs", 188, "ComponentRegistry::used_refs", 204, 67],
+        ["bridge_with_components", 318, "bridge_with_components", 285, 190],
+        ["Walker<'a>::walk_component_file", 362, "Walker<'a>::walk_component_file", 334, 46],
+        ["Walker<'a>::walk_component", 417, "Walker<'a>::walk_component", 395, 36]
+      ]
+    },
+    {
+      "path": "crates/fence/src/annotate.rs",
+      "legacyPath": "crates/fence/src/annotate.rs",
+      "methods": [
+        ["annotate", 5, "annotate", 10, 113]
+      ]
+    },
+    {
+      "path": "crates/fence/src/component_scope_check.rs",
+      "legacyPath": "crates/fence/src/component_scope_check.rs",
+      "methods": [
+        ["ScopeClassBuckets::add_page_tree", 22, "ScopeClassBuckets::add_page_tree", 35, 299],
+        ["collect_template_classes", 129, "collect_template_classes", 155, 173],
+        ["file_level_location", 151, "file_level_location", 178, 32]
+      ]
+    },
+    {
+      "path": "crates/fence/src/consistency_check.rs",
+      "legacyPath": "crates/fence/src/consistency_check.rs",
+      "methods": [
+        ["resolve_lp", 7, "resolve_lp", 30, 38],
+        ["has_border_width", 16, "has_border_width", 40, 48],
+        ["has_background_image", 24, "has_background_image", 49, 31]
+      ]
+    },
+    {
+      "path": "crates/fence/src/control_css_check.rs",
+      "legacyPath": "crates/fence/src/control_css_check.rs",
+      "methods": [
+        ["node_role", 18, "node_role", 43, 34],
+        ["any_rule_declares", 35, "any_rule_declares", 175, 59],
+        ["find_descendant_by_role", 69, "find_descendant_by_role", 223, 85],
+        ["kind_name_for", 216, "kind_name_for", 384, 68]
+      ]
+    },
+    {
+      "path": "crates/fence/src/control_structure_check.rs",
+      "legacyPath": "crates/fence/src/control_structure_check.rs",
+      "methods": [
+        ["node_role", 25, "node_role", 46, 34],
+        ["node_slot", 32, "node_slot", 54, 34],
+        ["required_child_instances", 39, "required_child_instances", 68, 224],
+        ["spec_label", 78, "spec_label", 110, 34]
+      ]
+    },
+    {
+      "path": "crates/fence/src/css_resolve.rs",
+      "legacyPath": "crates/fence/src/css_resolve.rs",
+      "methods": [
+        ["unsupported_hint", 12, "unsupported_hint", 19, 35]
+      ]
+    },
+    {
+      "path": "crates/fence/src/css_rules.rs",
+      "legacyPath": "crates/fence/src/css_rules.rs",
+      "methods": [
+        ["parse_selector_with_reason", 42, "parse_selector_with_reason", 61, 497],
+        ["out_of_subset_combinator", 131, "out_of_subset_combinator", 162, 62],
+        ["parse_nth_arg", 321, "parse_nth_arg", 370, 260],
+        ["take_ident", 355, "take_ident", 407, 58],
+        ["parse_runtime_css", 381, "parse_runtime_css", 454, 71],
+        ["split_at_keyword", 552, "split_at_keyword", 647, 64],
+        ["parse_stop_selector", 643, "parse_stop_selector", 738, 171],
+        ["parse_yio_hook_comment", 698, "parse_yio_hook_comment", 808, 78]
+      ]
+    },
+    {
+      "path": "crates/fence/src/diagnostic.rs",
+      "legacyPath": "crates/fence/src/diagnostic.rs",
+      "methods": [
+        ["Diagnostic::error", 91, "Diagnostic::error", 200, 31],
+        ["Diagnostic::warning", 105, "Diagnostic::warning", 216, 31],
+        ["Diagnostic::with_help", 119, "Diagnostic::with_help", 230, 31],
+        ["LineMap::new", 136, "LineMap::new", 251, 57],
+        ["LineMap::source_location", 164, "LineMap::source_location", 276, 37],
+        ["LineMap::source_line", 176, "LineMap::source_line", 288, 85]
+      ]
+    },
+    {
+      "path": "crates/fence/src/fence_gate.rs",
+      "legacyPath": "crates/fence/src/fence_gate.rs",
+      "methods": [
+        ["run_fence_gate", 13, "run_fence_gate", 20, 66],
+        ["validate_attr_value", 145, "validate_attr_value", 159, 82]
+      ]
+    },
+    {
+      "path": "crates/fence/src/ir.rs",
+      "legacyPath": "crates/fence/src/ir.rs",
+      "methods": [
+        ["IrTree::push_element", 48, "IrTree::push_element", 48, 31],
+        ["IrTree::push_text", 62, "IrTree::push_text", 62, 31],
+        ["IrTree::push_node", 71, "IrTree::push_node", 71, 69],
+        ["IrTree::element", 83, "IrTree::element", 83, 33],
+        ["IrTree::element_mut", 90, "IrTree::element_mut", 90, 34],
+        ["IrTree::all_element_ids", 98, "IrTree::all_element_ids", 99, 106]
+      ]
+    },
+    {
+      "path": "crates/fence/src/layout_transition_check.rs",
+      "legacyPath": "crates/fence/src/layout_transition_check.rs",
+      "methods": [
+        ["EndpointDomain::label", 24, "EndpointDomain::label", 37, 68],
+        ["endpoint_domain_of", 38, "endpoint_domain_of", 53, 182],
+        ["specs_cover", 67, "specs_cover", 83, 39]
+      ]
+    },
+    {
+      "path": "crates/fence/src/pipeline.rs",
+      "legacyPath": "crates/fence/src/pipeline.rs",
+      "methods": [
+        ["lexical_join", 200, "lexical_join", 269, 99],
+        ["lexical_relativize", 219, "lexical_relativize", 290, 167],
+        ["rewrite_bg_urls_to_html_base", 236, "rewrite_bg_urls_to_html_base", 308, 117]
+      ]
+    },
+    {
+      "path": "crates/fence/src/rich_text_classify.rs",
+      "legacyPath": "crates/fence/src/rich_text_classify.rs",
+      "methods": [
+        ["under_custom_host", 249, "under_custom_host", 437, 69]
+      ]
+    },
+    {
+      "path": "crates/fence/src/schema/attr.rs",
+      "legacyPath": "crates/fence/src/schema/attr.rs",
+      "methods": [
+        ["is_global_attr", 17, "is_global_attr", 25, 49],
+        ["is_semantic_content_attr", 54, "is_semantic_content_attr", 73, 30]
+      ]
+    },
+    {
+      "path": "crates/fence/src/schema/css.rs",
+      "legacyPath": "crates/fence/src/schema/css.rs",
+      "methods": [
+        ["validate_animation_value", 694, "validate_animation_value", 764, 52],
+        ["validate_one_animation_decl", 704, "validate_one_animation_decl", 775, 98],
+        ["is_valid_animation_name", 737, "is_valid_animation_name", 824, 148],
+        ["is_time_token", 757, "is_time_token", 845, 67],
+        ["is_animation_keyword", 765, "is_animation_keyword", 854, 96]
+      ]
+    },
+    {
+      "path": "crates/fence/src/schema/tag.rs",
+      "legacyPath": "crates/fence/src/schema/tag.rs",
+      "methods": [
+        ["resolve_semantic", 90, "resolve_semantic", 134, 182],
+        ["is_known_role", 120, "is_known_role", 181, 39],
+        ["known_roles_list", 127, "known_roles_list", 190, 60]
+      ]
+    },
+    {
+      "path": "crates/fence/src/snap_check.rs",
+      "legacyPath": "crates/fence/src/snap_check.rs",
+      "methods": [
+        ["parse_overflow_decl", 88, "parse_overflow_decl", 111, 40]
+      ]
+    },
+    {
+      "path": "crates/fence/src/structural.rs",
+      "legacyPath": "crates/fence/src/structural.rs",
+      "methods": [
+        ["run_structural", 6, "run_structural", 13, 62],
+        ["validate_content_model", 21, "validate_content_model", 28, 333],
+        ["is_child_allowed", 84, "is_child_allowed", 93, 89],
+        ["validate_id_uniqueness", 102, "validate_id_uniqueness", 111, 145],
+        ["collect_all_ids", 126, "collect_all_ids", 136, 79],
+        ["validate_aria_relations", 142, "validate_aria_relations", 153, 140]
+      ]
+    },
+    {
+      "path": "crates/fence/src/tree_builder.rs",
+      "legacyPath": "crates/fence/src/tree_builder.rs",
+      "methods": [
+        ["IrCallback as Callback<IrToken,usize>::handle_event", 45, "IrCallback as Callback<IrToken,usize>::handle_event", 46, 546],
+        ["tokenize", 132, "tokenize", 135, 41],
+        ["parse_html_to_ir_named", 369, "parse_html_to_ir_named", 376, 55]
+      ]
+    },
+    {
+      "path": "crates/fence/src/value_check.rs",
+      "legacyPath": "crates/fence/src/value_check.rs",
+      "methods": [
+        ["bad_length_token", 165, "bad_length_token", 206, 93],
+        ["length_domain", 190, "length_domain", 238, 124],
+        ["keyword_error", 290, "keyword_error", 349, 85],
+        ["split_transform_fns", 362, "split_transform_fns", 432, 134]
+      ]
+    },
+    {
+      "path": "crates/fence/src/var_check.rs",
+      "legacyPath": "crates/fence/src/var_check.rs",
+      "methods": [
+        ["is_custom_prop", 4, "is_custom_prop", 17, 39]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/animation.rs",
+      "legacyPath": "crates/ffi/src/animation.rs",
+      "methods": [
+        ["yio_stage_tween_spec", 28, "yio_stage_tween_spec", 41, 343],
+        ["yio_stage_tween_shadow", 84, "yio_stage_tween_shadow", 99, 425],
+        ["yio_stage_kill_tween", 157, "yio_stage_kill_tween", 173, 67],
+        ["yio_stage_clear_anim", 171, "yio_stage_clear_anim", 187, 43],
+        ["yio_stage_clear_anim_prop", 183, "yio_stage_clear_anim_prop", 199, 67],
+        ["yio_stage_play_animation", 197, "yio_stage_play_animation", 225, 168],
+        ["yio_stage_play_animation_dur", 229, "yio_stage_play_animation_dur", 260, 171],
+        ["yio_stage_pause_animation", 266, "yio_stage_pause_animation", 298, 93],
+        ["yio_stage_resume_animation", 285, "yio_stage_resume_animation", 318, 93],
+        ["yio_stage_stop_animation", 304, "yio_stage_stop_animation", 339, 81],
+        ["yio_stage_get_animation_time", 321, "yio_stage_get_animation_time", 357, 80],
+        ["yio_stage_get_animation_state", 357, "yio_stage_get_animation_state", 395, 125],
+        ["yio_stage_animation_on_key", 381, "yio_stage_animation_on_key", 421, 64]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/blob.rs",
+      "legacyPath": "crates/ffi/src/blob.rs",
+      "methods": [
+        ["build_blob", 62, "build_blob", 89, 1278],
+        ["emit_render_node", 215, "emit_render_node", 269, 1088],
+        ["shadow_params_bytes", 354, "shadow_params_bytes", 412, 54],
+        ["matrix_bytes", 362, "matrix_bytes", 421, 54],
+        ["intern_path", 370, "intern_path", 433, 84]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/controls.rs",
+      "legacyPath": "crates/ffi/src/controls.rs",
+      "methods": [
+        ["yio_stage_set_control_value", 10, "yio_stage_set_control_value", 22, 328],
+        ["yio_stage_get_control_value", 76, "yio_stage_get_control_value", 97, 120],
+        ["yio_stage_set_control_checked", 100, "yio_stage_set_control_checked", 124, 165],
+        ["yio_stage_get_control_checked", 129, "yio_stage_get_control_checked", 157, 117],
+        ["yio_stage_set_control_max", 153, "yio_stage_set_control_max", 184, 336],
+        ["yio_stage_get_control_max", 227, "yio_stage_get_control_max", 265, 132],
+        ["yio_stage_set_control_min", 256, "yio_stage_set_control_min", 297, 298],
+        ["yio_stage_get_control_min", 324, "yio_stage_get_control_min", 368, 132],
+        ["yio_stage_set_control_step", 353, "yio_stage_set_control_step", 401, 229],
+        ["renumber_edit_value", 405, "renumber_edit_value", 459, 151],
+        ["yio_stage_get_control_step", 421, "yio_stage_get_control_step", 479, 120],
+        ["yio_stage_get_control_indeterminate", 445, "yio_stage_get_control_indeterminate", 507, 115],
+        ["yio_stage_set_control_indeterminate", 470, "yio_stage_set_control_indeterminate", 535, 102],
+        ["yio_stage_get_radio_name", 495, "yio_stage_get_radio_name", 565, 176],
+        ["yio_stage_get_dropdown_selected_value", 534, "yio_stage_get_dropdown_selected_value", 608, 105],
+        ["yio_stage_get_option_value", 560, "yio_stage_get_option_value", 637, 97],
+        ["yio_stage_is_option_selected", 583, "yio_stage_is_option_selected", 663, 98],
+        ["yio_stage_get_option_index", 602, "yio_stage_get_option_index", 685, 96],
+        ["yio_stage_is_tab_selected", 620, "yio_stage_is_tab_selected", 706, 98],
+        ["read_control_string", 637, "read_control_string", 725, 70],
+        ["write_out_string", 655, "write_out_string", 744, 77],
+        ["yio_stage_get_dropdown_selected_index", 674, "yio_stage_get_dropdown_selected_index", 767, 111],
+        ["yio_stage_set_dropdown_selected_index", 699, "yio_stage_set_dropdown_selected_index", 796, 105],
+        ["yio_stage_get_tablist_selected_index", 728, "yio_stage_get_tablist_selected_index", 829, 111],
+        ["yio_stage_set_tablist_selected_index", 752, "yio_stage_set_tablist_selected_index", 858, 98],
+        ["yio_stage_get_dropdown_open", 777, "yio_stage_get_dropdown_open", 887, 117],
+        ["yio_stage_set_dropdown_open", 801, "yio_stage_set_dropdown_open", 914, 101],
+        ["yio_stage_get_number_value", 823, "yio_stage_get_number_value", 939, 139],
+        ["format_number", 871, "format_number", 1010, 75],
+        ["yio_stage_get_tab_activation", 887, "yio_stage_get_tab_activation", 1030, 82],
+        ["yio_stage_set_tab_activation", 909, "yio_stage_set_tab_activation", 1056, 55],
+        ["yio_stage_get_tree_selected", 929, "yio_stage_get_tree_selected", 1084, 132],
+        ["yio_stage_set_tree_selected", 958, "yio_stage_set_tree_selected", 1116, 176],
+        ["yio_stage_get_treeitem_expanded", 994, "yio_stage_get_treeitem_expanded", 1156, 129],
+        ["yio_stage_set_treeitem_expanded", 1022, "yio_stage_set_treeitem_expanded", 1187, 126],
+        ["yio_stage_tree_set_all_expanded", 1050, "yio_stage_tree_set_all_expanded", 1218, 148]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/events.rs",
+      "legacyPath": "crates/ffi/src/events.rs",
+      "methods": [
+        ["yio_stage_set_input", 10, "yio_stage_set_input", 14, 86],
+        ["yio_stage_is_pointer_on_ui", 126, "yio_stage_is_pointer_on_ui", 123, 37],
+        ["yio_stage_cursor_query", 138, "yio_stage_cursor_query", 142, 41],
+        ["yio_stage_add_touch_monitor", 150, "yio_stage_add_touch_monitor", 157, 45],
+        ["yio_stage_remove_touch_monitor", 162, "yio_stage_remove_touch_monitor", 171, 43],
+        ["yio_stage_cancel_click", 174, "yio_stage_cancel_click", 184, 40],
+        ["yio_stage_set_key_input", 186, "yio_stage_set_key_input", 198, 86],
+        ["yio_stage_set_wheel_input", 212, "yio_stage_set_wheel_input", 236, 75],
+        ["yio_stage_request_focus", 232, "yio_stage_request_focus", 259, 43],
+        ["yio_stage_focused_node", 244, "yio_stage_focused_node", 273, 82],
+        ["yio_stage_blur", 260, "yio_stage_blur", 292, 42],
+        ["yio_stage_hit_test", 273, "yio_stage_hit_test", 312, 107],
+        ["yio_hit_test_rich", 300, "yio_hit_test_rich", 354, 112]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/frame.rs",
+      "legacyPath": "crates/ffi/src/frame.rs",
+      "methods": [
+        ["yio_stage_borrow_frame", 33, "yio_stage_borrow_frame", 35, 131],
+        ["yio_stage_dump_scene", 57, "yio_stage_dump_scene", 61, 159],
+        ["yio_stage_take_warnings", 78, "yio_stage_take_warnings", 87, 242],
+        ["yio_stage_dump_tree", 220, "yio_stage_dump_tree", 245, 238]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/host.rs",
+      "legacyPath": "crates/ffi/src/host.rs",
+      "methods": [
+        ["yio_host_new", 15, "yio_host_new", 24, 53],
+        ["yio_host_free", 25, "yio_host_free", 34, 34],
+        ["yio_host_set_fallback_families", 95, "yio_host_set_fallback_families", 105, 181],
+        ["yio_host_font_atlas_dirty_pages", 181, "yio_host_font_atlas_dirty_pages", 204, 130],
+        ["yio_host_font_atlas_page", 205, "yio_host_font_atlas_page", 228, 218],
+        ["yio_host_font_atlas_clear_dirty", 255, "yio_host_font_atlas_clear_dirty", 279, 49]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/lib.rs",
+      "legacyPath": "crates/ffi/src/lib.rs",
+      "methods": [
+        ["ffi_guard", 52, "ffi_guard", 65, 39],
+        ["yio_version", 70, "yio_version", 86, 70]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/list.rs",
+      "legacyPath": "crates/ffi/src/list.rs",
+      "methods": [
+        ["yio_list_set_item_count", 7, "yio_list_set_item_count", 16, 205],
+        ["yio_list_set_template", 39, "yio_list_set_template", 54, 97],
+        ["yio_list_set_item_templates", 57, "yio_list_set_item_templates", 75, 217],
+        ["yio_list_take_pending_binds", 97, "yio_list_take_pending_binds", 120, 295],
+        ["yio_list_drain_now", 146, "yio_list_drain_now", 173, 54],
+        ["yio_list_refresh", 163, "yio_list_refresh", 193, 110],
+        ["yio_list_notify", 181, "yio_list_notify", 216, 183],
+        ["yio_list_scroll_to", 206, "yio_list_scroll_to", 242, 84]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/node_getters.rs",
+      "legacyPath": "crates/ffi/src/node_getters.rs",
+      "methods": [
+        ["yio_stage_get_node_focusable", 12, "yio_stage_get_node_focusable", 16, 121],
+        ["yio_stage_get_node_touchable", 36, "yio_stage_get_node_touchable", 44, 107],
+        ["yio_stage_get_node_draggable", 60, "yio_stage_get_node_draggable", 72, 107],
+        ["yio_node_is_lookup_scope", 85, "yio_node_is_lookup_scope", 102, 109],
+        ["yio_stage_get_custom_tag", 107, "yio_stage_get_custom_tag", 128, 176],
+        ["yio_node_parent", 148, "yio_node_parent", 171, 107],
+        ["yio_stage_find_node_by_id", 170, "yio_stage_find_node_by_id", 196, 129],
+        ["yio_stage_find_node_by_id_in_subtree", 195, "yio_stage_find_node_by_id_in_subtree", 225, 134],
+        ["yio_stage_get_node_layout_rect", 221, "yio_stage_get_node_layout_rect", 251, 165],
+        ["yio_stage_get_node_world_matrix", 264, "yio_stage_get_node_world_matrix", 297, 175],
+        ["yio_stage_get_node_sort_key", 317, "yio_stage_get_node_sort_key", 350, 69],
+        ["yio_stage_get_node_visible", 335, "yio_stage_get_node_visible", 369, 72],
+        ["ComputedNodeStyleRepr::from_computed", 373, "ComputedNodeStyleRepr::from_computed", 411, 235],
+        ["yio_stage_get_node_kind", 413, "yio_stage_get_node_kind", 453, 80],
+        ["yio_stage_get_node_id_attr", 438, "yio_stage_get_node_id_attr", 481, 195],
+        ["yio_stage_get_node_text", 476, "yio_stage_get_node_text", 524, 197],
+        ["yio_stage_get_src", 519, "yio_stage_get_src", 572, 197],
+        ["yio_stage_get_link_href", 558, "yio_stage_get_link_href", 616, 240],
+        ["yio_stage_get_node_opacity", 603, "yio_stage_get_node_opacity", 665, 98],
+        ["yio_stage_get_node_classes", 628, "yio_stage_get_node_classes", 692, 190],
+        ["yio_stage_get_node_computed_style", 667, "yio_stage_get_node_computed_style", 732, 85],
+        ["yio_stage_get_child_count", 692, "yio_stage_get_child_count", 759, 62],
+        ["yio_stage_get_children", 707, "yio_stage_get_children", 778, 133],
+        ["yio_stage_get_node_disabled", 738, "yio_stage_get_node_disabled", 813, 72],
+        ["yio_stage_drain_removed_nodes", 756, "yio_stage_drain_removed_nodes", 838, 148]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/node_setters.rs",
+      "legacyPath": "crates/ffi/src/node_setters.rs",
+      "methods": [
+        ["yio_stage_set_node_disabled", 7, "yio_stage_set_node_disabled", 14, 45],
+        ["yio_stage_set_node_touchable", 19, "yio_stage_set_node_touchable", 30, 45],
+        ["yio_stage_set_node_draggable", 30, "yio_stage_set_node_draggable", 46, 45],
+        ["yio_stage_set_node_focusable", 42, "yio_stage_set_node_focusable", 62, 45],
+        ["yio_stage_set_reuse_key", 54, "yio_stage_set_reuse_key", 74, 45],
+        ["yio_stage_clone_subtree", 66, "yio_stage_clone_subtree", 86, 76],
+        ["yio_stage_create_root", 82, "yio_stage_create_root", 109, 207],
+        ["yio_stage_create_node", 120, "yio_stage_create_node", 152, 207],
+        ["yio_stage_append_child", 158, "yio_stage_append_child", 192, 63],
+        ["yio_stage_insert_before", 173, "yio_stage_insert_before", 210, 68],
+        ["yio_stage_remove_child", 193, "yio_stage_remove_child", 233, 63],
+        ["yio_stage_remove_node", 208, "yio_stage_remove_node", 252, 45],
+        ["yio_stage_set_text", 220, "yio_stage_set_text", 270, 127],
+        ["yio_stage_restart_animations", 248, "yio_stage_restart_animations", 302, 65],
+        ["yio_stage_set_src", 262, "yio_stage_set_src", 322, 127],
+        ["yio_stage_set_inline_override", 287, "yio_stage_set_inline_override", 352, 127],
+        ["yio_stage_unset_inline_override", 315, "yio_stage_unset_inline_override", 385, 127],
+        ["yio_stage_add_class", 342, "yio_stage_add_class", 416, 109],
+        ["yio_stage_remove_class", 365, "yio_stage_remove_class", 442, 109],
+        ["yio_stage_has_class", 389, "yio_stage_has_class", 469, 119],
+        ["yio_stage_set_transform", 414, "yio_stage_set_transform", 500, 134],
+        ["yio_stage_set_node_visible", 449, "yio_stage_set_node_visible", 538, 84],
+        ["yio_stage_set_node_mount", 469, "yio_stage_set_node_mount", 561, 81]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/resources.rs",
+      "legacyPath": "crates/ffi/src/resources.rs",
+      "methods": [
+        ["yio_stage_font_atlas_dirty_pages", 49, "yio_stage_font_atlas_dirty_pages", 40, 67],
+        ["yio_stage_font_atlas_page", 66, "yio_stage_font_atlas_page", 58, 179],
+        ["yio_stage_font_atlas_clear_dirty", 108, "yio_stage_font_atlas_clear_dirty", 103, 39]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/scroll.rs",
+      "legacyPath": "crates/ffi/src/scroll.rs",
+      "methods": [
+        ["yio_stage_set_scroll_pos", 7, "yio_stage_set_scroll_pos", 11, 52],
+        ["yio_stage_set_content_size", 27, "yio_stage_set_content_size", 32, 47],
+        ["yio_stage_clear_content_size_override", 43, "yio_stage_clear_content_size_override", 50, 43],
+        ["yio_stage_get_scroll_pos", 55, "yio_stage_get_scroll_pos", 63, 98],
+        ["yio_stage_get_page_index", 85, "yio_stage_get_page_index", 93, 71],
+        ["yio_stage_scroll_to_page", 107, "yio_stage_scroll_to_page", 116, 50]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/stage.rs",
+      "legacyPath": "crates/ffi/src/stage.rs",
+      "methods": [
+        ["yio_stage_set_root_size", 33, "yio_stage_set_root_size", 39, 64],
+        ["yio_compute_adaptation", 48, "yio_compute_adaptation", 60, 95],
+        ["yio_stage_set_safe_area", 80, "yio_stage_set_safe_area", 99, 165],
+        ["yio_stage_register_font", 115, "yio_stage_register_font", 137, 155],
+        ["yio_stage_set_fallback_families", 143, "yio_stage_set_fallback_families", 168, 159],
+        ["yio_stage_free", 172, "yio_stage_free", 197, 34],
+        ["yio_stage_load_package", 185, "yio_stage_load_package", 217, 188],
+        ["yio_stage_last_pkg_load_version", 214, "yio_stage_last_pkg_load_version", 248, 33],
+        ["yio_stage_unload_package", 230, "yio_stage_unload_package", 267, 118],
+        ["yio_stage_instantiate", 254, "yio_stage_instantiate", 295, 185]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/style_sheet.rs",
+      "legacyPath": "crates/ffi/src/style_sheet.rs",
+      "methods": [
+        ["yio_stage_style_sheet_add", 6, "yio_stage_style_sheet_add", 17, 242],
+        ["yio_stage_style_sheet_remove", 45, "yio_stage_style_sheet_remove", 56, 62],
+        ["yio_stage_style_sheet_clear", 60, "yio_stage_style_sheet_clear", 71, 54],
+        ["yio_stage_style_sheet_last_error", 73, "yio_stage_style_sheet_last_error", 84, 96],
+        ["yio_stage_node_set_var", 95, "yio_stage_node_set_var", 107, 174],
+        ["yio_stage_node_remove_var", 127, "yio_stage_node_remove_var", 140, 116]
+      ]
+    },
+    {
+      "path": "crates/ffi/src/text.rs",
+      "legacyPath": "crates/ffi/src/text.rs",
+      "methods": [
+        ["yio_stage_set_text_input", 8, "yio_stage_set_text_input", 19, 90],
+        ["yio_stage_set_composition", 30, "yio_stage_set_composition", 46, 127],
+        ["yio_stage_commit_composition", 57, "yio_stage_commit_composition", 78, 46],
+        ["yio_stage_get_cursor_rect", 69, "yio_stage_get_cursor_rect", 96, 105],
+        ["yio_stage_get_control_text", 141, "yio_stage_get_control_text", 206, 183],
+        ["yio_stage_set_selection", 179, "yio_stage_set_selection", 251, 160],
+        ["yio_stage_get_selection", 210, "yio_stage_get_selection", 288, 138],
+        ["yio_stage_set_control_placeholder", 239, "yio_stage_set_control_placeholder", 320, 188],
+        ["yio_stage_get_control_placeholder", 276, "yio_stage_get_control_placeholder", 362, 184],
+        ["yio_stage_set_control_readonly", 316, "yio_stage_set_control_readonly", 405, 131],
+        ["yio_stage_set_control_maxlength", 347, "yio_stage_set_control_maxlength", 441, 117],
+        ["yio_stage_get_control_maxlength", 375, "yio_stage_get_control_maxlength", 473, 115],
+        ["clamp_char_boundary", 399, "clamp_char_boundary", 499, 49],
+        ["yio_stage_get_control_readonly", 411, "yio_stage_get_control_readonly", 517, 137],
+        ["yio_stage_measure_text", 440, "yio_stage_measure_text", 554, 279]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/adapt.rs",
+      "legacyPath": "crates/core/src/adapt.rs",
+      "methods": [
+        ["AdaptMode::from_u32", 17, "AdaptMode::from_u32", 31, 37],
+        ["compute", 39, "compute", 59, 277]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/asset/mod.rs",
+      "legacyPath": "crates/core/src/asset/mod.rs",
+      "methods": [
+        ["encode_ease", 195, "encode_ease", 804, 355],
+        ["decode_ease", 228, "decode_ease", 839, 72]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/dump.rs",
+      "legacyPath": "crates/core/src/dump.rs",
+      "methods": [
+        ["json_escape", 4, "json_escape", 5, 114],
+        ["kind_to_html_tag", 21, "kind_to_html_tag", 26, 181],
+        ["dump_scene_tree", 217, "dump_scene_tree", 222, 361],
+        ["write_subtree", 267, "write_subtree", 276, 535],
+        ["kind_tag", 339, "kind_tag", 350, 175]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/host.rs",
+      "legacyPath": "crates/core/src/host.rs",
+      "methods": [
+        ["load_package_into", 40, "load_package_into", 51, 226]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/input.rs",
+      "legacyPath": "crates/core/src/input.rs",
+      "methods": [
+        ["next_focus", 221, "next_focus", 458, 126]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/binds.rs",
+      "legacyPath": "crates/core/src/list/binds.rs",
+      "methods": [
+        ["set_item_count", 4, "set_item_count", 4, 69],
+        ["take_pending_binds", 16, "take_pending_binds", 21, 33],
+        ["drain_pending_binds_bounded", 25, "drain_pending_binds_bounded", 32, 63]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/enter.rs",
+      "legacyPath": "crates/core/src/list/enter.rs",
+      "methods": [
+        ["enter_data_driven", 8, "enter_data_driven", 20, 1275],
+        ["check_ul_height_auto", 182, "check_ul_height_auto", 212, 48],
+        ["configure_spacer", 236, "configure_spacer", 276, 105]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/execute.rs",
+      "legacyPath": "crates/core/src/list/execute.rs",
+      "methods": [
+        ["set_spacer_height", 108, "set_spacer_height", 117, 62]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/heights.rs",
+      "legacyPath": "crates/core/src/list/heights.rs",
+      "methods": [
+        ["resolve_margin_px", 43, "resolve_margin_px", 102, 50]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/plan.rs",
+      "legacyPath": "crates/core/src/list/plan.rs",
+      "methods": [
+        ["ensure_grid_detected", 31, "ensure_grid_detected", 76, 238],
+        ["plan_visible", 150, "plan_visible", 239, 66]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/pool.rs",
+      "legacyPath": "crates/core/src/list/pool.rs",
+      "methods": [
+        ["reorder_active_slots", 9, "reorder_active_slots", 18, 395]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/scroll.rs",
+      "legacyPath": "crates/core/src/list/scroll.rs",
+      "methods": [
+        ["drain_now", 20, "drain_now", 14, 48]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/state.rs",
+      "legacyPath": "crates/core/src/list/state.rs",
+      "methods": [
+        ["ListState::bp_of", 149, "ListState::bp_of", 167, 56],
+        ["ListState::bp_estimate_of", 162, "ListState::bp_estimate_of", 180, 61],
+        ["ListState as Default::default", 206, "ListState as Default::default", 202, 124]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/templates.rs",
+      "legacyPath": "crates/core/src/list/templates.rs",
+      "methods": [
+        ["set_item_templates", 34, "set_item_templates", 59, 574],
+        ["template_child_count", 133, "template_child_count", 166, 65],
+        ["check_multi_template_selection", 145, "check_multi_template_selection", 180, 75]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/list/viewport.rs",
+      "legacyPath": "crates/core/src/list/viewport.rs",
+      "methods": [
+        ["ancestor_pane", 49, "ancestor_pane", 52, 93]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/batch.rs",
+      "legacyPath": "crates/core/src/render/batch.rs",
+      "methods": [
+        ["rect_intersect", 8, "rect_intersect", 23, 114],
+        ["is_mergeable_mesh", 18, "is_mergeable_mesh", 35, 70],
+        ["reorder_for_batching", 243, "reorder_for_batching", 295, 227]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/border.rs",
+      "legacyPath": "crates/core/src/render/border.rs",
+      "methods": [
+        ["border_ring", 26, "border_ring", 43, 1426],
+        ["shadow_quad", 168, "shadow_quad", 211, 881]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/dirty.rs",
+      "legacyPath": "crates/core/src/render/dirty.rs",
+      "methods": [
+        ["payload_hash", 132, "payload_hash", 166, 280]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/gradient.rs",
+      "legacyPath": "crates/core/src/render/gradient.rs",
+      "methods": [
+        ["GradientParams::to_bytes", 31, "GradientParams::to_bytes", 42, 215],
+        ["GradientParams::from_bytes", 62, "GradientParams::from_bytes", 74, 225],
+        ["resolve_gradient", 91, "resolve_gradient", 103, 889],
+        ["sample_gradient", 191, "sample_gradient", 214, 574]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/mesh.rs",
+      "legacyPath": "crates/core/src/render/mesh.rs",
+      "methods": [
+        ["quad", 7, "quad", 22, 172],
+        ["tile_image", 29, "tile_image", 47, 583],
+        ["radius_scale", 102, "radius_scale", 124, 114],
+        ["corner_arc_pts", 112, "corner_arc_pts", 138, 124],
+        ["rounded_rect", 138, "rounded_rect", 171, 959],
+        ["nine_slice", 241, "nine_slice", 294, 803],
+        ["nine_slice_rounded", 331, "nine_slice_rounded", 419, 2612]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/mod.rs",
+      "legacyPath": "crates/core/src/render/mod.rs",
+      "methods": [
+        ["gradient_glyph_colors", 53, "gradient_glyph_colors", 102, 97],
+        ["src_size", 67, "src_size", 118, 59],
+        ["resolve_slice_percent", 76, "resolve_slice_percent", 132, 87],
+        ["thumb_render_node", 119, "thumb_render_node", 287, 194],
+        ["mount_rebase", 372, "mount_rebase", 702, 101],
+        ["build_render_nodes", 387, "build_render_nodes", 717, 34],
+        ["resolve_lp", 680, "resolve_lp", 1405, 38],
+        ["bake_content_offset", 690, "bake_content_offset", 1418, 58],
+        ["pack_effects", 713, "pack_effects", 1457, 178],
+        ["emit_deco_quad", 963, "emit_deco_quad", 1760, 250],
+        ["emit_deco_segments", 999, "emit_deco_segments", 1797, 72],
+        ["push_text_meshes", 1028, "push_text_meshes", 1831, 613],
+        ["push_solid_quad", 1151, "push_solid_quad", 1980, 126],
+        ["push_solid_mesh", 1175, "push_solid_mesh", 2005, 128],
+        ["push_container_shadows", 1815, "push_container_shadows", 2769, 573]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/render/node.rs",
+      "legacyPath": "crates/core/src/render/node.rs",
+      "methods": [
+        ["EffectBlock::to_bytes", 61, "EffectBlock::to_bytes", 90, 182]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/animation.rs",
+      "legacyPath": "crates/core/src/scene/animation.rs",
+      "methods": [
+        ["KeyframeStopSelector::percent", 22, "KeyframeStopSelector::percent", 33, 39],
+        ["LenDomain::try_from_code", 61, "LenDomain::try_from_code", 82, 75],
+        ["apply_direction", 223, "apply_direction", 325, 62],
+        ["lerp_props", 256, "lerp_props", 402, 268],
+        ["lerp_len_hold", 278, "lerp_len_hold", 427, 103],
+        ["lerp_transform", 289, "lerp_transform", 440, 56],
+        ["normalize_transform", 297, "normalize_transform", 449, 36],
+        ["lerp_opt", 305, "lerp_opt", 459, 89],
+        ["lerp_opt2", 314, "lerp_opt2", 469, 86],
+        ["lerp_opt_len2", 328, "lerp_opt_len2", 484, 195],
+        ["lerp_opt_hold", 341, "lerp_opt_hold", 499, 44],
+        ["lerp_opt4_hold", 348, "lerp_opt4_hold", 507, 43],
+        ["lerp_arr2", 355, "lerp_arr2", 514, 39],
+        ["lerp_arr4", 359, "lerp_arr4", 518, 78],
+        ["play_programmatic_with_duration", 393, "play_programmatic_with_duration", 567, 373],
+        ["node_size", 457, "node_size", 638, 35],
+        ["holds_channels", 632, "holds_channels", 842, 53],
+        ["write_frame", 643, "write_frame", 858, 199],
+        ["compose_transform", 680, "compose_transform", 898, 140],
+        ["mask_or", 697, "mask_or", 916, 32],
+        ["stops_channels", 709, "stops_channels", 931, 116],
+        ["restart_animations", 733, "restart_animations", 958, 182],
+        ["clear_channels", 758, "clear_channels", 988, 160],
+        ["remove_player_clearing_channels", 798, "remove_player_clearing_channels", 1032, 110]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/control/dropdown.rs",
+      "legacyPath": "crates/core/src/scene/control/dropdown.rs",
+      "methods": [
+        ["nth_option_text", 10, "nth_option_text", 17, 103],
+        ["reparent_options_into_popup", 27, "reparent_options_into_popup", 44, 123],
+        ["collect_subtree_text", 48, "collect_subtree_text", 75, 66],
+        ["dropdown_owner", 59, "dropdown_owner", 92, 76],
+        ["option_index", 72, "option_index", 107, 50],
+        ["dropdown_selected_value", 81, "dropdown_selected_value", 117, 85],
+        ["option_value", 96, "option_value", 134, 95],
+        ["option_selected", 108, "option_selected", 148, 55],
+        ["dropdown_option_list", 116, "dropdown_option_list", 162, 134],
+        ["world_rect_contains", 140, "world_rect_contains", 192, 191],
+        ["dropdown_option_at_pos", 155, "dropdown_option_at_pos", 210, 55],
+        ["open_dropdown", 215, "open_dropdown", 290, 50],
+        ["close_dropdown", 231, "close_dropdown", 311, 56],
+        ["on_dropdown_key", 248, "on_dropdown_key", 337, 294]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/control/pointer.rs",
+      "legacyPath": "crates/core/src/scene/control/pointer.rs",
+      "methods": [
+        ["find_control_at", 15, "find_control_at", 20, 57],
+        ["occupies_gesture", 27, "occupies_gesture", 36, 118],
+        ["on_pointer_move", 126, "on_pointer_move", 181, 319],
+        ["on_text_pointer_down", 187, "on_text_pointer_down", 260, 97],
+        ["on_text_pointer_drag", 206, "on_text_pointer_drag", 281, 91],
+        ["slider_pos_to_value", 277, "slider_pos_to_value", 385, 293]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/control/tablist.rs",
+      "legacyPath": "crates/core/src/scene/control/tablist.rs",
+      "methods": [
+        ["tab_selected", 28, "tab_selected", 43, 55],
+        ["find_tablist_ancestor", 50, "find_tablist_ancestor", 89, 69]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/control/tree.rs",
+      "legacyPath": "crates/core/src/scene/control/tree.rs",
+      "methods": [
+        ["tree_owner", 9, "tree_owner", 25, 61],
+        ["direct_treeitem_children", 25, "direct_treeitem_children", 46, 62],
+        ["walk_all", 42, "walk_all", 65, 87],
+        ["walk_visible", 64, "walk_visible", 89, 120],
+        ["tree_item_selected", 85, "tree_item_selected", 112, 72],
+        ["tree_item_level", 97, "tree_item_level", 125, 105],
+        ["activate_tree_item", 154, "activate_tree_item", 208, 79],
+        ["resolve_tree_initial_selection", 168, "resolve_tree_initial_selection", 225, 107]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/control/visuals.rs",
+      "legacyPath": "crates/core/src/scene/control/visuals.rs",
+      "methods": [
+        ["place_dropdown_popup_ty", 13, "place_dropdown_popup_ty", 24, 172],
+        ["measure_text_controls", 46, "measure_text_controls", 71, 544],
+        ["sync_control_visuals", 120, "sync_control_visuals", 175, 1250]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/dynamic.rs",
+      "legacyPath": "crates/core/src/scene/dynamic.rs",
+      "methods": [
+        ["set_text", 66, "set_text", 489, 94],
+        ["set_node_render_hidden", 78, "set_node_render_hidden", 502, 50],
+        ["set_src", 88, "set_src", 515, 106],
+        ["unset_inline_override", 120, "unset_inline_override", 570, 50],
+        ["set_user_transform", 130, "set_user_transform", 584, 33],
+        ["add_class", 149, "add_class", 613, 62],
+        ["remove_class", 158, "remove_class", 625, 42],
+        ["has_class", 165, "has_class", 635, 31],
+        ["style_sheet_add", 170, "style_sheet_add", 642, 44],
+        ["style_sheet_remove", 179, "style_sheet_remove", 652, 38],
+        ["node_set_var", 191, "node_set_var", 666, 138],
+        ["node_remove_var", 213, "node_remove_var", 690, 63]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/node.rs",
+      "legacyPath": "crates/core/src/scene/node.rs",
+      "methods": [
+        ["NodeKind::from_u8", 110, "NodeKind::from_u8", 171, 273],
+        ["NodeKind::is_container", 141, "NodeKind::is_container", 204, 65],
+        ["NodeKind::ua_hover_hand", 159, "NodeKind::ua_hover_hand", 227, 50],
+        ["NodeAnim::is_empty", 303, "NodeAnim::is_empty", 404, 70],
+        ["AnimTable::clear_prop", 332, "AnimTable::clear_prop", 446, 153],
+        ["EditState::from_init", 381, "EditState::from_init", 508, 50],
+        ["EditState::selection_range", 405, "EditState::selection_range", 532, 32],
+        ["RoleInfo::attr", 515, "RoleInfo::attr", 681, 38],
+        ["RoleTable::slot_of", 544, "RoleTable::slot_of", 717, 36],
+        ["Scene::alloc_node_slot", 609, "Scene::alloc_node_slot", 861, 235],
+        ["Scene::get_live", 787, "Scene::get_live", 1101, 226],
+        ["Scene::get_live_mut", 821, "Scene::get_live_mut", 1135, 79],
+        ["Scene::find_by_id_attr", 836, "Scene::find_by_id_attr", 1153, 45],
+        ["Scene::find_node_by_id_in_own_scope", 844, "Scene::find_node_by_id_in_own_scope", 1164, 68],
+        ["Scene::attr_idrefs", 857, "Scene::attr_idrefs", 1181, 74],
+        ["Scene::find_node_by_id_in_subtree", 870, "Scene::find_node_by_id_in_subtree", 1202, 122],
+        ["is_whitespace_only_text", 915, "is_whitespace_only_text", 1258, 96]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scene/text_cursor.rs",
+      "legacyPath": "crates/core/src/scene/text_cursor.rs",
+      "methods": [
+        ["line_byte_ranges", 6, "line_byte_ranges", 15, 145],
+        ["cursor_pixel_x", 33, "cursor_pixel_x", 52, 162],
+        ["hit_byte_offset", 64, "hit_byte_offset", 92, 163]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/scroll.rs",
+      "legacyPath": "crates/core/src/scroll.rs",
+      "methods": [
+        ["ScrollPaneState::page_index", 324, "ScrollPaneState::page_index", 392, 69],
+        ["ancestor_scroll_offset", 439, "ancestor_scroll_offset", 737, 100],
+        ["v_thumb_rect", 452, "v_thumb_rect", 750, 189],
+        ["h_thumb_rect", 478, "h_thumb_rect", 777, 189],
+        ["refresh_content_sizes", 505, "refresh_content_sizes", 806, 907],
+        ["content_box_size", 624, "content_box_size", 954, 120],
+        ["collect_snap_points", 635, "collect_snap_points", 970, 384],
+        ["scene_is_anchoring", 719, "scene_is_anchoring", 1053, 34],
+        ["ancestor_chain_contains", 727, "ancestor_chain_contains", 1062, 49],
+        ["advance_all", 789, "advance_all", 1136, 44]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/stage.rs",
+      "legacyPath": "crates/core/src/stage.rs",
+      "methods": [
+        ["LoadPkgError as std::fmt::Display::fmt", 52, "LoadPkgError as std::fmt::Display::fmt", 110, 61],
+        ["Stage::new", 73, "Stage::new", 156, 45],
+        ["Stage::set_root_size", 114, "Stage::set_root_size", 212, 54],
+        ["Stage::set_safe_insets", 123, "Stage::set_safe_insets", 224, 48],
+        ["Stage::unload_package", 200, "Stage::unload_package", 323, 46],
+        ["Stage::image_size", 209, "Stage::image_size", 334, 41],
+        ["Stage::set_image_sizes", 219, "Stage::set_image_sizes", 345, 51],
+        ["Stage::set_node_disabled", 233, "Stage::set_node_disabled", 360, 66],
+        ["Stage::set_node_touchable", 246, "Stage::set_node_touchable", 376, 47],
+        ["Stage::set_node_focusable", 256, "Stage::set_node_focusable", 390, 51],
+        ["Stage::set_node_draggable", 264, "Stage::set_node_draggable", 402, 39],
+        ["Stage::set_tab_activation", 273, "Stage::set_tab_activation", 414, 60],
+        ["Stage::get_tab_activation", 286, "Stage::get_tab_activation", 429, 60],
+        ["Stage::cursor_intent", 316, "Stage::cursor_intent", 465, 30],
+        ["Stage::set_scroll_pos", 406, "Stage::set_scroll_pos", 571, 59],
+        ["Stage::scroll_to_page", 421, "Stage::scroll_to_page", 588, 55],
+        ["Stage::set_content_size", 432, "Stage::set_content_size", 602, 124],
+        ["Stage::clear_content_size_override", 452, "Stage::clear_content_size_override", 624, 39],
+        ["Stage::get_node_computed_style", 472, "Stage::get_node_computed_style", 649, 39],
+        ["Stage::get_node_world_matrix", 483, "Stage::get_node_world_matrix", 662, 36],
+        ["Stage::get_node_sort_key", 539, "Stage::get_node_sort_key", 751, 36],
+        ["Stage::get_node_visible", 545, "Stage::get_node_visible", 759, 69],
+        ["Stage::get_node_disabled", 556, "Stage::get_node_disabled", 772, 62],
+        ["Stage::font_atlas_dirty_pages", 568, "Stage::font_atlas_dirty_pages", 784, 59],
+        ["Stage::font_atlas_page", 577, "Stage::font_atlas_page", 794, 76],
+        ["Stage::tween_builder", 623, "Stage::tween_builder", 848, 37],
+        ["Stage::remove_node", 654, "Stage::remove_node", 882, 38],
+        ["Stage::create_root", 674, "Stage::create_root", 911, 38],
+        ["Stage::create_node", 680, "Stage::create_node", 920, 38],
+        ["Stage::insert_before", 691, "Stage::insert_before", 932, 32],
+        ["Stage::restart_animations", 714, "Stage::restart_animations", 957, 64],
+        ["Stage::set_node_render_hidden", 728, "Stage::set_node_render_hidden", 973, 30],
+        ["Stage::set_node_mount", 738, "Stage::set_node_mount", 988, 288],
+        ["Stage::set_inline_override", 776, "Stage::set_inline_override", 1027, 30],
+        ["Stage::unset_inline_override", 784, "Stage::unset_inline_override", 1036, 30],
+        ["Stage::has_class", 812, "Stage::has_class", 1069, 31],
+        ["Stage::style_sheet_add_rules", 819, "Stage::style_sheet_add_rules", 1078, 36],
+        ["Stage::style_sheet_remove", 830, "Stage::style_sheet_remove", 1090, 52],
+        ["Stage::style_sheet_clear", 843, "Stage::style_sheet_clear", 1104, 35],
+        ["Stage::node_set_var", 850, "Stage::node_set_var", 1112, 32],
+        ["Stage::set_reuse_key", 863, "Stage::set_reuse_key", 1127, 34],
+        ["pad_values", 968, "pad_values", 1651, 43]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/style/color_filter.rs",
+      "legacyPath": "crates/core/src/style/color_filter.rs",
+      "methods": [
+        ["grayscale", 13, "grayscale", 16, 70],
+        ["sepia", 28, "sepia", 32, 70],
+        ["contrast", 50, "contrast", 59, 67],
+        ["saturate", 63, "saturate", 73, 106],
+        ["hue_rotate", 79, "hue_rotate", 90, 222],
+        ["invert", 95, "invert", 108, 52],
+        ["concat", 107, "concat", 122, 95]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/style/computed.rs",
+      "legacyPath": "crates/core/src/style/computed.rs",
+      "methods": [
+        ["ComputedNodeStyle::from_resolved", 22, "ComputedNodeStyle::from_resolved", 29, 85]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/style/dynamic.rs",
+      "legacyPath": "crates/core/src/style/dynamic.rs",
+      "methods": [
+        ["inherited_bit", 84, "inherited_bit", 116, 101],
+        ["inline_bit", 146, "inline_bit", 211, 291],
+        ["compound_matches_node", 220, "compound_matches_node", 295, 368],
+        ["nth_child_matches", 278, "nth_child_matches", 375, 176],
+        ["attr_matches_node", 304, "attr_matches_node", 409, 270],
+        ["type_matches_nodekind", 330, "type_matches_nodekind", 443, 79],
+        ["synth_aria_value", 346, "synth_aria_value", 475, 585],
+        ["compound_matches_with_state", 415, "compound_matches_with_state", 564, 120],
+        ["match_element_with_state", 433, "match_element_with_state", 586, 232],
+        ["nearest_scope_root_above", 480, "nearest_scope_root_above", 639, 73],
+        ["match_chain_with_state", 495, "match_chain_with_state", 658, 163],
+        ["parent_in_scope", 530, "parent_in_scope", 697, 35],
+        ["apply_inline_override", 539, "apply_inline_override", 1202, 771],
+        ["sync_animation_players", 628, "sync_animation_players", 1412, 827],
+        ["emit_transition_requests", 739, "emit_transition_requests", 1534, 975],
+        ["emit_size_transition", 861, "emit_size_transition", 1668, 309],
+        ["size_anim_len", 911, "size_anim_len", 1734, 307]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/style/mapping.rs",
+      "legacyPath": "crates/core/src/style/mapping.rs",
+      "methods": [
+        ["parse_length", 15, "parse_length", 15, 32],
+        ["parse_lp", 23, "parse_lp", 23, 140],
+        ["parse_lp_strict", 41, "parse_lp_strict", 45, 63],
+        ["parse_clip_path", 52, "parse_clip_path", 60, 86],
+        ["parse_circle_clip", 63, "parse_circle_clip", 73, 180],
+        ["parse_polygon_clip", 85, "parse_polygon_clip", 97, 120],
+        ["parse_dimension", 102, "parse_dimension", 114, 92],
+        ["try_viewport", 114, "try_viewport", 131, 124],
+        ["try_env", 132, "try_env", 151, 57],
+        ["try_deferred", 142, "try_deferred", 162, 30],
+        ["apply_size_decl", 149, "apply_size_decl", 171, 48],
+        ["apply_minmax_decl", 159, "apply_minmax_decl", 184, 90],
+        ["parse_four", 174, "parse_four", 202, 198],
+        ["parse_px_or_deferred", 192, "parse_px_or_deferred", 222, 88],
+        ["parse_padding_four", 206, "parse_padding_four", 239, 243],
+        ["parse_gap_pair", 230, "parse_gap_pair", 265, 93],
+        ["parse_margin_four", 244, "parse_margin_four", 282, 452],
+        ["parse_filter", 295, "parse_filter", 335, 368],
+        ["parse_number", 350, "parse_number", 395, 69],
+        ["parse_flex_basis", 359, "parse_flex_basis", 407, 131],
+        ["parse_slice", 377, "parse_slice", 426, 243],
+        ["parse_radius_group", 403, "parse_radius_group", 455, 367],
+        ["parse_url", 490, "parse_url", 621, 146],
+        ["parse_gradient", 515, "parse_gradient", 649, 78],
+        ["split_top_level_commas", 533, "split_top_level_commas", 668, 116],
+        ["split_top_level_ws", 552, "split_top_level_ws", 688, 151],
+        ["linear_dir_angle", 580, "linear_dir_angle", 717, 71],
+        ["stop_pos", 592, "stop_pos", 730, 59],
+        ["parse_gradient_stops", 610, "parse_gradient_stops", 751, 574],
+        ["parse_linear_gradient", 682, "parse_linear_gradient", 830, 92],
+        ["radial_size_keyword", 695, "radial_size_keyword", 843, 53],
+        ["grad_px", 705, "grad_px", 854, 40],
+        ["grad_coord", 714, "grad_coord", 864, 63],
+        ["parse_radial_config", 725, "parse_radial_config", 877, 500],
+        ["parse_radial_gradient", 789, "parse_radial_gradient", 945, 138],
+        ["parse_transform", 816, "parse_transform", 976, 61],
+        ["parse_transform_trs", 827, "parse_transform_trs", 997, 439],
+        ["parse_len_pct", 894, "parse_len_pct", 1066, 111],
+        ["parse_transform_origin", 905, "parse_transform_origin", 1079, 218],
+        ["iter_transform_funcs", 934, "iter_transform_funcs", 1108, 256],
+        ["func_to_matrix", 972, "func_to_matrix", 1147, 431],
+        ["parse_overflow", 1015, "parse_overflow", 1194, 57],
+        ["parse_scroll_snap_type", 1026, "parse_scroll_snap_type", 1208, 46],
+        ["parse_scroll_snap_align", 1035, "parse_scroll_snap_align", 1218, 57],
+        ["parse_border_value", 1045, "parse_border_value", 1232, 222],
+        ["apply_border_side", 1098, "apply_border_side", 1289, 129],
+        ["apply_padding_side", 1117, "apply_padding_side", 1310, 171],
+        ["apply_margin_side", 1140, "apply_margin_side", 1335, 166],
+        ["apply_inset_side", 1162, "apply_inset_side", 1359, 240],
+        ["parse_animation", 1976, "parse_animation", 2287, 47],
+        ["parse_one_animation", 2073, "parse_one_animation", 2391, 436],
+        ["is_valid_animation_name", 2137, "is_valid_animation_name", 2461, 148],
+        ["parse_one_transition", 2165, "parse_one_transition", 2500, 300],
+        ["parse_time_seconds", 2215, "parse_time_seconds", 2555, 61],
+        ["css_ease_keyword", 2223, "css_ease_keyword", 2567, 265],
+        ["parse_ease", 2259, "parse_ease", 2609, 216],
+        ["parse_one_text_shadow", 2288, "parse_one_text_shadow", 2648, 191],
+        ["parse_box_shadow", 2316, "parse_box_shadow", 2685, 245],
+        ["parse_one_box_shadow", 2349, "parse_one_box_shadow", 2725, 406],
+        ["parse_font_effect", 2406, "parse_font_effect", 2788, 228],
+        ["parse_px", 2433, "parse_px", 2816, 44],
+        ["first_font_family", 2442, "first_font_family", 2828, 61],
+        ["parse_justify", 2452, "parse_justify", 2838, 74],
+        ["parse_align", 2462, "parse_align", 2850, 63]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/style/resolved.rs",
+      "legacyPath": "crates/core/src/style/resolved.rs",
+      "methods": [
+        ["ViewportLen::resolve", 276, "ViewportLen::resolve", 340, 77],
+        ["DeferredLength::resolve", 304, "DeferredLength::resolve", 373, 37],
+        ["ViewportStyle::apply", 339, "ViewportStyle::apply", 420, 667],
+        ["ViewportStyle::apply_visual", 415, "ViewportStyle::apply_visual", 500, 146],
+        ["lp_px", 483, "lp_px", 578, 60],
+        ["ClipPathDecl::resolve", 494, "ClipPathDecl::resolve", 591, 132],
+        ["ClipShape::contains", 513, "ClipShape::contains", 612, 193],
+        ["clamp_corner_radii", 548, "clamp_corner_radii", 649, 198],
+        ["point_in_rounded_rect", 570, "point_in_rounded_rect", 676, 353],
+        ["BorderRadius::as_corners", 622, "BorderRadius::as_corners", 732, 197],
+        ["TransformOrigin as Default::default", 686, "TransformOrigin as Default::default", 807, 41],
+        ["placeholder_render_color", 786, "placeholder_render_color", 1007, 33],
+        ["ResolvedStyle as Default::default", 798, "ResolvedStyle as Default::default", 1019, 347],
+        ["ResolvedStyle::effective_line_height", 865, "ResolvedStyle::effective_line_height", 1107, 36],
+        ["ResolvedStyle::wrap_control", 872, "ResolvedStyle::wrap_control", 1117, 36],
+        ["control_wrap_control", 883, "control_wrap_control", 1138, 52]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/style/vars.rs",
+      "legacyPath": "crates/core/src/style/vars.rs",
+      "methods": [
+        ["parse_var_call", 43, "parse_var_call", 56, 165],
+        ["merge_env_layer", 68, "merge_env_layer", 83, 178],
+        ["substitute_with", 101, "substitute_with", 120, 158]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/atlas.rs",
+      "legacyPath": "crates/core/src/text/atlas.rs",
+      "methods": [
+        ["GlyphAtlas::new", 79, "GlyphAtlas::new", 101, 30],
+        ["GlyphAtlas::page_bytes", 123, "GlyphAtlas::page_bytes", 177, 47],
+        ["GlyphAtlas::allocate", 176, "GlyphAtlas::allocate", 227, 177],
+        ["tofu_box", 290, "tofu_box", 374, 160],
+        ["OutlineToRaster<'a>::map", 321, "OutlineToRaster<'a>::map", 417, 44],
+        ["OutlineToRaster<'a> as OutlineBuilder::move_to", 329, "OutlineToRaster<'a> as OutlineBuilder::move_to", 426, 36],
+        ["OutlineToRaster<'a> as OutlineBuilder::line_to", 337, "OutlineToRaster<'a> as OutlineBuilder::line_to", 434, 40],
+        ["OutlineToRaster<'a> as OutlineBuilder::quad_to", 346, "OutlineToRaster<'a> as OutlineBuilder::quad_to", 443, 54],
+        ["OutlineToRaster<'a> as OutlineBuilder::curve_to", 356, "OutlineToRaster<'a> as OutlineBuilder::curve_to", 453, 68],
+        ["OutlineToRaster<'a> as OutlineBuilder::close", 367, "OutlineToRaster<'a> as OutlineBuilder::close", 464, 45]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/font_effect.rs",
+      "legacyPath": "crates/core/src/text/font_effect.rs",
+      "methods": [
+        ["effect_sig", 27, "effect_sig", 43, 229]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/hit_test.rs",
+      "legacyPath": "crates/core/src/text/hit_test.rs",
+      "methods": [
+        ["hit_test_rich", 7, "hit_test_rich", 33, 175]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/layout.rs",
+      "legacyPath": "crates/core/src/text/layout.rs",
+      "methods": [
+        ["WrapControl::wrap_enabled", 25, "WrapControl::wrap_enabled", 49, 69],
+        ["WrapControl::collapse_spaces", 34, "WrapControl::collapse_spaces", 60, 49],
+        ["WrapControl::preserve_newlines", 44, "WrapControl::preserve_newlines", 70, 49],
+        ["preprocess_text", 73, "preprocess_text", 109, 136],
+        ["kerning_value", 167, "kerning_value", 558, 67],
+        ["glyph_advance", 185, "glyph_advance", 579, 104],
+        ["text_fingerprint", 285, "text_fingerprint", 621, 208],
+        ["rich_text_fingerprint", 323, "rich_text_fingerprint", 675, 512],
+        ["is_cjk", 1110, "is_cjk", 1701, 65]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/rich.rs",
+      "legacyPath": "crates/core/src/text/rich.rs",
+      "methods": [
+        ["RichRun::text", 109, "RichRun::text", 127, 54]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/rich_compile.rs",
+      "legacyPath": "crates/core/src/text/rich_compile.rs",
+      "methods": [
+        ["run_from_style", 68, "run_from_style", 187, 107],
+        ["image_run_dims", 95, "image_run_dims", 218, 59]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/text/sdf.rs",
+      "legacyPath": "crates/core/src/text/sdf.rs",
+      "methods": [
+        ["encode_distance", 104, "encode_distance", 109, 43]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/transform.rs",
+      "legacyPath": "crates/core/src/transform.rs",
+      "methods": [
+        ["from_trs", 23, "from_trs", 32, 35],
+        ["decompose_trs", 29, "decompose_trs", 43, 99],
+        ["mul", 40, "mul", 55, 149],
+        ["apply_point", 55, "apply_point", 70, 39],
+        ["is_identity", 80, "is_identity", 93, 52],
+        ["is_pure_translation", 84, "is_pure_translation", 99, 61],
+        ["NodeTransform as Default::default", 116, "NodeTransform as Default::default", 153, 31],
+        ["NodeTransform::to_matrix", 127, "NodeTransform::to_matrix", 168, 121]
+      ]
+    },
+    {
+      "path": "crates/runtime/src/tween.rs",
+      "legacyPath": "crates/core/src/tween.rs",
+      "methods": [
+        ["TweenProp::try_from", 27, "TweenProp::try_from", 37, 130],
+        ["prop_value_size", 45, "prop_value_size", 58, 74],
+        ["ease_from_ffi", 117, "ease_from_ffi", 146, 240],
+        ["Ease::try_from", 150, "Ease::try_from", 181, 119],
+        ["Ease::evaluate", 171, "Ease::evaluate", 202, 784],
+        ["bounce_out", 286, "bounce_out", 320, 96],
+        ["cubic_bezier_y", 304, "cubic_bezier_y", 341, 328],
+        ["lerp_n", 349, "lerp_n", 391, 49],
+        ["TweenSpec::new", 374, "TweenSpec::new", 420, 40],
+        ["apply", 511, "apply", 669, 408],
+        ["lerp_shadow_list", 556, "lerp_shadow_list", 718, 548],
+        ["lerp_arr4", 615, "lerp_arr4", 778, 78]
+      ]
+    }
+  ]
+}
