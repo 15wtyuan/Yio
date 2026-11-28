@@ -34,3 +34,11 @@ adb -s DEVICE shell am start -a android.intent.action.MAIN -c android.intent.cat
 ```
 
 将 `DEVICE` 替换为已授权设备序列号。验收时记录 APK 的 SHA-256、机型、Android 版本、ABI 和本次操作结果。触摸目录、滑动、输入法组合、确认与取消、退到后台后恢复分别在目标设备上操作。模拟器和真机分别记录。
+
+运行桌面对照生成 Godot 参照帧后，以下命令在设备上重新安装同版 APK，通过 Android 触摸切换 S02 三态、P04 六态，并将九宫格四角、中心、计数文本与桌面参照逐一对照。首次启动时先确认系统的全屏提示。
+
+```powershell
+python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-nine-evidence/godot target/m2-android/device --adb adb --serial DEVICE --browser PATH_TO_CHROME
+```
+
+首次模拟器实测使用 Android 36、x86_64、960 × 540 和主机 GPU。记录包含 APK SHA-256、S02 三块色片及 P04 各态的五个色点和计数字形。[读数](../evidence/m2-android/android.json) · [S02 选中](../evidence/m2-android/S02-selected.png) · [P04 填心](../evidence/m2-android/P04-filled.png)
