@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>C03 · 虚拟列表</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .list-bench { display:flex; flex-direction:row; gap:24px; align-items:center; }
+  .list-window { width:370px; height:128px; overflow-y:scroll; flex-shrink:0; background-color:#345344; }
+  .virtual-rows { display:flex; flex-direction:column; width:100%; }
+  .spec-row { box-sizing:border-box; display:flex; flex-direction:row; align-items:center; padding:0 12px; height:26px; flex-shrink:0; background-color:#3b6052; color:#ffffff; }
+  .spec-row.tall { height:38px; background-color:#577869; }
+  .spec-row.picked { background-color:#9c673d; }
+  .spec-row.exiting { animation:retire-row .45s linear both; }
+  @keyframes retire-row { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(60px); } }
+  .list-info { display:flex; flex-direction:column; gap:8px; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">组件与数据  /  C03</span></div>
+  <div class="intro"><div class="heading">虚拟列表</div><div class="caption">一万个记录共享一个可见窗口，每第三行加高。点击行后再滚动，检查选中身份。</div></div>
+  <div class="work"><div class="list-bench">
+    <div class="list-window" id="list-window"><div class="virtual-rows" role="list" id="spec-list">
+      <template id="short"><div class="spec-row" role="listitem"><span>记录</span></div></template>
+      <template id="tall"><div class="spec-row tall" role="listitem"><span>记录</span></div></template>
+    </div></div>
+    <div class="list-info"><span id="list-total">数据 10000</span><span id="list-range">等待窗口</span><span id="list-pool">等待实例</span><span id="list-selection">选中 · 无</span></div>
+  </div></div>
+  <div class="controls"><button class="action" id="list-jump">跳到 8000</button><button class="link" id="list-home">回首项</button><button class="link" id="list-insert">插入首项</button><button class="link" id="list-update">更新首项</button><button class="link" id="list-delete">删除首项</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>滚动轮和触摸可连续滚动。删除时该行滑出，挂载量由窗口决定，滚回选中的记录仍然着色。</div><div class="source">索引从 0 开始。记录编号保持稳定，浏览器与 Godot 分别报告自己的实例池。</div></div>
+</div></body></html>

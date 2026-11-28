@@ -33,6 +33,7 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "C03") BindListSpecimen();
         if (name == "H01") BindStageSpecimen();
         if (name == "H02") BindProjectionSpecimen();
         if (name == "H03") BindShaderSpecimen();

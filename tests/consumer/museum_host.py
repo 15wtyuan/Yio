@@ -42,6 +42,23 @@ def browser_stage(game, cli, executable, out, specimen):
                     if box:
                         assert abs(box["x"]-row["x"]) < 1 and abs(box["y"]-row["y"]) < 1, (box,row)
                     assert page.locator("#world-reading").inner_text().split() == row["reading"].split(), row
+            elif specimen == "C03":
+                for state in data:
+                    action = state["action"]
+                    if action == "pick":
+                        page.locator('[data-index="0"]:visible').click()
+                    elif action != "initial":
+                        page.locator("#"+action).click()
+                    first = page.locator(f'[data-index="{state["expectedFirst"]}"]:visible')
+                    assert first.inner_text().split() == state["label"].split(), state
+                    assert first.evaluate("e => e.classList.contains('picked')") == state["picked"], state
+                    assert page.locator("#list-selection").inner_text().split() == state["selected"].split(), state
+                    assert page.locator("#list-total").inner_text() == "数据 "+str(state["count"]), state
+                    assert page.locator(".spec-row:not(.exiting)").count() < 18
+                page.locator("#list-jump").click()
+                page.wait_for_function("!document.querySelector('.spec-row.exiting')")
+                page.locator("#list-home").click()
+                assert int(page.locator("#list-pool").inner_text().split("复用 ")[-1]) > 0
             browser.close()
     finally:
         preview("--stop")
@@ -73,7 +90,7 @@ def main():
                       "--host-audit",args.evidence], game)
         if "MUSEUM_HOST_OK" not in output:
             raise RuntimeError(output)
-        if args.specimen in ("H01","H02"):
+        if args.specimen in ("H01","H02","C03"):
             browser_stage(game, cli, args.browser, args.evidence, args.specimen)
         print(args.evidence / (args.specimen + ".json"))
 
