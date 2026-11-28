@@ -11,9 +11,10 @@
 //! ① 本模块校验入库文件的 magic+version == 当前 `blob::VERSION`；
 //! ② C# `FrameBlob.IsValid`（版本耦合）——bump 后忘再生成即红。
 
+use crate::event_packet::LegacyEvent as EventRecord;
 use crate::test_helpers::stage_new_with_dejavu;
 use crate::*;
-use yio_core::input::{EventRecord, PointerEvent, PointerKind};
+use yio_core::input::{PointerEvent, PointerKind};
 use yio_core::scene::node::{ControlState, NodeId};
 
 /// golden 落盘目录（C# HeadlessTests 按相对路径 `golden/` 消费，csproj 拷到输出目录）。

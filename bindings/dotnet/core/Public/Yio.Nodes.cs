@@ -3713,8 +3713,6 @@ namespace Yio
     // playerKey 查本实例触发）；OnKey 半 FFI（cb 留本类，pct 经 animation_on_key 注册到 core
     // ——core 才知道检测哪些百分比跨越，注册须在 Play 之后、key 有效时）。
     //
-    // 事件载荷解码（core event.rs payload 编码）：demux 把 EventRecord 的 touch_id(低 32)/x(高 32)
-    // 拼回 PlayerKey u64，按 key 查 UIContext._animations 命中本实例。
     public sealed unsafe class AnimationHandle
     {
         /// <summary>core PlayerKey（slotmap 稳定句柄，u64；0 = 无效哨兵）。</summary>

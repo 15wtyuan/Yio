@@ -1,7 +1,8 @@
 //! 指针输入事件 + 多指针状态机。固定 5 槽（slot0=鼠标，slot1-4=触摸）。
-//! 消费 PointerEvent[] + 命中 → 产 EventRecord[]。click 阈值 ~10px（鼠标）。
+//! 消费 PointerEvent[] + 命中 → 产 UiEvent[]。click 阈值 ~10px（鼠标）。
 //! disabled 节点产 RollOver/Out 但不产 Down/Up/Click。
 
+use crate::event::{Gesture, PointerSample, Signal, UiEvent};
 use crate::hit::hit_test;
 use crate::scene::node::{ControlState, NodeFlags, NodeId, NodeKind, Scene};
 use crate::scroll::{effective, SCROLL_THRESHOLD_MOUSE, SCROLL_THRESHOLD_TOUCH};
@@ -99,24 +100,6 @@ pub const KEY_V: u32 = 118;
 pub const KEY_X: u32 = 120;
 pub const KEY_Z: u32 = 122;
 
-/// 事件输出（FFI 扁平 POD，32B）。event_type: 0=Down,1=Up,2=Move,3=Click,4=RollOver,5=RollOut。
-/// pad[0] = PointerDown/Up/Click 的按键（web MouseEvent.button 值域：0=左/1=中/2=右；
-/// 其余事件 0）。dx/dy = DragMove 逐 Move 增量（首条含阈值前行程，锚 Down 位），
-/// 其余事件 0——累计偏移消费方用 DragStartEvent.StartPosition + Position 推导。
-#[repr(C)]
-#[derive(Debug, Clone, Copy)]
-pub struct EventRecord {
-    pub node_id: u64,
-    pub event_type: u8,
-    pub click_count: u8, // 1 或 2（仅 Click 有意义，其余=0）
-    pub pad: [u8; 2],
-    pub touch_id: i32,
-    pub x: f32,
-    pub y: f32,
-    pub dx: f32,
-    pub dy: f32,
-}
-
 pub const EVT_DOWN: u8 = 0;
 pub const EVT_UP: u8 = 1;
 pub const EVT_MOVE: u8 = 2;
@@ -132,35 +115,13 @@ pub const EVT_KEY_UP: u8 = 13;
 pub const EVT_FOCUS_IN: u8 = 14;
 pub const EVT_FOCUS_OUT: u8 = 15;
 pub const EVT_TWEEN_COMPLETE: u8 = 16;
-/// layout transition 端点跨域/auto → 不建 tween、直接跳到新值（rematch 检测，#10）。
-/// 围栏对静态可见端点硬拒，此事件只覆盖运行时 add_class 组合出的漏网端点——
-/// payload：click_count = TweenProp 判别值（Width/Height），无字符串载荷。
-/// 值 29 避开 C# EventType 的语义占位（17/21 不进 stream，C# 侧不镜像本枚举值——
-/// demux 对未知类型落 debug 日志即可）。
 pub const EVT_TRANSITION_SNAP: u8 = 29;
-// 动画事件（18/19/20 + 27/28）定义在 event.rs（EVT_ANIMATION_*，payload 走事件字符串表）
-// ——与输入事件共用 EventRecord，字段复用模式一致（见 event.rs 模块文档）。
-
-// 控件交互事件（22+）。payload 复用 EventRecord 现有字段（不扩 struct，ABI 安全）：
-// - VALUE_CHANGED：x 装新 float 值（Slider 拖拽中逐值）。
-// - CHECKED_CHANGED：pad[0] 装布尔（0=false/1=true；Toggle 翻转 / Radio 新选中）。
-// - CHANGE_COMMITTED：x 装最终 float 值（Slider 松手，提交本次拖拽的终值）。
 pub const EVT_VALUE_CHANGED: u8 = 22;
 pub const EVT_CHECKED_CHANGED: u8 = 23;
 pub const EVT_CHANGE_COMMITTED: u8 = 24;
-/// TextField/Password/Search 单行框按 Enter 提交（TextArea 不发——Enter 插换行）。
-/// payload 复用 EventRecord 现有字段（node_id 指向提交控件；x/y=0 无载荷）。
 pub const EVT_SUBMITTED: u8 = 25;
-/// Dropdown 选中项变更（点 option / Enter 提交 / 外部 SetSelectedIndex）。payload 复用
-/// EventRecord 现有字段：touch_id 装新 selected_index（usize 转 i32；dropdown 项数远小
-/// i32 范围，无损）。与 CHECKED_CHANGED（布尔选中态）区分——Dropdown 是多选一索引变更。
 pub const EVT_SELECTION_CHANGED: u8 = 26;
-/// Tree branch 条目展开/折叠（#8，30——27/28 被 event.rs 动画 key/hook 占）。发在 treeitem 节点上，touch_id = 展开新态
-///（1=展开 / 0=折叠）。镜像 EVT_SELECTION_CHANGED 的「仅净变才发」纪律。
 pub const EVT_EXPAND_CHANGED: u8 = 30;
-/// 滚动吸附页落定（#59，31）。发在 snap 容器节点上，touch_id = 落定页码。
-/// 仅静止期（非拖拽、非 tween）结算净变化——拖拽穿越页界不逐页发，落定发一次；
-/// 首帧结算发初始页（圆点指示器初始态同步）。程序翻页（ScrollToPage）同样落定后发。
 pub const EVT_PAGE_CHANGED: u8 = 31;
 pub const EVT_SCROLL_CHANGED: u8 = 17;
 
@@ -393,7 +354,7 @@ fn close_outside_dropdowns(scene: &mut Scene, hit: Option<NodeId>) {
 /// 设焦点为 new（None=清除焦点）。发 FocusOut@旧焦点 + FocusIn@新焦点。
 /// 模块级 pub(crate) 自由函数——process（click-to-focus）+ process_keys（Tab）+ Stage（pending_focus_request）共用。
 /// 写 scene.focused_node + node.focused 标志 + 推 FocusOut/FocusIn 进 out。old==new → no-op。
-pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<EventRecord>) {
+pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<UiEvent>) {
     let old = scene.focused_node;
     if old == new {
         return;
@@ -402,33 +363,13 @@ pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<E
         if let Some(n) = scene.get_mut(o) {
             n.interaction.flags.remove(NodeFlags::FOCUSED);
         }
-        out.push(EventRecord {
-            node_id: o.0,
-            event_type: EVT_FOCUS_OUT,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: 0,
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(o, Signal::Focus(false)));
     }
     if let Some(n) = new {
         if let Some(node) = scene.get_mut(n) {
             node.interaction.flags.insert(NodeFlags::FOCUSED);
         }
-        out.push(EventRecord {
-            node_id: n.0,
-            event_type: EVT_FOCUS_IN,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: 0,
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(n, Signal::Focus(true)));
     }
     scene.focused_node = new;
 }
@@ -503,7 +444,7 @@ fn next_focus(chain: &[NodeId], current: Option<NodeId>, backward: bool) -> Opti
 /// Stage tick 在 pointer process 后调。Tab 被导航消费（不发 keydown，照 DOM Tab 默认动作=移焦）。
 /// 控制键（Backspace/Delete/方向/Home/End/Enter/Escape/ctrl+A）被编辑内核消费（不发 keydown，
 /// 照现有 Tab 消费模式）；非控制键（如无 ctrl 的字母）透传 keydown（字符输入走 textinput 通道）。
-pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<EventRecord>) {
+pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<UiEvent>) {
     for ke in keys {
         let focused = scene.focused_node;
         if ke.is_down && ke.key_code == KEY_TAB {
@@ -774,18 +715,14 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<E
         }
         // 普通 keydown/up：有焦点才发（无焦点丢弃）
         if let Some(n) = focused {
-            let event_type = if ke.is_down { EVT_KEY_DOWN } else { EVT_KEY_UP };
-            out.push(EventRecord {
-                node_id: n.0,
-                event_type,
-                click_count: 0,
-                pad: [ke.modifiers, 0],       // pad[0]=modifiers
-                touch_id: ke.key_code as i32, // touch_id 复用装 key_code（u32 bit pattern → i32）
-                x: 0.0,
-                y: 0.0,
-                dx: 0.0,
-                dy: 0.0,
-            });
+            out.push(UiEvent::new(
+                n,
+                Signal::Key {
+                    down: ke.is_down,
+                    code: ke.key_code,
+                    modifiers: ke.modifiers,
+                },
+            ));
         }
     }
 }
@@ -819,11 +756,7 @@ pub fn filter_number_field_text(s: &str) -> String {
 ///
 /// NumberField guard：提交前用 [`filter_number_field_text`] 过滤，仅留数字语法字符；
 /// 全部被滤掉 → 不改值（不发 ValueChanged）。TextField/TextArea 不过滤（接受任意字符）。
-pub(crate) fn process_text_input(
-    scene: &mut Scene,
-    codepoints: &[u32],
-    out: &mut Vec<EventRecord>,
-) {
+pub(crate) fn process_text_input(scene: &mut Scene, codepoints: &[u32], out: &mut Vec<UiEvent>) {
     if codepoints.is_empty() {
         return;
     }
@@ -986,8 +919,8 @@ impl PointerState {
     }
 
     /// 消费本帧输入 → 产 EventRecord 序列。
-    pub fn process(&mut self, scene: &mut Scene, events: &[PointerEvent]) -> Vec<EventRecord> {
-        let mut out: Vec<EventRecord> = Vec::new();
+    pub fn process(&mut self, scene: &mut Scene, events: &[PointerEvent]) -> Vec<UiEvent> {
+        let mut out: Vec<UiEvent> = Vec::new();
         let time_s = self.time_s; // 本地化避免 &mut self 与 &mut slot 借用冲突
                                   // stationary hover follow：本帧无事件的活跃槽刷新命中 + hover diff
                                   // （静止光标下元素移动 → :hover 刷新）。
@@ -1016,17 +949,17 @@ impl PointerState {
                         && time_s - slot.down_time >= LONGPRESS_TRIGGER
                     {
                         slot.longpress_fired = true;
-                        out.push(EventRecord {
-                            node_id: n.0,
-                            event_type: EVT_LONG_PRESS,
-                            click_count: 0,
-                            pad: [0, 0],
-                            touch_id: slot.touch_id,
-                            x: slot.last_pos.0,
-                            y: slot.last_pos.1,
-                            dx: 0.0,
-                            dy: 0.0,
-                        });
+                        out.push(UiEvent::new(
+                            n,
+                            Signal::Pointer(
+                                Gesture::LongPress,
+                                PointerSample {
+                                    contact: slot.touch_id,
+                                    position: [slot.last_pos.0, slot.last_pos.1],
+                                    ..PointerSample::default()
+                                },
+                            ),
+                        ));
                     }
                 }
             }
@@ -1161,34 +1094,38 @@ impl PointerState {
                                 // 增量锚 = Down 位：首条 DragMove 的 delta 含阈值前行程
                                 // （消费方累加后元素精确贴指针，浏览器式追赶）。
                                 slot.last_drag_emit = slot.down_pos;
-                                out.push(EventRecord {
-                                    node_id: tgt.0,
-                                    event_type: EVT_DRAG_START,
-                                    click_count: 0,
-                                    pad: [0, 0],
-                                    touch_id,
-                                    x: ev.x,
-                                    y: ev.y,
-                                    dx: 0.0,
-                                    dy: 0.0,
-                                });
+                                out.push(UiEvent::new(
+                                    tgt,
+                                    Signal::Pointer(
+                                        Gesture::DragStart,
+                                        PointerSample {
+                                            contact: touch_id,
+                                            position: [ev.x, ev.y],
+                                            ..PointerSample::default()
+                                        },
+                                    ),
+                                ));
                             }
                         }
                     }
                     if slot.dragging {
                         if let Some(tgt) = slot.drag_target {
                             // 逐 Move 增量 = 本条 DragMove 位 - 上一条 DragMove 位（#63）。
-                            out.push(EventRecord {
-                                node_id: tgt.0,
-                                event_type: EVT_DRAG_MOVE,
-                                click_count: 0,
-                                pad: [0, 0],
-                                touch_id,
-                                x: ev.x,
-                                y: ev.y,
-                                dx: slot.last_pos.0 - slot.last_drag_emit.0,
-                                dy: slot.last_pos.1 - slot.last_drag_emit.1,
-                            });
+                            out.push(UiEvent::new(
+                                tgt,
+                                Signal::Pointer(
+                                    Gesture::DragMove,
+                                    PointerSample {
+                                        contact: touch_id,
+                                        position: [ev.x, ev.y],
+                                        delta: [
+                                            slot.last_pos.0 - slot.last_drag_emit.0,
+                                            slot.last_pos.1 - slot.last_drag_emit.1,
+                                        ],
+                                        ..PointerSample::default()
+                                    },
+                                ),
+                            ));
                             slot.last_drag_emit = slot.last_pos;
                         }
                     }
@@ -1252,17 +1189,17 @@ impl PointerState {
                     }
                     Self::hover_diff_slot(slot, scene, &mut out);
                     for m in &slot.touch_monitors {
-                        out.push(EventRecord {
-                            node_id: m.0,
-                            event_type: EVT_MOVE,
-                            click_count: 0,
-                            pad: [0, 0],
-                            touch_id,
-                            x: ev.x,
-                            y: ev.y,
-                            dx: 0.0,
-                            dy: 0.0,
-                        });
+                        out.push(UiEvent::new(
+                            *m,
+                            Signal::Pointer(
+                                Gesture::Move,
+                                PointerSample {
+                                    contact: touch_id,
+                                    position: [ev.x, ev.y],
+                                    ..PointerSample::default()
+                                },
+                            ),
+                        ));
                     }
                 }
                 PointerKind::Down => {
@@ -1391,17 +1328,18 @@ impl PointerState {
                         if scene.get(n).is_some_and(|node| {
                             !node.interaction.flags.contains(NodeFlags::DISABLED)
                         }) {
-                            out.push(EventRecord {
-                                node_id: n.0,
-                                event_type: EVT_DOWN,
-                                click_count: 0,
-                                pad: [ev.button, 0],
-                                touch_id,
-                                x: ev.x,
-                                y: ev.y,
-                                dx: 0.0,
-                                dy: 0.0,
-                            });
+                            out.push(UiEvent::new(
+                                n,
+                                Signal::Pointer(
+                                    Gesture::Down,
+                                    PointerSample {
+                                        contact: touch_id,
+                                        position: [ev.x, ev.y],
+                                        button: ev.button,
+                                        ..PointerSample::default()
+                                    },
+                                ),
+                            ));
                         }
                     }
                     Self::hover_diff_slot(slot, scene, &mut out);
@@ -1416,17 +1354,17 @@ impl PointerState {
                     }
                     if slot.dragging {
                         if let Some(tgt) = slot.drag_target {
-                            out.push(EventRecord {
-                                node_id: tgt.0,
-                                event_type: EVT_DRAG_END,
-                                click_count: 0,
-                                pad: [0, 0],
-                                touch_id,
-                                x: ev.x,
-                                y: ev.y,
-                                dx: 0.0,
-                                dy: 0.0,
-                            });
+                            out.push(UiEvent::new(
+                                tgt,
+                                Signal::Pointer(
+                                    Gesture::DragEnd,
+                                    PointerSample {
+                                        contact: touch_id,
+                                        position: [ev.x, ev.y],
+                                        ..PointerSample::default()
+                                    },
+                                ),
+                            ));
                         }
                     }
                     // scrolling_pane 中 Up（非 Canceled）→ 松手物理（snap 容器走吸附判定，
@@ -1452,31 +1390,34 @@ impl PointerState {
                             if scene.get(n).is_some_and(|node| {
                                 !node.interaction.flags.contains(NodeFlags::DISABLED)
                             }) {
-                                out.push(EventRecord {
-                                    node_id: n.0,
-                                    event_type: EVT_UP,
-                                    click_count: 0,
-                                    pad: [ev.button, 0],
-                                    touch_id,
-                                    x: ev.x,
-                                    y: ev.y,
-                                    dx: 0.0,
-                                    dy: 0.0,
-                                });
+                                out.push(UiEvent::new(
+                                    n,
+                                    Signal::Pointer(
+                                        Gesture::Up,
+                                        PointerSample {
+                                            contact: touch_id,
+                                            position: [ev.x, ev.y],
+                                            button: ev.button,
+                                            ..PointerSample::default()
+                                        },
+                                    ),
+                                ));
                                 if let Some(target) = Self::click_test(slot, scene, hit) {
                                     if accepts_pointer(scene, target) {
                                         let count = Self::bump_click_count(slot, ev.button, time_s);
-                                        out.push(EventRecord {
-                                            node_id: target.0,
-                                            event_type: EVT_CLICK,
-                                            click_count: count,
-                                            pad: [ev.button, 0],
-                                            touch_id,
-                                            x: ev.x,
-                                            y: ev.y,
-                                            dx: 0.0,
-                                            dy: 0.0,
-                                        });
+                                        out.push(UiEvent::new(
+                                            target,
+                                            Signal::Pointer(
+                                                Gesture::Click,
+                                                PointerSample {
+                                                    contact: touch_id,
+                                                    position: [ev.x, ev.y],
+                                                    button: ev.button,
+                                                    clicks: count,
+                                                    ..PointerSample::default()
+                                                },
+                                            ),
+                                        ));
                                     }
                                 } else {
                                     // click_test 返 None（位移超阈值/cancelled）→ 重置双击窗口
@@ -1489,17 +1430,17 @@ impl PointerState {
                     // A captured ancestor already receives the hit descendant’s bubbled Up.
                     for m in &slot.touch_monitors {
                         if !is_in_subtree(scene, hit, *m) {
-                            out.push(EventRecord {
-                                node_id: m.0,
-                                event_type: EVT_UP,
-                                click_count: 0,
-                                pad: [0, 0],
-                                touch_id,
-                                x: ev.x,
-                                y: ev.y,
-                                dx: 0.0,
-                                dy: 0.0,
-                            });
+                            out.push(UiEvent::new(
+                                *m,
+                                Signal::Pointer(
+                                    Gesture::Up,
+                                    PointerSample {
+                                        contact: touch_id,
+                                        position: [ev.x, ev.y],
+                                        ..PointerSample::default()
+                                    },
+                                ),
+                            ));
                         }
                     }
                     slot.touch_monitors.clear();
@@ -1585,39 +1526,39 @@ impl PointerState {
 
     /// per-slot hover diff：产 RollOut(旧链独有)/RollOver(新链独有)。
     /// 不调 set_hovered_chain（全局 union 在 recompute_hovered）。
-    fn hover_diff_slot(slot: &mut TouchSlot, scene: &mut Scene, out: &mut Vec<EventRecord>) {
+    fn hover_diff_slot(slot: &mut TouchSlot, scene: &mut Scene, out: &mut Vec<UiEvent>) {
         let new_chain = ancestor_chain(scene, slot.last_hit);
         if new_chain == slot.last_hovered_chain {
             return;
         }
         for n in &slot.last_hovered_chain {
             if !new_chain.contains(n) {
-                out.push(EventRecord {
-                    node_id: n.0,
-                    event_type: EVT_ROLL_OUT,
-                    click_count: 0,
-                    pad: [0, 0],
-                    touch_id: slot.touch_id,
-                    x: slot.last_pos.0,
-                    y: slot.last_pos.1,
-                    dx: 0.0,
-                    dy: 0.0,
-                });
+                out.push(UiEvent::new(
+                    *n,
+                    Signal::Pointer(
+                        Gesture::Leave,
+                        PointerSample {
+                            contact: slot.touch_id,
+                            position: [slot.last_pos.0, slot.last_pos.1],
+                            ..PointerSample::default()
+                        },
+                    ),
+                ));
             }
         }
         for n in &new_chain {
             if !slot.last_hovered_chain.contains(n) {
-                out.push(EventRecord {
-                    node_id: n.0,
-                    event_type: EVT_ROLL_OVER,
-                    click_count: 0,
-                    pad: [0, 0],
-                    touch_id: slot.touch_id,
-                    x: slot.last_pos.0,
-                    y: slot.last_pos.1,
-                    dx: 0.0,
-                    dy: 0.0,
-                });
+                out.push(UiEvent::new(
+                    *n,
+                    Signal::Pointer(
+                        Gesture::Enter,
+                        PointerSample {
+                            contact: slot.touch_id,
+                            position: [slot.last_pos.0, slot.last_pos.1],
+                            ..PointerSample::default()
+                        },
+                    ),
+                ));
             }
         }
         slot.last_hovered_chain = new_chain;

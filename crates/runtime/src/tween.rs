@@ -4,6 +4,7 @@
 //! replace-override：动画值覆盖 ResolvedStyle 读取点（None 退回 CSS）。
 //! `TweenValue`/`lerp_n` 是 tween 与 keyframes 共享的插值原语（#9 统一）。
 
+use crate::event::Signal;
 use serde::{Deserialize, Serialize};
 
 /// 可动属性。u8 值与 FFI / C# enum 对齐。
@@ -457,7 +458,7 @@ pub struct TransitionRequest {
     pub shadow: Option<Box<ShadowPair>>,
 }
 
-use crate::input::{EventRecord, EVT_TWEEN_COMPLETE};
+use crate::event::UiEvent;
 use crate::scene::node::{AnimTable, NodeId, Scene};
 use crate::transform::{self};
 
@@ -585,7 +586,7 @@ impl TweenManager {
 
     /// 每 tick：推进 active tween，写 scene.anim，产 complete 事件；
     /// 死槽（完成/被杀/悬空）原位分流回 pool（保活序稳定）。
-    pub fn update(&mut self, dt: f32, scene: &mut Scene, out: &mut Vec<EventRecord>) {
+    pub fn update(&mut self, dt: f32, scene: &mut Scene, out: &mut Vec<UiEvent>) {
         if self.active.is_empty() {
             return;
         }
@@ -642,17 +643,13 @@ impl TweenManager {
             );
             if done {
                 t.killed = true;
-                out.push(EventRecord {
-                    node_id: t.node.0,
-                    event_type: EVT_TWEEN_COMPLETE,
-                    click_count: t.prop as u8, // 复用：prop 枚举值
-                    pad: [0, 0],
-                    touch_id: t.tag as i32, // 复用：调用方 tag
-                    x: 0.0,
-                    y: 0.0,
-                    dx: 0.0,
-                    dy: 0.0,
-                });
+                out.push(UiEvent::new(
+                    t.node,
+                    Signal::TweenComplete {
+                        property: t.prop,
+                        tag: t.tag,
+                    },
+                ));
             }
         }
         // 死槽回池：活槽稳定前移（保序），死槽从尾部 pop 入 pool。
@@ -1106,13 +1103,14 @@ mod tests {
         let mut out = Vec::new();
         mgr.update(1.0, &mut s, &mut out); // 恰好结束
         assert_eq!(out.len(), 1);
-        assert_eq!(out[0].event_type, EVT_TWEEN_COMPLETE);
+        assert_eq!(out[0].kind(), EVT_TWEEN_COMPLETE);
         assert_eq!(
-            out[0].click_count,
-            TweenProp::Scale as u8,
-            "click_count 复用装 prop"
+            out[0].signal,
+            Signal::TweenComplete {
+                property: TweenProp::Scale,
+                tag: 7
+            }
         );
-        assert_eq!(out[0].touch_id, 7, "touch_id 复用装 tag");
         let m = s.anim.0.get(&nid).unwrap().transform.unwrap();
         assert!(
             (m[0] - 2.0).abs() < 1e-5 && (m[3] - 3.0).abs() < 1e-5,
@@ -1322,7 +1320,7 @@ mod tests {
         let mut out = Vec::new();
         mgr.update(1.0, &mut s, &mut out);
         assert!(
-            out.iter().all(|e| e.node_id != nid.0),
+            out.iter().all(|e| e.target.0 != nid.0),
             "nid killed tween 不产 complete"
         );
         assert!(

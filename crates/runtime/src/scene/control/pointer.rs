@@ -1,4 +1,5 @@
-use crate::input::{EventRecord, EVT_CHANGE_COMMITTED, EVT_CHECKED_CHANGED, EVT_VALUE_CHANGED};
+use crate::event::Signal;
+use crate::event::UiEvent;
 use crate::scene::node::{ControlState, NodeFlags, NodeId, Scene};
 use crate::scene::text_cursor::{hit_byte_offset, line_byte_ranges};
 
@@ -62,7 +63,7 @@ pub fn occupies_gesture(scene: &Scene, id: NodeId, is_mouse: bool) -> bool {
 /// - Progress：无交互（空）。
 ///
 /// disabled 控件不响应（照 HTML：disabled input 不接受点击）。pos 仅 Slider 用。
-pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<EventRecord> {
+pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<UiEvent> {
     let mut out = Vec::new();
     if scene
         .get(id)
@@ -78,17 +79,7 @@ pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<Even
             scene
                 .controls
                 .ensure(id, ControlState::Toggle { checked: !checked });
-            out.push(EventRecord {
-                node_id: id.0,
-                event_type: EVT_CHECKED_CHANGED,
-                click_count: 0,
-                pad: [checked_to_u8(!checked), 0],
-                touch_id: 0,
-                x: 0.0,
-                y: 0.0,
-                dx: 0.0,
-                dy: 0.0,
-            });
+            out.push(UiEvent::new(id, Signal::Checked(!checked)));
         }
         ControlState::Radio { name, .. } => {
             select_radio(scene, id, name, &mut out);
@@ -183,7 +174,7 @@ pub fn on_pointer_move(
     id: NodeId,
     pos: [f32; 2],
     is_mouse: bool,
-) -> Vec<EventRecord> {
+) -> Vec<UiEvent> {
     let mut out = Vec::new();
     let dragging = matches!(
         scene.controls.get(id),
@@ -226,7 +217,7 @@ pub fn on_pointer_move(
 
 /// 指针松手。Slider 清 dragging（结束本次拖拽）+ 产 EVT_CHANGE_COMMITTED（x=最终值，
 /// 仅当本次确实在拖拽）；其它控件返空。PointerState Up/Canceled 臂调用。
-pub fn on_pointer_up(scene: &mut Scene, id: NodeId) -> Vec<EventRecord> {
+pub fn on_pointer_up(scene: &mut Scene, id: NodeId) -> Vec<UiEvent> {
     let mut out = Vec::new();
     let prev = scene.controls.get(id).cloned();
     if let Some(ControlState::Slider {
@@ -237,17 +228,7 @@ pub fn on_pointer_up(scene: &mut Scene, id: NodeId) -> Vec<EventRecord> {
             if let Some(ControlState::Slider { dragging: d, .. }) = scene.controls.get_mut(id) {
                 *d = false;
             }
-            out.push(EventRecord {
-                node_id: id.0,
-                event_type: EVT_CHANGE_COMMITTED,
-                click_count: 0,
-                pad: [0, 0],
-                touch_id: 0,
-                x: value,
-                y: 0.0,
-                dx: 0.0,
-                dy: 0.0,
-            });
+            out.push(UiEvent::new(id, Signal::ValueCommitted(value)));
         }
     }
     out
@@ -335,19 +316,10 @@ fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) ->
     Some(clamp_boundary(&value, offset))
 }
 
-/// bool → EventRecord.pad[0] 载荷编码（0=false / 1=true）。语义由 EVT_CHECKED_CHANGED 消费方约定。
-fn checked_to_u8(b: bool) -> u8 {
-    if b {
-        1
-    } else {
-        0
-    }
-}
-
 /// 选 Radio：同名组互斥。全树找同 name 的其它 radio 置 checked=false，本 radio 置 true。
 /// HTML 语义：radio 按 name 分组（跨 DOM 层级，不限兄弟），同组至多一个选中。
 /// 事件只对新选中项产 EVT_CHECKED_CHANGED（pad[0]=1），照 HTML 只对 change 的那一项发。
-fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<EventRecord>) {
+fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<UiEvent>) {
     // 先收集同组其它 radio 的 NodeId（避免边遍历边改 HashMap）。
     let others: Vec<NodeId> = scene
         .controls
@@ -365,17 +337,7 @@ fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<Event
     if let Some(ControlState::Radio { checked, .. }) = scene.controls.get_mut(id) {
         *checked = true;
     }
-    out.push(EventRecord {
-        node_id: id.0,
-        event_type: EVT_CHECKED_CHANGED,
-        click_count: 0,
-        pad: [checked_to_u8(true), 0],
-        touch_id: 0,
-        x: 0.0,
-        y: 0.0,
-        dx: 0.0,
-        dy: 0.0,
-    });
+    out.push(UiEvent::new(id, Signal::Checked(true)));
 }
 
 /// Slider pos→value：指针 x 投到 slider 的 layout_rect，映射到 [min,max]，step 量化 + clamp。
@@ -424,7 +386,7 @@ fn slider_pos_to_value(scene: &Scene, slider: NodeId, pos: [f32; 2]) -> Option<f
 /// 写 Slider 的 value（clamp 到 [min,max]，保留 dragging/step）。value 实际变化时产
 /// EVT_VALUE_CHANGED（x=新值）—— 用精确 != 防 no-change（同 pos → 同量化值 → 不发误报事件）。
 /// 非 Slider / 无槽 → no-op。
-fn set_slider_value(scene: &mut Scene, id: NodeId, value: f32, out: &mut Vec<EventRecord>) {
+fn set_slider_value(scene: &mut Scene, id: NodeId, value: f32, out: &mut Vec<UiEvent>) {
     if let Some(ControlState::Slider {
         value: v, min, max, ..
     }) = scene.controls.get_mut(id)
@@ -439,17 +401,7 @@ fn set_slider_value(scene: &mut Scene, id: NodeId, value: f32, out: &mut Vec<Eve
         let clamped = value.clamp(lo, hi);
         if *v != clamped {
             *v = clamped;
-            out.push(EventRecord {
-                node_id: id.0,
-                event_type: EVT_VALUE_CHANGED,
-                click_count: 0,
-                pad: [0, 0],
-                touch_id: 0,
-                x: clamped,
-                y: 0.0,
-                dx: 0.0,
-                dy: 0.0,
-            });
+            out.push(UiEvent::new(id, Signal::ValueChanged(clamped)));
         }
     }
 }

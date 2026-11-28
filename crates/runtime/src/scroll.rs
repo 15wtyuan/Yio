@@ -8,6 +8,7 @@
 //!
 //! core 无 Vec2 类型——几何用 `(f32, f32)` 元组（照 `transform::apply_point`）。
 
+use crate::event::{Signal, UiEvent};
 use crate::scene::node::{Node, NodeId, Rect, Scene};
 use crate::style::resolved::{OverflowMode, SnapAlign, SnapTypeMode};
 
@@ -1018,7 +1019,7 @@ fn collect_snap_points(scene: &Scene, nid: NodeId, kids: &[NodeId]) -> Option<(u
 /// （非拖拽、非 tween）且最近页 ≠ 上次结算页 → 发 `EVT_PAGE_CHANGED`
 /// （touch_id 装页码，镜像 EVT_SELECTION_CHANGED 的 i32 装载模式）。
 /// 首帧结算即发初始页（settled_page 初始 -1）——banner 圆点指示器靠它同步初始态。
-pub fn drain_page_events(scene: &mut Scene, out: &mut Vec<crate::input::EventRecord>) {
+pub fn drain_page_events(scene: &mut Scene, out: &mut Vec<crate::event::UiEvent>) {
     let mut fired: Vec<(NodeId, i32)> = Vec::new();
     for (id, st) in scene.scroll.0.iter_mut() {
         if st.snap_axis.is_none() || st.snap_points.is_empty() {
@@ -1034,38 +1035,24 @@ pub fn drain_page_events(scene: &mut Scene, out: &mut Vec<crate::input::EventRec
         }
     }
     for (id, idx) in fired {
-        out.push(crate::input::EventRecord {
-            node_id: id.0,
-            event_type: crate::input::EVT_PAGE_CHANGED,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: idx,
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(id, Signal::Page(idx)));
     }
 }
 
-pub fn drain_scroll_events(scene: &mut Scene, out: &mut Vec<crate::input::EventRecord>) {
+pub fn drain_scroll_events(scene: &mut Scene, out: &mut Vec<crate::event::UiEvent>) {
     for (id, pane) in &mut scene.scroll.0 {
         let (x, y) = pane.scroll_pos;
         if (x, y) == pane.reported_pos {
             continue;
         }
         let (old_x, old_y) = std::mem::replace(&mut pane.reported_pos, (x, y));
-        out.push(crate::input::EventRecord {
-            node_id: id.0,
-            event_type: crate::input::EVT_SCROLL_CHANGED,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: -1,
-            x,
-            y,
-            dx: x - old_x,
-            dy: y - old_y,
-        });
+        out.push(UiEvent::new(
+            *id,
+            Signal::Scroll {
+                position: [x, y],
+                delta: [x - old_x, y - old_y],
+            },
+        ));
     }
 }
 

@@ -307,26 +307,14 @@ namespace Yio.Bindings
         internal static extern void yio_stage_set_input(StageHandle* h, PointerEvent* events, nuint len);
 
         /// <summary>
-        ///  拉取本帧事件 SOA（pull，同 borrow_frame 语义）。返 `last_events` 的 `as_ptr` + 写 len。
-        ///  null 句柄或未 tick（last_events 空）→ null + len=0。指针下 tick 失效。
-        ///
-        ///  **常驻（不 gate）：**事件是 runtime 稳定入口。EventRecord 是 `#[repr(C)]` POD，
-        ///  C 侧按 `len * sizeof(EventRecord)` 切片读。
+        ///  The returned events belong to the stage and are valid until the next tick.
         /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_stage_borrow_ui_events", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern EventPacket* yio_stage_borrow_ui_events(StageHandle* h, nuint* out_len);
+
         [DllImport(__DllName, EntryPoint = "yio_stage_borrow_events", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_borrow_events(StageHandle* h, nuint* out_len);
 
-        /// <summary>
-        ///  读事件字符串表条目（spec §7.5：动画事件 name/hook_name 的 24-bit 索引载体，C# demux
-        ///  按索引读回字符串）。表是 Scene 级持久 intern（只增），索引跨 tick 稳定。
-        ///
-        ///  return-code + out-param（ptr+len）双调法（同 get_control_text）：
-        ///  buf_cap 足够 → rc=0，写入 buf[..*out_len]；buf_cap 不够（含 0 探大小）→ rc=-2，
-        ///  *out_len = 所需字节数（caller 扩容重调）；null 句柄 / 无 scene / 索引越界 → rc=-1，
-        ///  *out_len=0（越界是防御分支——正常路径索引恒由 intern 产生）。
-        ///
-        ///  **常驻（不 gate）：**事件是 runtime 稳定入口。
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_event_string", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_event_string(StageHandle* h, uint idx, byte* @out, nuint buf_cap, nuint* out_len);
 
@@ -1671,6 +1659,82 @@ namespace Yio.Bindings
     [StructLayout(LayoutKind.Sequential)]
     internal unsafe partial struct HostHandle
     {
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe partial struct PointerPacket
+    {
+        public float x;
+        public float y;
+        public float dx;
+        public float dy;
+        public int contact;
+        public byte button;
+        public byte clicks;
+        public ushort reserved;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe partial struct AnimationPacket
+    {
+        public ulong player;
+        public uint name;
+        public uint iteration;
+        public float percent;
+        public uint hook;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe partial struct ScrollPacket
+    {
+        public float x;
+        public float y;
+        public float dx;
+        public float dy;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe partial struct KeyPacket
+    {
+        public uint code;
+        public uint modifiers;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe partial struct TweenPacket
+    {
+        public uint property;
+        public uint tag;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    internal unsafe partial struct EventPayload
+    {
+        [FieldOffset(0)]
+        public PointerPacket pointer;
+        [FieldOffset(0)]
+        public AnimationPacket animation;
+        [FieldOffset(0)]
+        public ScrollPacket scroll;
+        [FieldOffset(0)]
+        public KeyPacket key;
+        [FieldOffset(0)]
+        public TweenPacket tween;
+        [FieldOffset(0)]
+        public uint flag;
+        [FieldOffset(0)]
+        public int index;
+        [FieldOffset(0)]
+        public float value;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal unsafe partial struct EventPacket
+    {
+        public ulong target;
+        public uint kind;
+        public uint reserved;
+        public EventPayload payload;
     }
 
     /// <summary>

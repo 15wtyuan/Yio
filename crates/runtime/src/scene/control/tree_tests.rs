@@ -95,7 +95,7 @@ fn tree_selection_sets_and_derives_aria() {
     set_tree_selected(&mut scene, tree, leaf_a1, &mut out);
     assert_eq!(
         out.iter()
-            .filter(|e| e.event_type == EVT_SELECTION_CHANGED)
+            .filter(|e| e.kind() == EVT_SELECTION_CHANGED)
             .count(),
         1,
         "净变选中 → 发 SelectionChanged@tree"
@@ -157,7 +157,7 @@ fn tree_activate_selects_and_toggles_branch() {
     ));
     assert_eq!(
         out.iter()
-            .filter(|e| e.node_id == branch_a.0 && e.event_type == EVT_EXPAND_CHANGED)
+            .filter(|e| e.target.0 == branch_a.0 && e.kind() == EVT_EXPAND_CHANGED)
             .count(),
         1,
         "branch 激活发一次 ExpandChanged@item"
@@ -168,7 +168,7 @@ fn tree_activate_selects_and_toggles_branch() {
     assert_eq!(tree_item_selected(&scene, leaf_a1), Some(true));
     assert!(
         out.iter()
-            .filter(|e| e.event_type == EVT_EXPAND_CHANGED)
+            .filter(|e| e.kind() == EVT_EXPAND_CHANGED)
             .count()
             == 0,
         "leaf 激活不发 ExpandChanged"

@@ -14,9 +14,9 @@
 //! - 条目身份判定用 NodeKind（fence 把 role=treeitem 烙成 kind，类型层真相），不走
 //!   role 字符串查表（TabList 用 role_of 是因 Tab 无 ControlState 需旁证；TreeItem 有）。
 
+use crate::event::{Signal, UiEvent};
 use crate::input::{
-    focus_node, EventRecord, EVT_EXPAND_CHANGED, EVT_SELECTION_CHANGED, KEY_DOWN, KEY_END,
-    KEY_HOME, KEY_LEFT, KEY_RETURN, KEY_RIGHT, KEY_SPACE, KEY_UP,
+    focus_node, KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT, KEY_RETURN, KEY_RIGHT, KEY_SPACE, KEY_UP,
 };
 use crate::scene::node::{ControlState, NodeId, NodeKind, Scene};
 
@@ -149,7 +149,7 @@ pub(super) fn set_tree_selected(
     scene: &mut Scene,
     tree: NodeId,
     item: NodeId,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) {
     let changed = matches!(
         scene.controls.get(tree),
@@ -159,17 +159,7 @@ pub(super) fn set_tree_selected(
         *selected = Some(item);
     }
     if changed {
-        out.push(EventRecord {
-            node_id: tree.0,
-            event_type: EVT_SELECTION_CHANGED,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: 0,
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(tree, Signal::Selection(0)));
     }
 }
 
@@ -179,7 +169,7 @@ pub(super) fn set_treeitem_expanded(
     scene: &mut Scene,
     item: NodeId,
     expanded: bool,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) {
     let changed = matches!(
         scene.controls.get(item),
@@ -189,23 +179,13 @@ pub(super) fn set_treeitem_expanded(
         *e = expanded;
     }
     if changed {
-        out.push(EventRecord {
-            node_id: item.0,
-            event_type: EVT_EXPAND_CHANGED,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: expanded as i32,
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(item, Signal::Expanded(expanded)));
     }
 }
 
 /// 激活条目（click 与 Enter/Space 共用）：选中 + branch 折叠/展开互切（APG：branch 的
 /// 激活行为 = 切换展开态，文件树惯例）。leaf 只选中。
-pub(super) fn activate_tree_item(scene: &mut Scene, item: NodeId, out: &mut Vec<EventRecord>) {
+pub(super) fn activate_tree_item(scene: &mut Scene, item: NodeId, out: &mut Vec<UiEvent>) {
     let Some(owner) = tree_owner(scene, item) else {
         return;
     };
@@ -255,7 +235,7 @@ pub(crate) fn on_tree_key(
     scene: &mut Scene,
     tree: NodeId,
     key_code: u32,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) -> bool {
     // 路由键集合之外的键不消费（普通字符键等透传给条目内容，如将来的 typeahead 入口）。
     let routed = matches!(
@@ -279,7 +259,7 @@ pub(crate) fn on_tree_key(
         return false; // 焦点条目不可见（被折叠隐藏的瞬态）→ 不路由
     };
     // 移动到目标条目：焦点 + 选中同步（APG 单选树焦点跟随模型）。
-    let move_to = |scene: &mut Scene, target: NodeId, out: &mut Vec<EventRecord>| {
+    let move_to = |scene: &mut Scene, target: NodeId, out: &mut Vec<UiEvent>| {
         set_tree_selected(scene, tree, target, out);
         focus_node(scene, Some(target), out);
     };

@@ -9,7 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::input::EventRecord;
+use crate::event::{AnimationPhase, Signal, UiEvent};
 use crate::scene::node::{AnimTable, NodeId, Scene};
 use crate::style::resolved::{
     AnimationDirection, AnimationFillMode, AnimationPlayState, AnimationSpec,
@@ -679,7 +679,7 @@ fn crossed(prev: f32, cur: f32, pct: f32) -> bool {
 /// 迭代边界帧从新 iteration 起点（`apply_direction(direction, iteration, 0)`）起算
 /// （progress 回绕不误判为跨越）；其余帧用上帧 sampled progress。delay 期 progress
 /// 冻结（elapsed < delay），不发 KEY/HOOK。
-pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<EventRecord>) {
+pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<UiEvent>) {
     if scene.players.is_empty() {
         return;
     }
@@ -713,25 +713,24 @@ pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<EventRecord>) {
         let first_advance = !p.fired_start;
         p.fired_start = true;
         let completion = frame.completed && !was_completed;
-        if first_advance {
-            out.push(crate::event::animation_start(
-                &mut scene.event_strs,
+        let emit = |names: &mut crate::event::EventNames, phase| {
+            UiEvent::new(
                 p.node,
-                k,
-                &p.spec.name,
-            ));
+                Signal::Animation {
+                    player: k,
+                    name: names.intern(&p.spec.name),
+                    phase,
+                },
+            )
+        };
+        if first_advance {
+            out.push(emit(&mut scene.event_strs, AnimationPhase::Start));
         }
         if let Some(i) = frame.iteration_boundary {
             // CSS：animationiteration 不因最后一次 iteration 触发——完成帧只发 END，
             // 非完成 iteration 边界跨越才发 ITERATION（count=1 完成帧同理只发 END）。
             if !completion {
-                out.push(crate::event::animation_iteration(
-                    &mut scene.event_strs,
-                    p.node,
-                    k,
-                    &p.spec.name,
-                    i,
-                ));
+                out.push(emit(&mut scene.event_strs, AnimationPhase::Iteration(i)));
             }
         }
         // KEY/HOOK 跨越检测（delay 期 progress 冻结，不发）。
@@ -752,13 +751,7 @@ pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<EventRecord>) {
             for &pct in &p.on_key_percents {
                 if crossed(seed, cur, pct) && !p.fired_keys.contains(&pct) {
                     p.fired_keys.push(pct);
-                    out.push(crate::event::animation_key(
-                        &mut scene.event_strs,
-                        p.node,
-                        k,
-                        &p.spec.name,
-                        pct,
-                    ));
+                    out.push(emit(&mut scene.event_strs, AnimationPhase::Key(pct)));
                 }
             }
             for stop in &p.keyframes.stops {
@@ -766,25 +759,15 @@ pub fn update_all(scene: &mut Scene, dt: f32, out: &mut Vec<EventRecord>) {
                     let hp = stop.selector.percent();
                     if crossed(seed, cur, hp) && !p.fired_hooks.contains(&hp) {
                         p.fired_hooks.push(hp);
-                        out.push(crate::event::animation_hook(
-                            &mut scene.event_strs,
-                            p.node,
-                            k,
-                            &p.spec.name,
-                            hook,
-                        ));
+                        let hook_name = scene.event_strs.intern(hook);
+                        out.push(emit(&mut scene.event_strs, AnimationPhase::Hook(hook_name)));
                     }
                 }
             }
         }
         if completion {
             // END 在 KEY/HOOK 之后：完成帧上阈值跨越发生在完成之前的进度段，时序更接近真实。
-            out.push(crate::event::animation_end(
-                &mut scene.event_strs,
-                p.node,
-                k,
-                &p.spec.name,
-            ));
+            out.push(emit(&mut scene.event_strs, AnimationPhase::End));
         }
         if frame.completed
             && !was_completed

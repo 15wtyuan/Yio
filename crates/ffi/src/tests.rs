@@ -1,7 +1,7 @@
 use super::*;
+use crate::event_packet::LegacyEvent as EventRecord;
 use crate::test_helpers::stage_new_with_dejavu;
 use std::ffi::CStr;
-use yio_core::input::EventRecord;
 use yio_core::scene::node::{ControlState, EditState, NodeKind};
 use yio_core::scene::NodeId;
 use yio_core::style::resolved::DisplayMode;
@@ -1725,7 +1725,7 @@ fn ffi_get_event_string_reads_animation_name() {
     let evs = drain_events(h);
     let start = evs
         .iter()
-        .find(|e| e.event_type == yio_core::event::EVT_ANIMATION_START)
+        .find(|e| e.event_type == 18)
         .expect("START emitted on first tick");
     // 24-bit 小端索引：click_count | pad[0]<<8 | pad[1]<<16。
     let idx =

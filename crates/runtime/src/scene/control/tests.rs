@@ -1,4 +1,5 @@
 use super::*;
+use crate::event::Signal;
 use crate::input::EVT_SELECTION_CHANGED;
 use crate::scene::dynamic::{append_child, create_node_from_template};
 use crate::scene::node::{ControlState, EditState, NodeFlags, NodeId, NodeKind, RoleInfo, Scene};
@@ -852,9 +853,9 @@ fn click_tab_sets_selected_index_and_emits() {
         "点 tab1 → selected_index=1"
     );
     assert!(
-        events
-            .iter()
-            .any(|e| e.event_type == EVT_SELECTION_CHANGED && e.node_id == tl.0 && e.touch_id == 1),
+        events.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == tl.0
+            && e.signal == Signal::Selection(1)),
         "发 SelectionChanged@tablist，payload touch_id=新 index 1"
     );
 }
@@ -876,7 +877,7 @@ fn click_active_tab_emits_no_event() {
         "点已激活 tab0 → selected_index 不变（仍 0）"
     );
     assert!(
-        !events.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !events.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "点已激活 tab → 不发 SelectionChanged（changed-guard）"
     );
 }
@@ -898,7 +899,7 @@ fn click_tablist_padding_noop() {
         "点 tablist padding → selected_index 不变"
     );
     assert!(
-        !events.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !events.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "点 padding → 不发事件"
     );
 }
@@ -1489,7 +1490,7 @@ fn occupies_gesture_false_for_disabled_slider() {
 }
 
 // 控件交互产生 EventRecord，随 PointerState::process 的 out 流出。直接调交互函数捕获
-// 返回的 Vec<EventRecord> 验事件载荷（隔离 process 仲裁）。payload 复用 EventRecord
+// 返回的 Vec<UiEvent> 验事件载荷（隔离 process 仲裁）。payload 复用 EventRecord
 // 现有字段：Toggle/Radio 的 pad[0]=bool，Slider 的 x=value（ABI 不变）。
 
 use crate::input::{EVT_CHANGE_COMMITTED, EVT_CHECKED_CHANGED, EVT_VALUE_CHANGED};
@@ -1502,10 +1503,10 @@ fn toggle_click_emits_checked_changed() {
     let events = on_pointer_down(&mut scene, id, [0.0, 0.0]);
     let hits: Vec<_> = events
         .iter()
-        .filter(|e| e.event_type == EVT_CHECKED_CHANGED && e.node_id == id.0)
+        .filter(|e| e.kind() == EVT_CHECKED_CHANGED && e.target.0 == id.0)
         .collect();
     assert_eq!(hits.len(), 1, "exactly one CheckedChanged for the toggle");
-    assert_eq!(hits[0].pad[0], 1, "pad[0]=1 means checked=true");
+    assert_eq!(hits[0].signal, Signal::Checked(true));
 }
 
 #[test]
@@ -1516,9 +1517,9 @@ fn toggle_uncheck_emits_false_payload() {
     let events = on_pointer_down(&mut scene, id, [0.0, 0.0]);
     let hit = events
         .iter()
-        .find(|e| e.event_type == EVT_CHECKED_CHANGED && e.node_id == id.0)
+        .find(|e| e.kind() == EVT_CHECKED_CHANGED && e.target.0 == id.0)
         .expect("emits CheckedChanged");
-    assert_eq!(hit.pad[0], 0, "pad[0]=0 means checked=false");
+    assert_eq!(hit.signal, Signal::Checked(false));
 }
 
 #[test]
@@ -1529,14 +1530,14 @@ fn radio_click_emits_checked_changed() {
     let events = on_pointer_down(&mut scene, a, [0.0, 0.0]);
     let hits: Vec<_> = events
         .iter()
-        .filter(|e| e.event_type == EVT_CHECKED_CHANGED && e.node_id == a.0)
+        .filter(|e| e.kind() == EVT_CHECKED_CHANGED && e.target.0 == a.0)
         .collect();
     assert_eq!(
         hits.len(),
         1,
         "exactly one CheckedChanged for selected radio"
     );
-    assert_eq!(hits[0].pad[0], 1);
+    assert_eq!(hits[0].signal, Signal::Checked(true));
     // 未选中的同组 radio 不产事件（照 HTML 只对新选中项发 change）。
 }
 
@@ -1550,13 +1551,9 @@ fn slider_drag_emits_value_changed() {
     let events = on_pointer_move(&mut scene, id, [150.0, 10.0], true); // value→75
     let hit = events
         .iter()
-        .find(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == id.0)
+        .find(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == id.0)
         .expect("emits ValueChanged on drag");
-    assert!(
-        (hit.x - 75.0).abs() < 1.0,
-        "x carries new value ~75, got {}",
-        hit.x
-    );
+    assert!(matches!(hit.signal, Signal::ValueChanged(v) if (v - 75.0).abs() < 1.0));
 }
 
 #[test]
@@ -1567,7 +1564,7 @@ fn slider_no_spurious_value_changed_on_no_change() {
     set_slider_rect(&mut scene, id, 0.0, 0.0, 200.0, 20.0);
     let events = on_pointer_down(&mut scene, id, [100.0, 10.0]); // pos→value=50，与现值同
     assert!(
-        events.iter().all(|e| e.event_type != EVT_VALUE_CHANGED),
+        events.iter().all(|e| e.kind() != EVT_VALUE_CHANGED),
         "no ValueChanged when value unchanged"
     );
 }
@@ -1583,13 +1580,9 @@ fn slider_up_emits_change_committed() {
     let events = on_pointer_up(&mut scene, id);
     let hit = events
         .iter()
-        .find(|e| e.event_type == EVT_CHANGE_COMMITTED && e.node_id == id.0)
+        .find(|e| e.kind() == EVT_CHANGE_COMMITTED && e.target.0 == id.0)
         .expect("emits ChangeCommitted on up after drag");
-    assert!(
-        (hit.x - 80.0).abs() < 1.0,
-        "x carries final value ~80, got {}",
-        hit.x
-    );
+    assert!(matches!(hit.signal, Signal::ValueCommitted(v) if (v - 80.0).abs() < 1.0));
 }
 
 #[test]
@@ -1599,7 +1592,7 @@ fn slider_up_without_drag_emits_nothing() {
     let id = make_slider(&mut scene, 50.0, 0.0, 100.0);
     let events = on_pointer_up(&mut scene, id);
     assert!(
-        events.iter().all(|e| e.event_type != EVT_CHANGE_COMMITTED),
+        events.iter().all(|e| e.kind() != EVT_CHANGE_COMMITTED),
         "no ChangeCommitted without a drag"
     );
 }

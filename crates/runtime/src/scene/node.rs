@@ -832,7 +832,7 @@ pub struct Scene {
     pub pending_transitions: Vec<crate::tween::TransitionRequest>,
     /// layout transition 跨域/auto 端点的跳变警告（rematch 推入；Stage tick drain 进
     /// 事件流）。围栏拦静态端点，这里只漏运行时 add_class 组合。
-    pub pending_anim_warnings: Vec<crate::input::EventRecord>,
+    pub pending_anim_warnings: Vec<crate::event::UiEvent>,
     /// 全局 @keyframes 查找表（CSS `@keyframes` 全局语义）。instantiate 时
     /// 组件 keyframes 合并进来（同名后实例化覆盖）；KeyframePlayer 按 `AnimationSpec.name`
     /// 查此表。运行时态，不进 pkg（pkg 按组件存于 ComponentTemplate.keyframes）。
@@ -841,10 +841,7 @@ pub struct Scene {
     /// 运行时态，不进 pkg（池化优化暂缓）。
     pub players:
         SlotMap<crate::scene::animation::PlayerKey, crate::scene::animation::KeyframePlayer>,
-    /// 事件字符串表（动画事件 name/hook_name payload）。持久 intern：索引跨
-    /// tick 稳定，装 EventRecord 的 24-bit 槽（click_count+pad），C# demux 按索引
-    /// 读回字符串。运行时态，不进 pkg。
-    pub event_strs: crate::event::EventStrTable,
+    pub event_strs: crate::event::EventNames,
     /// 运行时一次性警告（每来源 warn-once，见 list.rs 的 ListState 警告旗标）。
     /// 供宿主每帧 drain 到自身日志（Unity Debug.LogWarning）；无人 drain 也不无限
     /// 涨——推送方自带去重。运行时态，不进 pkg。

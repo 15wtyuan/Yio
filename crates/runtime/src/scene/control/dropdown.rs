@@ -1,4 +1,6 @@
-use crate::input::{EventRecord, EVT_SELECTION_CHANGED, KEY_DOWN, KEY_ESCAPE, KEY_RETURN, KEY_UP};
+use crate::event::Signal;
+use crate::event::UiEvent;
+use crate::input::{KEY_DOWN, KEY_ESCAPE, KEY_RETURN, KEY_UP};
 use crate::scene::dynamic::{append_child, remove_child};
 use crate::scene::node::{ControlState, NodeFlags, NodeId, NodeKind, Scene};
 
@@ -246,7 +248,7 @@ pub(super) fn commit_dropdown_selection(
     scene: &mut Scene,
     select: NodeId,
     idx: usize,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) {
     let prev_committed = match scene.controls.get(select) {
         Some(ControlState::Dropdown {
@@ -271,17 +273,7 @@ pub(super) fn commit_dropdown_selection(
         *open_selected_index = None;
     }
     if changed {
-        out.push(EventRecord {
-            node_id: select.0,
-            event_type: EVT_SELECTION_CHANGED,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: idx as i32, // payload = 新 selected_index
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(select, Signal::Selection(idx as i32)));
     }
 }
 
@@ -338,7 +330,7 @@ pub(crate) fn on_dropdown_key(
     scene: &mut Scene,
     select: NodeId,
     key_code: u32,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) -> bool {
     let is_open = matches!(
         scene.controls.get(select),

@@ -11,6 +11,7 @@ fn main() {
         .input_extern_file("src/host.rs")
         .input_extern_file("src/frame.rs")
         .input_extern_file("src/events.rs")
+        .input_extern_file("src/event_packet.rs")
         .input_extern_file("src/node_getters.rs")
         .input_extern_file("src/node_setters.rs")
         .input_extern_file("src/controls.rs")

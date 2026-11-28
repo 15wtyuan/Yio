@@ -1,4 +1,5 @@
-use crate::input::{EventRecord, EVT_SUBMITTED, EVT_VALUE_CHANGED};
+use crate::event::Signal;
+use crate::event::UiEvent;
 use crate::scene::node::{Composition, ControlState, EditState, NodeId, NodeKind, Scene};
 use crate::scene::text_cursor::{cursor_pixel_x, hit_byte_offset, line_byte_ranges};
 
@@ -627,18 +628,8 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     Some(true)
 }
 
-pub fn emit_value_changed(out: &mut Vec<EventRecord>, node: NodeId) {
-    out.push(EventRecord {
-        node_id: node.0,
-        event_type: EVT_VALUE_CHANGED,
-        click_count: 0,
-        pad: [0, 0],
-        touch_id: 0,
-        x: 0.0,
-        y: 0.0,
-        dx: 0.0,
-        dy: 0.0,
-    });
+pub fn emit_value_changed(out: &mut Vec<UiEvent>, node: NodeId) {
+    out.push(UiEvent::new(node, Signal::ValueChanged(0.0)));
 }
 
 /// 回车键处理（单行/多行分派）。
@@ -649,7 +640,7 @@ pub fn emit_value_changed(out: &mut Vec<EventRecord>, node: NodeId) {
 ///
 /// readonly 单行框仍发 Submitted（提交是意图表达，不受只读限制）；readonly TextArea 的
 /// insert_text 自身 no-op 返 false（不发 ValueChanged）。
-pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<EventRecord>, node: NodeId) {
+pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<UiEvent>, node: NodeId) {
     match kind {
         NodeKind::TextArea => {
             if insert_text(e, kind, "\n") {
@@ -657,17 +648,7 @@ pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<EventRecord>,
             }
         }
         _ => {
-            out.push(EventRecord {
-                node_id: node.0,
-                event_type: EVT_SUBMITTED,
-                click_count: 0,
-                pad: [0, 0],
-                touch_id: 0,
-                x: 0.0,
-                y: 0.0,
-                dx: 0.0,
-                dy: 0.0,
-            });
+            out.push(UiEvent::new(node, Signal::Submitted));
         }
     }
 }

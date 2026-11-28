@@ -8,6 +8,7 @@
 //! bincode 反序列化的 \.pkg.bin\ 就是这些结构，runtime 不再 parse 选择器，直接用反序列化结构。
 //! 字符串 → 这些结构的解析器在 fence crate（\yio_fence\）。
 
+use crate::event::{Signal, UiEvent};
 use serde::{Deserialize, Serialize};
 
 /// CSS 声明（prop + value），序列化进 .pkg.bin DynamicRuleSection。
@@ -1714,17 +1715,9 @@ fn emit_size_transition(
 /// 跨域端点跳变警告（EVT_TRANSITION_SNAP；payload click_count = prop 判别值）。
 /// 语义：新级联值已生效（直接跳变），tween 不建——作者侧日志可观测，非静默。
 fn push_snap_warning(scene: &mut Scene, node: NodeId, prop: crate::tween::TweenProp) {
-    scene.pending_anim_warnings.push(crate::input::EventRecord {
-        node_id: node.0,
-        event_type: crate::input::EVT_TRANSITION_SNAP,
-        click_count: prop as u8,
-        pad: [0, 0],
-        touch_id: 0,
-        x: 0.0,
-        y: 0.0,
-        dx: 0.0,
-        dy: 0.0,
-    });
+    scene
+        .pending_anim_warnings
+        .push(UiEvent::new(node, Signal::TransitionSnap(prop)));
 }
 
 /// width/height 声明值 → AnimLen（viewport 平行槽优先；px/percent 读 taffy Dimension；
@@ -3960,12 +3953,12 @@ mod tests {
         );
         assert_eq!(s.pending_anim_warnings.len(), 1, "snap 警告事件入队");
         assert_eq!(
-            s.pending_anim_warnings[0].event_type,
+            s.pending_anim_warnings[0].kind(),
             crate::input::EVT_TRANSITION_SNAP
         );
         assert_eq!(
-            s.pending_anim_warnings[0].click_count,
-            TweenProp::Height as u8
+            s.pending_anim_warnings[0].signal,
+            Signal::TransitionSnap(TweenProp::Height)
         );
     }
 

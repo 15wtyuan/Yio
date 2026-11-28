@@ -1729,39 +1729,38 @@ fn scroll_to_page_and_index() {
 /// PageChanged 结算：首帧发初始页；拖拽中/tween 中不结算；落定后净变才发。
 #[test]
 fn page_events_settle_only_when_idle() {
-    use crate::input::{EventRecord, EVT_PAGE_CHANGED};
+    use crate::event::UiEvent;
+    use crate::input::EVT_PAGE_CHANGED;
     let mut scene = build_snap_scene();
     refresh_content_sizes(&mut scene);
     let pane = scene.roots[0];
 
-    let mut out: Vec<EventRecord> = Vec::new();
+    let mut out: Vec<UiEvent> = Vec::new();
     drain_page_events(&mut scene, &mut out);
     assert_eq!(
-        out.iter()
-            .filter(|e| e.event_type == EVT_PAGE_CHANGED)
-            .count(),
+        out.iter().filter(|e| e.kind() == EVT_PAGE_CHANGED).count(),
         1,
         "首帧结算发初始页 0"
     );
-    assert_eq!(out.last().unwrap().touch_id, 0);
+    assert_eq!(out.last().unwrap().signal, Signal::Page(0));
 
     // 拖拽中 → 不结算。
     scene.scroll.get_mut(pane).unwrap().scroll_dragging = true;
     scene.scroll.get_mut(pane).unwrap().scroll_pos = (150.0, 0.0);
-    let mut out2: Vec<EventRecord> = Vec::new();
+    let mut out2: Vec<UiEvent> = Vec::new();
     drain_page_events(&mut scene, &mut out2);
     assert!(out2.is_empty(), "拖拽中不结算");
 
     // 松手落定（拖拽结束、无 tween）→ 净变到页 1 → 发一次。
     let st = scene.scroll.get_mut(pane).unwrap();
     st.scroll_dragging = false;
-    let mut out3: Vec<EventRecord> = Vec::new();
+    let mut out3: Vec<UiEvent> = Vec::new();
     drain_page_events(&mut scene, &mut out3);
     assert_eq!(out3.len(), 1);
-    assert_eq!(out3[0].touch_id, 1);
+    assert_eq!(out3[0].signal, Signal::Page(1));
 
     // 无净变 → 不重发。
-    let mut out4: Vec<EventRecord> = Vec::new();
+    let mut out4: Vec<UiEvent> = Vec::new();
     drain_page_events(&mut scene, &mut out4);
     assert!(out4.is_empty());
 }

@@ -1,7 +1,5 @@
-use crate::input::{
-    focus_node, EventRecord, EVT_SELECTION_CHANGED, KEY_DOWN, KEY_LEFT, KEY_RETURN, KEY_RIGHT,
-    KEY_SPACE, KEY_UP,
-};
+use crate::event::{Signal, UiEvent};
+use crate::input::{focus_node, KEY_DOWN, KEY_LEFT, KEY_RETURN, KEY_RIGHT, KEY_SPACE, KEY_UP};
 use crate::scene::node::{ControlState, NodeId, Scene};
 
 use super::roles::ROLE_TAB;
@@ -56,7 +54,7 @@ pub(super) fn set_tablist_selected_index(
     scene: &mut Scene,
     tablist: NodeId,
     new_index: usize,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) {
     let changed = match scene.controls.get(tablist) {
         Some(ControlState::TabList { selected_index, .. }) => *selected_index != new_index,
@@ -66,17 +64,7 @@ pub(super) fn set_tablist_selected_index(
         *selected_index = new_index;
     }
     if changed {
-        out.push(EventRecord {
-            node_id: tablist.0,
-            event_type: EVT_SELECTION_CHANGED,
-            click_count: 0,
-            pad: [0, 0],
-            touch_id: new_index as i32, // payload = 新 selected_index
-            x: 0.0,
-            y: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-        });
+        out.push(UiEvent::new(tablist, Signal::Selection(new_index as i32)));
     }
 }
 
@@ -117,7 +105,7 @@ pub(crate) fn on_tablist_key(
     scene: &mut Scene,
     tablist: NodeId,
     key_code: u32,
-    out: &mut Vec<EventRecord>,
+    out: &mut Vec<UiEvent>,
 ) -> bool {
     // 读当前 selected_index + 激活模型 + flex_direction（一次不可变借，释放后再改）。
     let (current, manual, flex_dir) = match scene.get(tablist) {

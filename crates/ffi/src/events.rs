@@ -1,7 +1,9 @@
 //! 输入与事件面：指针/键盘/滚轮/文本注入、事件 SOA 拉取、touch monitor、点击取消、
 //! 剪贴板回调注册、命中测试（含 rich-text 细化）、焦点控制。
 
-use yio_core::input::{EventRecord, KeyEvent, PointerEvent};
+use crate::event_packet::{EventPacket, LegacyEvent};
+use yio_core::event::EventName;
+use yio_core::input::{KeyEvent, PointerEvent};
 use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
@@ -30,44 +32,55 @@ pub extern "C" fn yio_stage_set_input(
     })
 }
 
-/// 拉取本帧事件 SOA（pull，同 borrow_frame 语义）。返 `last_events` 的 `as_ptr` + 写 len。
-/// null 句柄或未 tick（last_events 空）→ null + len=0。指针下 tick 失效。
-///
-/// **常驻（不 gate）：**事件是 runtime 稳定入口。EventRecord 是 `#[repr(C)]` POD，
-/// C 侧按 `len * sizeof(EventRecord)` 切片读。
+fn borrowed<T>(items: &[T], out_len: *mut usize) -> *const T {
+    if !out_len.is_null() {
+        unsafe { *out_len = items.len() };
+    }
+    if items.is_empty() {
+        std::ptr::null()
+    } else {
+        items.as_ptr()
+    }
+}
+
+/// The returned events belong to the stage and are valid until the next tick.
 #[no_mangle]
-pub extern "C" fn yio_stage_borrow_events(h: *const StageHandle, out_len: *mut usize) -> *const u8 {
+pub extern "C" fn yio_stage_borrow_ui_events(
+    h: *const StageHandle,
+    out_len: *mut usize,
+) -> *const EventPacket {
     ffi_guard(std::ptr::null(), || {
-        if h.is_null() {
-            if !out_len.is_null() {
-                unsafe { *out_len = 0 };
-            }
-            return std::ptr::null();
-        }
-        let sh = unsafe { &*h };
-        let events: &[EventRecord] = sh.stage.last_events();
-        if events.is_empty() {
-            if !out_len.is_null() {
-                unsafe { *out_len = 0 };
-            }
-            return std::ptr::null();
-        }
-        if !out_len.is_null() {
-            unsafe { *out_len = events.len() };
-        }
-        events.as_ptr() as *const u8
+        let Some(sh) = (unsafe { h.as_ref() }) else {
+            return borrowed(&[], out_len);
+        };
+        let events = sh.events.get_or_init(|| {
+            sh.stage
+                .last_events()
+                .iter()
+                .map(EventPacket::from)
+                .collect()
+        });
+        borrowed(events, out_len)
     })
 }
 
-/// 读事件字符串表条目（spec §7.5：动画事件 name/hook_name 的 24-bit 索引载体，C# demux
-/// 按索引读回字符串）。表是 Scene 级持久 intern（只增），索引跨 tick 稳定。
-///
-/// return-code + out-param（ptr+len）双调法（同 get_control_text）：
-/// buf_cap 足够 → rc=0，写入 buf[..*out_len]；buf_cap 不够（含 0 探大小）→ rc=-2，
-/// *out_len = 所需字节数（caller 扩容重调）；null 句柄 / 无 scene / 索引越界 → rc=-1，
-/// *out_len=0（越界是防御分支——正常路径索引恒由 intern 产生）。
-///
-/// **常驻（不 gate）：**事件是 runtime 稳定入口。
+#[no_mangle]
+pub extern "C" fn yio_stage_borrow_events(h: *const StageHandle, out_len: *mut usize) -> *const u8 {
+    ffi_guard(std::ptr::null(), || {
+        let Some(sh) = (unsafe { h.as_ref() }) else {
+            return borrowed(&[], out_len);
+        };
+        let events = sh.legacy_events.get_or_init(|| {
+            sh.stage
+                .last_events()
+                .iter()
+                .map(LegacyEvent::from)
+                .collect()
+        });
+        borrowed(events, out_len).cast()
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn yio_stage_get_event_string(
     h: *const StageHandle,
@@ -88,7 +101,7 @@ pub extern "C" fn yio_stage_get_event_string(
                 return -1;
             }
         };
-        let s = match scene.event_strs.get(idx) {
+        let s = match scene.event_strs.get(EventName(idx)) {
             Some(s) => s,
             None => {
                 unsafe { *out_len = 0 };

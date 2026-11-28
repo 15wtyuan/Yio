@@ -18,6 +18,8 @@ pub extern "C" fn yio_stage_new(w: f32, h: f32) -> *mut StageHandle {
         };
         Box::into_raw(Box::new(StageHandle {
             stage,
+            events: Default::default(),
+            legacy_events: Default::default(),
             frame_blob: Vec::new(),
             dump_blob: CString::new("").unwrap(),
             tree_blob: CString::new("").unwrap(),

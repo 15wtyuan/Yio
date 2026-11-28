@@ -57,6 +57,8 @@ pub extern "C" fn yio_stage_new_bound(h: *mut HostHandle, w: f32, hgt: f32) -> *
         };
         Box::into_raw(Box::new(StageHandle {
             stage,
+            events: Default::default(),
+            legacy_events: Default::default(),
             frame_blob: Vec::new(),
             dump_blob: std::ffi::CString::new("").unwrap(),
             tree_blob: std::ffi::CString::new("").unwrap(),

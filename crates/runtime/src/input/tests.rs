@@ -1,4 +1,11 @@
 use super::*;
+
+fn sample(event: &UiEvent) -> PointerSample {
+    match event.signal {
+        Signal::Pointer(_, sample) => sample,
+        signal => panic!("expected pointer, got {signal:?}"),
+    }
+}
 use crate::scene::node::{ControlState, EditState, Node, NodeFlags, NodeKind, Rect, Scene};
 use crate::scene::transform::compute_world_transforms;
 use crate::style::resolved::CursorStyle;
@@ -272,7 +279,7 @@ fn down_up_same_node_within_threshold_emits_click() {
         },
     ];
     let out = ps.process(&mut s, &evs);
-    let types: Vec<u8> = out.iter().map(|e| e.event_type).collect();
+    let types: Vec<u8> = out.iter().map(|e| e.kind()).collect();
     assert!(types.contains(&EVT_ROLL_OVER), "Move 到按钮 → RollOver");
     assert!(types.contains(&EVT_DOWN));
     assert!(types.contains(&EVT_UP));
@@ -319,7 +326,7 @@ fn down_up_exceeds_threshold_no_click() {
         }, // 位移 ~99px
     ];
     let out = ps.process(&mut s, &evs);
-    let has_click = out.iter().any(|e| e.event_type == EVT_CLICK);
+    let has_click = out.iter().any(|e| e.kind() == EVT_CLICK);
     assert!(!has_click, "位移超阈值 → 不产 Click");
 }
 
@@ -360,9 +367,9 @@ fn down_on_disabled_node_no_active_no_click() {
             .contains(NodeFlags::ACTIVE),
         "disabled 节点 down 不设 active"
     );
-    let has_click = out.iter().any(|e| e.event_type == EVT_CLICK);
+    let has_click = out.iter().any(|e| e.kind() == EVT_CLICK);
     assert!(!has_click, "disabled 节点不产 Click");
-    let has_down = out.iter().any(|e| e.event_type == EVT_DOWN);
+    let has_down = out.iter().any(|e| e.kind() == EVT_DOWN);
     assert!(!has_down, "disabled 节点不产 Down");
 }
 
@@ -463,7 +470,7 @@ fn rollover_emitted_on_enter_rollout_on_leave() {
     );
     assert!(out1
         .iter()
-        .any(|e| e.event_type == EVT_ROLL_OVER && e.node_id == btn_id.0));
+        .any(|e| e.kind() == EVT_ROLL_OVER && e.target.0 == btn_id.0));
     // Move 移出按钮（150,150 在 root 非 button）→ RollOut(button) + RollOver(root)
     let out2 = ps.process(
         &mut s,
@@ -478,7 +485,7 @@ fn rollover_emitted_on_enter_rollout_on_leave() {
     );
     assert!(
         out2.iter()
-            .any(|e| e.event_type == EVT_ROLL_OUT && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OUT && e.target.0 == btn_id.0),
         "移出按钮 → RollOut(button)"
     );
 }
@@ -509,7 +516,7 @@ fn hover_diff_no_move_event_still_runs() {
     // 空事件——hover 应保持（无 RollOut）
     let out = ps.process(&mut s, &[]);
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_ROLL_OUT),
+        !out.iter().any(|e| e.kind() == EVT_ROLL_OUT),
         "空事件 hover 保持"
     );
     assert!(
@@ -547,8 +554,8 @@ fn events_preserved_in_generation_order() {
     ];
     let out = ps.process(&mut s, &evs);
     // 找 RollOver 和 Down 的 index
-    let ro_idx = out.iter().position(|e| e.event_type == EVT_ROLL_OVER);
-    let down_idx = out.iter().position(|e| e.event_type == EVT_DOWN);
+    let ro_idx = out.iter().position(|e| e.kind() == EVT_ROLL_OVER);
+    let down_idx = out.iter().position(|e| e.kind() == EVT_DOWN);
     assert!(ro_idx.is_some() && down_idx.is_some());
     assert!(
         ro_idx.unwrap() < down_idx.unwrap(),
@@ -616,12 +623,12 @@ fn hover_into_child_no_rollout_parent() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_ROLL_OUT),
+        !out.iter().any(|e| e.kind() == EVT_ROLL_OUT),
         "进子 → 不产任何 RollOut"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OVER && e.node_id == child_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OVER && e.target.0 == child_id.0),
         "进子 → RollOver(child)"
     );
 }
@@ -680,16 +687,16 @@ fn hover_between_siblings_old_chain_rollout() {
     ); // 命中 B
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OUT && e.node_id == a_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OUT && e.target.0 == a_id.0),
         "移到 B → RollOut(A)"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OVER && e.node_id == b_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OVER && e.target.0 == b_id.0),
         "移到 B → RollOver(B)"
     );
     assert!(
-        !out.iter().any(|e| e.node_id == root_id.0),
+        !out.iter().any(|e| e.target.0 == root_id.0),
         "root 共同祖先 → 不产事件"
     );
 }
@@ -723,7 +730,7 @@ fn hover_chain_idempotent() {
     );
     assert!(
         out.iter()
-            .all(|e| e.event_type != EVT_ROLL_OVER && e.event_type != EVT_ROLL_OUT),
+            .all(|e| e.kind() != EVT_ROLL_OVER && e.kind() != EVT_ROLL_OUT),
         "同点 Move → 无 hover 事件（Move 允许，hover diff 幂等）"
     );
 }
@@ -760,16 +767,16 @@ fn hover_out_of_ui_rollout_whole_chain() {
     ); // 根外
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OUT && e.node_id == child_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OUT && e.target.0 == child_id.0),
         "移出 → RollOut(child)"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OUT && e.node_id == parent_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OUT && e.target.0 == parent_id.0),
         "移出 → RollOut(parent)"
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_ROLL_OVER),
+        !out.iter().any(|e| e.kind() == EVT_ROLL_OVER),
         "移出 → 无 RollOver"
     );
 }
@@ -800,12 +807,12 @@ fn mouse_uses_slot0_touch_id_neg1() {
             },
         ],
     );
-    assert!(out.iter().any(|e| e.event_type == EVT_DOWN), "鼠标 Down 产");
+    assert!(out.iter().any(|e| e.kind() == EVT_DOWN), "鼠标 Down 产");
+    assert!(out.iter().any(|e| e.kind() == EVT_CLICK), "鼠标 Click 产");
     assert!(
-        out.iter().any(|e| e.event_type == EVT_CLICK),
-        "鼠标 Click 产"
+        out.iter().all(|e| sample(e).contact == -1),
+        "鼠标事件 touch_id=-1"
     );
-    assert!(out.iter().all(|e| e.touch_id == -1), "鼠标事件 touch_id=-1");
 }
 
 /// 两触摸指各自 Down/Up，事件带正确 touch_id。
@@ -862,12 +869,12 @@ fn two_touches_independent_down_up() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DOWN && e.node_id == a_id.0 && e.touch_id == 1),
+            .any(|e| e.kind() == EVT_DOWN && e.target.0 == a_id.0 && sample(e).contact == 1),
         "touch1 Down@A"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DOWN && e.node_id == b_id.0 && e.touch_id == 2),
+            .any(|e| e.kind() == EVT_DOWN && e.target.0 == b_id.0 && sample(e).contact == 2),
         "touch2 Down@B"
     );
 }
@@ -898,7 +905,7 @@ fn touch_alloc_fourth_dropped() {
         });
     }
     let out = ps.process(&mut s, &evs);
-    let down_count = out.iter().filter(|e| e.event_type == EVT_DOWN).count();
+    let down_count = out.iter().filter(|e| e.kind() == EVT_DOWN).count();
     assert_eq!(down_count, 4, "仅 4 触摸槽，第 5 指 Down 丢弃");
 }
 
@@ -930,10 +937,10 @@ fn touch_move_no_monitor_no_event() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_MOVE),
+        !out.iter().any(|e| e.kind() == EVT_MOVE),
         "无 monitor 触摸 Move 不产 Move 事件"
     );
-    assert!(out.iter().all(|e| e.event_type != EVT_MOVE), "无 Move 事件");
+    assert!(out.iter().all(|e| e.kind() != EVT_MOVE), "无 Move 事件");
 }
 
 /// 鼠标无 capture Move 不产事件（与触摸行为一致）。
@@ -964,7 +971,7 @@ fn mouse_move_no_capture_no_event() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_MOVE),
+        !out.iter().any(|e| e.kind() == EVT_MOVE),
         "鼠标无 capture Move 不产"
     );
 }
@@ -1187,12 +1194,12 @@ fn rollover_per_touch_independent() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OVER && e.node_id == a_id.0 && e.touch_id == 1),
+            .any(|e| e.kind() == EVT_ROLL_OVER && e.target.0 == a_id.0 && sample(e).contact == 1),
         "touch1 RollOver@A"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OVER && e.node_id == b_id.0 && e.touch_id == 2),
+            .any(|e| e.kind() == EVT_ROLL_OVER && e.target.0 == b_id.0 && sample(e).contact == 2),
         "touch2 RollOver@B"
     );
 }
@@ -1509,7 +1516,7 @@ fn move_with_monitor_dispatches_to_monitor() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_MOVE && e.node_id == btn_id.0 && e.touch_id == 1),
+            .any(|e| e.kind() == EVT_MOVE && e.target.0 == btn_id.0 && sample(e).contact == 1),
         "capture 后 Move（即使移出 btn）产 Move@btn"
     );
 }
@@ -1568,7 +1575,7 @@ fn capture_clears_on_up() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_MOVE),
+        !out.iter().any(|e| e.kind() == EVT_MOVE),
         "Up 清 monitor 后 Move 不产"
     );
 }
@@ -1604,7 +1611,7 @@ fn up_hit_equals_monitor_no_double() {
     );
     let up_btn = out
         .iter()
-        .filter(|e| e.event_type == EVT_UP && e.node_id == btn_id.0)
+        .filter(|e| e.kind() == EVT_UP && e.target.0 == btn_id.0)
         .count();
     assert_eq!(up_btn, 1, "monitor==hit → Up@btn 只产一次（去重）");
 }
@@ -1640,7 +1647,7 @@ fn remove_touch_monitor_stops_dispatch() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_MOVE),
+        !out.iter().any(|e| e.kind() == EVT_MOVE),
         "remove 后 Move 不产给该 monitor"
     );
 }
@@ -1677,17 +1684,17 @@ fn click_target_is_down_leaf_not_current_hit() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_CLICK && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_CLICK && e.target.0 == btn_id.0),
         "Click@btn（down_leaf），即使 Up 时命中已漂移到 root"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_UP && e.node_id == root_id.0),
+            .any(|e| e.kind() == EVT_UP && e.target.0 == root_id.0),
         "Up@root（当前 hit）"
     );
     assert!(
         !out.iter()
-            .any(|e| e.event_type == EVT_CLICK && e.node_id == root_id.0),
+            .any(|e| e.kind() == EVT_CLICK && e.target.0 == root_id.0),
         "不产 Click@root"
     );
 }
@@ -1719,7 +1726,7 @@ fn per_axis_threshold_mouse_diagonal_clicks() {
         ],
     );
     assert!(
-        out.iter().any(|e| e.event_type == EVT_CLICK),
+        out.iter().any(|e| e.kind() == EVT_CLICK),
         "per-axis (8,8) 各轴 ≤10 → Click"
     );
 }
@@ -1752,7 +1759,7 @@ fn threshold_mouse_10_rejects_touch_50_allows_30px() {
         ],
     );
     assert!(
-        !out_m.iter().any(|e| e.event_type == EVT_CLICK),
+        !out_m.iter().any(|e| e.kind() == EVT_CLICK),
         "mouse 30px >10 → 无 Click"
     );
     // touch
@@ -1780,7 +1787,7 @@ fn threshold_mouse_10_rejects_touch_50_allows_30px() {
         ],
     );
     assert!(
-        out_t.iter().any(|e| e.event_type == EVT_CLICK),
+        out_t.iter().any(|e| e.kind() == EVT_CLICK),
         "touch 30px <50 → Click"
     );
 }
@@ -1843,7 +1850,7 @@ fn down_leaf_destroyed_fallback_to_ancestor() {
     // click_test：down_targets[0]=child 悬空→走祖先；current_hit=root2 in down_targets → Click@root2
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_CLICK && e.node_id == root2_id.0),
+            .any(|e| e.kind() == EVT_CLICK && e.target.0 == root2_id.0),
         "down_leaf 销毁 → Click@root（祖先兜底）"
     );
 }
@@ -1878,8 +1885,8 @@ fn double_click_within_window_clickcount_2() {
     );
     let count1 = c1
         .iter()
-        .find(|e| e.event_type == EVT_CLICK)
-        .map(|e| e.click_count)
+        .find(|e| e.kind() == EVT_CLICK)
+        .map(|e| sample(e).clicks)
         .unwrap();
     assert_eq!(count1, 1, "首次 Click count=1");
     ps.time_s = 0.2;
@@ -1907,8 +1914,8 @@ fn double_click_within_window_clickcount_2() {
     );
     let count2 = c2
         .iter()
-        .find(|e| e.event_type == EVT_CLICK)
-        .map(|e| e.click_count)
+        .find(|e| e.kind() == EVT_CLICK)
+        .map(|e| sample(e).clicks)
         .unwrap();
     assert_eq!(count2, 2, "350ms 内同位同键 → count=2");
 }
@@ -1966,8 +1973,8 @@ fn double_click_resets_after_window() {
     );
     let count = c
         .iter()
-        .find(|e| e.event_type == EVT_CLICK)
-        .map(|e| e.click_count)
+        .find(|e| e.kind() == EVT_CLICK)
+        .map(|e| sample(e).clicks)
         .unwrap();
     assert_eq!(count, 1, "超 350ms → count=1");
 }
@@ -2004,8 +2011,8 @@ fn clickcount_cycle_1_2_1() {
         );
         counts.push(
             c.iter()
-                .find(|e| e.event_type == EVT_CLICK)
-                .map(|e| e.click_count)
+                .find(|e| e.kind() == EVT_CLICK)
+                .map(|e| sample(e).clicks)
                 .unwrap(),
         );
     }
@@ -2051,10 +2058,10 @@ fn move_exceeds_50_cancels_click() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_CLICK),
+        !out.iter().any(|e| e.kind() == EVT_CLICK),
         "Move>50 → 取消 click"
     );
-    assert!(out.iter().any(|e| e.event_type == EVT_UP), "Up 仍发");
+    assert!(out.iter().any(|e| e.kind() == EVT_UP), "Up 仍发");
 }
 
 /// Canceled：发 Up、不发 Click。
@@ -2084,12 +2091,9 @@ fn canceled_emits_up_skips_click() {
             touch_id: -1,
         }],
     );
+    assert!(out.iter().any(|e| e.kind() == EVT_UP), "Canceled → Up 仍发");
     assert!(
-        out.iter().any(|e| e.event_type == EVT_UP),
-        "Canceled → Up 仍发"
-    );
-    assert!(
-        !out.iter().any(|e| e.event_type == EVT_CLICK),
+        !out.iter().any(|e| e.kind() == EVT_CLICK),
         "Canceled → 不发 Click"
     );
 }
@@ -2123,10 +2127,10 @@ fn cancel_click_api_skips_click() {
         }],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_CLICK),
+        !out.iter().any(|e| e.kind() == EVT_CLICK),
         "cancel_click → 无 Click"
     );
-    assert!(out.iter().any(|e| e.event_type == EVT_UP), "Up 仍发");
+    assert!(out.iter().any(|e| e.kind() == EVT_UP), "Up 仍发");
 }
 
 /// Canceled reset 双击窗口：Canceled 后 click_count=1、last_click_time=0。
@@ -2248,11 +2252,11 @@ fn stationary_cursor_hover_follows_moved_element() {
     let out = ps.process(&mut s2, &[]); // 空事件 → stationary follow
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_ROLL_OUT && e.node_id == s1_btn_id.0),
+            .any(|e| e.kind() == EVT_ROLL_OUT && e.target.0 == s1_btn_id.0),
         "btn 移走（静止光标）→ RollOut(btn)"
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_ROLL_OVER),
+        !out.iter().any(|e| e.kind() == EVT_ROLL_OVER),
         "root 已 hovered → 无 RollOver"
     );
 }
@@ -2309,7 +2313,7 @@ fn drag_start_emits_dragstart_and_cancels_click() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DRAG_START && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_DRAG_START && e.target.0 == btn_id.0),
         "draggable btn Move>阈值 → DragStart@btn"
     );
     // 同帧 Up 应无 Click（drag-start 已置 click_cancelled）
@@ -2325,12 +2329,12 @@ fn drag_start_emits_dragstart_and_cancels_click() {
         }],
     );
     assert!(
-        !out2.iter().any(|e| e.event_type == EVT_CLICK),
+        !out2.iter().any(|e| e.kind() == EVT_CLICK),
         "drag-start 取消 click"
     );
     assert!(
         out2.iter()
-            .any(|e| e.event_type == EVT_DRAG_END && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_DRAG_END && e.target.0 == btn_id.0),
         "Up → DragEnd@btn"
     );
 }
@@ -2375,7 +2379,7 @@ fn drag_move_emitted_after_start() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DRAG_MOVE && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_DRAG_MOVE && e.target.0 == btn_id.0),
         "drag 中 Move → DragMove@btn"
     );
 }
@@ -2408,7 +2412,7 @@ fn non_draggable_no_drag_events() {
     );
     assert!(
         !out.iter()
-            .any(|e| e.event_type == EVT_DRAG_START || e.event_type == EVT_DRAG_MOVE),
+            .any(|e| e.kind() == EVT_DRAG_START || e.kind() == EVT_DRAG_MOVE),
         "非 draggable → 无 drag 事件"
     );
 }
@@ -2441,7 +2445,7 @@ fn drag_threshold_mouse_2_touch_10_per_axis() {
         }],
     );
     assert!(
-        !out1.iter().any(|e| e.event_type == EVT_DRAG_START),
+        !out1.iter().any(|e| e.kind() == EVT_DRAG_START),
         "mouse dx=2（=阈值，per-axis 不超）→ 不发 DragStart"
     );
     // 重置场景验 dx=3
@@ -2470,7 +2474,7 @@ fn drag_threshold_mouse_2_touch_10_per_axis() {
         }],
     );
     assert!(
-        out2.iter().any(|e| e.event_type == EVT_DRAG_START),
+        out2.iter().any(|e| e.kind() == EVT_DRAG_START),
         "mouse dx=3>2 → 发 DragStart"
     );
     // touch: dx=10（=阈值不超）不发；dx=11 发
@@ -2499,7 +2503,7 @@ fn drag_threshold_mouse_2_touch_10_per_axis() {
         }],
     );
     assert!(
-        !out3.iter().any(|e| e.event_type == EVT_DRAG_START),
+        !out3.iter().any(|e| e.kind() == EVT_DRAG_START),
         "touch dx=10（=阈值不超）→ 不发"
     );
     let mut s4 = one_draggable_button_scene();
@@ -2527,7 +2531,7 @@ fn drag_threshold_mouse_2_touch_10_per_axis() {
         }],
     );
     assert!(
-        out4.iter().any(|e| e.event_type == EVT_DRAG_START),
+        out4.iter().any(|e| e.kind() == EVT_DRAG_START),
         "touch dx=11>10 → 发"
     );
 }
@@ -2562,7 +2566,7 @@ fn drag_target_is_nearest_draggable_ancestor() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DRAG_START && e.node_id == root_id.0),
+            .any(|e| e.kind() == EVT_DRAG_START && e.target.0 == root_id.0),
         "down 叶 btn 非 draggable 但祖先 root draggable → DragStart@root"
     );
 }
@@ -2599,7 +2603,7 @@ fn drag_disabled_node_no_drag() {
         ],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_DRAG_START),
+        !out.iter().any(|e| e.kind() == EVT_DRAG_START),
         "disabled draggable → 不发 drag"
     );
 }
@@ -2639,11 +2643,11 @@ fn drag_below_threshold_still_clicks() {
         ],
     );
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_DRAG_START),
+        !out.iter().any(|e| e.kind() == EVT_DRAG_START),
         "dx=1<阈值 → 不发 drag"
     );
     assert!(
-        out.iter().any(|e| e.event_type == EVT_CLICK),
+        out.iter().any(|e| e.kind() == EVT_CLICK),
         "阈值内 → 正常 Click"
     );
 }
@@ -2688,7 +2692,7 @@ fn canceled_emits_dragend() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DRAG_END && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_DRAG_END && e.target.0 == btn_id.0),
         "Canceled → DragEnd@btn"
     );
 }
@@ -2715,7 +2719,7 @@ fn longpress_fires_after_1_5s_no_move() {
     let out = ps.process(&mut s, &[]); // 空事件 tick → longpress 检查
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_LONG_PRESS && e.node_id == btn_id.0),
+            .any(|e| e.kind() == EVT_LONG_PRESS && e.target.0 == btn_id.0),
         "按住 1.5s 无 move → LongPress@btn"
     );
 }
@@ -2739,7 +2743,7 @@ fn longpress_not_fired_before_trigger() {
     ps.time_s = 1.0; // <1.5
     let out = ps.process(&mut s, &[]);
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_LONG_PRESS),
+        !out.iter().any(|e| e.kind() == EVT_LONG_PRESS),
         "<1.5s → 不发 LongPress"
     );
 }
@@ -2775,7 +2779,7 @@ fn longpress_cancelled_by_move_over_50() {
     ps.time_s = 1.5;
     let out = ps.process(&mut s, &[]);
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_LONG_PRESS),
+        !out.iter().any(|e| e.kind() == EVT_LONG_PRESS),
         "Move>50 → longpress 取消"
     );
 }
@@ -2799,13 +2803,13 @@ fn longpress_fires_only_once_per_press() {
     ps.time_s = 1.5;
     let out1 = ps.process(&mut s, &[]);
     assert!(
-        out1.iter().any(|e| e.event_type == EVT_LONG_PRESS),
+        out1.iter().any(|e| e.kind() == EVT_LONG_PRESS),
         "1.5s → 发一次"
     );
     ps.time_s = 2.0; // 继续 tick
     let out2 = ps.process(&mut s, &[]);
     assert!(
-        !out2.iter().any(|e| e.event_type == EVT_LONG_PRESS),
+        !out2.iter().any(|e| e.kind() == EVT_LONG_PRESS),
         "已 fired → 不再发"
     );
 }
@@ -2841,7 +2845,7 @@ fn longpress_independent_of_click() {
         }],
     );
     assert!(
-        out.iter().any(|e| e.event_type == EVT_CLICK),
+        out.iter().any(|e| e.kind() == EVT_CLICK),
         "LongPress 后 Up → Click 仍发（独立）"
     );
 }
@@ -2871,7 +2875,7 @@ fn longpress_disabled_node_no_fire() {
     ps.time_s = 1.5;
     let out = ps.process(&mut s, &[]);
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_LONG_PRESS),
+        !out.iter().any(|e| e.kind() == EVT_LONG_PRESS),
         "disabled → 不发 LongPress"
     );
 }
@@ -2948,17 +2952,17 @@ fn focus_node_emits_focusout_then_focusin() {
     // out 含 [FocusIn@A, FocusOut@A, FocusIn@B]
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_IN && e.node_id == a_id.0),
+            .any(|e| e.kind() == EVT_FOCUS_IN && e.target.0 == a_id.0),
         "FocusIn@A"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_OUT && e.node_id == a_id.0),
+            .any(|e| e.kind() == EVT_FOCUS_OUT && e.target.0 == a_id.0),
         "FocusOut@A"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_IN && e.node_id == b_id.0),
+            .any(|e| e.kind() == EVT_FOCUS_IN && e.target.0 == b_id.0),
         "FocusIn@B"
     );
 }
@@ -2990,7 +2994,7 @@ fn focus_node_clear_blur() {
         .contains(NodeFlags::FOCUSED));
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_OUT && e.node_id == a_id.0),
+            .any(|e| e.kind() == EVT_FOCUS_OUT && e.target.0 == a_id.0),
         "blur → FocusOut@A"
     );
 }
@@ -3207,11 +3211,17 @@ fn keydown_emitted_to_focused_node() {
     );
     let kd = out
         .iter()
-        .find(|e| e.event_type == EVT_KEY_DOWN)
+        .find(|e| e.kind() == EVT_KEY_DOWN)
         .expect("keydown");
-    assert_eq!(kd.node_id, a_id.0, "keydown@焦点 A");
-    assert_eq!(kd.touch_id, 13, "key_code 复用 touch_id");
-    assert_eq!(kd.pad[0], MOD_CTRL, "modifiers 复用 pad[0]");
+    assert_eq!(kd.target.0, a_id.0, "keydown@焦点 A");
+    assert_eq!(
+        kd.signal,
+        Signal::Key {
+            down: true,
+            code: 13,
+            modifiers: MOD_CTRL
+        }
+    );
 }
 
 #[test]
@@ -3230,7 +3240,7 @@ fn keydown_no_focus_dropped() {
         &mut out,
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_KEY_DOWN),
+        out.iter().all(|e| e.kind() != EVT_KEY_DOWN),
         "无焦点 keydown 丢弃"
     );
 }
@@ -3250,11 +3260,11 @@ fn tab_consumed_no_keydown() {
         &mut out,
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_KEY_DOWN),
+        out.iter().all(|e| e.kind() != EVT_KEY_DOWN),
         "Tab 被导航消费，不发 keydown"
     );
     assert!(
-        out.iter().any(|e| e.event_type == EVT_FOCUS_IN),
+        out.iter().any(|e| e.kind() == EVT_FOCUS_IN),
         "Tab → FocusIn"
     );
 }
@@ -3278,7 +3288,7 @@ fn click_to_focus_focusable_node() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_IN && e.node_id == a_id.0),
+            .any(|e| e.kind() == EVT_FOCUS_IN && e.target.0 == a_id.0),
         "down@A(tabindex=0) → FocusIn@A"
     );
     assert_eq!(s.focused_node, Some(a_id));
@@ -3308,7 +3318,7 @@ fn click_non_focusable_blurs_per_dom() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_OUT && e.node_id == root_id.0),
+            .any(|e| e.kind() == EVT_FOCUS_OUT && e.target.0 == root_id.0),
         "down 不可聚焦节点 → 照 DOM blur 焦点（FocusOut@root）"
     );
     assert_eq!(s.focused_node, None, "焦点清空（focus→body 等价）");
@@ -3337,7 +3347,7 @@ fn click_disabled_focusable_no_focus() {
         }],
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_FOCUS_IN),
+        out.iter().all(|e| e.kind() != EVT_FOCUS_IN),
         "disabled 可聚焦 → down 不聚焦"
     );
     assert_eq!(s.focused_node, None);
@@ -3863,7 +3873,7 @@ fn scroll_start_suppresses_drag() {
     let slot = &ps.slots[0];
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_DRAG_START && e.node_id == content_id.0),
+            .any(|e| e.kind() == EVT_DRAG_START && e.target.0 == content_id.0),
         "draggable leaf Move>2 → DragStart"
     );
     assert!(
@@ -4037,7 +4047,7 @@ fn grip_down_sets_grip_dragging_and_cancels_click() {
     );
     // 不应发 EVT_DOWN（continue 跳过）
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_DOWN),
+        !out.iter().any(|e| e.kind() == EVT_DOWN),
         "grip down 不产 EVT_DOWN"
     );
 }
@@ -4217,7 +4227,7 @@ fn grip_no_hit_on_non_thumb_area() {
     let slot = &ps.slots[0];
     assert!(!slot.grip_dragging, "非 thumb 区 → grip_dragging=false");
     assert!(
-        out.iter().any(|e| e.event_type == EVT_DOWN),
+        out.iter().any(|e| e.kind() == EVT_DOWN),
         "非 thumb Down 正常发 EVT_DOWN"
     );
 }
@@ -4469,7 +4479,7 @@ fn textfield_routed_key_consumed_no_keydown() {
         &mut out,
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_KEY_DOWN),
+        out.iter().all(|e| e.kind() != EVT_KEY_DOWN),
         "Backspace 被路由消费，不发 keydown"
     );
 }
@@ -4492,7 +4502,7 @@ fn textfield_non_control_key_still_emits_keydown() {
     assert_eq!(tf_edit(&s, tf).value, "abc", "无 ctrl 的字母键不改 value");
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_KEY_DOWN && e.node_id == tf.0),
+            .any(|e| e.kind() == EVT_KEY_DOWN && e.target.0 == tf.0),
         "非控制键透传 keydown"
     );
 }
@@ -4513,7 +4523,7 @@ fn textfield_delete_emits_value_changed() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == tf.0),
+            .any(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == tf.0),
         "Backspace 删值 → 发 ValueChanged"
     );
 }
@@ -4534,7 +4544,7 @@ fn textfield_escape_blurs() {
     );
     assert_eq!(s.focused_node, None, "Escape → blur");
     assert!(
-        out.iter().any(|e| e.event_type == EVT_FOCUS_OUT),
+        out.iter().any(|e| e.kind() == EVT_FOCUS_OUT),
         "Escape → FocusOut"
     );
 }
@@ -4557,7 +4567,7 @@ fn textfield_single_line_enter_emits_submitted() {
     assert_eq!(tf_edit(&s, tf).value, "query", "单行 Enter 不改 value");
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_SUBMITTED && e.node_id == tf.0),
+            .any(|e| e.kind() == EVT_SUBMITTED && e.target.0 == tf.0),
         "单行 Enter → Submitted"
     );
 }
@@ -4584,12 +4594,12 @@ fn textarea_enter_inserts_newline_no_submitted() {
         _ => panic!("not TextArea"),
     }
     assert!(
-        out.iter().all(|e| e.event_type != EVT_SUBMITTED),
+        out.iter().all(|e| e.kind() != EVT_SUBMITTED),
         "TextArea Enter 不发 Submitted"
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == ta.0),
+            .any(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == ta.0),
         "TextArea Enter 插换行 → ValueChanged"
     );
 }
@@ -4610,7 +4620,7 @@ fn textfield_keyup_not_routed_still_keyup() {
         &mut out,
     );
     assert_eq!(tf_edit(&s, tf).value, "abc", "keyup 不触发删除");
-    assert!(out.iter().any(|e| e.event_type == EVT_KEY_UP), "keyup 透传");
+    assert!(out.iter().any(|e| e.kind() == EVT_KEY_UP), "keyup 透传");
 }
 
 #[test]
@@ -4652,7 +4662,7 @@ fn non_text_focused_node_not_routed() {
     );
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_KEY_DOWN && e.node_id == a_id.0),
+            .any(|e| e.kind() == EVT_KEY_DOWN && e.target.0 == a_id.0),
         "Button 焦点 → Backspace 走普通 keydown"
     );
 }
@@ -5076,10 +5086,11 @@ fn click_option_selects_and_closes() {
     );
     let sel_evt = events
         .iter()
-        .find(|e| e.event_type == EVT_SELECTION_CHANGED && e.node_id == select.0)
+        .find(|e| e.kind() == EVT_SELECTION_CHANGED && e.target.0 == select.0)
         .expect("发 EVT_SELECTION_CHANGED@select");
     assert_eq!(
-        sel_evt.touch_id, 1,
+        sel_evt.signal,
+        Signal::Selection(1),
         "SelectionChanged payload touch_id=新 selected_index"
     );
 }
@@ -5148,7 +5159,7 @@ fn arrow_down_seeks_non_disabled_option() {
         "Down 跳过 disabled B 落 C"
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_SELECTION_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_SELECTION_CHANGED),
         "seek 不发 SelectionChanged（仅移动高亮，不提交）"
     );
 }
@@ -5180,9 +5191,9 @@ fn enter_commits_highlight_and_closes() {
     assert_eq!(dropdown_selected(&s, select), 1, "Enter 提交 B");
     assert!(!dropdown_open(&s, select), "Enter 收起");
     assert!(
-        out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED
-            && e.node_id == select.0
-            && e.touch_id == 1),
+        out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == select.0
+            && e.signal == Signal::Selection(1)),
         "Enter 发 SelectionChanged@select，payload=index 1"
     );
 }
@@ -5209,7 +5220,7 @@ fn escape_closes_and_reverts() {
         "收起后 open_selected_index 清 None"
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_SELECTION_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_SELECTION_CHANGED),
         "Esc 回滚不发 SelectionChanged（净变=0）"
     );
 }
@@ -5226,7 +5237,7 @@ fn keyboard_ignored_when_dropdown_closed() {
     // 透传普通 keydown@select（未消费）。
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_KEY_DOWN && e.node_id == select.0),
+            .any(|e| e.kind() == EVT_KEY_DOWN && e.target.0 == select.0),
         "closed 时 Down 透传为 keydown（不路由）"
     );
 }
@@ -5272,7 +5283,7 @@ fn header_toggle_close_after_keyboard_nav_reverts_selection() {
         "收起后 open_selected_index 清 None"
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_SELECTION_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_SELECTION_CHANGED),
         "未提交的 A→B 不发 SelectionChanged"
     );
 }
@@ -5313,7 +5324,7 @@ fn outside_click_after_keyboard_nav_reverts_selection() {
         "收起后 open_selected_index 清 None（之前 stale）"
     );
     assert!(
-        out.iter().all(|e| e.event_type != EVT_SELECTION_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_SELECTION_CHANGED),
         "未提交的 A→B 不发 SelectionChanged"
     );
 }
@@ -5353,9 +5364,9 @@ fn enter_after_keyboard_nav_commits() {
         "value_lock=true（防反馈环）"
     );
     assert!(
-        out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED
-            && e.node_id == select.0
-            && e.touch_id == 1),
+        out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == select.0
+            && e.signal == Signal::Selection(1)),
         "commit 发 SelectionChanged@select，payload=index 1"
     );
 }
@@ -5443,8 +5454,9 @@ fn arrow_key_moves_tablist_selected_index() {
     process_keys(&mut s, &[key_down(KEY_RIGHT)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 1, "Right → index 1");
     assert!(
-        out.iter()
-            .any(|e| e.event_type == EVT_SELECTION_CHANGED && e.node_id == tl.0 && e.touch_id == 1),
+        out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == tl.0
+            && e.signal == Signal::Selection(1)),
         "Right 发 SelectionChanged@tablist，payload touch_id=新 index 1"
     );
 
@@ -5457,7 +5469,7 @@ fn arrow_key_moves_tablist_selected_index() {
     process_keys(&mut s, &[key_down(KEY_RIGHT)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 2, "Right clamp 在末（不 wrap）");
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "clamp 未变 → 不发事件"
     );
 
@@ -5475,7 +5487,7 @@ fn tablist_left_clamps_at_zero() {
     process_keys(&mut s, &[key_down(KEY_LEFT)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 0, "Left clamp 在 0（不 wrap）");
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "clamp 未变 → 不发事件"
     );
 }
@@ -5501,7 +5513,7 @@ fn tablist_column_direction_uses_up_down() {
     process_keys(&mut s, &[key_down(KEY_DOWN)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 2, "Down clamp 在末");
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "clamp 不发事件"
     );
 
@@ -5528,8 +5540,9 @@ fn tablist_row_reverse_inverts_horizontal_arrows() {
         "row-reverse: Right 应递减（1→0）"
     );
     assert!(
-        out.iter()
-            .any(|e| e.event_type == EVT_SELECTION_CHANGED && e.node_id == tl.0 && e.touch_id == 0),
+        out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == tl.0
+            && e.signal == Signal::Selection(0)),
         "row-reverse: Right 递减应发 SelectionChanged@tablist，touch_id=0"
     );
 
@@ -5566,8 +5579,9 @@ fn tablist_column_reverse_inverts_vertical_arrows() {
         "column-reverse: Down 应递减（1→0）"
     );
     assert!(
-        out.iter()
-            .any(|e| e.event_type == EVT_SELECTION_CHANGED && e.node_id == tl.0 && e.touch_id == 0),
+        out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == tl.0
+            && e.signal == Signal::Selection(0)),
         "column-reverse: Down 递减应发 SelectionChanged@tablist，touch_id=0"
     );
 
@@ -5613,12 +5627,12 @@ fn manual_tablist_arrows_move_focus_not_selection() {
     assert_eq!(s.focused_node, Some(tabs[1]), "Right → 焦点移到 tab1");
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_IN && e.node_id == tabs[1].0),
+            .any(|e| e.kind() == EVT_FOCUS_IN && e.target.0 == tabs[1].0),
         "FocusIn@tab1（焦点移动是可观察事件）"
     );
     assert_eq!(tablist_selected(&s, tl), 0, "manual：选中不动");
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "manual：方向键不发 SelectionChanged"
     );
 
@@ -5650,8 +5664,9 @@ fn manual_tablist_enter_and_space_commit_focused_tab() {
     process_keys(&mut s, &[key_down(KEY_RETURN)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 1, "Enter 提交焦点所在 tab");
     assert!(
-        out.iter()
-            .any(|e| e.event_type == EVT_SELECTION_CHANGED && e.node_id == tl.0 && e.touch_id == 1),
+        out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED
+            && e.target.0 == tl.0
+            && e.signal == Signal::Selection(1)),
         "Enter 发 SelectionChanged@tablist，touch_id=1"
     );
 
@@ -5660,7 +5675,7 @@ fn manual_tablist_enter_and_space_commit_focused_tab() {
     process_keys(&mut s, &[key_down(KEY_SPACE)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 1, "Space 提交同一 tab");
     assert!(
-        !out.iter().any(|e| e.event_type == EVT_SELECTION_CHANGED),
+        !out.iter().any(|e| e.kind() == EVT_SELECTION_CHANGED),
         "净变为零 → 不发事件（HTML change 语义）"
     );
 }
@@ -5678,7 +5693,7 @@ fn automatic_tablist_focus_follows_selection() {
     assert_eq!(s.focused_node, Some(tabs[1]), "焦点跟随选中移到 tab1");
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_FOCUS_IN && e.node_id == tabs[1].0),
+            .any(|e| e.kind() == EVT_FOCUS_IN && e.target.0 == tabs[1].0),
         "FocusIn@tab1"
     );
 }
@@ -5698,9 +5713,15 @@ fn manual_tablist_enter_not_consumed_without_tab_focus() {
     process_keys(&mut s, &[key_down(KEY_RETURN)], &mut out);
     assert_eq!(tablist_selected(&s, tl), 0, "Enter 不改选中");
     assert!(
-        out.iter().any(|e| e.event_type == EVT_KEY_DOWN
-            && e.node_id == inner.0
-            && e.touch_id == KEY_RETURN as i32),
+        out.iter().any(|e| e.kind() == EVT_KEY_DOWN
+            && e.target.0 == inner.0
+            && matches!(
+                e.signal,
+                Signal::Key {
+                    code: KEY_RETURN,
+                    ..
+                }
+            )),
         "Enter 透传为普通 keydown@inner"
     );
 
@@ -5775,7 +5796,7 @@ fn number_field_rejects_non_digit_input() {
     crate::input::process_text_input(&mut s, &cps("a"), &mut out);
     assert_eq!(nf_edit(&s, nf).value, "", "非数字字符 'a' 被拒");
     assert!(
-        out.iter().all(|e| e.event_type != EVT_VALUE_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_VALUE_CHANGED),
         "拒收不发 ValueChanged"
     );
     // 再打 '5'：应接受（value="5"，发 ValueChanged）。
@@ -5784,7 +5805,7 @@ fn number_field_rejects_non_digit_input() {
     assert_eq!(nf_edit(&s, nf).value, "5", "数字 '5' 被接受");
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == nf.0),
+            .any(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == nf.0),
         "接受数字发 ValueChanged"
     );
 }
@@ -5815,7 +5836,7 @@ fn number_field_accepts_minus_dot_e() {
     crate::input::process_text_input(&mut s, &cps("x@"), &mut out);
     assert_eq!(nf_edit(&s, nf).value, "-.5e3E2", "'x'/'@' 被拒，value 不变");
     assert!(
-        out.iter().all(|e| e.event_type != EVT_VALUE_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_VALUE_CHANGED),
         "拒收不发 ValueChanged"
     );
 }
@@ -5844,7 +5865,7 @@ fn textfield_input_unaffected_by_number_guard() {
     assert_eq!(tf_edit(&s, tf).value, "abc", "TextField 接受任意字符");
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == tf.0),
+            .any(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == tf.0),
         "TextField 接受字符发 ValueChanged"
     );
 }
@@ -5914,7 +5935,7 @@ fn number_field_backspace_deletes_char() {
     assert_eq!(nf_edit(&s, nf).cursor, 2);
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == nf.0),
+            .any(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == nf.0),
         "删字符发 ValueChanged"
     );
 }
@@ -5942,7 +5963,7 @@ fn number_field_delete_key_works() {
     assert_eq!(nf_edit(&s, nf).cursor, 0);
     assert!(
         out.iter()
-            .any(|e| e.event_type == EVT_VALUE_CHANGED && e.node_id == nf.0),
+            .any(|e| e.kind() == EVT_VALUE_CHANGED && e.target.0 == nf.0),
         "Delete 删字符发 ValueChanged"
     );
 }
@@ -5989,7 +6010,7 @@ fn number_field_arrow_keys_move_cursor() {
     assert_eq!(nf_edit(&s, nf).anchor, 2, "无 shift → 折叠选区");
     // 方向键不发 ValueChanged（只动光标，不改 value）。
     assert!(
-        out.iter().all(|e| e.event_type != EVT_VALUE_CHANGED),
+        out.iter().all(|e| e.kind() != EVT_VALUE_CHANGED),
         "方向键不发 ValueChanged"
     );
     // Right 回到末尾。
@@ -6046,8 +6067,8 @@ fn drag_move_delta_and_button_payload() {
             touch_id: -1,
         }],
     );
-    let down = out.iter().find(|e| e.event_type == EVT_DOWN).unwrap();
-    assert_eq!(down.pad[0], 2, "Down 载荷带 button（pad[0]）");
+    let down = out.iter().find(|e| e.kind() == EVT_DOWN).unwrap();
+    assert_eq!(sample(down).button, 2, "Down 载荷带 button（pad[0]）");
 
     // Move@55,50（dx=5 > 阈值 2）→ DragStart + 首条 DragMove delta=(5,0)（锚 Down 位，
     // 含阈值前行程）
@@ -6064,13 +6085,13 @@ fn drag_move_delta_and_button_payload() {
     );
     let dm = out
         .iter()
-        .find(|e| e.event_type == EVT_DRAG_MOVE)
+        .find(|e| e.kind() == EVT_DRAG_MOVE)
         .expect("阈值后同帧应发首条 DragMove");
     assert!(
-        (dm.dx - 5.0).abs() < 1e-4 && dm.dy.abs() < 1e-4,
+        (sample(dm).delta[0] - 5.0).abs() < 1e-4 && sample(dm).delta[1].abs() < 1e-4,
         "首条 DragMove delta 含阈值前行程（锚 Down 位），got ({},{})",
-        dm.dx,
-        dm.dy
+        sample(dm).delta[0],
+        sample(dm).delta[1]
     );
 
     // Move@58,54 → delta=(3,4)（自上一条 DragMove）
@@ -6085,12 +6106,12 @@ fn drag_move_delta_and_button_payload() {
             touch_id: -1,
         }],
     );
-    let dm = out.iter().find(|e| e.event_type == EVT_DRAG_MOVE).unwrap();
+    let dm = out.iter().find(|e| e.kind() == EVT_DRAG_MOVE).unwrap();
     assert!(
-        (dm.dx - 3.0).abs() < 1e-4 && (dm.dy - 4.0).abs() < 1e-4,
+        (sample(dm).delta[0] - 3.0).abs() < 1e-4 && (sample(dm).delta[1] - 4.0).abs() < 1e-4,
         "逐 Move 增量 = 自上一条 DragMove，got ({},{})",
-        dm.dx,
-        dm.dy
+        sample(dm).delta[0],
+        sample(dm).delta[1]
     );
 
     // 右键 Up → EVT_UP pad[0]=2 + DragEnd
@@ -6105,7 +6126,7 @@ fn drag_move_delta_and_button_payload() {
             touch_id: -1,
         }],
     );
-    let up = out.iter().find(|e| e.event_type == EVT_UP).unwrap();
-    assert_eq!(up.pad[0], 2, "Up 载荷带 button（pad[0]）");
-    assert!(out.iter().any(|e| e.event_type == EVT_DRAG_END));
+    let up = out.iter().find(|e| e.kind() == EVT_UP).unwrap();
+    assert_eq!(sample(up).button, 2, "Up 载荷带 button（pad[0]）");
+    assert!(out.iter().any(|e| e.kind() == EVT_DRAG_END));
 }

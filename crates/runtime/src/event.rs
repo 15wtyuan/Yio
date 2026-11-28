@@ -1,164 +1,136 @@
-//! 动画事件：事件类型常量 + EventRecord 构造 +
-//! 事件字符串表。
-//!
-//! 数据流：`update_all`（scene/animation.rs）advance 后检测阈值 → 本模块构造 EventRecord
-//! 推入 `out` → stage tick 汇入 last_events → C# `borrow_events` demux。START/END/
-//! ITERATION 走 node.EventBus 全局路由，KEY/HOOK 走 player_key 句柄私有路由。
-//!
-//! **payload 编码**（复用 EventRecord 现有字段，参考 EVT_TWEEN_COMPLETE 复用模式，不扩
-//! struct、ABI 安全）：
-//! - `node_id`：动画节点；
-//! - `event_type`：本模块 5 常量之一；
-//! - `click_count + pad[0..2]`：动画 **name** 的 [`EventStrTable`] 索引（24-bit 小端）。
-//!   EventRecord 无字符串槽，name/hook_name 走字符串表，C# 侧按索引读回；
-//! - `touch_id`：PlayerKey u64 低 32 位（slotmap `KeyData::as_ffi`，见
-//!   [`player_key_as_u64`]）；
-//! - `x`：PlayerKey u64 高 32 位（f32 bit pattern）；
-//! - `y`：事件载荷——KEY=percent(f32) / ITERATION=迭代序号(f32 bits) /
-//!   HOOK=hook_name 的字符串表索引(f32 bits) / START·END=0。
+use std::collections::HashMap;
+use std::sync::Arc;
 
-use crate::input::EventRecord;
-use crate::scene::animation::{player_key_as_u64, PlayerKey};
-use crate::scene::node::NodeId;
+use crate::scene::animation::PlayerKey;
+use crate::scene::NodeId;
+use crate::tween::TweenProp;
 
-/// 动画启动（player 首次 update；class 触发 + node.Play 都发）。
-/// 值对齐 C# `EventType.AnimationStart`（Yio.EventType.cs，公共 API 冻结值）。
-pub const EVT_ANIMATION_START: u8 = 18;
-/// 迭代结束（每个 iteration 边界；完成帧不发——CSS：最后一次 iteration 结束只发 END，
-/// animationiteration 不因最后一次 iteration 触发）。
-/// 值对齐 C# `EventType.AnimationIteration`。
-pub const EVT_ANIMATION_ITERATION: u8 = 19;
-/// 动画完成（PlayerFrame.completed 转变帧一次；fill forwards/both 持续完成态不重发）。
-/// 值对齐 C# `EventType.AnimationEnd`。
-pub const EVT_ANIMATION_END: u8 = 20;
-/// OnKey 百分比跨越（句柄私有，不广播 EventBus）。
-pub const EVT_ANIMATION_KEY: u8 = 27;
-/// @yio-hook stop 跨越（句柄私有）。
-pub const EVT_ANIMATION_HOOK: u8 = 28;
-
-/// 事件字符串表：动画事件 payload 的 name/hook_name 载体（EventRecord 32B 扁平 POD
-/// 无字符串槽，事件携带 24-bit 索引，C# demux 按索引读回）。
-///
-/// 持久 intern：同名跨 tick 索引稳定（表只增不减，量级 = 动画名 + hook 名，内存可忽略）。
-/// 运行时态，不进 pkg。
-#[derive(Debug, Clone, Default)]
-pub struct EventStrTable {
-    /// intern 表序 = 索引序（索引即 Vec 下标）。
-    strings: Vec<String>,
-    index: std::collections::HashMap<String, u32>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Gesture {
+    Down = 0,
+    Up = 1,
+    Move = 2,
+    Click = 3,
+    Enter = 4,
+    Leave = 5,
+    DragStart = 6,
+    DragMove = 7,
+    DragEnd = 8,
+    LongPress = 9,
 }
 
-impl EventStrTable {
-    /// intern：已存在返旧索引，否则追加新索引。索引须装进 24-bit 槽
-    /// （click_count+pad），表项数远小于上限。
-    pub fn intern(&mut self, s: &str) -> u32 {
-        if let Some(&i) = self.index.get(s) {
-            return i;
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PointerSample {
+    pub contact: i32,
+    pub position: [f32; 2],
+    pub delta: [f32; 2],
+    pub button: u8,
+    pub clicks: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EventName(pub u32);
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum AnimationPhase {
+    Start,
+    Iteration(u32),
+    End,
+    Key(f32),
+    Hook(EventName),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Signal {
+    Pointer(Gesture, PointerSample),
+    Key {
+        down: bool,
+        code: u32,
+        modifiers: u8,
+    },
+    Focus(bool),
+    TweenComplete {
+        property: TweenProp,
+        tag: u32,
+    },
+    Scroll {
+        position: [f32; 2],
+        delta: [f32; 2],
+    },
+    Animation {
+        player: PlayerKey,
+        name: EventName,
+        phase: AnimationPhase,
+    },
+    ValueChanged(f32),
+    Checked(bool),
+    ValueCommitted(f32),
+    Submitted,
+    Selection(i32),
+    TransitionSnap(TweenProp),
+    Expanded(bool),
+    Page(i32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UiEvent {
+    pub target: NodeId,
+    pub signal: Signal,
+}
+
+impl UiEvent {
+    pub fn new(target: NodeId, signal: Signal) -> Self {
+        Self { target, signal }
+    }
+
+    pub fn kind(&self) -> u8 {
+        match self.signal {
+            Signal::Pointer(gesture, _) => gesture as u8,
+            Signal::Key { down: true, .. } => 12,
+            Signal::Key { down: false, .. } => 13,
+            Signal::Focus(true) => 14,
+            Signal::Focus(false) => 15,
+            Signal::TweenComplete { .. } => 16,
+            Signal::Scroll { .. } => 17,
+            Signal::Animation { phase, .. } => match phase {
+                AnimationPhase::Start => 18,
+                AnimationPhase::Iteration(_) => 19,
+                AnimationPhase::End => 20,
+                AnimationPhase::Key(_) => 27,
+                AnimationPhase::Hook(_) => 28,
+            },
+            Signal::ValueChanged(_) => 22,
+            Signal::Checked(_) => 23,
+            Signal::ValueCommitted(_) => 24,
+            Signal::Submitted => 25,
+            Signal::Selection(_) => 26,
+            Signal::TransitionSnap(_) => 29,
+            Signal::Expanded(_) => 30,
+            Signal::Page(_) => 31,
         }
-        let i = self.strings.len() as u32;
-        self.strings.push(s.to_owned());
-        self.index.insert(s.to_owned(), i);
-        i
-    }
-
-    /// 索引 → 字符串（越界返 None，防御——正常路径索引恒由 intern 产生）。
-    pub fn get(&self, idx: u32) -> Option<&str> {
-        self.strings.get(idx as usize).map(String::as_str)
     }
 }
 
-/// 公共构造：node + player_key + name + 载荷 → EventRecord。
-/// name 经字符串表 intern，索引 24-bit 装 click_count+pad（小端）。
-fn animation_event(
-    strs: &mut EventStrTable,
-    node: NodeId,
-    key: PlayerKey,
-    ty: u8,
-    name: &str,
-    payload: f32,
-) -> EventRecord {
-    let name_idx = strs.intern(name);
-    let ffi = player_key_as_u64(key);
-    EventRecord {
-        node_id: node.0,
-        event_type: ty,
-        click_count: (name_idx & 0xFF) as u8,
-        pad: [
-            ((name_idx >> 8) & 0xFF) as u8,
-            ((name_idx >> 16) & 0xFF) as u8,
-        ],
-        touch_id: (ffi & 0xFFFF_FFFF) as u32 as i32,
-        x: f32::from_bits((ffi >> 32) as u32),
-        y: payload,
-        dx: 0.0,
-        dy: 0.0,
+#[derive(Debug, Clone, Default)]
+pub struct EventNames {
+    by_name: HashMap<Arc<str>, EventName>,
+    names: Vec<Arc<str>>,
+}
+
+impl EventNames {
+    pub fn intern(&mut self, name: &str) -> EventName {
+        if let Some(&id) = self.by_name.get(name) {
+            return id;
+        }
+        let name: Arc<str> = Arc::from(name);
+        let id = EventName(u32::try_from(self.names.len()).expect("event name table exhausted"));
+        self.names.push(name.clone());
+        self.by_name.insert(name, id);
+        id
     }
-}
 
-/// EVT_ANIMATION_START 构造（payload 无）。
-pub fn animation_start(
-    strs: &mut EventStrTable,
-    node: NodeId,
-    key: PlayerKey,
-    name: &str,
-) -> EventRecord {
-    animation_event(strs, node, key, EVT_ANIMATION_START, name, 0.0)
-}
-
-/// EVT_ANIMATION_END 构造（payload 无）。
-pub fn animation_end(
-    strs: &mut EventStrTable,
-    node: NodeId,
-    key: PlayerKey,
-    name: &str,
-) -> EventRecord {
-    animation_event(strs, node, key, EVT_ANIMATION_END, name, 0.0)
-}
-
-/// EVT_ANIMATION_ITERATION 构造。payload = 刚结束的迭代序号（0-based，f32 bits）。
-pub fn animation_iteration(
-    strs: &mut EventStrTable,
-    node: NodeId,
-    key: PlayerKey,
-    name: &str,
-    iteration: u32,
-) -> EventRecord {
-    animation_event(
-        strs,
-        node,
-        key,
-        EVT_ANIMATION_ITERATION,
-        name,
-        f32::from_bits(iteration),
-    )
-}
-
-/// EVT_ANIMATION_KEY 构造。payload = 跨越的百分比阈值（f32）。
-pub fn animation_key(
-    strs: &mut EventStrTable,
-    node: NodeId,
-    key: PlayerKey,
-    name: &str,
-    percent: f32,
-) -> EventRecord {
-    animation_event(strs, node, key, EVT_ANIMATION_KEY, name, percent)
-}
-
-/// EVT_ANIMATION_HOOK 构造。payload = hook_name 的字符串表索引（f32 bits）。
-pub fn animation_hook(
-    strs: &mut EventStrTable,
-    node: NodeId,
-    key: PlayerKey,
-    name: &str,
-    hook: &str,
-) -> EventRecord {
-    let hook_idx = strs.intern(hook);
-    animation_event(
-        strs,
-        node,
-        key,
-        EVT_ANIMATION_HOOK,
-        name,
-        f32::from_bits(hook_idx),
-    )
+    pub fn get(&self, id: EventName) -> Option<&str> {
+        self.names.get(id.0 as usize).map(AsRef::as_ref)
+    }
 }

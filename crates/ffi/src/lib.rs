@@ -22,6 +22,7 @@ pub mod blob;
 
 mod animation;
 mod controls;
+mod event_packet;
 mod events;
 mod frame;
 mod host;
@@ -101,6 +102,8 @@ pub extern "C" fn yio_release_version() -> *const u8 {
 /// opaque 句柄：Stage + 缓存的最近一帧 blob（borrow_frame 返回它的指针，下帧 reset）。
 pub struct StageHandle {
     stage: Stage,
+    events: std::cell::OnceCell<Vec<event_packet::EventPacket>>,
+    legacy_events: std::cell::OnceCell<Vec<event_packet::LegacyEvent>>,
     frame_blob: Vec<u8>,    // borrow_frame 返回 &this[..]；tick 时被覆盖。
     dump_blob: CString,     // dump_scene 缓存（Rust 拥有）
     tree_blob: CString,     // dump_tree 缓存（Rust 拥有）

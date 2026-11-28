@@ -240,12 +240,9 @@ namespace Yio
             byte* ptr = Native.yio_stage_borrow_frame(_stage, &lenRaw);
             _backend.SyncFrame((IntPtr)_stage, (IntPtr)ptr, (int)lenRaw);
 
-            // 5. borrow_events → demuxer.Pump（typed 路由：raw EventRecord → typed struct → EventBus.Dispatch）。
-            //    即使 borrow_frame 空（无渲染节点），事件仍须派发（hover/点击不依赖渲染）。
-            //    UIContext._eventDemuxer 在 ctx 构造时建并接到 ctx._eventBus——YioHost 复用单一实例。
-            nuint evLen = 0;
-            byte* evPtr = Native.yio_stage_borrow_events(_stage, &evLen);
-            _ctx._eventDemuxer.Pump((IntPtr)evPtr, (int)evLen);
+            nuint count = 0;
+            var events = Native.yio_stage_borrow_ui_events(_stage, &count);
+            _ctx._eventDemuxer.Pump(events, checked((int)count));
         }
 
         /// <summary>

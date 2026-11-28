@@ -13,6 +13,8 @@ pub extern "C" fn yio_stage_tick(h: *mut StageHandle, dt: f32) {
             return;
         }
         let sh = unsafe { &mut *h };
+        sh.events.take();
+        sh.legacy_events.take();
         sh.stage.advance_time(dt);
         let frame = sh.stage.tick_and_render();
         // parked slot keepalive 需读 scene（list 池状态）——tick 产完 FrameData 后 scene 可重新不可变借用。

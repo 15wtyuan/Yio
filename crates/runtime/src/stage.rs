@@ -4,7 +4,8 @@
 //! scene 由 `create_root`/`create_node` 建（动态树 API）。`tick_and_render` 跑
 //! solve + build_render_nodes。`render_json` serde 序列化产渲染 JSON。
 
-use crate::input::{EventRecord, PointerEvent, PointerState};
+use crate::event::UiEvent;
+use crate::input::{PointerEvent, PointerState};
 use crate::layout::solve;
 
 use crate::render::FrameData;
@@ -58,7 +59,7 @@ pub struct Stage {
     /// set_input 缓存的本帧输入；tick_and_render 消费后 clear。
     pub pending_input: Vec<PointerEvent>,
     /// 本帧 tick 产出的事件序列（process 返回）；last_events/borrow_events 读。
-    pub last_events: Vec<EventRecord>,
+    pub last_events: Vec<UiEvent>,
     /// set_key_input 缓存的本帧键盘输入；tick 消费后 clear。
     pub pending_keys: Vec<crate::input::KeyEvent>,
     /// set_text_input 缓存的本帧字符输入（UTF-32 codepoints，已 shift-mapped）。
@@ -74,7 +75,7 @@ pub struct Stage {
     /// FFI setter（set_control_text 等）产的事件缓冲。这些 setter 在 tick 外调用，
     /// 不能直接写 last_events（下 tick 会 clear 覆盖）。tick_and_render 最前把它 drain
     /// 进本帧 out，使 setter 产的事件在下一 tick 入 last_events（与 C# 读事件节奏一致）。
-    pub pending_events: Vec<EventRecord>,
+    pub pending_events: Vec<UiEvent>,
     /// tween 引擎（每 tick update 写 scene.anim + 产 complete 事件）。
     pub tweens: crate::tween::TweenManager,
     /// advance_time stash 的本帧 dt（tick_and_render 消费，喂 tweens.update）。
@@ -1161,7 +1162,7 @@ impl Stage {
     }
 
     /// 本帧产出的事件（tick 后读；FFI borrow_events 用）。
-    pub fn last_events(&self) -> &[EventRecord] {
+    pub fn last_events(&self) -> &[UiEvent] {
         &self.last_events
     }
 
@@ -1195,7 +1196,7 @@ impl Stage {
             self.host_generation_seen = host_generation;
             invalidate_text_after_host_change(scene);
         }
-        let mut out: Vec<EventRecord> = Vec::new();
+        let mut out: Vec<UiEvent> = Vec::new();
         // drain FFI setter 产的事件（set_control_text 等）进本帧 out。这些 setter 在 tick 外
         // 调用、写 pending_events；此处 drain 使事件在下 tick 入 last_events（与 C# 读
         // 事件节奏一致）。排在最前 = 先于本帧输入事件（setter 发生在上 tick 与本 tick 之间）。

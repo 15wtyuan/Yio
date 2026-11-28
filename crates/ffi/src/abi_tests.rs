@@ -275,7 +275,8 @@ fn cursor_query_arrow_hand_hidden_lifecycle() {
 /// touch_id@12(4) + x@16 + y@20 + dx@24 + dy@28（#26 NodeId 拓宽 20→32B，对齐 8）。
 #[test]
 fn pointer_event_event_record_sizeof() {
-    use yio_core::input::{EventRecord, PointerEvent};
+    use crate::event_packet::LegacyEvent as EventRecord;
+    use yio_core::input::PointerEvent;
     assert_eq!(
         std::mem::size_of::<PointerEvent>(),
         16,
@@ -501,8 +502,9 @@ fn version_is_v1e() {
 /// EventRecord 32B（node_id u64 #26；#63 +dx/dy DragMove 逐 Move 增量）、PointerEvent 16B、Canceled=3。
 #[test]
 fn event_record_and_pointer_event_sizes_unchanged() {
+    use crate::event_packet::LegacyEvent as EventRecord;
     use std::mem::size_of;
-    use yio_core::input::{EventRecord, PointerEvent, PointerKind};
+    use yio_core::input::{PointerEvent, PointerKind};
     assert_eq!(
         size_of::<EventRecord>(),
         32,
@@ -515,8 +517,9 @@ fn event_record_and_pointer_event_sizes_unchanged() {
 /// KeyEvent sizeof 8B + EventRecord 32B / PointerEvent 16B。
 #[test]
 fn key_event_sizeof_and_unchanged() {
+    use crate::event_packet::LegacyEvent as EventRecord;
     use std::mem::size_of;
-    use yio_core::input::{EventRecord, KeyEvent, PointerEvent};
+    use yio_core::input::{KeyEvent, PointerEvent};
     assert_eq!(size_of::<KeyEvent>(), 8, "KeyEvent 8B");
     assert_eq!(
         size_of::<EventRecord>(),
