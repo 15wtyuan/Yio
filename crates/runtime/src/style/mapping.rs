@@ -1795,24 +1795,33 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "-webkit-text-stroke" => {
-            let parts: Vec<&str> = value.split_whitespace().collect();
-            if parts.len() < 2 {
+            let Some((width, color)) = value.trim().split_once(char::is_whitespace) else {
+                return false;
+            };
+            let Ok(w) = width.strip_suffix("px").unwrap_or(width).parse::<f32>() else {
+                return false;
+            };
+            if !w.is_finite() || w < 0.0 || (w != 0.0 && !width.ends_with("px")) {
                 return false;
             }
-            let w = match parse_number(parts[0].trim_end_matches("px")) {
-                Some(v) => v,
-                None => return false,
-            };
-            let color = match parse_color(parts[1]) {
-                Some(c) => c,
-                None => return false,
+            let color = color.trim();
+            let color = if color.eq_ignore_ascii_case("transparent") {
+                [0.0; 4]
+            } else if let Some(color) =
+                parse_color(color).filter(|_| color.starts_with('#') || color.contains('('))
+            {
+                color
+            } else {
+                return false;
             };
             style
                 .text_effects
                 .retain(|fx| fx.property() != "-webkit-text-stroke");
-            style
-                .text_effects
-                .push(crate::text::font_effect::FontEffect::Stroke { w, color });
+            if w > 0.0 && color[3] > 0.0 {
+                style
+                    .text_effects
+                    .push(crate::text::font_effect::FontEffect::Stroke { w, color });
+            }
             true
         }
         "font-effect" => {

@@ -113,6 +113,11 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
             });
             Some(msg)
         }
+        CssValueParser::TextStroke => {
+            let mut style = yio_core::style::resolved::ResolvedStyle::default();
+            (!yio_core::style::mapping::apply_decl(&mut style, prop, value))
+                .then(|| format!("invalid {prop}: {value}. Use a nonnegative px width (or zero) and a color."))
+        }
         CssValueParser::TextEffect => {
             let mut style = yio_core::style::resolved::ResolvedStyle::default();
             (!yio_core::style::mapping::apply_decl(&mut style, prop, value))

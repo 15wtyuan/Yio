@@ -52,6 +52,7 @@ def cases():
     options.update(("background-image", f"radial-gradient(circle {name} at 30% 60%,#80b6a0,#ffffff)")
                    for family, name in inventory if family == "radial-extent")
     options.add(("clip-path", "polygon(0% 0%,100% 0%,50% 100%)"))
+    options.add(("-webkit-text-stroke", "0 transparent"))
     values = {prop: value for value, props in SAMPLES.items() for prop in props.split()}
     missing = keys - values.keys() - {prop for prop, _ in options}
     if missing:

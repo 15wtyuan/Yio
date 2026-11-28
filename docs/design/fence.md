@@ -308,6 +308,8 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `color`（继承）, `font-size`（继承；px/视口单位——响应式字号 `font-size:2vmin`，`%`/`em`/`rem` 拒）, `font-family`（继承）, `font-weight`（继承）, `text-align`（继承）, `line-height`（继承）, `letter-spacing`（继承）, `white-space`（继承）, `text-shadow`（继承）, `-webkit-text-stroke`（继承）, `font-effect`（继承，Yio 私有扩展）
 
+文字描边写作 `-webkit-text-stroke: 2px #20342f`。宽度使用非负 px，零可省略单位。写 `0 transparent` 会清除描边，同时保留字形的阴影和其他效果。
+
 - `text-decoration`（**不继承**，#74）：值集 `none` / `underline`（`line-through`/`overline` 围栏拒绝）。作用于 rich inline 流的 run——`span`/`a` 声明均可；`<a>` 打包期烙 UA 默认 `underline`，作者声明覆盖。
 
 **换行控制**（#73，均继承）

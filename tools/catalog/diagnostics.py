@@ -20,6 +20,7 @@ def fixtures():
         ("box-sizing", "padding-box", "box-sizing"),
         ("text-wrap", "normal", "text-wrap"),
         ("text-overflow", "fade", "text-overflow"),
+        ("-webkit-text-stroke", "3 #ffffff", "-webkit-text-stroke"),
         ("transition", "margin-left 200ms", "margin-left"),
     ]
     for name in ("background-clip", "-webkit-background-clip"):

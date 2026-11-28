@@ -1278,17 +1278,16 @@ fn text_stroke_single_with_color() {
 }
 
 #[test]
-fn text_stroke_bare_number_no_px() {
+fn text_stroke_requires_a_length_and_clears_with_zero() {
     let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "-webkit-text-stroke", "3 #ff0000"));
-    assert_eq!(s.text_effects.len(), 1);
-    match s.text_effects[0] {
-        crate::text::font_effect::FontEffect::Stroke { w, color } => {
-            assert!((w - 3.0).abs() < 1e-4);
-            assert_eq!(color, [1.0, 0.0, 0.0, 1.0]);
-        }
-        _ => panic!("expected Stroke"),
-    }
+    assert!(!apply_decl(&mut s, "-webkit-text-stroke", "3 #ff0000"));
+    assert!(apply_decl(
+        &mut s,
+        "-webkit-text-stroke",
+        "3px rgb(255, 0, 0)"
+    ));
+    assert!(apply_decl(&mut s, "-webkit-text-stroke", "0 transparent"));
+    assert!(s.text_effects.is_empty());
 }
 
 #[test]

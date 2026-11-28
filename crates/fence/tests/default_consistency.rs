@@ -16,15 +16,11 @@ const REPRESENTATION_DIFF_PROPS: &[&str] = &[
     "animation-delay",
     "animation-iteration-count",
     "animation-direction",
-    "animation-fill-mode",
     // 显式 z-index:0 会参与层叠，省略声明时仍是普通静态元素。
     "z-index",
     "animation-fill-mode",
     "animation-play-state",
 ];
-
-/// 这些初始值表示没有效果，对应解析器会保留空的效果字段。
-const UNCONSUMED_DEFAULT_PROPS: &[&str] = &["text-shadow", "-webkit-text-stroke", "font-effect"];
 
 #[test]
 fn schema_default_applied_matches_resolved_default() {
@@ -33,17 +29,11 @@ fn schema_default_applied_matches_resolved_default() {
         let applied = apply_decl(&mut s, spec.name, spec.default);
 
         let is_rep_diff = REPRESENTATION_DIFF_PROPS.contains(&spec.name);
-        let is_unconsumed = UNCONSUMED_DEFAULT_PROPS.contains(&spec.name);
-
-        if !applied {
-            assert!(
-                is_unconsumed,
-                "`{}` default `{}` 未被 apply_decl 消费（apply=false），但未登记在 \
-                 UNCONSUMED_DEFAULT_PROPS——要么补 apply_decl，要么显式登记并注明原因",
-                spec.name, spec.default,
-            );
-            continue;
-        }
+        assert!(
+            applied,
+            "unhandled CSS initial value {}: {}",
+            spec.name, spec.default
+        );
 
         if is_rep_diff {
             continue;
@@ -61,15 +51,6 @@ fn schema_default_applied_matches_resolved_default() {
     }
 
     assert_no_unlisted_prop(REPRESENTATION_DIFF_PROPS, "REPRESENTATION_DIFF_PROPS");
-    assert_no_unlisted_prop(UNCONSUMED_DEFAULT_PROPS, "UNCONSUMED_DEFAULT_PROPS");
-    let overlap: Vec<&&str> = REPRESENTATION_DIFF_PROPS
-        .iter()
-        .filter(|n| UNCONSUMED_DEFAULT_PROPS.contains(n))
-        .collect();
-    assert!(
-        overlap.is_empty(),
-        "属性同时出现在两个 skip 集合（互斥分类自相矛盾）: {overlap:?}"
-    );
 }
 
 #[test]
@@ -151,7 +132,7 @@ fn skip_lists_are_accurate() {
         assert!(
             applied,
             "`{}` 在 REPRESENTATION_DIFF_PROPS 但 apply 其 default 返 false——\
-             应移到 UNCONSUMED_DEFAULT_PROPS",
+             显式初始值应当由运行时处理",
             name,
         );
         assert_ne!(
@@ -159,23 +140,6 @@ fn skip_lists_are_accurate() {
             ResolvedStyle::default(),
             "`{}` 在 REPRESENTATION_DIFF_PROPS（预期 != default）但实际 == default——\
              可从 skip 移除，让它走主断言",
-            name,
-        );
-    }
-    for &name in UNCONSUMED_DEFAULT_PROPS {
-        let spec = find_prop_or_panic(name);
-        let mut s = ResolvedStyle::default();
-        let applied = apply_decl(&mut s, name, spec.default);
-        assert!(
-            !applied,
-            "`{}` 在 UNCONSUMED_DEFAULT_PROPS（预期 apply=false）但实际 apply=true——\
-             分类过时，需更新",
-            name,
-        );
-        assert_eq!(
-            s,
-            ResolvedStyle::default(),
-            "`{}` apply=false 但结构体被改动（不应发生）",
             name,
         );
     }
