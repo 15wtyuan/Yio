@@ -26,6 +26,7 @@ public partial class GameProbe : Godot.Node
             var button = page.Get<Yio.Button>("collect");
             var label = page.Get<TextElement>("count");
             var icon = page.Get<Yio.Image>("item");
+            await VerifyImageSizes(page);
             var extra = context.Create<Yio.Container>();
             page.AddChild(extra);
             var child = extra.AddChild(context.Create<TextNode>());
@@ -102,6 +103,22 @@ public partial class GameProbe : Godot.Node
             GD.PushError(error.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    async Task VerifyImageSizes(Yio.Container page)
+    {
+        string[] paths = ["icons/coin.png", "图标/背包🎒.png"];
+        driver.Host.SetImageSizes(paths, [11, 37], [13, 19]);
+        var image = page.AddChild(driver.Host.Context.Create<Yio.Image>());
+        image.Style.Position = PositionMode.Absolute;
+        image.Src = paths[1];
+        await Frames(2);
+        var bounds = image.Geometry.LayoutRect;
+        image.Dispose();
+        Require(bounds.Width == 37 && bounds.Height == 19, "UTF-8 sprite key retains its intrinsic dimensions");
+        try { driver.Host.SetImageSizes(paths, [], [8, 9]); }
+        catch (ArgumentException error) when (error.ParamName == "ws") { return; }
+        throw new InvalidOperationException("Accepted fewer widths than image paths");
     }
 
     void VerifyPackageVersionMessage()

@@ -162,24 +162,14 @@ pub extern "C" fn yio_host_set_image_sizes(
     count: usize,
 ) {
     ffi_guard((), || {
-        if h.is_null() || paths_ptr.is_null() || ws.is_null() || hs.is_null() || count == 0 {
+        let Some(handle) = (unsafe { h.as_ref() }) else {
             return;
-        }
-        let host = unsafe { (*h).host.clone() };
-        let paths = unsafe { std::slice::from_raw_parts(paths_ptr, count) };
-        let ws = unsafe { std::slice::from_raw_parts(ws, count) };
-        let hs = unsafe { std::slice::from_raw_parts(hs, count) };
-        let mut sizes: Vec<(String, u32, u32)> = Vec::with_capacity(count);
-        for i in 0..count {
-            if paths[i].is_null() {
-                continue;
-            }
-            let cstr = unsafe { std::ffi::CStr::from_ptr(paths[i]) };
-            if let Ok(s) = cstr.to_str() {
-                sizes.push((s.to_string(), ws[i], hs[i]));
-            }
-        }
-        let mut host = host.borrow_mut();
+        };
+        let Some(sizes) = (unsafe { crate::resources::read_image_sizes(paths_ptr, ws, hs, count) })
+        else {
+            return;
+        };
+        let mut host = handle.host.borrow_mut();
         host.bump_generation();
         for (path, w, hgt) in sizes {
             host.image_sizes.insert(path, (w, hgt));

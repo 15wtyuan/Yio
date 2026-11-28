@@ -763,6 +763,27 @@ fn set_image_sizes_ffi_round_trip() {
 }
 
 #[test]
+fn shared_image_sizes_keep_utf8_paths_paired_with_their_dimensions() {
+    let host = yio_host_new();
+    let stage = yio_stage_new_bound(host, 200.0, 200.0);
+    let icon = c"图标/背包🎒.png";
+    let paths = [c"\xff".as_ptr(), std::ptr::null(), icon.as_ptr()];
+    yio_host_set_image_sizes(
+        host,
+        paths.as_ptr(),
+        [1, 2, 37].as_ptr(),
+        [3, 4, 19].as_ptr(),
+        paths.len(),
+    );
+    yio_host_free(host);
+    assert_eq!(
+        unsafe { &*stage }.stage.image_size(icon.to_str().unwrap()),
+        Some((37, 19))
+    );
+    yio_stage_free(stage);
+}
+
+#[test]
 fn set_image_sizes_null_handle_no_op() {
     let p = std::ffi::CString::new("x.png").unwrap();
     let paths: [*const std::os::raw::c_char; 1] = [p.as_ptr()];

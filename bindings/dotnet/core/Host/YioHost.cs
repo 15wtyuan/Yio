@@ -174,23 +174,27 @@ namespace Yio
         public void SetImageSizes(string[] paths, uint[] ws, uint[] hs)
         {
             if (_stage == null || paths == null || paths.Length == 0) return;
-            int n = paths.Length;
-            var pathPtrs = new IntPtr[n];
-            for (int i = 0; i < n; i++)
-                pathPtrs[i] = Marshal.StringToHGlobalAnsi(paths[i] ?? "");
-            try
+            if (ws == null || ws.Length < paths.Length)
+                throw new ArgumentException("Each image path requires a width.", nameof(ws));
+            if (hs == null || hs.Length < paths.Length)
+                throw new ArgumentException("Each image path requires a height.", nameof(hs));
+
+            int byteCount = paths.Length; // One NUL terminator per path.
+            foreach (string path in paths)
+                byteCount = checked(byteCount + Encoding.UTF8.GetByteCount(path ?? ""));
+            var bytes = new byte[byteCount];
+            var pointers = new IntPtr[paths.Length];
+            fixed (byte* start = bytes)
+            fixed (IntPtr* table = pointers)
+            fixed (uint* widths = ws, heights = hs)
             {
-                fixed (IntPtr* pp = pathPtrs)
-                fixed (uint* wp = ws)
-                fixed (uint* hp = hs)
+                int offset = 0;
+                for (int i = 0; i < paths.Length; i++)
                 {
-                    Native.yio_stage_set_image_sizes(_stage, (byte**)pp, wp, hp, (nuint)n);
+                    table[i] = (IntPtr)(start + offset);
+                    offset += Encoding.UTF8.GetBytes(paths[i].AsSpan(), bytes.AsSpan(offset)) + 1;
                 }
-            }
-            finally
-            {
-                for (int i = 0; i < n; i++)
-                    Marshal.FreeHGlobal(pathPtrs[i]);
+                Native.yio_stage_set_image_sizes(_stage, (byte**)table, widths, heights, (nuint)paths.Length);
             }
         }
 

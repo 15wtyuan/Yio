@@ -10,25 +10,38 @@ pub extern "C" fn yio_stage_set_image_sizes(
     count: usize,
 ) {
     ffi_guard((), || {
-        if h.is_null() || paths_ptr.is_null() || ws.is_null() || hs.is_null() || count == 0 {
+        let Some(handle) = (unsafe { h.as_mut() }) else {
             return;
+        };
+        if let Some(sizes) = unsafe { read_image_sizes(paths_ptr, ws, hs, count) } {
+            handle.stage.set_image_sizes(&sizes);
         }
-        let handle = unsafe { &mut *h };
-        let paths = unsafe { std::slice::from_raw_parts(paths_ptr, count) };
-        let ws = unsafe { std::slice::from_raw_parts(ws, count) };
-        let hs = unsafe { std::slice::from_raw_parts(hs, count) };
-        let mut sizes: Vec<(String, u32, u32)> = Vec::with_capacity(count);
-        for i in 0..count {
-            if paths[i].is_null() {
-                continue;
-            }
-            let cstr = unsafe { std::ffi::CStr::from_ptr(paths[i]) };
-            if let Ok(s) = cstr.to_str() {
-                sizes.push((s.to_string(), ws[i], hs[i]));
-            }
-        }
-        handle.stage.set_image_sizes(&sizes);
     })
+}
+
+// Both resource APIs accept count parallel entries. Each non-null path must be NUL terminated.
+pub(super) unsafe fn read_image_sizes(
+    paths: *const *const std::os::raw::c_char,
+    widths: *const u32,
+    heights: *const u32,
+    count: usize,
+) -> Option<Vec<(String, u32, u32)>> {
+    if count == 0 || paths.is_null() || widths.is_null() || heights.is_null() {
+        return None;
+    }
+    let paths = unsafe { std::slice::from_raw_parts(paths, count) };
+    let widths = unsafe { std::slice::from_raw_parts(widths, count) };
+    let heights = unsafe { std::slice::from_raw_parts(heights, count) };
+    let mut sizes = Vec::with_capacity(count);
+    for (index, &path) in paths.iter().enumerate() {
+        if path.is_null() {
+            continue;
+        }
+        if let Ok(path) = unsafe { std::ffi::CStr::from_ptr(path) }.to_str() {
+            sizes.push((path.to_owned(), widths[index], heights[index]));
+        }
+    }
+    Some(sizes)
 }
 
 /// 返回实际写入的页号数。若恰好填满缓冲区，请扩容重读。
