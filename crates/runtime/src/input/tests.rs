@@ -5078,18 +5078,14 @@ fn escape_closes_and_reverts() {
 }
 
 #[test]
-fn keyboard_ignored_when_dropdown_closed() {
+fn down_opens_the_closed_dropdown_without_committing_a_selection() {
     let (mut s, select, _popup, _opts) = dropdown_scene(&[("A", false), ("B", false)], 0, false);
     focus_node(&mut s, Some(select), &mut Vec::new());
     let mut out = Vec::new();
     process_keys(&mut s, &[key_down(KEY_DOWN)], &mut out);
-    assert_eq!(dropdown_selected(&s, select), 0, "closed 时 Down 不改选中");
-    assert!(!dropdown_open(&s, select), "closed 时 Down 不展开");
-    assert!(
-        out.iter()
-            .any(|e| e.kind() == EVT_KEY_DOWN && e.target.0 == select.0),
-        "closed 时 Down 透传为 keydown（不路由）"
-    );
+    assert!(dropdown_open(&s, select));
+    assert_eq!(dropdown_selected(&s, select), 0);
+    assert!(out.iter().all(|e| e.kind() != EVT_SELECTION_CHANGED));
 }
 
 #[test]
