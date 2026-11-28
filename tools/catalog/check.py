@@ -109,8 +109,14 @@ def source_inventory():
     yield from entries("api-type", nodes,
                        r"^    public (?:[\w]+ )*(?:class|struct) ([A-Z]\w*)")
     yield from public_node_members(nodes)
-    for name in ["GodotStageDriver", "GodotWorld"]:
-        host = read(f"hosts/godot/dotnet/{name}.cs")
+    driver = "public partial class GodotStageDriver"
+    for path in sorted((ROOT / "hosts/godot/dotnet").glob("*.cs")):
+        source = path.read_text(encoding="utf-8-sig")
+        if driver not in source:
+            continue
+        prefix, host = source.split(driver, 1)
+        yield from (("api-type", name) for name in re.findall(r"public sealed class (\w+)", prefix))
+        yield from public_node_members(prefix)
         yield from entries("host", host, r"^        (?:\[Export\] )?public "
                            r"(?:(?:virtual|override) )?[\w.,<>\[\]]+ (\w+)\s*(?=[(;={])")
 
