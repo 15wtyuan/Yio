@@ -28,6 +28,42 @@ public partial class ShowcaseMain
             await Frames(3);
         }
     }
+
+    async Task<Vector2> CheckHoverLift(Yio.Container target, string faceClass, float lift)
+    {
+        void Move(Vector2 point) => Input.ParseInputEvent(
+            new InputEventMouseMotion { Position = stage.ToViewport(point) });
+        Move(Vector2.Zero);
+        await Frames(16);
+        var face = target.Children.Single(n => n.Classes.Contains(faceClass));
+        var hit = target.Geometry.WorldRect;
+        float restY = face.Geometry.WorldRect.Y;
+        var edge = new Vector2(hit.X + hit.Width / 2, hit.Y + hit.Height - .5f);
+        int enters = 0, leaves = 0;
+        using var enter = target.On<PointerEnterEvent>(_ => enters++);
+        using var leave = target.On<PointerLeaveEvent>(_ => leaves++);
+
+        Move(edge);
+        await Frames(3);
+        float movingY = face.Geometry.WorldRect.Y;
+        Assert(restY - lift < movingY && movingY < restY, faceClass + " did not animate upwards");
+        await Frames(13);
+        for (int i = 0; i < 12; i++)
+        {
+            Assert(Math.Abs(target.Geometry.WorldRect.Y - hit.Y) < .02f, faceClass + " moved its hit area");
+            Assert(Math.Abs(face.Geometry.WorldRect.Y - (restY - lift)) < .02f, faceClass + " lost its lift");
+            await Frames(1);
+        }
+        Move(edge + new Vector2(0, 2));
+        await Frames(3);
+        movingY = face.Geometry.WorldRect.Y;
+        Assert(restY - lift < movingY && movingY < restY, faceClass + " did not animate back");
+        await Frames(13);
+        Assert(Math.Abs(face.Geometry.WorldRect.Y - restY) < .02f, faceClass + " did not return");
+        Assert(enters == 1 && leaves == 1, $"{faceClass} entered {enters}, left {leaves}");
+        return edge;
+    }
+
     async Task TapNode(Yio.Node n)
     {
         for (var ancestor = n.Parent; ancestor != null; ancestor = ancestor.Parent)
@@ -86,9 +122,11 @@ public partial class ShowcaseMain
         var records = new List<object>();
         var checks = new Dictionary<string, object>();
         var pages = PageNames();
-        await Frames(10);
-        await Tap("nav-inventory");
-        Assert(current == "inventory", "home navigation");
+        var heroEdge = await CheckHoverLift(page.Get<Yio.Button>("hero-inventory"), "button-face", 1);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = stage.ToViewport(heroEdge) });
+        await Frames(16);
+        await TapPoint(heroEdge);
+        Assert(current == "inventory", "home navigation from the lifted button's bottom edge");
         foreach (string name in pages)
         {
             Show(name);
@@ -97,19 +135,10 @@ public partial class ShowcaseMain
             switch (name)
             {
             case "home":
-                var launch = page.Get<Yio.Button>("hero-inventory");
-                var bounds = launch.Geometry.WorldRect;
-                var edge = stage.ToViewport(new Vector2(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height - .5f));
-                Input.ParseInputEvent(new InputEventMouseMotion { Position = edge });
-                for (int i = 0; i < 12; i++)
-                {
-                    await Frames(1);
-                    Assert(Math.Abs(launch.Geometry.WorldRect.Y - bounds.Y) < .01f, "hover moved the hit box");
-                }
-                Input.ParseInputEvent(new InputEventMouseMotion { Position = Vector2.Zero });
-                await Frames(2);
+                await CheckHoverLift(page.Get<Yio.Button>("nav-settings"), "nav-card-face", 3);
                 break;
             case "inventory":
+                await CheckHoverLift((Yio.Container)page.Query(".btn-use").Single(), "button-face", 1);
                 await TapRow("inv-list", 2);
                 checks[name] = page.Get<TextElement>("inv-name").TextContent;
                 checks["inventoryIcon"] = PixelBounds("inv-icon");
@@ -121,6 +150,7 @@ public partial class ShowcaseMain
                 Assert((string)checks[name] == "本赛季排名结算完毕", "mail binding");
                 break;
             case "shop":
+                await CheckHoverLift((Yio.Container)page.Query(".product").First(), "product-face", 6);
                 await Tap("buy-1");
                 await Tap("buy-confirm");
                 Assert(wallet == 4170, "purchase");
@@ -296,6 +326,11 @@ public partial class ShowcaseMain
             int nodes = dump.RootElement.GetArrayLength();
             Assert(nodes > 5 && stage.Backend.VisibleMeshBatches > 0, "empty " + name);
             records.Add(new { page = name, nodes, batches = stage.Backend.VisibleMeshBatches });
+            if (name == "home")
+            {
+                await Tap("nav-inventory");
+                Assert(current == "inventory", "home navigation card");
+            }
             if (name == "component-lab")
             {
                 await TapNode(page.Get<CustomElement>("cl-nav").Get<Yio.Button>("nav-shop"));

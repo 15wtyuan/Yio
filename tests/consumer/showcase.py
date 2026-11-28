@@ -47,6 +47,35 @@ def run(command, cwd, log=None):
     return proc.stdout
 
 
+def check_hover_lift(page, selector, lift):
+    target = page.locator(selector).first
+    page.mouse.move(0, 0)
+    target.scroll_into_view_if_needed()
+    bounds = target.bounding_box()
+    face_y = target.locator(":scope > *").first.bounding_box()["y"]
+    x = bounds["x"] + bounds["width"] / 2
+    bottom = bounds["y"] + bounds["height"]
+    for offset, mouse_y in ((-lift, bottom - 0.5), (0, bottom + 1.5)):
+        page.mouse.move(x, mouse_y)
+        stable = target.evaluate("""async (hit, [hitY, faceY, offset]) => {
+            const frame = () => new Promise(requestAnimationFrame);
+            const face = hit.firstElementChild;
+            await frame();
+            const animations = face.getAnimations();
+            if (!animations.some(a => a.transitionProperty === 'transform')) return false;
+            await Promise.all(animations.map(animation => animation.finished));
+            for (let i = 0; i < 12; i++) {
+                await frame();
+                if (hit.matches(':hover') !== (offset !== 0) ||
+                    Math.abs(hit.getBoundingClientRect().y - hitY) > 0.02 ||
+                    Math.abs(face.getBoundingClientRect().y - faceY - offset) > 0.02) return false;
+            }
+            return true;
+        }""", [bounds["y"], face_y, offset])
+        assert stable, (selector, offset)
+    return x, bottom - 0.5
+
+
 def capture_browser(url, catalog):
     records = []
     with sync_playwright() as p:
@@ -70,6 +99,7 @@ def capture_browser(url, catalog):
                 result = None
                 bounds = None
                 if name == "inventory":
+                    check_hover_lift(page, ".btn-use", 1)
                     rows = page.locator("#inv-list > [role=listitem]")
                     assert rows.count() == 120
                     rows.nth(2).click()
@@ -79,6 +109,7 @@ def capture_browser(url, catalog):
                         "n=>{const r=n.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(v=>Math.round(v*devicePixelRatio))}"
                     )
                 elif name == "shop":
+                    check_hover_lift(page, ".product", 6)
                     page.locator("#buy-1").click()
                     page.locator("#buy-confirm").click()
                     result = page.locator("#shop-credit").get_attribute("aria-valuenow")
@@ -112,18 +143,8 @@ def capture_browser(url, catalog):
                     page.wait_for_function(
                         "Array.from(document.querySelectorAll('.nav-card')).every(n=>getComputedStyle(n).opacity==='1')"
                     )
-                    launch = page.locator("#hero-inventory")
-                    box = launch.bounding_box()
-                    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] - 0.5)
-                    assert launch.evaluate("""async button => {
-                        for (let i = 0; i < 12; i++) {
-                            await new Promise(requestAnimationFrame);
-                            if (!button.matches(':hover')) return false;
-                        }
-                        return true;
-                    }"""), "stationary pointer lost hover at the bottom edge"
-                    page.mouse.move(0, 0)
-                    assert not launch.evaluate("button => button.matches(':hover')")
+                    check_hover_lift(page, "#nav-settings", 3)
+                    hero_edge = check_hover_lift(page, "#hero-inventory", 1)
                 await_ready = page.locator("body").evaluate(
                     "root=>root.getBoundingClientRect().width"
                 )
@@ -137,7 +158,11 @@ def capture_browser(url, catalog):
                 if bounds:
                     record["iconBounds"] = bounds
                 if name == "home":
-                    page.locator("#hero-inventory").click()
+                    page.mouse.move(*hero_edge)
+                    page.locator("#hero-inventory .button-face").evaluate(
+                        "face => Promise.all(face.getAnimations().map(animation => animation.finished))"
+                    )
+                    page.mouse.click(*hero_edge)
                     page.wait_for_url("**/inventory.html")
                     record["navigation"] = "inventory"
                 elif name == "component-lab":

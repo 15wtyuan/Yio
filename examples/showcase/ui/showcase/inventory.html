@@ -27,10 +27,12 @@
   .attr-val { color:#8ec5d8; font-size:22px; font-weight:700; }
   .attr-label { color:#6c7080; font-size:13px; }
   .detail-actions {display:flex; flex-direction:row; gap:12px; justify-content:center; margin-top:8px; }
-  .btn { padding:10px 24px; border-radius:10px; font-size:15px; font-weight:700; }
-  .btn-use { background-color:#5fb4d4; color:#08131a; box-shadow:0 0 0 1px rgba(95,180,212,0.5), 0 4px 14px rgba(95,180,212,0.22); }
+  .btn { font-size:15px; font-weight:700; }
+  .btn-use { display:flex; align-items:stretch; }
+  .btn-use .button-face, .btn-drop { padding:10px 24px; border-radius:10px; }
+  .btn-use .button-face { display:flex; align-items:center; justify-content:center; pointer-events:none; transition:transform .15s ease-out; background-color:#5fb4d4; color:#08131a; box-shadow:0 0 0 1px rgba(95,180,212,0.5), 0 4px 14px rgba(95,180,212,0.22); }
   .btn-drop { background-color:rgba(194,96,90,0.12); color:#c2605a; box-shadow:inset 0 0 0 1px rgba(194,96,90,0.32); }
-  .btn-use:hover { filter:brightness(1.1); }
+  .btn-use:hover .button-face { filter:brightness(1.1); transform:translateY(-1px); }
   .btn-drop:hover { background-color:rgba(194,96,90,0.2); box-shadow:inset 0 0 0 1px rgba(194,96,90,0.5); }
   </style>
 </head>
@@ -62,7 +64,7 @@
         </div>
         <div class="detail-desc"><span style="font-weight:700">套装效果：</span><span>2 件</span>提升 15% 移速；<span>4 件</span>触发反击。</div>
         <div class="detail-actions">
-          <button class="btn btn-use">使用</button>
+          <button class="btn btn-use"><span class="button-face">使用</span></button>
           <button class="btn btn-drop">丢弃</button>
         </div>
       </div>

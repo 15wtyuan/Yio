@@ -8,9 +8,11 @@
   .body {display:flex;flex-direction:column; flex-grow:1; padding:32px; gap:24px; overflow-y:auto; }
   .page-title { color:#e0e6ec; font-size:28px; font-weight:700; }
   .grid {display:flex; flex-direction:row; flex-wrap:wrap; gap:24px; }
-  .product {display:flex;flex-direction:column; width:320px; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:20px; gap:14px; }
-  .product:hover .product-img { transform:translateY(-6px); }
-  .product-img { width:140px; height:140px; background-color:rgba(26,47,69,0.85); border-radius:10px; align-self:center; transition:transform .15s; }
+  .product { display:flex; flex-direction:column; width:360px; }
+  .product-face {display:flex;flex-direction:column; flex-grow:1; pointer-events:none; transition:transform .15s; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:20px; gap:14px; }
+  .product:hover .product-face { transform:translateY(-6px); }
+  .product-face button { pointer-events:auto; }
+  .product-img { width:140px; height:140px; background-color:rgba(26,47,69,0.85); border-radius:10px; align-self:center; }
   .product-name { color:#e0e6ec; font-size:18px; font-weight:700; }
   .product-price { color:#d4a44e; font-size:20px; font-weight:700; }
   .product-meta {display:flex; flex-direction:row; justify-content:space-between; align-items:center; }
@@ -40,34 +42,40 @@
       <div class="page-title">限时折扣</div>
       <div class="grid">
         <div class="product">
-          <img class="product-img" src="../res/icons/item-wand.png" alt="product">
-          <span class="product-name">新手礼包</span>
-          <span class="product-price">¥ 6</span>
-          <div class="product-meta">
-            <div class="stock-row"><span class="stock-label">倒计时</span><div role="progressbar" aria-valuenow="35" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;"><div data-slot="fill"></div></div></div>
-            <button class="link-detail">详情</button>
+          <div class="product-face">
+            <img class="product-img" src="../res/icons/item-wand.png" alt="product">
+            <span class="product-name">新手礼包</span>
+            <span class="product-price">¥ 6</span>
+            <div class="product-meta">
+              <div class="stock-row"><span class="stock-label">倒计时</span><div role="progressbar" aria-valuenow="35" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;"><div data-slot="fill"></div></div></div>
+              <button class="link-detail">详情</button>
+            </div>
+            <button id="buy-0" class="btn-buy" data-open-dialog="buy-dialog">购买</button>
           </div>
-          <button id="buy-0" class="btn-buy" data-open-dialog="buy-dialog">购买</button>
         </div>
         <div class="product">
-          <img class="product-img" src="../res/icons/character.png" alt="product">
-          <span class="product-name">勇者外观包</span>
-          <span class="product-price">¥ 30</span>
-          <div class="product-meta">
-            <div class="stock-row"><span class="stock-label">库存</span><div role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;"><div data-slot="fill"></div></div></div>
-            <button class="link-detail">详情</button>
+          <div class="product-face">
+            <img class="product-img" src="../res/icons/character.png" alt="product">
+            <span class="product-name">勇者外观包</span>
+            <span class="product-price">¥ 30</span>
+            <div class="product-meta">
+              <div class="stock-row"><span class="stock-label">库存</span><div role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;"><div data-slot="fill"></div></div></div>
+              <button class="link-detail">详情</button>
+            </div>
+            <button id="buy-1" class="btn-buy" data-open-dialog="buy-dialog">购买</button>
           </div>
-          <button id="buy-1" class="btn-buy" data-open-dialog="buy-dialog">购买</button>
         </div>
         <div class="product">
-          <img class="product-img" src="../res/icons/item-chest.png" alt="product">
-          <span class="product-name">传说宝箱</span>
-          <span class="product-price">¥ 98</span>
-          <div class="product-meta">
-            <div class="stock-row"><span class="stock-label">倒计时</span><div role="progressbar" aria-valuenow="8" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;"><div data-slot="fill"></div></div></div>
-            <button class="link-detail">详情</button>
+          <div class="product-face">
+            <img class="product-img" src="../res/icons/item-chest.png" alt="product">
+            <span class="product-name">传说宝箱</span>
+            <span class="product-price">¥ 98</span>
+            <div class="product-meta">
+              <div class="stock-row"><span class="stock-label">倒计时</span><div role="progressbar" aria-valuenow="8" aria-valuemin="0" aria-valuemax="100" style="flex-grow:1;"><div data-slot="fill"></div></div></div>
+              <button class="link-detail">详情</button>
+            </div>
+            <button id="buy-2" class="btn-buy" data-open-dialog="buy-dialog">购买</button>
           </div>
-          <button id="buy-2" class="btn-buy" data-open-dialog="buy-dialog">购买</button>
         </div>
       </div>
     </div>
