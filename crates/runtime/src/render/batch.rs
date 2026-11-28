@@ -1,12 +1,4 @@
-//! FairyBatching：sort_key 分配 + 绘制序 + rect clip mask_context。
-//!
-//! 简化（明确不做的事，留作后续优化）：
-//! - **sort_key = DFS 出现序**：单一全局计数器，自增即赋值；不做 AABB 重排合并。
-//!   保序即正确意图（重排是性能优化，保序能跑通管线即可）。
-//! - **mask_context**：clip_rect 的 Container 是 BatchingRoot，开新层级；
-//!   子树继承。用「出现序 + 1」当层级 id（计数器+1），不维护真 stencil 层级栈。
-//! - **BatchingRoot 边界**：不在 Root 处断批合（FairyGUI 真实策略按贴图/program 断，
-//!   当前没有贴图集 / 多 program，断无可断；留待后续）。
+//! Draw order, clip contexts and overlap-preserving batch reordering.
 
 use crate::render::node::{MaskContext, NodePayload, RenderNode};
 use crate::render::ClipEntry;
@@ -117,173 +109,109 @@ fn reorder_unit(scene: &Scene, nodes: &[RenderNode], unit: &mut Vec<usize>) {
     }
 }
 
-/// 裁剪链项（dfs 内部形）：context 无关的 entry 数据，开新 context 时按链序
-/// 逐条展开进 clip 表（多 entry 语义见 [`ClipEntry`]）。
-#[derive(Debug, Clone)]
-struct ClipChainItem {
-    inv_frame: crate::transform::Affine2,
-    rect: Option<crate::render::ClipRectSpec>,
-    shape: crate::style::resolved::ClipShape,
+#[derive(Clone, Copy, Default)]
+struct ClipBranch {
+    first: usize,
+    len: usize,
+    context: u32,
 }
 
-/// 超深 clip 链 warn-once（运行时 CSS 通道越 [`crate::render::MAX_CLIP_CHAIN`] 时；
-/// authored 情形 fence 打包期已拒）。
 static CLIP_CHAIN_OVERFLOW_WARNED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-/// 给所有 RenderNode 填 sort_key + mask_context，并产 clip 表（多 entry：每个
-/// context = 该层级活跃的**整条**祖先 clip 链，不坍缩）。
-///
-/// 两 pass：①结构 pass（DOM DFS）算 mask_context + clip 表——树结构性质，与画序
-/// 无关（被上提的节点仍按其**树祖先链**取 clip：CSS 里 overflow 裁剪不因画序分层
-/// 失效）；②画序 pass 按 [`crate::scene::stacking::paint_order`]（stacking context
-/// 全局分层，#100）赋 sort_key。`nodes` 不含 display:none 子树（由
-/// `build_render_nodes` 剪掉）；`id_to_pos` 只映射存活 NodeId → nodes vec 位置，
-/// 画序 pass 的 include 即 `id_to_pos` 含有性，剪掉整棵子树。返回的
-/// `Vec<ClipEntry>` 含且仅含 mask_context>0 的层级（context==0 = 无 clip，不入表）。
-///
-/// clipper 判定 = `clip_rect.is_some()`（overflow 派生）**或** `style.clip_path`
-/// 非空（声明即 clipper，web 原义）。开 context 时把链上全部 entry 以新
-/// context_id 重复入表（后代引用一个 context 即得整条链，交集语义）。entry 几何
-/// 存 clipper box-local + 世界矩阵逆——滚动/共享祖先变换在逆映射中自动消解，
-/// 旧的 scroll_offset 补偿与交集坍缩逻辑已退役（详见 [`ClipEntry`] 文档）。
-pub fn assign_sort_keys(
+pub(super) fn assign_clips(
     scene: &Scene,
+    roots: &[NodeId],
+    positions: &std::collections::HashMap<NodeId, usize>,
     nodes: &mut [RenderNode],
-    id_to_pos: &std::collections::HashMap<NodeId, usize>,
-    sort_keys: &mut [u32],
-) -> (Vec<ClipEntry>, Vec<String>) {
-    let mut clips: Vec<ClipEntry> = Vec::new();
-    let mut warns: Vec<String> = Vec::new();
-    let mut ctx_counter: u32 = 0;
-    fn dfs_mask(
-        scene: &Scene,
-        nodes: &mut [RenderNode],
-        id_to_pos: &std::collections::HashMap<NodeId, usize>,
-        id: NodeId,
-        ctx_counter: &mut u32,
-        clips: &mut Vec<ClipEntry>,
-        warns: &mut Vec<String>,
-        parent_mask: MaskContext,
-        chain: Vec<ClipChainItem>,
-    ) {
-        // pruned（display:none 子树）节点不在 id_to_pos → 不赋 mask，不递归子树。
-        if !id_to_pos.contains_key(&id) {
-            return;
-        }
-        let node = scene.get_live(id, "render/assign_sort_keys");
-        // nodes 0 基位置：用 id_to_pos 映射（slotmap 删节点后有空洞，idx-1 ≠ 位置）。
-        // remove_node 后 slotmap idx 不连续，须用 build_render_nodes 算的 id_to_pos。
-        let pos = *id_to_pos.get(&id).expect("live node 在 id_to_pos 中");
-        // clip-path 惰性解析成 box-local 几何（元素尺寸相关——消费点解析 = 增量
-        // solve 下无陈旧风险，Node 不落存储字段）。
-        let shape = node
+    clips: &mut Vec<ClipEntry>,
+    warnings: &mut Vec<String>,
+) {
+    let mut pending: Vec<_> = roots
+        .iter()
+        .rev()
+        .map(|&id| (id, ClipBranch::default()))
+        .collect();
+    let mut serial = clips.last().map_or(0, |item| item.context_id);
+    while let Some((id, parent)) = pending.pop() {
+        let Some(&pos) = positions.get(&id) else {
+            continue;
+        };
+        let n = scene.get(id).unwrap();
+        let shape = n
             .style
             .clip_path
             .as_ref()
-            .map(|d| d.resolve(node.layout_rect.w, node.layout_rect.h))
+            .map(|p| p.resolve(n.layout_rect.w, n.layout_rect.h))
             .unwrap_or(crate::style::resolved::ClipShape::None);
-        let is_clipping =
-            node.clip_rect.is_some() || !matches!(shape, crate::style::resolved::ClipShape::None);
-        let (mask, child_chain) = if is_clipping {
-            // 链深上限：fence 拒 authored 超深；运行时 CSS 越界 warn-once 丢本
-            // clipper（选「少裁」不「全裁」——全裁是黑屏级故障，少裁是渐进退化）。
-            if chain.len() >= crate::render::MAX_CLIP_CHAIN {
-                // 会话级 warn-once（core 无日志依赖，走 FrameData.warnings →
-                // Scene::warnings → 宿主日志的既有通道）。
-                if !CLIP_CHAIN_OVERFLOW_WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                    warns.push(format!(
-                        "clip chain deeper than {} — innermost clipper dropped (authored cases are rejected at package time)",
-                        crate::render::MAX_CLIP_CHAIN
-                    ));
+        let mut branch = parent;
+        if n.clip_rect.is_some() || !matches!(shape, crate::style::resolved::ClipShape::None) {
+            if parent.len < super::MAX_CLIP_CHAIN {
+                serial += 1;
+                branch = ClipBranch {
+                    first: clips.len(),
+                    len: parent.len + 1,
+                    context: serial,
+                };
+                // The host reads a whole intersection by context ID. Only clippers duplicate entries.
+                for i in parent.first..parent.first + parent.len {
+                    clips.push(ClipEntry {
+                        context_id: serial,
+                        ..clips[i].clone()
+                    });
                 }
-                (parent_mask, chain)
-            } else {
-                // rect 测试仅在 overflow 裁剪时挂（纯 clip-path 不裁到 border box，
-                // shape 可出框）；圆角随 rect 透传（border-radius 裁后代以 overflow
-                // 为前提，CSS 语义），并随 entry 传播到后代 context（web 行为）。
-                let rect = node.clip_rect.is_some().then(|| {
-                    let (w, h) = (node.layout_rect.w, node.layout_rect.h);
-                    let r = crate::style::resolved::clamp_corner_radii(
+                let rect = n.clip_rect.map(|_| {
+                    let (w, h) = (n.layout_rect.w, n.layout_rect.h);
+                    let corners = n.style.border_radius.as_corners(w, h);
+                    let radii = crate::style::resolved::clamp_corner_radii(w, h, &corners);
+                    let rounded = radii.iter().any(|&(rx, ry)| rx > 0. || ry > 0.);
+                    super::ClipRectSpec {
                         w,
                         h,
-                        &node.style.border_radius.as_corners(w, h),
-                    );
-                    let all_zero = r.iter().all(|&(rx, ry)| rx <= 0.0 && ry <= 0.0);
-                    crate::render::ClipRectSpec {
-                        w,
-                        h,
-                        radii: if all_zero { None } else { Some(r) },
+                        radii: rounded.then_some(radii),
                     }
                 });
-                let item = ClipChainItem {
+                clips.push(ClipEntry {
+                    context_id: serial,
                     inv_frame: crate::transform::inverse(&nodes[pos].world_matrix),
                     rect,
                     shape,
-                };
-                let ctx = *ctx_counter + 1;
-                *ctx_counter = ctx;
-                let mut child_chain = chain.clone();
-                child_chain.push(item);
-                // 链上全部 entry 以新 context 入表——祖先 entry 重复出现 = 多 entry
-                // 交集语义的数据面（不坍缩，见 ClipEntry 文档）。
-                for it in &child_chain {
-                    clips.push(ClipEntry {
-                        context_id: ctx,
-                        inv_frame: it.inv_frame,
-                        rect: it.rect,
-                        shape: it.shape.clone(),
-                    });
-                }
-                (MaskContext(ctx), child_chain)
+                });
+            } else if !CLIP_CHAIN_OVERFLOW_WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                warnings.push(format!(
+                    "clip chain deeper than {} — innermost clipper dropped",
+                    super::MAX_CLIP_CHAIN
+                ));
             }
-        } else {
-            (parent_mask, chain)
-        };
-        nodes[pos].mask_context = mask;
-        for c in node.children.clone() {
-            dfs_mask(
-                scene,
-                nodes,
-                id_to_pos,
-                c,
-                ctx_counter,
-                clips,
-                warns,
-                mask,
-                child_chain.clone(),
-            );
         }
+        nodes[pos].mask_context = MaskContext(branch.context);
+        pending.extend(n.children.iter().rev().map(|&child| (child, branch)));
     }
-    for root in &scene.roots {
-        dfs_mask(
-            scene,
-            nodes,
-            id_to_pos,
-            *root,
-            &mut ctx_counter,
-            &mut clips,
-            &mut warns,
-            MaskContext(0),
-            Vec::new(),
-        );
+}
+
+pub fn assign_sort_keys(
+    scene: &Scene,
+    nodes: &mut [RenderNode],
+    positions: &std::collections::HashMap<NodeId, usize>,
+    sort_keys: &mut [u32],
+) -> (Vec<ClipEntry>, Vec<String>) {
+    let (mut clips, mut warnings) = (Vec::new(), Vec::new());
+    assign_clips(
+        scene,
+        &scene.roots,
+        positions,
+        nodes,
+        &mut clips,
+        &mut warnings,
+    );
+    let order = scene.roots.iter().flat_map(|&root| {
+        crate::scene::stacking::paint_order(scene, root, &|id| positions.contains_key(&id))
+    });
+    for (key, id) in order.enumerate() {
+        nodes[positions[&id]].sort_key = key as u32;
+        sort_keys[id.index()] = key as u32;
     }
-    // 画序 pass：stacking context 全局分层序 → sort_key（#100：嵌套在 static 子树
-    // 里的 opacity/transform/filter/定位+声明 z 后代上提到所属 SC 的层，浏览器同序）。
-    let mut key: u32 = 0;
-    for root in &scene.roots {
-        let order =
-            crate::scene::stacking::paint_order(scene, *root, &|id| id_to_pos.contains_key(&id));
-        for id in order {
-            let pos = *id_to_pos
-                .get(&id)
-                .expect("paint_order 只发 include 过的节点");
-            nodes[pos].sort_key = key;
-            sort_keys[id.index()] = key;
-            key += 1;
-        }
-    }
-    (clips, warns)
+    (clips, warnings)
 }
 
 /// AABB 保序重排：按 BatchingRoot（mask_context）分段，段内对 program=0

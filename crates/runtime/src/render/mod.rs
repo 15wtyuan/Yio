@@ -1,15 +1,4 @@
-//! Render 层入口：遍历 solve 后的 Scene → `Vec<RenderNode>`。
-//!
-//! 顺序与 `scene.nodes` 索引一致（便于 node_id 对齐），payload 按 kind 决定：
-//! - Container/Button → Mesh quad（背景色；无背景色时透明）
-//! - Image → Mesh quad + image_path（核心不知图集，path 推给 Unity 查 Sprite）
-//! - Text → measure_text 产 TextLayout，装 Text payload
-//!
-//! 最后调 `batch::assign_sort_keys` 填 sort_key + mask_context。
-//!
-//! 核心知图尺寸（打包期 PNG IHDR 静态，Stage 持 path→(w,h) 尺寸表）+ 不知图集
-//! （运行时纹理/UV 归 Unity）。build_render_nodes 接 `image_sizes: &ImageSizeTable` 查九宫格
-//! UV 的 src_w/src_h（slice_px / src_px）。Image/bg-image payload 带 path，UV 全图 (0,0)-(1,1)。
+//! Builds the host draw list from a laid-out scene.
 
 pub mod batch;
 pub mod border; // 彩色边框环形 mesh + box-shadow 外扩 quad
@@ -18,6 +7,7 @@ pub mod gradient; // 渐变像素参数（resolve/sample，shader 与文本渐�
 pub mod merge;
 pub mod mesh;
 pub mod node;
+mod plan;
 
 use crate::layout::ImageSizeTable;
 use crate::scene::node::{ControlState, NodeId, NodeKind, Rect, Scene};
@@ -140,48 +130,6 @@ pub fn resolve_slice_percent(
         bottom: r(s.bottom, src_h),
         left: r(s.left, src_w),
         right: r(s.right, src_w),
-    }
-}
-
-/// 收集所有 `display:none` 节点 + 其全部后代的 NodeId。
-///
-/// CSS 语义：`display:none` 整子树不渲染。`build_render_nodes` 遍历时跳过这些节点，
-/// 否则 display:none 节点的后代（layout_rect 已是 0 尺寸）仍会产出 RenderNode——
-/// 其中 Text 节点的字形会被引擎按自身尺寸渲染，造成"隐藏内容仍显示"。
-fn collect_display_none_subtree(scene: &Scene) -> std::collections::HashSet<NodeId> {
-    let mut pruned = std::collections::HashSet::new();
-    for root in scene.nodes.values() {
-        if !matches!(root.style.taffy_style.display, taffy::Display::None) {
-            continue;
-        }
-        let mut stack = vec![root.id];
-        while let Some(nid) = stack.pop() {
-            if !pruned.insert(nid) {
-                continue; // 已收（防环）
-            }
-            if let Some(node) = scene.get(nid) {
-                for c in &node.children {
-                    stack.push(*c);
-                }
-            }
-        }
-    }
-    pruned
-}
-
-fn prune_subtrees(scene: &Scene, roots: &[NodeId], pruned: &mut std::collections::HashSet<NodeId>) {
-    for &root in roots {
-        let mut stack = vec![root];
-        while let Some(nid) = stack.pop() {
-            if !pruned.insert(nid) {
-                continue; // 已收（防环）
-            }
-            if let Some(node) = scene.get(nid) {
-                for c in &node.children {
-                    stack.push(*c);
-                }
-            }
-        }
     }
 }
 
@@ -540,125 +488,6 @@ fn build_container_mesh(
     }
 }
 
-/// 每帧算每节点累积 alpha（CSS opacity 父级累积：子整体乘父 alpha）。
-/// 返回 Vec 按 NodeId.index() 索引（1 基，len = capacity+1，idx 0 占位——同 world_transforms；
-/// 容量而非存活数，remove_node 后槽位可复用但 idx 不变）。roots 不可达的游离节点
-/// （父被删的孤儿）兜底 = own alpha（parent_alpha=1.0 的根语义）。
-fn accumulate_alpha(scene: &Scene) -> Vec<f32> {
-    let cap = scene.nodes.capacity();
-    let mut alphas: Vec<f32> = vec![1.0; cap + 1];
-    let mut visited: Vec<bool> = vec![false; cap + 1];
-    for root in scene.roots.clone() {
-        alpha_rec(scene, root, 1.0, &mut alphas, &mut visited);
-    }
-    for n in scene.nodes.values() {
-        if !visited[n.id.index()] {
-            alphas[n.id.index()] = own_opacity(scene, n);
-        }
-    }
-    alphas
-}
-
-/// DFS 累积：node_alpha = parent_alpha × own；进子树时把 node_alpha 作为子的 parent_alpha。
-/// 同 compute_world_transforms 的遍历方式（roots 起按 children 递归，递归深度 = 树深）。
-fn alpha_rec(
-    scene: &Scene,
-    id: NodeId,
-    parent_alpha: f32,
-    alphas: &mut [f32],
-    visited: &mut [bool],
-) {
-    let node = scene.get_live(id, "render/alpha_rec");
-    let acc = parent_alpha * own_opacity(scene, node);
-    alphas[id.index()] = acc;
-    visited[id.index()] = true;
-    for c in node.children.clone() {
-        alpha_rec(scene, c, acc, alphas, visited);
-    }
-}
-
-/// 单节点 own opacity：anim override 优先（动画 player 写 NodeAnim.opacity），None 退回 CSS。
-fn own_opacity(scene: &Scene, n: &crate::scene::node::Node) -> f32 {
-    scene
-        .anim
-        .get(n.id)
-        .and_then(|a| a.opacity)
-        .unwrap_or(n.style.opacity)
-}
-
-/// 累积渲染隐藏（世界锚点出屏）：hidden = 祖先任一 render_hidden 或自身——CSS
-/// `visibility:hidden` 的继承语义。世界锚点隐藏的是整棵锚定子树（血条=容器+fill+文字），
-/// 只看自身标志会留下「容器背景没了、子节点裸奔」的半隐状态。返回表同 accumulate_alpha
-/// （capacity+1，1 基索引；孤儿兜底 = 自身标志）。
-fn accumulate_render_hidden(scene: &Scene) -> Vec<bool> {
-    let cap = scene.nodes.capacity();
-    let mut hidden: Vec<bool> = vec![false; cap + 1];
-    let mut visited: Vec<bool> = vec![false; cap + 1];
-    for root in scene.roots.clone() {
-        hidden_rec(scene, root, false, &mut hidden, &mut visited);
-    }
-    for n in scene.nodes.values() {
-        if !visited[n.id.index()] {
-            hidden[n.id.index()] = n.render_hidden;
-        }
-    }
-    hidden
-}
-
-fn hidden_rec(
-    scene: &Scene,
-    id: NodeId,
-    parent_hidden: bool,
-    hidden: &mut [bool],
-    visited: &mut [bool],
-) {
-    let node = scene.get_live(id, "render/hidden_rec");
-    let acc = parent_hidden || node.render_hidden;
-    hidden[id.index()] = acc;
-    visited[id.index()] = true;
-    for c in node.children.clone() {
-        hidden_rec(scene, c, acc, hidden, visited);
-    }
-}
-
-/// 累积 world-space 挂载归属（#109 C8）：roots_at[i] = 覆盖节点 i 的挂载根 NodeId raw
-///（0 = 屏幕空间）。挂载根自身命中 scene.mounts 表；后代继承最近挂载祖先（嵌套挂载取
-/// 最内层）。返回表同 accumulate_alpha 形态（capacity+1，1 基索引；孤儿兜底 = 自身登记）。
-fn accumulate_mount_roots(scene: &Scene) -> Vec<u64> {
-    let cap = scene.nodes.capacity();
-    let mut roots_at: Vec<u64> = vec![0; cap + 1];
-    let mut visited: Vec<bool> = vec![false; cap + 1];
-    for root in scene.roots.clone() {
-        mount_rec(scene, root, 0, &mut roots_at, &mut visited);
-    }
-    for n in scene.nodes.values() {
-        if !visited[n.id.index()] {
-            roots_at[n.id.index()] = u64::from(scene.mounts.contains_key(&n.id)) * n.id.0;
-        }
-    }
-    roots_at
-}
-
-fn mount_rec(
-    scene: &Scene,
-    id: NodeId,
-    parent_mount: u64,
-    roots_at: &mut [u64],
-    visited: &mut [bool],
-) {
-    let node = scene.get_live(id, "render/mount_rec");
-    let acc = if scene.mounts.contains_key(&id) {
-        id.0
-    } else {
-        parent_mount
-    };
-    roots_at[id.index()] = acc;
-    visited[id.index()] = true;
-    for c in node.children.clone() {
-        mount_rec(scene, c, acc, roots_at, visited);
-    }
-}
-
 /// 挂载行 re-base：把挂载根世界原点 o 从行坐标系剥离——wm 前乘 T(-o)；纯平移行顶点同减
 ///（与 blob 侧既有纯平移 re-base 合流后语义不变：本地顶点 + 剥离后矩阵）。mask 清理不在
 /// 此处——assign_sort_keys / mask 传播会重写 mask_context，真正的清 0 在 merge 后统一
@@ -694,10 +523,6 @@ pub fn build_render_nodes(
     build_render_nodes_cached(scene, fonts, prev, image_sizes, atlas, &mut cache, 0, 0)
 }
 
-/// A2 增量入口（Stage::tick_and_render 用）：输入指纹命中的节点跳过 render_one_node，
-/// 整段复用上帧产物（含合成层）；present-set 签名变（结构变化）→ 缓存整表清空兜底。
-/// `res_gen` = 宿主资源代数（image_sizes / 字体注册变更全局失效）；`frame_no` 单调
-/// 帧号（控件壳永不命中路径的 nonce）。
 pub fn build_render_nodes_cached(
     scene: &Scene,
     fonts: &FontTable,
@@ -712,93 +537,29 @@ pub fn build_render_nodes_cached(
     std::collections::HashMap<u64, (u64, u64)>,
     Vec<u32>,
 ) {
-    // id_to_pos: NodeId → nodes vec 0 基位置。剪 display:none 子树后 nodes 与 scene.nodes
-    // 不等长，batch 按此映射索引 nodes；pruned 节点不入表（batch DFS 遇 id_to_pos 没有
-    // 的节点即跳过该子树）。
-    let mut id_to_pos: std::collections::HashMap<NodeId, usize> = std::collections::HashMap::new();
-    // 注：合成 id 与真 id 靠 tag 字节（bits[63:56]）天然区分——真节点恒 0、合成层 ≥ 1，
-    // 无碰撞可能。u32 时代「真实节点 index < 4096」的硬上限已随 NodeId u64 拓宽消灭。
-    // 直接逐节点构造真 RenderNode。change_level 先占 Full，末尾统一定级。
-    // 先剪 display:none 子树——display:none 节点 + 后代不产 RenderNode（CSS 语义）。
-    let mut pruned = collect_display_none_subtree(scene);
-    // open Dropdown 的 role=listbox 浮层子树也跳过正常 DFS：末尾以浮层模式追加（sort_key 续号、
-    // mask=0 跳出祖先 clip）。收集根列表供末尾 DFS 用，同时把整子树并入 pruned。
-    let open_popup_roots = crate::scene::stacking::open_popup_roots(scene);
-    prune_subtrees(scene, &open_popup_roots, &mut pruned);
-    let mut nodes: Vec<RenderNode> = Vec::new();
-    // 累积 alpha 预计算（父 opacity 逐层乘入子）：RenderNode.alpha 存累积值，后端画时直接用。
-    // 主循环是平铺遍历（slotmap 序），父未必先于子，故单独 DFS 一遍把每节点累积值算好。
-    let alphas = accumulate_alpha(scene);
-    // 累积渲染隐藏同款预计算（继承语义，见 accumulate_render_hidden）。
-    let hiddens = accumulate_render_hidden(scene);
-    // world-space 挂载归属预计算（#109 C8，见 accumulate_mount_roots）。
-    let mount_roots = accumulate_mount_roots(scene);
-    // box-shadow outer 阴影合成 RenderNode 追踪：(primary node_id, outer 阴影合成 node_id)。
-    // inset 阴影不经此表——由 propagate_text_sub_page_sort_keys 按 tag 字节自动收集。
-    let mut back_layer_pairs: Vec<(u64, u64)> = Vec::new();
-    // 富文本行内图 RenderNode 追踪：(主节点 node_id, 行内图合成 node_id)。
-    let mut inline_image_pairs: Vec<(u64, u64)> = Vec::new();
-
-    // —— A2 present-set 签名（过滤后实际进渲染的节点集）。签名变 = 结构变化（增删/
-    // 换父/display 翻转/popup 开合/fold 变化）→ 缓存整表清空（保守兜底，正确性优先）。
-    // 过滤谓词与下方渲染循环一致（pruned / 纯空白 / fold）。
-    let mut structure_sig: u64 = 0;
-    for n in scene.nodes.values() {
-        if pruned.contains(&n.id) {
-            continue;
-        }
-        if crate::scene::node::is_whitespace_only_text(scene, n.id) {
-            continue;
-        }
-        if is_folded_into_rich_text(scene, n.id) {
-            continue;
-        }
-        structure_sig = structure_sig.wrapping_mul(31).wrapping_add(n.id.0);
-    }
-    if cache.structure_sig != structure_sig {
-        cache.entries.clear();
-        cache.structure_sig = structure_sig;
-    }
-    // 命中/新存行的 payload_hash 复用表（node_id → ph）：hash 定级 pass 免重算几何 hash。
-    // 命中行的几何与缓存帧逐字节相同（指纹含矩阵/alpha 全量）；新存行在存入时顺手算好。
-    let mut ph_reuse: std::collections::HashMap<u64, u64> =
-        std::collections::HashMap::with_capacity(nodes.capacity());
-
-    for n in scene.nodes.values() {
-        if pruned.contains(&n.id) {
-            continue;
-        }
-        // 纯空白 TextNode（HTML tag 间换行+缩进）不画——layout 已过滤，layout_rect 为
-        // 默认 0×0，但 content 非空（"\n    "）仍可能产 0 尺寸 mesh，跳过更干净。
-        if crate::scene::node::is_whitespace_only_text(scene, n.id) {
-            continue;
-        }
-        // rich-text-block 的 inline 子（TextNode/TextElement/Image，含嵌套 span 子树）在
-        // solve 期已折进父的单段 inline flow，render 画进父 mesh（上方 rich arm）。
-        // 它们 layout_rect=0、独立画=原点垃圾，跳过。
-        if is_folded_into_rich_text(scene, n.id) {
-            continue;
-        }
-        let alpha = alphas[n.id.index()];
-        let visible = !hiddens[n.id.index()];
-        let mount_root = mount_roots[n.id.index()];
-        // 挂载根原点（世界平移）+ 槽位：re-base 与指纹共用——挂载翻转/根移动必须失效
-        // 该子树全部缓存行（顶点/矩阵已按根原点改写）。
-        let (mount_slot, mount_ox, mount_oy) = if mount_root != 0 {
-            let root_id = NodeId(mount_root);
-            let slot = scene.mounts.get(&root_id).copied().unwrap_or(0);
-            let wt = scene
+    let plan = plan::PaintPlan::from_scene(scene);
+    let mut nodes = Vec::with_capacity(plan.main.len());
+    let mut id_to_pos = std::collections::HashMap::with_capacity(plan.main.len());
+    let mut back_layer_pairs = Vec::new();
+    let mut inline_image_pairs = Vec::new();
+    let mut ph_reuse = std::collections::HashMap::with_capacity(nodes.capacity());
+    cache.entries.retain(|id, _| {
+        scene.get(*id).is_some() && plan.item(*id).is_some_and(|i| i.overlay.is_none())
+    });
+    for &id in &plan.main {
+        let n = scene.get(id).unwrap();
+        let item = plan.item(id).unwrap();
+        let alpha = item.opacity;
+        let visible = item.visible;
+        let mount_root = item.mount.map_or(0, |root| root.0);
+        let (mount_slot, mount_ox, mount_oy) = item.mount.map_or((0, 0., 0.), |root| {
+            let world = scene
                 .world_transforms
-                .get(root_id.index())
+                .get(root.index())
                 .copied()
                 .unwrap_or(crate::transform::IDENTITY);
-            (slot, wt[4], wt[5])
-        } else {
-            (0, 0.0, 0.0)
-        };
-        // —— A2 增量：输入指纹命中 → 整段复用上帧产物（含合成层与配对追踪）。
-        // 指纹输入枚举见 dirty::render_input_fp；跳过 atlas ensure（atlas 只增不重排，
-        // 缓存帧已 ensure 过，字形槽永不过期）。
+            (scene.mounts[&root], world[4], world[5])
+        });
         let fp = dirty::render_input_fp(
             n, scene, alpha, visible, mount_root, mount_slot, mount_ox, mount_oy, res_gen, frame_no,
         );
@@ -872,7 +633,7 @@ pub fn build_render_nodes_cached(
     // pre-merge 序号；merge_meshes 后空 div 的 RenderNode entry 会被吃掉，但 sort_keys
     // 快照保留供 NativeHost FFI 查询。
     let mut sort_keys: Vec<u32> = vec![0u32; scene.nodes.capacity() + 1];
-    let (clips, clip_warns) =
+    let (mut clips, mut clip_warns) =
         batch::assign_sort_keys(scene, &mut nodes, &id_to_pos, &mut sort_keys);
     // 跨页 text 子页 sort_key 传播：assign_sort_keys 只认识真 scene 节点（经 id_to_pos 映射），
     // 不认识合成子页。此处把子页 sort_key 设为 primary.sort_key + page_idx，并把后续真节点
@@ -883,30 +644,12 @@ pub fn build_render_nodes_cached(
     propagate_shadow_mask_context(&mut nodes);
     propagate_inline_image_sort_keys(&mut nodes, &inline_image_pairs);
     batch::reorder_for_batching(scene, &mut nodes);
-    // 控件节点必须保留独立 node_id（Unity 按 node_id 建交互实体/镜像 GameObject）。
-    // merge 会把相邻同 DrawState 节点合并成单个（node_id 取 anchor），吞掉被合并者的
-    // node_id —— 控件被吞 = Unity 丢失控件实体（不渲染、不可交互）。故控件排除出合并。
-    let control_ids: std::collections::HashSet<u64> = scene
-        .nodes
+    // A control's draw row is also its stable host handle.
+    let control_ids = plan
+        .main
         .iter()
-        .filter_map(|(_, n)| {
-            if matches!(
-                n.kind,
-                NodeKind::Toggle
-                    | NodeKind::RadioButton
-                    | NodeKind::Slider
-                    | NodeKind::ProgressBar
-                    | NodeKind::Dropdown
-                    | NodeKind::OptionItem
-                    | NodeKind::TextField
-                    | NodeKind::TextArea
-                    | NodeKind::NumberField
-            ) {
-                Some(n.id.0)
-            } else {
-                None
-            }
-        })
+        .filter(|&&id| dirty::control_row(scene.get(id).unwrap().kind))
+        .map(|id| id.0)
         .collect();
     let (mut nodes, merged_members) = merge::merge_meshes_tracked(&control_ids, nodes);
     // v1 挂载内禁 clip：挂载行 mask 清 0（clip 平面定义在屏幕系，随 3D 容器变换后无
@@ -917,78 +660,87 @@ pub fn build_render_nodes_cached(
             rn.mask_context = MaskContext(0);
         }
     }
-    // post-merge 最大 sort_key：scrollbar thumb / open popup 末尾追加续号用。须在
-    // reorder + merge 之后算——reorder 重赋全序 sort_key、merge 可能吞空 mesh entry，
-    // pre-merge 的 max 会过期（popup 末尾追加若用过期值，sort_key 会与正常节点交错，
-    // 破坏“浮层画在最上层”不变量）。
-    let max_sort = nodes.iter().map(|n| n.sort_key).max().unwrap_or(0);
-    // 合成 scrollbar thumb
-    for n in scene.nodes.values() {
-        let nid = n.id;
-        if let Some(s) = scene.scroll.get(nid) {
-            if crate::scroll::effective(n.style.overflow_y, s.content_size.1, s.viewport_size.1) {
-                if let Some(r) = crate::scroll::v_thumb_rect(scene, nid) {
-                    let thumb_id = nid.0 | crate::scroll::V_THUMB_FLAG;
-                    let mut tn = thumb_render_node(thumb_id, r, max_sort + 1);
-                    // 滚动容器继承隐藏（visibility 语义）→ thumb 一并隐藏。
-                    tn.visible &= !hiddens[nid.index()];
-                    nodes.push(tn);
-                }
-            }
-            if crate::scroll::effective(n.style.overflow_x, s.content_size.0, s.viewport_size.0) {
-                if let Some(r) = crate::scroll::h_thumb_rect(scene, nid) {
-                    let thumb_id = nid.0 | crate::scroll::H_THUMB_FLAG;
-                    let mut tn = thumb_render_node(thumb_id, r, max_sort + 1);
-                    tn.visible &= !hiddens[nid.index()];
-                    nodes.push(tn);
-                }
+    let mut next_key = nodes.iter().map(|n| n.sort_key).max().unwrap_or(0) + 1;
+    let mut scrollbars: Vec<_> = plan
+        .main
+        .iter()
+        .copied()
+        .filter(|&id| scene.scroll.get(id).is_some() && plan.item(id).unwrap().mount.is_none())
+        .collect();
+    scrollbars.sort_by_key(|id| sort_keys[id.index()]);
+    for id in scrollbars {
+        let node = scene.get(id).unwrap();
+        let state = scene.scroll.get(id).unwrap();
+        for (mode, content, viewport, flag, rect) in [
+            (
+                node.style.overflow_y,
+                state.content_size.1,
+                state.viewport_size.1,
+                crate::scroll::V_THUMB_FLAG,
+                crate::scroll::v_thumb_rect(scene, id),
+            ),
+            (
+                node.style.overflow_x,
+                state.content_size.0,
+                state.viewport_size.0,
+                crate::scroll::H_THUMB_FLAG,
+                crate::scroll::h_thumb_rect(scene, id),
+            ),
+        ] {
+            if let Some(rect) = rect.filter(|_| crate::scroll::effective(mode, content, viewport)) {
+                let mut thumb = thumb_render_node(id.0 | flag, rect, next_key);
+                thumb.visible = plan.item(id).unwrap().visible;
+                nodes.push(thumb);
+                next_key += 1;
             }
         }
     }
-    // open Dropdown 的 role=listbox 浮层子树：跳出正常 DFS（已在主遍历剪枝），末尾追加。
-    // 模式同 scrollbar thumb（上方），但追加整子树 DFS 而非单 quad。sort_key 续 scrollbar
-    // thumb 之后（重算 max——thumb 刚 push 进 nodes，占用了 max_sort+1 槽位），mask_context
-    // =MaskContext(0) 跳出祖先 overflow:hidden clip（dropdown 常在 scroll 容器/固定高度面板
-    // 里，展开列表要溢出父边界显示）。走 render_one_node(register=false)：popup 节点产出
-    // 与正常节点几何一致的 RenderNode（背景/文本/图/边框/box-shadow 同路径），但不登记
-    // id_to_pos（已在 assign_sort_keys 之后，id_to_pos 不再使用）。
-    let mut popup_counter = nodes.iter().map(|n| n.sort_key).max().unwrap_or(0) + 1;
-    for &popup_root in &open_popup_roots {
-        // 子树绘制序 = stacking context 分层序（主 DFS 同源，popup 内 z/opacity 分层
-        // 与 hit 侧一致）。跳过空白 text / rich 折叠子（同主遍历）。
-        let order = crate::scene::stacking::paint_order(scene, popup_root, &|_| true);
-        for nid in order {
-            let Some(node) = scene.get(nid) else {
-                continue;
-            };
-            if crate::scene::node::is_whitespace_only_text(scene, nid) {
-                // 空白 text 无子，跳过即可。
-                continue;
-            }
-            // rich-text-block inline 子同样跳过（同主 DFS：已折进父 mesh，独立画=原点垃圾）。
-            if is_folded_into_rich_text(scene, nid) {
-                continue;
-            }
-            // 记录 push 前位置——render_one_node 可能 push 多个（跨页 text 子页 / 编辑反馈），
-            // 全部需重赋浮层 sort_key + mask。
+    for &popup in &plan.overlays {
+        let order = crate::scene::stacking::paint_order(scene, popup, &|id| {
+            plan.item(id)
+                .is_some_and(|item| item.overlay == Some(popup))
+        });
+        let mut positions = std::collections::HashMap::new();
+        let mut spans = Vec::new();
+        for id in order {
+            let item = plan.item(id).unwrap();
             let start = nodes.len();
             render_one_node(
                 scene,
-                node,
+                scene.get(id).unwrap(),
                 fonts,
                 image_sizes,
                 atlas,
                 &mut nodes,
-                &mut id_to_pos,
+                &mut positions,
                 &mut back_layer_pairs,
-                false,
-                alphas[nid.index()],
-                !hiddens[nid.index()],
+                true,
+                item.opacity,
+                item.visible,
             );
-            for rn in &mut nodes[start..] {
-                rn.sort_key = popup_counter;
-                rn.mask_context = MaskContext(0);
-                popup_counter += 1;
+            let span = start..nodes.len();
+            sort_keys[id.index()] = next_key;
+            for row in &mut nodes[span.clone()] {
+                row.sort_key = next_key;
+                next_key += 1;
+            }
+            spans.push((id, span));
+        }
+        // Opening a popup escapes its parent clip. Clips authored inside it still apply.
+        batch::assign_clips(
+            scene,
+            &[popup],
+            &positions,
+            &mut nodes,
+            &mut clips,
+            &mut clip_warns,
+        );
+        for (id, span) in spans {
+            if let Some(&primary) = positions.get(&id) {
+                let mask = nodes[primary].mask_context;
+                for row in &mut nodes[span] {
+                    row.mask_context = mask;
+                }
             }
         }
     }
@@ -2007,41 +1759,6 @@ fn push_solid_mesh(
     });
 }
 
-/// 节点是否被折进某个 rich-text-block 祖先的 inline flow。
-///
-/// rich-text-block 容器的 inline 子树（TextNode / TextElement(span) / Image，span 可嵌套）
-/// 在 solve 期不进 taffy（layout_rect 保持默认 0），在 render 期不独立画——整段折进父
-/// 的单条 inline flow mesh（父走 rich_text_block Container arm 读 text_layouts[父]）。
-/// 本谓词向上查 parent 链：任一严格祖先 rich_text_block=true 即该节点已折叠，主 render
-/// 遍历与 popup 浮层遍历须跳过它（否则在原点画 0 尺寸垃圾 mesh）。
-fn is_folded_into_rich_text(scene: &Scene, mut id: NodeId) -> bool {
-    while let Some(parent) = scene.get(id).and_then(|n| n.parent) {
-        match scene.get(parent) {
-            Some(pn) if pn.rich_text_block => return true,
-            Some(_) => id = parent,
-            None => break,
-        }
-    }
-    false
-}
-
-/// 渲染单个 Scene 节点为一个或多个 RenderNode 并推入 `nodes`（共享于主 DFS 与 open popup
-/// 末尾追加 DFS）。
-///
-/// 复用入口——主 DFS 与 [`build_render_nodes`] 末尾的 popup 浮层追加都走此函数，
-/// 保证 popup 子树节点与正常节点产出几何一致的 RenderNode（背景/文本/图/边框/box-shadow
-/// 完全同一路径）。两者区别仅在 `register_id_map`：
-/// - 主 DFS（register=true）：登记 `id_to_pos` 供 `assign_sort_keys` / NativeHost FFI 查询；
-/// - popup 浮层追加（register=false）：不登记 id_to_pos（popup 跳出正常 DFS），sort_key /
-///   mask_context 由调用方 popup DFS 末尾重赋（续 max_sort+1，MaskContext(0) 跳出祖先 clip）。
-///
-/// TextNode/TextField 内部多 RenderNode push（跨页子页 / 编辑反馈 mesh）也走此函数——
-/// push_text_meshes 的 register_id_map 参数透传本函数入参，与主调用同语义。
-///
-/// 不跳过任何节点：调用方负责 pruned / 空白 text 过滤（主 DFS）或 popup 子树枚举（浮层）。
-///
-/// `alpha` 是**累积值**（父链 opacity 逐层乘入，由调用方从 `accumulate_alpha` 表取）——
-/// CSS opacity 语义下子节点整体乘父 alpha，后端画时直接用累积值，不做二次累积。
 #[allow(clippy::too_many_arguments)]
 fn render_one_node(
     scene: &Scene,
@@ -2059,7 +1776,6 @@ fn render_one_node(
     let anim = scene.anim.get(n.id);
     // 运行时渲染隐藏（世界锚点出屏）：本节点全部渲染行 visible=0（后端保留 GO 隐藏）。
     // visible 是累积值（祖先任一 render_hidden 即整子树隐藏，visibility:hidden 继承语义），
-    // 由调用方从 accumulate_render_hidden 表取。
     let wm = scene
         .world_transforms
         .get(n.id.index())

@@ -74,15 +74,30 @@ fn dynamic_tree_tick_and_render_does_not_panic() {
     s.tick_and_render();
 }
 
-/// set_text 后 tick_and_render 重算文本（dirty_text → render 重测）。
 #[test]
-fn set_text_then_tick_renders() {
-    let mut s = Stage::new_for_test();
-    let t = s.create_node("span", "width:100px;height:20px").unwrap();
-    s.set_text(t, "hi").unwrap();
-    let frame = s.tick_and_render();
-    // span 节点应进 frame
-    assert!(!frame.nodes.is_empty());
+fn editable_text_enters_and_leaves_the_frame_with_its_parent_link() {
+    let mut stage = Stage::new_for_test();
+    let font = include_bytes!("../../tests/fixtures/DejaVuSans.ttf");
+    stage.register_font("DejaVu", font.to_vec(), true).unwrap();
+    let text = stage
+        .create_node("span", "width:100px;height:20px")
+        .unwrap();
+    stage.set_text(text, "hi").unwrap();
+    assert!(stage.tick_and_render().nodes.is_empty());
+
+    let root = stage.create_root("div", "width:100px;height:20px").unwrap();
+    stage.append_child(root, text).unwrap();
+    let drawn = |frame: &crate::render::FrameData| {
+        frame.nodes.iter().any(|row| matches!(
+        &row.payload, crate::render::node::NodePayload::Mesh {program: 1, verts, ..} if !verts.is_empty()
+    ))
+    };
+    assert!(drawn(&stage.tick_and_render()));
+    stage.remove_child(root, text).unwrap();
+    assert!(!drawn(&stage.tick_and_render()));
+    stage.set_text(text, "again").unwrap();
+    stage.append_child(root, text).unwrap();
+    assert!(drawn(&stage.tick_and_render()));
 }
 
 /// create_node 拒绝未知 tag。

@@ -1,7 +1,4 @@
-//! dirty hash：header_hash（表头） + payload_hash（几何），供 Stage 跨帧分轴比较定
-//! ChangeLevel。碰撞最坏 1 帧延迟，不破正确性。
-//! 另有 render_input_fp（A2 增量 build 的输入侧指纹）+ RenderBuildCache——把变更检测
-//! 从「重建后验尸」前移到「重建前验输入」，输入未变的节点整段复用上帧产物。
+//! Cache keys for source geometry and published draw rows.
 
 use crate::render::node::{NodePayload, RenderNode};
 use crate::scene::node::{Node, NodeKind, Scene};
@@ -10,7 +7,7 @@ use std::hash::{Hash, Hasher};
 
 /// 控件壳节点（merge 排除清单同款）：EditState / 视觉同步（fill 宽度、caret、光标闪烁）
 /// 每帧可变且写点分散——v1 不枚举其输入，直接永不命中缓存（控件稀疏，代价可接受）。
-fn never_cache_kind(kind: NodeKind) -> bool {
+pub(super) fn control_row(kind: NodeKind) -> bool {
     matches!(
         kind,
         NodeKind::Toggle
@@ -25,26 +22,6 @@ fn never_cache_kind(kind: NodeKind) -> bool {
     )
 }
 
-/// A2 增量 build 的单节点输入指纹：命中 → 跳过 render_one_node，整段复用上帧产物。
-///
-/// 输入枚举（漏一项 = 陈旧帧，A/B 对拍测试兜底）：
-/// - `render_input_version`：style 实际改写（rematch 值比较）/ set_src。
-/// - `layout_rect` 宽高（0.25px 量化，同 text_fingerprint 桶纪律）：几何随尺寸变。
-///   x/y 不进——纯平移节点 rect.x/y = wm 平移分量（wm 已含），非纯平移恒 (0,0)。
-/// - `world_transforms` 全量 + 累积 alpha：v1 正确性优先——动的节点重建（不劣于全量
-///   路径），静态场景全命中（增量 build 的目标态：稳态帧零几何重建）。
-/// - `text_layout_versions`：TextLayout 重算而 style 未变的通道（约束宽变导致重测）。
-/// - `anim` 烘进 mesh 的通道（bg_color/text_color/box_shadow）；opacity/transform 经
-///   alpha/wm 覆盖，width/height/flex_grow 经 layout_rect 覆盖，不重复进键。
-/// - `res_gen`（宿主资源代数）：image_sizes / 字体注册表变更全局失效。
-/// - `rich_text_block` 位：容器臂选择（折 inline flow vs 常规子树）。
-/// - `image_srcs`：Image intrinsic 几何源（set_src 也 bump version，双保险）。
-/// - `visible`（累积渲染隐藏，祖先任一 render_hidden 即真）：visibility 继承语义下
-///   后代行的 visible 位随祖先翻转，必须进键防缓存陈旧。
-/// - 挂载归属（mount_root + 槽位 + 0.25px 量化原点）：挂载行顶点/矩阵已按挂载根世界
-///   原点 re-base——挂载翻转或根布局位移动必须失效该子树全部缓存行。槽位必须进键：
-///   同根换槽（重绑到另一 3D 容器）时归属键与原点都不变，唯槽位变——漏了会回放旧槽
-///   行（blob mount_id 列写旧槽，后端路由错容器）。
 pub fn render_input_fp(
     n: &Node,
     scene: &Scene,
@@ -58,20 +35,21 @@ pub fn render_input_fp(
     frame_no: u64,
 ) -> u64 {
     let mut h = DefaultHasher::new();
-    if never_cache_kind(n.kind) {
+    if control_row(n.kind) {
         // 控件壳：每帧唯一值（frame_no 单调）→ 永不命中。
         0xC0FF_EE00u64.hash(&mut h);
         frame_no.hash(&mut h);
         return h.finish();
     }
+    n.parent.hash(&mut h);
     n.render_input_version.hash(&mut h);
     visible.hash(&mut h);
     mount_root.hash(&mut h);
     mount_slot.hash(&mut h);
-    ((mount_ox * 4.0).round() as i64).hash(&mut h);
-    ((mount_oy * 4.0).round() as i64).hash(&mut h);
-    ((n.layout_rect.w * 4.0).round() as i64).hash(&mut h);
-    ((n.layout_rect.h * 4.0).round() as i64).hash(&mut h);
+    mount_ox.to_bits().hash(&mut h);
+    mount_oy.to_bits().hash(&mut h);
+    n.layout_rect.w.to_bits().hash(&mut h);
+    n.layout_rect.h.to_bits().hash(&mut h);
     n.rich_text_block.hash(&mut h);
     for &v in scene
         .world_transforms
@@ -133,13 +111,9 @@ pub fn render_input_fp(
     h.finish()
 }
 
-/// 跨帧 render build 缓存（Stage 持有）。present-set 签名不等（增删/换父/display 翻转/
-/// popup 开合/fold 变化——任何改变「哪些节点进渲染」的事件）→ 整表清空兜底。
 #[derive(Default)]
 pub struct RenderBuildCache {
     pub entries: std::collections::HashMap<crate::scene::node::NodeId, CachedNodeBuild>,
-    pub structure_sig: u64,
-    /// 诊断/测试观测：指纹命中数与重建数（含结构兜底清空后的重建）。
     pub hits: u64,
     pub misses: u64,
 }
@@ -228,6 +202,7 @@ pub fn header_hash(rn: &RenderNode) -> u64 {
     for &v in rn.world_matrix.iter() {
         v.to_le_bytes().hash(&mut h);
     }
+    rn.mount_root_id.hash(&mut h);
     rn.visible.hash(&mut h);
     rn.alpha.to_le_bytes().hash(&mut h);
     rn.sort_key.hash(&mut h);
