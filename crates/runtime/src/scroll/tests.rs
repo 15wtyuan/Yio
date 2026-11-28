@@ -1480,6 +1480,33 @@ fn snap_points_empty_when_no_child_aligned() {
 }
 
 #[test]
+fn snap_release_uses_the_distance_to_the_neighbor_in_travel_direction() {
+    for (points, origin, release, expected) in [
+        ([0.0, 100.0, 500.0], 100.0, 60.0, 0.0),
+        ([0.0, 400.0, 500.0], 400.0, 360.0, 400.0),
+        ([0.0, 100.0, 500.0], 100.0, 230.0, 500.0),
+    ] {
+        for axis in [0, 1] {
+            let mut pane = ScrollPaneState {
+                snap_axis: Some(axis),
+                snap_points: points.to_vec(),
+                snap_ref_pos: origin,
+                overlap: (500.0, 500.0),
+                scroll_pos: (release, release),
+                ..Default::default()
+            };
+            pane.begin_snap_release(false);
+            pane.advance(1.0);
+            let position = [pane.scroll_pos.0, pane.scroll_pos.1][usize::from(axis)];
+            assert_eq!(
+                position, expected,
+                "axis {axis}, origin {origin}, release {release}"
+            );
+        }
+    }
+}
+
+#[test]
 fn snap_release_forward_third_commits_next_page() {
     let mut st = ScrollPaneState {
         snap_axis: Some(0),

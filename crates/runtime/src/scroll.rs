@@ -302,25 +302,40 @@ impl ScrollPaneState {
 
     /// 与两个吸附点等距时取较小下标。
     fn nearest_index(points: &[f32], pos: f32) -> usize {
-        let mut best = 0usize;
-        let mut best_d = f32::INFINITY;
-        for (i, &p) in points.iter().enumerate() {
-            let d = (p - pos).abs();
-            if d < best_d {
-                best_d = d;
-                best = i;
-            }
+        let next = points.partition_point(|&point| point < pos);
+        if next == 0 {
+            return 0;
         }
-        best
+        if next == points.len() || pos - points[next - 1] <= points[next] - pos {
+            next - 1
+        } else {
+            next
+        }
     }
 
-    fn page_size_at(points: &[f32], p: usize) -> f32 {
-        if p + 1 < points.len() {
-            points[p + 1] - points[p]
-        } else if p > 0 {
-            points[p] - points[p - 1]
+    fn snap_target(&self, projected: f32) -> f32 {
+        let points = &self.snap_points;
+        let index = Self::nearest_index(points, self.snap_ref_pos);
+        let origin = points[index];
+        let delta = projected - origin;
+        let neighbor = if delta < 0.0 {
+            index.saturating_sub(1)
         } else {
-            0.0
+            (index + 1).min(points.len() - 1)
+        };
+        let spacing = (points[neighbor] - origin).abs();
+        let travel = projected - self.snap_ref_pos;
+        let ratio = if travel.abs() > spacing {
+            SNAP_FLING_HALF_RATIO
+        } else if travel.is_sign_positive() == delta.is_sign_positive() {
+            SNAP_FORWARD_RATIO
+        } else {
+            SNAP_REVERSE_RATIO
+        };
+        if delta.abs() > spacing * ratio {
+            points[neighbor]
+        } else {
+            origin
         }
     }
 
@@ -342,48 +357,18 @@ impl ScrollPaneState {
 
     /// 一次手势最多翻一页，以手势开始时的页为基准。另一轴仍可作惯性滚动。
     pub fn begin_snap_release(&mut self, is_touch: bool) {
-        let ax = match self.snap_axis {
-            Some(a) if !self.snap_points.is_empty() => a as usize,
-            _ => {
-                self.begin_inertia(is_touch);
-                return;
-            }
-        };
         self.begin_inertia(is_touch);
-        let cur = if ax == 0 {
-            self.scroll_pos.0
-        } else {
-            self.scroll_pos.1
-        };
-        let v = if ax == 0 {
-            self.velocity.0
-        } else {
-            self.velocity.1
-        };
-        let p = Self::nearest_index(&self.snap_points, self.snap_ref_pos);
-        let page = Self::page_size_at(&self.snap_points, p);
-        let pred = inertia_motion(v, is_touch).map_or(0.0, |(distance, _)| distance);
-        let total = cur - self.snap_ref_pos + pred;
-        // 用预计的惯性终点决定翻页，短距离快速甩动也可越过阈值。
-        let delta = cur + pred - self.snap_points[p];
-        let mut target_i = p as i32;
-        if page > 0.0 {
-            let (thr_pos, thr_neg) = if total.abs() > page {
-                (SNAP_FLING_HALF_RATIO, SNAP_FLING_HALF_RATIO)
-            } else if total >= 0.0 {
-                (SNAP_FORWARD_RATIO, SNAP_REVERSE_RATIO)
-            } else {
-                (SNAP_REVERSE_RATIO, SNAP_FORWARD_RATIO)
-            };
-            if delta > page * thr_pos {
-                target_i = p as i32 + 1;
-            } else if delta < -(page * thr_neg) {
-                target_i = p as i32 - 1;
-            }
-            target_i = target_i.clamp(0, self.snap_points.len() as i32 - 1);
+        let Some(axis) = self.snap_axis else { return };
+        if self.snap_points.is_empty() {
+            return;
         }
-        let target = self.snap_points[target_i as usize];
-        self.motion(ax)
+        let axis = usize::from(axis);
+        let position = [self.scroll_pos.0, self.scroll_pos.1][axis];
+        let velocity = [self.velocity.0, self.velocity.1][axis];
+        let projected =
+            position + inertia_motion(velocity, is_touch).map_or(0.0, |(distance, _)| distance);
+        let target = self.snap_target(projected);
+        self.motion(axis)
             .animate(target, TWEEN_TIME_DEFAULT, INERTIAL);
     }
 
