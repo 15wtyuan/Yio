@@ -91,25 +91,22 @@ pub struct Specificity(pub u32, pub u32, pub u32); // (id 数, class 数, tag �
 
 use crate::scene::control::ROLE_TAB;
 use crate::scene::node::{NodeFlags, NodeId, Scene};
-use crate::style::mapping::apply_decl;
-use crate::style::resolved::{AnimationSpec, DisplayMode, ResolvedStyle, TransitionSpec};
+use crate::style::resolved::{AnimationSpec, ResolvedStyle, TransitionSpec};
 use std::collections::HashMap;
 
-use crate::style::resolved::InheritedSet;
-
-const INH_FONT_SIZE: u64 = 1 << 0;
-const INH_COLOR: u64 = 1 << 1;
-const INH_FONT_FAMILY: u64 = 1 << 2;
-const INH_FONT_WEIGHT: u64 = 1 << 3;
-const INH_TEXT_ALIGN: u64 = 1 << 4;
-const INH_LINE_HEIGHT: u64 = 1 << 5;
-const INH_LETTER_SPACING: u64 = 1 << 6;
-const INH_WHITE_SPACE: u64 = 1 << 7;
+pub(super) const INH_FONT_SIZE: u64 = 1 << 0;
+pub(super) const INH_COLOR: u64 = 1 << 1;
+pub(super) const INH_FONT_FAMILY: u64 = 1 << 2;
+pub(super) const INH_FONT_WEIGHT: u64 = 1 << 3;
+pub(super) const INH_TEXT_ALIGN: u64 = 1 << 4;
+pub(super) const INH_LINE_HEIGHT: u64 = 1 << 5;
+pub(super) const INH_LETTER_SPACING: u64 = 1 << 6;
+pub(super) const INH_WHITE_SPACE: u64 = 1 << 7;
 // #73 起的新继承属性：bits 8-32 已被 INLINE_* 非继承属性占用，INH_* 扩到 bits 33+
 // （InheritedSet/InlineSet 均为 u64，同一位空间；serial 侧 InheritedSet 随 v45 拓宽）。
-const INH_OVERFLOW_WRAP: u64 = 1 << 33;
-const INH_WORD_BREAK: u64 = 1 << 34;
-const INH_TEXT_WRAP: u64 = 1 << 35;
+pub(super) const INH_OVERFLOW_WRAP: u64 = 1 << 33;
+pub(super) const INH_WORD_BREAK: u64 = 1 << 34;
+pub(super) const INH_TEXT_WRAP: u64 = 1 << 35;
 
 /// prop 名 → 可继承属性 bit（非可继承返 None）。单一真相源：bit 的定义（本表 INH_*）与
 /// 消费（rematch set bit + propagate copy_if_unset）都在 core。fence css_resolve 调本函数
@@ -702,505 +699,13 @@ fn parent_in_scope(scene: &Scene, node: NodeId, scope_bound: NodeId) -> Option<N
     scene.get(node).and_then(|n| n.parent)
 }
 
-/// 计算每节点的所属作用域根（沿父链最近的 SCOPE_ROOT，含自身）。无作用域根祖先 → INVALID。
-/// 每帧 rematch 调一次，O(节点 × 深度)；scope 校验快路径用此表 O(1) 查。
-/// 根节点通常由 create_root/instantiate 打 SCOPE_ROOT，故多数节点能命中某作用域根。
-/// 例外：组件展开域 host（SCOPE_ROOT + HOST_IN_PARENT_SCOPE）对自己的边界不生效——
-/// 起步就跳到父节点（host 归外层页面作用域，页面规则可样式化 host 本体；后代不受影响，
-/// 它们沿父链首个命中的仍是 host）。
-fn compute_scope_map(scene: &Scene, node_ids: &[NodeId]) -> HashMap<NodeId, NodeId> {
-    let mut map = HashMap::with_capacity(node_ids.len());
-    for &id in node_ids {
-        // 起始节点自身是 host → 自己的 SCOPE_ROOT 不算，从父链续走。
-        let start = match scene.get(id) {
-            Some(n)
-                if n.interaction
-                    .flags
-                    .contains(NodeFlags::SCOPE_ROOT | NodeFlags::HOST_IN_PARENT_SCOPE) =>
-            {
-                n.parent
-            }
-            _ => Some(id),
-        };
-        let mut cur = start;
-        let mut found = NodeId::INVALID;
-        while let Some(nid) = cur {
-            if let Some(n) = scene.get(nid) {
-                if n.interaction.flags.contains(NodeFlags::SCOPE_ROOT) {
-                    found = nid;
-                    break;
-                }
-                cur = n.parent;
-            } else {
-                break;
-            }
-        }
-        map.insert(id, found);
-    }
-    map
-}
+pub use super::cascade::rematch_pseudo_classes;
 
-/// 全量节点重匹配（仅动态规则子集）。每节点从 base_style 重起，
-/// 收集命中的动态规则（match_element_with_state），按 specificity 升序排
-/// （高 specificity 后 apply 胜出）→ apply_decl 叠加 → 写 Node.style。
-/// solve 每帧全量，无需 dirty 驱动。
-///
-/// **transition 请求发射**：对已 cascade 过（cascaded_once=true）且声明了 transition 的节点，
-/// 比较旧/新级联值的可动画通道（BgColor/TextColor/Opacity）；变化则推入
-/// `scene.pending_transitions`，供 Stage tick drain 后 kill 旧 tween + 提交新 tween。
-/// 首次 cascade（cascaded_once=false）即时生效不产请求，并置 cascaded_once=true。
-/// `root_size`/`safe_insets` 是延迟长度（视口单位/env()）的解析分母/取值源，由
-/// Stage 每帧传入（viewport 概念归 Stage，不从 scene 来——见 propagate_inherited）。
-///
-/// **运行时规则注入（#11）**：`Scene::runtime_rule_sets`（StyleSheet.Add 通道）作为
-/// 全局规则（scope_root=INVALID，跨作用域命中）追加在 pkg 规则之后收集——同
-/// specificity 稳定排序下后注入赢。注入即下帧生效（本函数每帧全量）。
-///
-/// **var 层（#11）**：场景里存在任一 var/custom prop 源（规则声明 `--*`、值含
-/// `var()`、节点带行内 deferred_inline、运行时 SetVar 条目）时走两阶段：先匹配
-/// 收集（Stage 1，customs 与延迟节点登记），后 tree-order 环境 pass（Stage 2，
-/// `vars::merge_env_layer` 逐节点合并环境 + 延迟声明替换重放 + finish）。无 var
-/// 源的场景走单阶段原路径，零额外开销。
-pub fn rematch_pseudo_classes(scene: &mut Scene, root_size: (f32, f32), safe_insets: [f32; 4]) {
-    // 预提取 specificity 元组 + owned rule 副本 + scope_root（避免借 scene.dynamic_rules 跨 get_mut）。
-    // pkg scoped 规则在前；运行时注入集在后（全局语义 + 同 specificity 后注入赢）。
-    let mut rules_with_spec: Vec<(u32, u32, u32, DynamicRule, NodeId)> = scene
-        .dynamic_rules
-        .entries
-        .iter()
-        .map(|sr| {
-            (
-                sr.rule.selector.specificity.0,
-                sr.rule.selector.specificity.1,
-                sr.rule.selector.specificity.2,
-                sr.rule.clone(),
-                sr.scope_root,
-            )
-        })
-        .collect();
-    rules_with_spec.extend(scene.runtime_rule_sets.iter().flat_map(|rs| {
-        rs.rules.iter().map(|r| {
-            (
-                r.selector.specificity.0,
-                r.selector.specificity.1,
-                r.selector.specificity.2,
-                r.clone(),
-                NodeId::INVALID,
-            )
-        })
-    }));
-    // var 层开关：任一规则声明 --* / 任一规则值含 var( / 有 SetVar 条目 / 有节点带
-    // 行内 deferred_inline。节点扫描 O(n) early-exit（Vec is_empty 判定廉价），与每帧
-    // 全量 rematch 的成本模型同阶。
-    let var_layer_on = !scene.node_vars.is_empty()
-        || rules_with_spec.iter().any(|(_, _, _, r, _)| {
-            r.declarations
-                .iter()
-                .any(|d| d.prop.starts_with("--") || crate::style::vars::value_has_var(&d.value))
-        })
-        || scene
-            .nodes
-            .values()
-            .any(|n| !n.base_style.deferred_inline.is_empty());
-    // 收集所有 NodeId（slotmap 分配，不能手造 NodeId(i)）。
-    let node_ids: Vec<NodeId> = scene.nodes.values().map(|n| n.id).collect();
-    // 每节点的所属作用域根（沿父链最近的 SCOPE_ROOT，含自身）。全局规则（scope_root=INVALID）
-    // 跳过此过滤；scoped 规则只匹配 node_scope == rule.scope_root 的节点。
-    let scope_map = compute_scope_map(scene, &node_ids);
-    // set-ness：每节点显式声明了哪些可继承属性。cascade 期收集，继承 pass 消费。
-    let mut set_map: HashMap<NodeId, InheritedSet> = HashMap::new();
-    // var 层中间态：命中的 --* 声明（环境 pass 用）+ 延迟重放节点（匹配到 var() 值
-    // 或自身带行内 var 消费声明——整段应用推迟到环境解析后，保持节点内声明序）。
-    let mut customs_map: HashMap<NodeId, Vec<(String, String)>> = HashMap::new();
-    let mut deferred_map: HashMap<NodeId, Vec<Declaration>> = HashMap::new();
-    for node_id in node_ids {
-        let mut new_style = scene
-            .get_live(node_id, "dynamic/rematch:base_style")
-            .base_style
-            .clone();
-        let node_scope = scope_map.get(&node_id).copied().unwrap_or(NodeId::INVALID);
-        let mut matched: Vec<(u32, u32, u32, DynamicRule)> = Vec::new();
-        for r in &rules_with_spec {
-            let scope_root = r.4;
-            // ::part 规则（#57）豁免作用域等值墙：目标节点在组件展开域内（node_scope =
-            // host ≠ 规则的页面作用域根），穿墙许可由选择器语法显式声明——这正是
-            // ::part 的存在意义（打包期页面规则穿组件内容墙的唯一通道）。匹配语义
-            // （一层、host 定位、嵌套不递归）在 match_element_with_state 的 part 臂。
-            let pierces_wall =
-                r.3.selector
-                    .compound
-                    .last()
-                    .is_some_and(|c| c.part.is_some());
-            if scope_root != NodeId::INVALID && scope_root != node_scope && !pierces_wall {
-                continue;
-            }
-            if match_element_with_state(&r.3.selector, node_id, scene, scope_root) {
-                matched.push((r.0, r.1, r.2, r.3.clone()));
-            }
-        }
-        // specificity 升序（高 specificity 后 apply 胜出）；同级保持原序（stable sort）
-        matched.sort_by_key(|r| (r.0, r.1, r.2));
-        // customs 收集 + 延迟判定（var 层开时单遍扫描匹配件）。
-        let mut customs: Vec<(String, String)> = Vec::new();
-        let mut has_var_decl = false;
-        if var_layer_on {
-            for (_, _, _, r) in &matched {
-                for decl in &r.declarations {
-                    if decl.prop.starts_with("--") {
-                        customs.push((decl.prop.clone(), decl.value.clone()));
-                    } else if crate::style::vars::value_has_var(&decl.value) {
-                        has_var_decl = true;
-                    }
-                }
-            }
-        }
-        // 行内 var 消费声明（base_style.deferred_inline 的非 --* 条目）也要求延迟——
-        // 它们的值要等环境解析（无论规则是否命中）。
-        let has_inline_var = var_layer_on
-            && scene
-                .get_live(node_id, "dynamic/rematch:deferred_inline")
-                .base_style
-                .deferred_inline
-                .iter()
-                .any(|d| !d.prop.starts_with("--"));
-        if !customs.is_empty() {
-            customs_map.insert(node_id, customs);
-        }
-        if var_layer_on && (has_var_decl || has_inline_var) {
-            // 延迟节点：typed 规则声明（--* 除外）按匹配序登记，环境 pass 统一重放。
-            // old_style/cascaded_once 不登记者——finish 时从节点读（frame 内 style 只在
-            // finish 写，届时仍是旧值）。
-            let decls: Vec<Declaration> = matched
-                .iter()
-                .flat_map(|(_, _, _, r)| r.declarations.iter())
-                .filter(|d| !d.prop.starts_with("--"))
-                .cloned()
-                .collect();
-            deferred_map.insert(node_id, decls);
-            continue;
-        }
-        // apply 声明并收集 set-ness：apply_decl 返回 true = 该 prop 成功写入
-        // → 若是可继承属性，记对应 bit，供继承 pass 判"子是否显式声明"。
-        // Seed from base_style.inherited_set (package-time baked declarations),
-        // then OR dynamic cascade bits on top.
-        // new_style is a fresh clone of base_style (not yet modified by apply_decl below),
-        // so its inherited_set == base_style.inherited_set at this point.
-        let mut inh: InheritedSet = new_style.inherited_set;
-        // display:flex 声明在场标记：span 等行内元素的打包期 display 本就是 Flex
-        //（inline→flex hack），按值差判不了「作者显式要 flex」——只有声明本身是证据。
-        // 级联终态仍为 Flex 时翻转布局策略（rich_text_block 折叠 → flex 容器）：
-        // slot 投射内容在页面宇宙分类，看不到组件 `<style>` 的 display:flex，
-        // 策略切换必须发生在运行时 cascade（架构不变量：display 选择布局 Strategy）。
-        let mut display_decl_seen = false;
-        for (_, _, _, r) in &matched {
-            for decl in &r.declarations {
-                // --* 声明不是 typed 声明（var 层已收集；var 层关时规则里不可能有——gate 拒）
-                if var_layer_on && decl.prop.starts_with("--") {
-                    continue;
-                }
-                // CSS inline > class：base_style.inline_declared 标记的属性由打包期 inline
-                // style 声明，class 规则不覆盖（如 dialog-overlay 的 inline display:none 不被
-                // .dialog-overlay{display:flex} 覆盖）。inline_bit 返 None 的属性（transition 等）
-                // 无 inline 来源，照常应用。
-                if let Some(bit) = inline_bit(&decl.prop) {
-                    if new_style.inline_declared & bit != 0 {
-                        continue;
-                    }
-                }
-                if decl.prop == "display" {
-                    display_decl_seen = true;
-                }
-                if apply_decl(&mut new_style, &decl.prop, &decl.value) {
-                    if let Some(bit) = inherited_bit(&decl.prop) {
-                        inh.0 |= bit;
-                    }
-                }
-            }
-        }
-        finish_rematch_node(
-            scene,
-            node_id,
-            new_style,
-            inh,
-            display_decl_seen,
-            &mut set_map,
-        );
-    }
-    // var 环境 pass（#11）：tree-order 逐节点合并环境 + 延迟声明替换重放 + finish。
-    if var_layer_on {
-        var_env_pass(scene, &customs_map, &deferred_map, &mut set_map);
-    }
-    // 通用可继承属性传播：每节点从 base_style 独立 cascade（不读父），故继承须 rematch 后
-    // 按 tree order 补一次：子未显式声明（set_map 无该 bit）→ 取父 effective 值。
-    propagate_inherited(scene, &set_map, root_size, safe_insets);
-}
-
-/// rematch 每节点的收尾（立即路径与环境 pass 延迟路径共用）：C# inline_override 应用
-/// （最高优先级）→ set_map 登记 → transition 请求发射 → style 写回（值比较短路）→
-/// touchable 同步 → rich_text_block 翻转 → CASCALED 置位。
-///
-/// old_style/cascaded_once 此处从节点现读（本帧 style 只在本函数写，读到的一定是
-/// 旧值）——两条路径统一，免显式快照传递。
-fn finish_rematch_node(
-    scene: &mut Scene,
-    node_id: NodeId,
-    mut new_style: ResolvedStyle,
-    mut inh: InheritedSet,
-    display_decl_seen: bool,
-    set_map: &mut HashMap<NodeId, InheritedSet>,
+pub(super) fn apply_inline_override(
+    style: &mut ResolvedStyle,
+    inline: &ResolvedStyle,
+    set: InlineSet,
 ) {
-    let (old_style, cascaded_once) = {
-        let n = scene.get_live(node_id, "dynamic/rematch:old_style");
-        (
-            n.style.clone(),
-            n.interaction.flags.contains(NodeFlags::CASCALED),
-        )
-    };
-    // inline_override 应用（最高优先级，动态规则之后）。
-    // 按 inline_set 把 inline_override 字段拷进 new_style；继承子集 OR 进 set_map，
-    // 使 propagate 把含 inline 的父值传给未自设的子、且本节点自身不被父覆盖。
-    // inline_set 默认空 → 对没设 inline 的节点 no-op。
-    {
-        let n_ref = scene.get_live(node_id, "dynamic/rematch:inline_set");
-        let inline_set = n_ref.inline_set;
-        if inline_set.0 != 0 {
-            // 直传 &n_ref.inline_override（不可变借，new_style 是 local 不冲突；
-            // block 结束 n_ref 借释放，后续 set_map.insert/get_mut 不受影响）。
-            // 省 ResolvedStyle clone（含 Vec<TransitionSpec>/text_effects，每帧每 inline 节点）。
-            apply_inline_override(&mut new_style, &n_ref.inline_override, inline_set);
-            // 只把继承子集并进 set_map；非继承 bit 不影响 propagate。
-            // InheritedSet/InlineSet 同为 u64，直接掩码无需截位。
-            inh.0 |= inline_set.0 & INH_ALL_MASK;
-        }
-    }
-    set_map.insert(node_id, inh);
-    // transition 声明读自级联结果（new_style）：base/inline 烘焙经
-    // base_style.clone 进入，动态 class 规则经 apply_decl 写入——两源统一。
-    let transition_decl = new_style.transition.clone();
-    for ts in &transition_decl {
-        if cascaded_once && ts.duration > 0.0 {
-            emit_transition_requests(scene, node_id, *ts, &old_style, &new_style);
-        }
-    }
-    let node = scene.get_live_mut(node_id, "dynamic/rematch:write");
-    // 值比较短路：稳态帧 style 逐字节不变——不写不 bump（bump 会打死 render build
-    // 缓存）。变化才写 + render_input_version +1（A2 增量指纹的失效信号）。
-    if node.style != new_style {
-        node.style = new_style;
-        node.render_input_version += 1;
-    }
-    // pointer-events（style.touchable）级联终态回写 interaction——hit_test 判据在
-    // interaction（建节点时从 base_style 拷贝一次），类规则驱动的 pointer-events
-    // 只落 style 层的话永远到不了命中（mini-hud 根 pointer-events:none 不吞命中的
-    // 实锤）。运行时 set_node_touchable 写的是 base_style（重起源），此处随级联
-    // 同步不与其冲突。inline 声明路径不经过此分叉（打包期 bake 进 base_style）。
-    if node.interaction.touchable != node.style.touchable {
-        node.interaction.touchable = node.style.touchable;
-    }
-    if display_decl_seen && node.style.display_mode == DisplayMode::Flex && node.rich_text_block {
-        node.rich_text_block = false;
-    }
-    node.interaction.flags.insert(NodeFlags::CASCALED);
-}
-
-/// var 环境 pass（#11）：tree-order DFS。每节点环境 = 父环境 + 本层声明覆盖
-/// （优先级：规则命中的 --* < 行内 deferred_inline 的 --* < 运行时 SetVar——
-/// `vars::merge_env_layer` 内同层后者胜 + 胜出集递归解析）。环境就绪后重放该节点
-/// 的延迟声明（规则源按匹配序替换应用 → 行内 var 消费声明按 inline 优先级应用）
-/// 并 finish。customs-only 节点（无 typed 延迟）不重放只贡献环境。
-fn var_env_pass(
-    scene: &mut Scene,
-    customs_map: &HashMap<NodeId, Vec<(String, String)>>,
-    deferred_map: &HashMap<NodeId, Vec<Declaration>>,
-    set_map: &mut HashMap<NodeId, InheritedSet>,
-) {
-    use std::collections::HashSet;
-
-    /// 环境解析失败（环/链断）的 warn-once（scene.warnings + warned_keys 去重，
-    /// 与 list.rs 运行时警告同一机制）。
-    fn warn_var_once(scene: &mut Scene, msg: &str) {
-        if scene.warned_keys.insert(format!("var:{msg}")) {
-            scene.warnings.push(msg.to_string());
-        }
-    }
-
-    fn var_env_rec(
-        scene: &mut Scene,
-        id: NodeId,
-        parent_env: &crate::style::vars::VarEnv,
-        customs_map: &HashMap<NodeId, Vec<(String, String)>>,
-        deferred_map: &HashMap<NodeId, Vec<Declaration>>,
-        set_map: &mut HashMap<NodeId, InheritedSet>,
-        finished: &mut HashSet<NodeId>,
-    ) {
-        // 本层声明（优先级序喂入：规则 → 行内 --* → SetVar，同层后者胜）。
-        let mut layer: Vec<(String, String)> = Vec::new();
-        if let Some(c) = customs_map.get(&id) {
-            layer.extend(c.iter().cloned());
-        }
-        {
-            let n = scene.get_live(id, "dynamic/var_env_pass:layer");
-            for d in &n.base_style.deferred_inline {
-                if d.prop.starts_with("--") {
-                    layer.push((d.prop.clone(), d.value.clone()));
-                }
-            }
-        }
-        if let Some(vars) = scene.node_vars.get(&id) {
-            layer.extend(vars.iter().cloned());
-        }
-        // 环境合并（层空 → 复用父引用，零分配）。合并期 on_invalid 走 warn-once。
-        let merged;
-        let env: &crate::style::vars::VarEnv = if layer.is_empty() {
-            parent_env
-        } else {
-            let mut sink: Vec<String> = Vec::new();
-            merged = crate::style::vars::merge_env_layer(parent_env, &layer, &mut |m| {
-                sink.push(m.to_string())
-            });
-            for m in sink {
-                warn_var_once(scene, &m);
-            }
-            &merged
-        };
-        // 延迟节点重放 + finish（old/cascaded 由 finish 现读）。
-        if deferred_map.contains_key(&id) {
-            replay_deferred_node(scene, id, env, deferred_map, set_map);
-            finished.insert(id);
-        }
-        let children = scene
-            .get_live(id, "dynamic/var_env_pass:children")
-            .children
-            .clone();
-        for c in children {
-            var_env_rec(scene, c, env, customs_map, deferred_map, set_map, finished);
-        }
-    }
-
-    let roots = scene.roots.clone();
-    let mut finished: HashSet<NodeId> = HashSet::new();
-    let empty = crate::style::vars::VarEnv::new();
-    for root in roots {
-        var_env_rec(
-            scene,
-            root,
-            &empty,
-            customs_map,
-            deferred_map,
-            set_map,
-            &mut finished,
-        );
-    }
-    // 防御：不在任何 root 树上的延迟节点（游离克隆等手术中间态）——空父环境收尾，
-    // 不留未 CASCADED 节点（customs 只来自本层，环境仍可用）。
-    let strays: Vec<NodeId> = deferred_map
-        .keys()
-        .copied()
-        .filter(|id| !finished.contains(id))
-        .collect();
-    for id in strays {
-        replay_deferred_node(scene, id, &empty, deferred_map, set_map);
-    }
-}
-
-/// 延迟节点的声明重放（var 环境 pass 内，#11）：new_style 从 base 重起 →
-/// 规则源延迟声明按匹配序替换应用（inline_declared skip 重查、替换失败 warn-once
-/// 跳过）→ 行内 var 消费声明（deferred_inline 非 --*）按 inline 优先级应用 →
-/// finish_rematch_node 收尾。
-fn replay_deferred_node(
-    scene: &mut Scene,
-    id: NodeId,
-    env: &crate::style::vars::VarEnv,
-    deferred_map: &HashMap<NodeId, Vec<Declaration>>,
-    set_map: &mut HashMap<NodeId, InheritedSet>,
-) {
-    use crate::style::vars::substitute_value;
-    let mut new_style = scene
-        .get_live(id, "dynamic/replay_deferred:base")
-        .base_style
-        .clone();
-    let mut inh: InheritedSet = new_style.inherited_set;
-    let mut display_decl_seen = false;
-    if let Some(decls) = deferred_map.get(&id) {
-        for decl in decls {
-            // CSS inline > class（与立即路径同一 skip 语义）。
-            if let Some(bit) = inline_bit(&decl.prop) {
-                if new_style.inline_declared & bit != 0 {
-                    continue;
-                }
-            }
-            // 替换（失败 = 缺失/环且无 fallback → 声明 invalid 跳过，warn-once）。
-            let value = match substitute_value(&decl.value, env) {
-                Some(v) => v,
-                None => {
-                    let msg = format!(
-                        "declaration \"{}: {}\" skipped — var() did not resolve (missing \
-                         custom property or cycle without fallback)",
-                        decl.prop, decl.value
-                    );
-                    if scene.warned_keys.insert(format!("var:{msg}")) {
-                        scene.warnings.push(msg);
-                    }
-                    continue;
-                }
-            };
-            if decl.prop == "display" {
-                display_decl_seen = true;
-            }
-            if apply_decl(&mut new_style, &decl.prop, &value) {
-                if let Some(bit) = inherited_bit(&decl.prop) {
-                    inh.0 |= bit;
-                }
-            }
-        }
-    }
-    // 行内 var 消费声明（deferred_inline 的非 --* 条目）：inline 优先级——不查
-    // inline_declared skip（它们就是 inline 源本身），在规则声明之后应用。
-    {
-        let decls = scene
-            .get_live(id, "dynamic/replay_deferred:inline")
-            .base_style
-            .deferred_inline
-            .clone();
-        for decl in &decls {
-            if decl.prop.starts_with("--") {
-                continue;
-            }
-            let value = match substitute_value(&decl.value, env) {
-                Some(v) => v,
-                None => {
-                    let msg = format!(
-                        "declaration \"{}: {}\" skipped — var() did not resolve (missing \
-                         custom property or cycle without fallback)",
-                        decl.prop, decl.value
-                    );
-                    if scene.warned_keys.insert(format!("var:{msg}")) {
-                        scene.warnings.push(msg);
-                    }
-                    continue;
-                }
-            };
-            if decl.prop == "display" {
-                display_decl_seen = true;
-            }
-            if apply_decl(&mut new_style, &decl.prop, &value) {
-                if let Some(bit) = inherited_bit(&decl.prop) {
-                    inh.0 |= bit;
-                }
-            }
-        }
-    }
-    finish_rematch_node(scene, id, new_style, inh, display_decl_seen, set_map);
-}
-
-/// 按 set 位图把 `inline_override` 字段拷进 style（最高优先级覆盖）。覆盖全部 11 个继承
-/// 字段（INH_*，bits 0-7 + 33-35）+ 非继承字段（INLINE_*，bits 8-32 及 36/37，z-index 在
-/// bit 32、text-decoration 在 bit 36、cursor 在 bit 37）。
-/// INLINE_DISPLAY 一对应两字段（`taffy_style.display` + `display_mode`，与 apply_decl
-/// 行为对齐），其余 INLINE_* 一对一映射到 ResolvedStyle/taffy_style 字段。
-///
-/// 该函数不改 `style.inherited_set`——inline 的继承子集由调用方 OR 进 set_map。
-fn apply_inline_override(style: &mut ResolvedStyle, inline: &ResolvedStyle, set: InlineSet) {
     let s = set.0;
     // 单字段拷贝：`$($f:ident).+` 支持顶层（color）+ taffy 嵌套（taffy_style.size.width）路径。
     macro_rules! cpy {
@@ -1296,120 +801,6 @@ fn apply_inline_override(style: &mut ResolvedStyle, inline: &ResolvedStyle, set:
     }
 }
 
-/// 通用可继承属性传播（tree-order DFS）。子未显式声明的可继承字段 → 取父 effective 值。
-/// `effective` = 节点当前 style 值（anim override 本轮仅 color 用过，font 等无 anim）。
-///
-/// 延迟长度（视口单位/env()）解析嵌在本走查：font-size/letter-spacing 是继承属性，
-/// 必须父先解析成 px、子再拷贝（px 字段是传播载体）；border-radius 非继承但同走查
-/// 顺带落 px 缓存。几何通道（padding/gap 等）不走这里——solve 建树时 viewport.apply
-/// 直接覆写 taffy 副本。
-fn propagate_inherited(
-    scene: &mut Scene,
-    set_map: &HashMap<NodeId, InheritedSet>,
-    root_size: (f32, f32),
-    safe_insets: [f32; 4],
-) {
-    let roots = scene.roots.clone();
-    for root in roots {
-        propagate_inherited_rec(scene, root, None, set_map, root_size, safe_insets);
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn propagate_inherited_rec(
-    scene: &mut Scene,
-    id: NodeId,
-    parent_style: Option<ResolvedStyle>,
-    set_map: &HashMap<NodeId, InheritedSet>,
-    root_size: (f32, f32),
-    safe_insets: [f32; 4],
-) {
-    let (mut my_style, children) = {
-        let n = scene.get_live(id, "dynamic/propagate_inherited:read");
-        (n.style.clone(), n.children.clone())
-    };
-    // 本节点延迟长度先解析（ViewportStyle 是 Copy，拷出再借 &mut 消字段/整体双借）
-    let vp = my_style.viewport;
-    vp.apply_visual(&mut my_style, root_size, safe_insets);
-    // 父 effective = 父传下来的 style 快照（已含父自己的继承结果，因 tree order）
-    if let Some(parent_eff) = parent_style {
-        let inh = set_map.get(&id).copied().unwrap_or_default();
-        let mut new_style = my_style;
-        macro_rules! copy_if_unset {
-            ($field:ident, $bit:expr) => {
-                if (inh.0 & $bit) == 0 {
-                    new_style.$field = parent_eff.$field;
-                }
-            };
-        }
-        copy_if_unset!(font_size, INH_FONT_SIZE);
-        // anim text-color override to children is dropped (the old propagate_color_inheritance
-        // had this); restore when text anim + inheritance interact.
-        copy_if_unset!(color, INH_COLOR);
-        copy_if_unset!(font_family, INH_FONT_FAMILY);
-        copy_if_unset!(font_weight, INH_FONT_WEIGHT);
-        copy_if_unset!(text_align, INH_TEXT_ALIGN);
-        copy_if_unset!(line_height, INH_LINE_HEIGHT);
-        copy_if_unset!(line_height_px, INH_LINE_HEIGHT);
-        copy_if_unset!(letter_spacing, INH_LETTER_SPACING);
-        copy_if_unset!(white_space, INH_WHITE_SPACE);
-        copy_if_unset!(overflow_wrap, INH_OVERFLOW_WRAP);
-        copy_if_unset!(word_break, INH_WORD_BREAK);
-        copy_if_unset!(text_wrap, INH_TEXT_WRAP);
-        // per-clone，节点多时换就地改 + 父快照
-        let eff_for_children = new_style.clone();
-        let node = scene.get_live_mut(id, "dynamic/propagate_inherited:write");
-        if node.style != new_style {
-            node.style = new_style;
-            node.render_input_version += 1;
-        }
-        // 向下传我更新后的 style 作为子 effective
-        for c in children {
-            propagate_inherited_rec(
-                scene,
-                c,
-                Some(eff_for_children.clone()),
-                set_map,
-                root_size,
-                safe_insets,
-            );
-        }
-    } else {
-        // 根节点：无父继承，effective = 自己 style（延迟长度已解析，落盘供 solve/render 读）
-        scene
-            .get_live_mut(id, "dynamic/propagate_inherited:write-root")
-            .style = my_style.clone();
-        for c in children {
-            propagate_inherited_rec(
-                scene,
-                c,
-                Some(my_style.clone()),
-                set_map,
-                root_size,
-                safe_insets,
-            );
-        }
-    }
-}
-
-/// 声明式动画启停。rematch 之后、solve 之前
-/// 调用：读节点 computed `style.animation`（rematch 已把动态规则的 animation 声明叠加进
-/// style），与节点活跃 player 比对，只增删不推进时间轴（推进是 update_all 的事）。
-///
-/// 决策规则（与 `update_all` 的 Completed 保留设计衔接）：
-/// - **声明出现（新 name）** → 建 player：从 `Scene.keyframes` 全局表按 name 拷 KeyframesRule；
-///   fill backwards/both 立即算首帧写 NodeAnim（防 delay 期闪 base）；
-///   `animation-play-state: paused` 声明的建 Paused player。未知 name → 跳过（CSS 语义=无动画）。
-/// - **声明消失** → 回收 player（含 fill forwards/both 的 Completed player）：
-///   清它持有的通道回 None → tween/base 接管。同节点多 player 共享通道时，只清"移除者持有
-///   且无剩余 player 持有"的通道（防误清仍在播的动画）。
-/// - **同名参数变**（duration/delay/iteration/fill 等）→ kill 旧 + 建新（合法重播）。
-/// - **同名已存在（含 Completed）** → 不重播（防 fill none 的结束标记被无限重启）。
-/// - **`programmatic` player**（node.Play 建）→ 完全跳过：不回收、不算已存在
-///   （同名声明出现时另建 class player，二者独立）。
-///
-/// 多 animation（`animation: a .3s, b .5s`）：每条声明独立建 player；update_all 按插入序
-/// 写，后声明覆盖同通道。
 pub fn sync_animation_players(scene: &mut Scene) {
     use crate::scene::animation::{
         clear_channels, owned_channels, write_frame, KeyframePlayer, PlayerKey, PlayerPlayState,
@@ -1532,7 +923,7 @@ pub fn sync_animation_players(scene: &mut Scene) {
 /// 比较旧/新级联值的可动画通道；变化的（且 transition 声明覆盖该通道）推入 pending_transitions。
 /// `ts.prop`=None 表 all（任一通道变化都触发）；Some(p) 仅触发该通道。
 /// start 取进行中 tween 的 override（mid-flight 连续，无 snap），无则取旧级联值。
-fn emit_transition_requests(
+pub(super) fn emit_transition_requests(
     scene: &mut Scene,
     node: NodeId,
     ts: TransitionSpec,
@@ -1912,6 +1303,11 @@ mod tests {
             },
         );
 
+        let sibling_page = s.clone_subtree(page_root).unwrap();
+        let sibling_host = s.get(sibling_page).unwrap().children[0];
+        let sibling_title = s.get(sibling_host).unwrap().children[0];
+        s.roots.push(sibling_page);
+
         // part 规则 scoped 到页面根：穿墙命中组件内 title
         let part_sel = ParsedSelector {
             raw: ".card::part(title)".to_string(),
@@ -1944,6 +1340,7 @@ mod tests {
         // 对照：普通类选择器同 scope——墙仍挡（title 无 .card 类且 node_scope=host≠page_root）
         push_scoped(&mut s, page_root, rule(".card", "color", "#0000ff"));
         rematch_pseudo_classes(&mut s, (1080.0, 1920.0), [0.0; 4]);
+        assert_eq!(s.get(sibling_title).unwrap().style.background_color, None);
         assert_eq!(
             s.get(title_id).unwrap().style.background_color,
             Some([0.7529412, 0.22352941, 0.16862746, 1.0]),
