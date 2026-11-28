@@ -13,7 +13,7 @@ namespace Yio
         internal readonly GodotSpriteResolver Sprites = new();
         Rid _canvas;                       // 屏幕 root canvas（driver 经 SetRuntimeRoot 注入）
         GodotInputCollector _input;        // Driver 注入（事件缓冲 + 帧消费）
-        byte[] _frameBuf;                  // ArrayPool 复用（同 Unity 版）
+        byte[] _frameBuf;
         uint _lastFfiPanicCount;           // FFI panic 兜底计数上次采样
         // 字体页纹理拥有者（resolver 只存 RID）——Dispose 时统一释放。
         readonly System.Collections.Generic.Dictionary<uint, ImageTexture> _fontPages = new();
@@ -56,7 +56,7 @@ namespace Yio
                 _frameBuf = ArrayPool<byte>.Shared.Rent(frameLen);
             }
             Marshal.Copy(framePtr, _frameBuf, 0, frameLen);
-            var blob = new FrameBlob(_frameBuf);
+            var blob = new FrameBlob(_frameBuf, frameLen);
 
             SyncFontAtlas(h);
             _pool.Sync(blob, _canvas, _mirror);
