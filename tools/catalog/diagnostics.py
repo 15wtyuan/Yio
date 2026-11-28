@@ -9,6 +9,10 @@ import tempfile
 
 
 def fixtures():
+    yield "structure", "unknown tag", "<video></video>", "<video>"
+    yield "structure", "duplicate id", '<div id="sample"></div><div id="sample"></div>', 'ID "sample"'
+    yield "structure", "phrasing child", "<span><div></div></span>", "cannot appear inside"
+    yield "layout", "button without flex parent", "<div><button>OK</button></div>", "directly inside a block"
     properties = [
         ("background-size", "stretch", "100% 100%"),
         ("object-fit", "scale-down", "object-fit"),
@@ -78,8 +82,14 @@ def main():
             if (digest(active), digest(package)) != previous:
                 raise AssertionError(f"failed build published a new generation for {form} {decl}")
             results.append(dict(form=form, declaration=decl, observed=observed))
+        page.write_text("\n<style>.swatch { --a:var(--b); --b:var(--a); color:var(--a,blue); }</style><div class='swatch'>x</div>", encoding="utf-8")
+        cycle = run("check", True)["diagnostics"]
+        if not any(d["code"] == "FenceCustomPropCycle" and d["severity"] == "warning"
+                   and Path(d["file"]).name == "main.html" and d["line"] == 2 and d["column"] > 0 for d in cycle):
+            raise AssertionError(("static variable cycle", cycle))
+        run("build", True)
     args.evidence.mkdir(parents=True, exist_ok=True)
-    report = dict(specimen="E01", cli_sha256=digest(args.cli), accepted_package_sha256=previous[1], cases=results)
+    report = dict(specimen="E01", cli_sha256=digest(args.cli), accepted_package_sha256=previous[1], cycle_diagnostics=cycle, cases=results)
     (args.evidence / "E01.json").write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(f"E01 passed {len(results)} rejected fixtures through check and build")
 
