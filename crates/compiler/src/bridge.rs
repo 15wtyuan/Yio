@@ -20,111 +20,74 @@ use yio_fence::ParsedTemplate;
 pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
     if parsed.tree.roots.len() != 1 {
         return Err(format!(
-            "组件 HTML 必须单一根元素（当前 {} 个顶层；html/head/body 等 shell 标签已由 fence 剥除）",
+            "组件 HTML 需要单一根元素，当前有 {} 个根",
             parsed.tree.roots.len()
         ));
     }
     validate_template_children(&parsed.tree)?;
-    // fence styles 必须与 tree nodes 1:1（css_resolve 对每个 IrNode 产一个 ResolvedStyle）。
-    // debug_assert 在测试/dev 暴露契约破裂；release 仍走下方 unwrap_or_default 兜底防 panic。
-    debug_assert_eq!(
-        parsed.styles.len(),
-        parsed.tree.nodes.len(),
-        "fence styles must be 1:1 with tree nodes"
-    );
-    // ir_idx → template_idx 映射（Element/Text 占位；Comment/Doctype 不占）。
-    let mut ir_to_tpl: Vec<Option<usize>> = vec![None; parsed.tree.nodes.len()];
-    let mut nodes: Vec<TemplateNode> = Vec::new();
-    for (ir_idx, node) in parsed.tree.nodes.iter().enumerate() {
-        // parent 总在 child 之前 push（tree_builder DFS），故此处 parent 的 tpl_idx 已知。
-        let parent_tpl = node.parent.and_then(|pid| ir_to_tpl[pid.0]);
-        match &node.kind {
-            // Comment/Doctype 不进实例化树——在 clone ResolvedStyle 前跳过，避免对
-            // 被丢弃节点做无谓的大结构 clone。
-            IrNodeKind::Comment(_) | IrNodeKind::Doctype { .. } => continue,
-            IrNodeKind::Element(el) => {
-                let kind = map_semantic(el)?;
-                let tpl_idx = nodes.len();
-                ir_to_tpl[ir_idx] = Some(tpl_idx);
-                let src = if kind == NodeKind::Image {
+    let mut indices = vec![None; parsed.tree.nodes.len()];
+    let mut nodes = Vec::new();
+    for (index, node) in parsed.tree.nodes.iter().enumerate() {
+        let parent = node.parent.and_then(|p| indices[p.0]);
+        if let Some(template) = lower_node(parsed, index, parent)? {
+            indices[index] = Some(nodes.len());
+            nodes.push(template);
+        }
+    }
+    if nodes.is_empty() {
+        return Err("组件无可实例化节点".into());
+    }
+    Ok(nodes)
+}
+
+pub(crate) fn lower_node(
+    parsed: &ParsedTemplate,
+    index: usize,
+    parent_idx: Option<usize>,
+) -> Result<Option<TemplateNode>, String> {
+    let node = &parsed.tree.nodes[index];
+    let style = parsed.styles.get(index).cloned().unwrap_or_default();
+    let template = match &node.kind {
+        IrNodeKind::Comment(_) | IrNodeKind::Doctype { .. } => return Ok(None),
+        IrNodeKind::Text(text) => TemplateNode {
+            kind: NodeKind::TextNode,
+            parent_idx,
+            style,
+            content: Some(text.clone()),
+            ..TemplateNode::default()
+        },
+        IrNodeKind::Element(el) => {
+            let kind = map_semantic(el)?;
+            let href = (kind == NodeKind::Link)
+                .then(|| attr(el, "href"))
+                .flatten()
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty());
+            TemplateNode {
+                kind,
+                parent_idx,
+                style,
+                href,
+                src: if kind == NodeKind::Image {
                     attr(el, "src")
                 } else {
                     None
-                };
-                // href：`<a>` 链接目标（opaque id，fence 保证非空）。仅 Link 节点提取。
-                let href = if kind == NodeKind::Link {
-                    let h = attr(el, "href").unwrap_or_default();
-                    let h = h.trim().to_string();
-                    (!h.is_empty()).then_some(h)
-                } else {
-                    None
-                };
-                let control_init = extract_control_init(kind, el, ir_idx, &parsed.tree);
-                // role/data-slot：从 HTML 属性提取，进 pkg 供 runtime RoleTable 查表。
-                // role 驱动语义分派（combobox/slider/...），data-slot 标识控件视觉部件（fill/thumb）。
-                let role = attr(el, "role");
-                let data_slot = attr(el, "data-slot");
-                // attrs 通用属性仓：白名单 aria 属性（aria-controls/labelledby）持久化。
-                let attrs = extract_attrs(el);
-                nodes.push(TemplateNode {
-                    kind,
-                    style: parsed.styles.get(ir_idx).cloned().unwrap_or_default(),
-                    parent_idx: parent_tpl,
-                    classes: extract_classes(el),
-                    id_attr: attr(el, "id"),
-                    // draggable：HTML 全局属性（fence 值域 true|false，缺省 false）。
-                    // 运行时映射 interaction.draggable，开关 drag 事件链（DragStart/Move/End）。
-                    draggable: attr(el, "draggable").is_some_and(|v| v == "true"),
-                    // HTML 布尔属性 disabled（fence 内容属性，button）：presence = true
-                    //（与浏览器一致，disabled="false" 也算 disabled）。运行时映射
-                    // NodeFlags::DISABLED。
-                    disabled: attr(el, "disabled").is_some(),
-                    tabindex: attr(el, "tabindex").and_then(|s| s.parse::<i32>().ok()),
-                    content: None,
-                    src,
-                    href,
-                    control_init,
-                    role,
-                    data_slot,
-                    attrs,
-                    rich_text_block: parsed.rich_text_blocks.contains(&ir_idx),
-                    custom_tag: None,
-                    component_scope: false,
-                });
-            }
-            IrNodeKind::Text(s) => {
-                // Text 节点 → 独立 TextNode 子节点（core 靠 TextNode 渲染文字；保留 HTML 子树结构）。
-                let tpl_idx = nodes.len();
-                ir_to_tpl[ir_idx] = Some(tpl_idx);
-                nodes.push(TemplateNode {
-                    kind: NodeKind::TextNode,
-                    style: parsed.styles.get(ir_idx).cloned().unwrap_or_default(),
-                    parent_idx: parent_tpl,
-                    classes: vec![],
-                    id_attr: None,
-                    draggable: false,
-                    disabled: false,
-                    tabindex: None,
-                    content: Some(s.clone()),
-                    src: None,
-                    href: None,
-                    control_init: None,
-                    role: None,
-                    data_slot: None,
-                    attrs: vec![],
-                    rich_text_block: false,
-                    custom_tag: None,
-                    component_scope: false,
-                });
+                },
+                id_attr: attr(el, "id"),
+                classes: extract_classes(el),
+                role: attr(el, "role"),
+                data_slot: attr(el, "data-slot"),
+                attrs: extract_attrs(el),
+                tabindex: attr(el, "tabindex").and_then(|s| s.parse().ok()),
+                disabled: attr(el, "disabled").is_some(),
+                draggable: attr(el, "draggable").as_deref() == Some("true"),
+                rich_text_block: parsed.rich_text_blocks.contains(&index),
+                control_init: extract_control_init(kind, el, index, &parsed.tree),
+                ..TemplateNode::default()
             }
         }
-    }
-    // 全 Comment/Doctype 的输入会让 nodes 空——write_package 产 0 节点 ComponentTemplate
-    // 是静默契约违反，显式报错。
-    if nodes.is_empty() {
-        return Err("组件无可实例化节点，产物为空".into());
-    }
-    Ok(nodes)
+    };
+    Ok(Some(template))
 }
 
 /// Translate fence-local keyframes into the core/pkg representation. Unsupported declarations

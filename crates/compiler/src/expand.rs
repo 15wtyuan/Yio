@@ -13,15 +13,14 @@
 //! - **投影内容归组件作用域**（硬墙取舍）：light 子的 CSS/查找/id 都进展开域；
 //!   同一展开域内 light 子 id 与组件模板 id 撞车 → 打包错误。
 
-use crate::bridge::{
-    attr, extract_attrs, extract_classes, extract_control_init, map_semantic, translate_keyframes,
-    validate_template_children,
-};
+use crate::bridge::{attr, lower_node, translate_keyframes, validate_template_children};
 use crate::diag::BuildFailure;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use yio_core::asset::TemplateNode;
-use yio_core::scene::{KeyframesRule, NodeKind};
+use yio_core::scene::KeyframesRule;
+#[cfg(test)]
+use yio_core::scene::NodeKind;
 use yio_core::style::dynamic::DynamicRuleTable;
 use yio_fence::ir::{IrNodeKind, IrTree};
 use yio_fence::schema::tag::SemanticKind;
@@ -29,6 +28,7 @@ use yio_fence::ParsedTemplate;
 
 /// 一个注册组件：fence 已解析的模板 + 规则/动画 + 归一化 sprite 引用。
 pub struct ComponentDef {
+    slots: HashSet<Option<String>>,
     pub parsed: ParsedTemplate,
     pub dynamic_rules: DynamicRuleTable,
     pub keyframes: Vec<KeyframesRule>,
@@ -167,17 +167,32 @@ impl ComponentRegistry {
             ));
             return;
         }
-        let refs = parsed
+        let slots = match slot_names(&parsed.tree) {
+            Ok(names) => names,
+            Err(reason) => {
+                diagnostics.push(PackDiagnostic::synthetic_error(
+                    code::PACK_ERROR,
+                    &file_stem,
+                    html_rel,
+                    reason,
+                ));
+                return;
+            }
+        };
+        let mut refs: Vec<_> = parsed
             .referenced_sprites
             .iter()
-            .map(|s| crate::build::normalize_sprite_key(html_rel, s))
+            .map(|sprite| crate::build::normalize_sprite_key(html_rel, sprite))
             .collect();
+        let mut dynamic_rules = DynamicRuleTable {
+            rules: parsed.dynamic_rules.clone(),
+        };
+        crate::build::normalize_bg_rules(&mut dynamic_rules, html_rel, &mut refs);
         self.defs.insert(
             file_stem,
             ComponentDef {
-                dynamic_rules: DynamicRuleTable {
-                    rules: parsed.dynamic_rules.clone(),
-                },
+                slots,
+                dynamic_rules,
                 keyframes: translate_keyframes(&parsed.keyframes),
                 parsed,
                 refs,
@@ -318,9 +333,7 @@ pub struct ExpansionOutput {
     pub scopes: Vec<(usize, DynamicRuleTable)>,
     /// 展开引入的组件 @keyframes（名字冲突由调用方按「宿主优先」裁决 + 警告）。
     pub extra_keyframes: Vec<KeyframesRule>,
-    /// 归一化 background-image 路径时收集的 sprite_key（页面 + 各组件文件），
-    /// 供 atlas 交叉验证。src 归一 refs 在 pack_components 从 referenced_sprites 收，
-    /// bg-image 不走 extract_sprites——这里补齐同口径。
+    /// 相对工作区的资源路径，供图集归属校验。
     pub bg_refs: Vec<String>,
 }
 
@@ -423,13 +436,13 @@ impl<'a> Walker<'a> {
         let node = &parsed.tree.nodes[nid.0];
         match &node.kind {
             IrNodeKind::Comment(_) | IrNodeKind::Doctype { .. } => Ok(()),
-            IrNodeKind::Text(s) => {
-                self.emit_text(parsed, nid, s.clone(), parent_tpl);
+            IrNodeKind::Text(_) => {
+                self.emit_node(parsed, html_rel, nid, parent_tpl, false)?;
                 Ok(())
             }
             IrNodeKind::Element(el) => {
                 if el.semantic == Some(SemanticKind::CustomElement) {
-                    return self.expand_host(parsed, html_rel, nid, parent_tpl);
+                    return self.expand_host(parsed, html_rel, nid, parent_tpl, in_projection);
                 }
                 if el.semantic == Some(SemanticKind::Slot) {
                     // 页面/light 子里的 <slot> 一律非法：slot 只能出现在组件模板里，
@@ -440,8 +453,7 @@ impl<'a> Walker<'a> {
                         html_rel, el.tag
                     ));
                 }
-                let tpl_idx =
-                    self.emit_element(parsed, html_rel, nid, parent_tpl, in_projection)?;
+                let tpl_idx = self.emit_node(parsed, html_rel, nid, parent_tpl, in_projection)?;
                 for &c in &node.children {
                     self.walk_node(parsed, html_rel, c, Some(tpl_idx), in_projection)?;
                 }
@@ -490,8 +502,8 @@ impl<'a> Walker<'a> {
         let node = &comp.tree.nodes[nid.0];
         match &node.kind {
             IrNodeKind::Comment(_) | IrNodeKind::Doctype { .. } => Ok(()),
-            IrNodeKind::Text(s) => {
-                self.emit_text(comp, nid, s.clone(), parent_tpl);
+            IrNodeKind::Text(_) => {
+                self.emit_node(comp, comp_rel, nid, parent_tpl, false)?;
                 Ok(())
             }
             IrNodeKind::Element(el) => {
@@ -528,9 +540,9 @@ impl<'a> Walker<'a> {
                 if el.semantic == Some(SemanticKind::CustomElement) {
                     // 嵌套组件：组件文件里再用 hyphen 标签——以当前组件文件为 light 上下文
                     // 递归展开（环检测在 expand_host 内做）。
-                    return self.expand_host(comp, comp_rel, nid, parent_tpl);
+                    return self.expand_host(comp, comp_rel, nid, parent_tpl, true);
                 }
-                let tpl_idx = self.emit_element(comp, comp_rel, nid, parent_tpl, true)?;
+                let tpl_idx = self.emit_node(comp, comp_rel, nid, parent_tpl, true)?;
                 for &c in &node.children {
                     self.walk_component_node(
                         comp,
@@ -556,6 +568,7 @@ impl<'a> Walker<'a> {
         page_rel: &str,
         nid: yio_fence::ir::IrNodeId,
         parent_tpl: Option<usize>,
+        in_outer_scope: bool,
     ) -> Result<(), String> {
         let node = &page.tree.nodes[nid.0];
         let IrNodeKind::Element(el) = &node.kind else {
@@ -577,31 +590,12 @@ impl<'a> Walker<'a> {
 
         // host 节点：kind=CustomElement + custom_tag + component_scope；样式/id/class 取
         // 页面文件（host 在页面作用域——页面对 host 的选择器照常生效）。
-        let ir_idx = nid.0;
-        let host_idx = self.nodes.len();
-        self.nodes.push(TemplateNode {
-            kind: NodeKind::CustomElement,
-            style: page.styles.get(ir_idx).cloned().unwrap_or_default(),
-            parent_idx: parent_tpl,
-            classes: extract_classes(el),
-            id_attr: attr(el, "id"),
-            draggable: attr(el, "draggable").is_some_and(|v| v == "true"),
-            disabled: false,
-            tabindex: attr(el, "tabindex").and_then(|s| s.parse::<i32>().ok()),
-            content: None,
-            src: None,
-            href: None,
-            control_init: None,
-            role: attr(el, "role"),
-            data_slot: attr(el, "data-slot"),
-            attrs: extract_attrs(el),
-            rich_text_block: false, // host 是容器壳，不是 rich-text-block 根
-            custom_tag: Some(tag.clone()),
-            component_scope: true,
-        });
+        let host_idx = self.emit_node(page, page_rel, nid, parent_tpl, in_outer_scope)?;
+        let host = &mut self.nodes[host_idx];
+        host.custom_tag = Some(tag.clone());
+        host.component_scope = true;
+        host.rich_text_block = false;
 
-        // slot 分配：host light 子按 slot 属性分桶（None = 默认桶；裸文本也进默认桶）。
-        // 空白文本节点跳过（不进默认 slot——作者排版缩进不是内容）。
         let mut assignment: SlotAssignment = HashMap::new();
         for &c in &node.children {
             if let IrNodeKind::Text(s) = &page.tree.nodes[c.0].kind {
@@ -617,9 +611,8 @@ impl<'a> Walker<'a> {
         }
 
         // 扫组件模板的 slot 位（名字 → 位置），并校验分配合法性。
-        let slot_positions = scan_slots(&def.parsed.tree)?;
         for name in assignment.keys() {
-            if !slot_positions.contains_key(name) {
+            if !def.slots.contains(name) {
                 return Err(match name {
                     Some(n) => format!(
                         "无效 slot：`<{}>` 的 light 子 slot=\"{n}\" 在组件 {tag} 模板里无对应 \
@@ -635,12 +628,8 @@ impl<'a> Walker<'a> {
             }
         }
 
-        // 展开域锚定规则 + 组件动画合并（名字冲突由调用方裁决）。
-        // 组件 <style> 规则里的 bg-image url 按**组件文件** page_rel 归一（class
-        // 规则 bg-image 走 dynamic_rules，runtime rematch 用原始值重放）。
-        let mut comp_rules = def.dynamic_rules.clone();
-        crate::build::normalize_bg_rules(&mut comp_rules, page_rel, &mut self.bg_refs);
-        self.scopes.push((host_idx, comp_rules));
+        self.scopes.push((host_idx, def.dynamic_rules.clone()));
+        self.bg_refs.extend(def.refs.iter().cloned());
         self.extra_keyframes.extend(def.keyframes.iter().cloned());
 
         // id 帧：组件模板元素与投影 light 子都在 emit 时入帧（双向撞车任一顺序可检；
@@ -665,147 +654,46 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
-    /// 发射普通元素节点（页面/组件文件通用）。返回模板 idx。
-    fn emit_element(
+    fn emit_node(
         &mut self,
         parsed: &ParsedTemplate,
-        html_rel: &str,
-        nid: yio_fence::ir::IrNodeId,
-        parent_tpl: Option<usize>,
-        in_scope_frame: bool,
+        file: &str,
+        id: yio_fence::ir::IrNodeId,
+        parent: Option<usize>,
+        check_id: bool,
     ) -> Result<usize, String> {
-        let ir_idx = nid.0;
-        let IrNodeKind::Element(el) = &parsed.tree.nodes[ir_idx].kind else {
-            unreachable!("emit_element on non-element");
-        };
-        let kind = map_semantic(el)?;
-        // id 入活跃展开帧（light 子 × 组件模板撞车检查）。
-        if in_scope_frame {
-            if let Some(id) = attr(el, "id") {
-                if let Some(frame) = self.id_frames.last_mut() {
-                    if !frame.insert(id.clone()) {
-                        return Err(format!(
-                            "展开域 id 撞车：`{id}`（light 子与组件模板同 id；投影内容归组件\
-                             作用域，同域 id 须唯一）"
-                        ));
-                    }
+        let mut node = lower_node(parsed, id.0, parent)?.ok_or("无法打包非内容节点")?;
+        if check_id {
+            if let (Some(name), Some(scope)) = (&node.id_attr, self.id_frames.last_mut()) {
+                if !scope.insert(name.clone()) {
+                    return Err(format!(
+                        "展开域 id 撞车：`{name}`，同一组件内的模板和投影内容需要唯一 id"
+                    ));
                 }
             }
         }
-        let tpl_idx = self.nodes.len();
-        let src = if kind == NodeKind::Image {
-            attr(el, "src").map(|s| crate::build::normalize_sprite_key(html_rel, &s))
-        } else {
-            None
-        };
-        let mut style = parsed.styles.get(ir_idx).cloned().unwrap_or_default();
-        // inline bg-image 按**本文件** html_rel 归一（与 src 同位）——base_style 烘的是
-        // 文件相对路径（../res/...），runtime SpriteResolver key 是 workspace 相对
-        // （res/...），未归一会 miss → 白纹理。
-        if let Some(bg) = style.background_image.take() {
-            style.background_image = Some(crate::build::normalize_bg_ref(
-                html_rel,
-                &bg,
-                &mut self.bg_refs,
-            ));
+        if let Some(path) = &mut node.src {
+            *path = crate::build::normalize_sprite_key(file, path);
         }
-        self.nodes.push(TemplateNode {
-            kind,
-            style,
-            parent_idx: parent_tpl,
-            classes: extract_classes(el),
-            id_attr: attr(el, "id"),
-            // draggable：与 bridge 主路径同款提取口径（HTML 全局属性，fence 值域
-            // true|false，非 "true" 一律按 false 兜底）。
-            draggable: attr(el, "draggable").is_some_and(|v| v == "true"),
-            // 组件模板内部的元素同样可带 HTML disabled（fence 内容属性按元素校验，
-            // 与页面同规则）——照 bridge 主路径同款 presence 语义提取。
-            disabled: attr(el, "disabled").is_some(),
-            tabindex: attr(el, "tabindex").and_then(|s| s.parse::<i32>().ok()),
-            content: None,
-            src,
-            // href：`<a>` 链接目标（同 bridge 主路径提取口径——组件模板里也有链接）。
-            href: if kind == NodeKind::Link {
-                let h = attr(el, "href").unwrap_or_default();
-                let h = h.trim().to_string();
-                (!h.is_empty()).then_some(h)
-            } else {
-                None
-            },
-            control_init: extract_control_init(kind, el, ir_idx, &parsed.tree),
-            role: attr(el, "role"),
-            data_slot: attr(el, "data-slot"),
-            attrs: extract_attrs(el),
-            rich_text_block: parsed.rich_text_blocks.contains(&ir_idx),
-            custom_tag: None,
-            component_scope: false,
-        });
-        Ok(tpl_idx)
-    }
-
-    /// 发射文本节点。
-    fn emit_text(
-        &mut self,
-        parsed: &ParsedTemplate,
-        nid: yio_fence::ir::IrNodeId,
-        text: String,
-        parent_tpl: Option<usize>,
-    ) {
-        let ir_idx = nid.0;
-        self.nodes.push(TemplateNode {
-            kind: NodeKind::TextNode,
-            style: parsed.styles.get(ir_idx).cloned().unwrap_or_default(),
-            parent_idx: parent_tpl,
-            classes: vec![],
-            id_attr: None,
-            draggable: false,
-            disabled: false,
-            tabindex: None,
-            content: Some(text),
-            src: None,
-            href: None,
-            control_init: None,
-            role: None,
-            data_slot: None,
-            attrs: vec![],
-            rich_text_block: false,
-            custom_tag: None,
-            component_scope: false,
-        });
+        if let Some(path) = &mut node.style.background_image {
+            *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
+        }
+        let index = self.nodes.len();
+        self.nodes.push(node);
+        Ok(index)
     }
 }
 
-/// 扫组件模板里的 slot 元素：名字（None = 默认 slot）→ 任意一个 IrNodeId（校验存在性用，
-/// 拼接由 walk 驱动）。不支持嵌套 slot（fallback 里的 slot 由 walk 阶段报错）。
-fn scan_slots(tree: &IrTree) -> Result<HashMap<Option<String>, yio_fence::ir::IrNodeId>, String> {
-    let mut out = HashMap::new();
-    fn rec(
-        tree: &IrTree,
-        nid: yio_fence::ir::IrNodeId,
-        out: &mut HashMap<Option<String>, yio_fence::ir::IrNodeId>,
-    ) -> Result<(), String> {
-        let node = &tree.nodes[nid.0];
+fn slot_names(tree: &IrTree) -> Result<HashSet<Option<String>>, String> {
+    let mut names = HashSet::new();
+    for node in &tree.nodes {
         if let IrNodeKind::Element(el) = &node.kind {
-            if el.semantic == Some(SemanticKind::Slot) {
-                let name = attr(el, "name");
-                if let Some(prev) = out.insert(name, nid) {
-                    let _ = prev;
-                    // 同名双 slot：DOM 允许但等价歧义；围栏哲学取确定报错。
-                    return Err(
-                        "组件模板有重复 slot（同名或双默认 slot，spec §2.4 确定性要求）".into(),
-                    );
-                }
+            if el.semantic == Some(SemanticKind::Slot) && !names.insert(attr(el, "name")) {
+                return Err("组件模板有重复 slot，每个名称只能声明一次".into());
             }
         }
-        for &c in &node.children {
-            rec(tree, c, out)?;
-        }
-        Ok(())
     }
-    for &r in &tree.roots {
-        rec(tree, r, &mut out)?;
-    }
-    Ok(out)
+    Ok(names)
 }
 
 #[cfg(test)]
@@ -817,6 +705,33 @@ mod tests {
     <slot name="title"><span class="gic-title">默认标题</span></slot>
     <slot name="action"></slot>
 </div>"#;
+
+    #[test]
+    fn component_and_host_rules_resolve_images_against_their_own_files() {
+        let (registry, _) = ComponentRegistry::from_sources(&[(
+            "icon-card".into(),
+            r#"<style>.art { background-image:url(icon.png) }</style><div class="art"></div>"#
+                .into(),
+            "parts/cards/icon-card.html".into(),
+        )])
+        .unwrap();
+        let page = yio_fence::parse_template(
+            r#"<div><icon-card style="background-image:url(bg.png)"></icon-card></div>"#,
+            "pages/menu.html",
+        );
+        let data = bridge_with_components(&page, "pages/menu.html", &registry).unwrap();
+        let (host, rules) = &data.scopes[0];
+        assert_eq!(
+            data.nodes[*host].style.background_image.as_deref(),
+            Some("pages/bg.png")
+        );
+        assert!(rules
+            .rules
+            .iter()
+            .flat_map(|r| &r.declarations)
+            .any(|d| d.value.contains("parts/cards/icon.png")));
+        assert!(data.bg_refs.iter().any(|s| s == "parts/cards/icon.png"));
+    }
 
     fn registry_with(card_src: &str) -> ComponentRegistry {
         let (reg, _w) = ComponentRegistry::from_sources(&[(
