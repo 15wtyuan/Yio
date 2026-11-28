@@ -4,7 +4,7 @@
     "first": {
       "fallbacks": 1,
       "font": "DejaVu Sans",
-      "root": "res://yio_resources/generations/build-JrCcQu",
+      "root": "res://yio_resources/generations/build-25CcdH",
       "samples": [
         {
           "evictions": 0,
@@ -29,7 +29,7 @@
     "revised": {
       "fallbacks": 0,
       "font": "WenQuanYi Micro Hei",
-      "root": "res://yio_resources/generations/build-HQeGgX",
+      "root": "res://yio_resources/generations/build-gNUs2W",
       "samples": [
         {
           "evictions": 0,
@@ -53,10 +53,10 @@
     }
   },
   "rejections": {
-    "AtlasImageOverflow": "DA899CA8FE9338839FBE13FE74F2B3FF53D49F3530C3CCB95CC67FAC78701FE4",
-    "SpriteAtlasConflict": "DA899CA8FE9338839FBE13FE74F2B3FF53D49F3530C3CCB95CC67FAC78701FE4",
-    "FontFileMissing": "DA899CA8FE9338839FBE13FE74F2B3FF53D49F3530C3CCB95CC67FAC78701FE4",
-    "SpriteMissingFromAtlas": "DA899CA8FE9338839FBE13FE74F2B3FF53D49F3530C3CCB95CC67FAC78701FE4"
+    "AtlasImageOverflow": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C",
+    "SpriteAtlasConflict": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C",
+    "FontFileMissing": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C",
+    "SpriteMissingFromAtlas": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C"
   },
   "hotReload": [
     {
@@ -72,6 +72,6 @@
       "pixel": "66b6c9"
     }
   ],
-  "revision": "64b526111e78938e5eb23eba17d0f206cf949f5b",
+  "revision": "3c9426b30e906544ab89a38d1edc3e035000a7c9",
   "godot": "4.7.2.stable.mono.official.ed1daf0bf"
 }
