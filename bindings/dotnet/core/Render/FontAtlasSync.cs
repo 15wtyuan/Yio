@@ -10,7 +10,7 @@ namespace Yio
 
     public static unsafe class FontAtlasSync
     {
-        // Public name from the original API. Only the initial stack buffer has this limit.
+        // 仅限定初始栈缓冲区的容量，待上传的总页数可以更多。
         public const int MaxDirty = 16;
         public delegate int DirtyPagesFn(uint* buf, nuint cap);
         public delegate int GetPageFn(uint page, uint* w, uint* h, byte* buf, nuint cap);

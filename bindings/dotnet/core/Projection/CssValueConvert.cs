@@ -14,7 +14,7 @@ namespace Yio
                 case LengthUnit.Px:      return $"{l.Value.ToString(CultureInfo.InvariantCulture)}px";
                 case LengthUnit.Percent: return $"{l.Value.ToString(CultureInfo.InvariantCulture)}%";
                 case LengthUnit.Auto:    return "auto";
-                case LengthUnit.Unset:   return null;   // 撤销哨兵：调用方跳过 flush
+                case LengthUnit.Unset:   return null;
                 default:                 throw new ArgumentOutOfRangeException(nameof(l), l.Unit, "unknown LengthUnit");
             }
         }
@@ -36,7 +36,6 @@ namespace Yio
 
         internal static string ToCss(float f) => f.ToString(CultureInfo.InvariantCulture);
 
-        // z-index（层叠序）用裸 int：CSS `<integer>`，无单位、允许负值。
         internal static string ToCss(int i) => i.ToString(CultureInfo.InvariantCulture);
 
         internal static string ToCss(DisplayMode v) => v switch

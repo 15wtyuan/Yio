@@ -12,7 +12,6 @@ namespace Yio
         readonly UIContext _ctx;
         readonly YioBackend _backend;
 
-        /// <summary>stage 失败标记（构造后 stage=null 也算 disposed，Step/资源 FFI 全 no-op）。</summary>
         public bool IsDisposed { get; private set; }
 
         /// <summary>创建拥有独立资源的舞台，尺寸以设计像素计。</summary>
@@ -32,65 +31,39 @@ namespace Yio
             _ctx = new UIContext((IntPtr)_stage);
         }
 
-        /// <summary>业务 API 表面（typed Node 树 + 事件 + LoadPackage）。</summary>
         public UIContext Context => _ctx;
 
-        /// <summary>
-        /// 光标意图（#93 桌面指针 affordance）：每帧 tick 后查询 core 决策——
-        /// 0 = 系统箭头 / 1 = 手型 pointer（pressable 控件或 &lt;a&gt; 悬停，作者 cursor:pointer）/
-        /// 2 = 隐藏（作者 cursor:none，游戏自绘光标让位）。引擎无关层只出数值；
-        /// 引擎侧（Driver 订阅 CursorIntentChanged 或轮询本属性）驱动 SetCursor。
-        /// </summary>
+        /// <summary>光标意图由最近一次舞台更新确定。0 为箭头，1 为手型，2 为隐藏。</summary>
         public uint CursorIntent { get; private set; }
 
         /// <summary>首帧回放当前光标，之后只通知变化。</summary>
         public event Action<uint> CursorIntentChanged;
-        uint _lastCursorIntent = uint.MaxValue; // 哨兵 ≠ 任何合法值 → 首帧 Step 必 fire
+        uint _lastCursorIntent = uint.MaxValue;
 
-
-        /// <summary>
-        /// 运行时改画布尺寸（分辨率适配 / 窗口 resize）。core 下帧 solve 按新 root_size
-        /// 重排（vw/vh/% 跟随）。返回 false = 拒绝（非有限/≤0，core 保持原值）。
-        /// 引擎无关适配策略在 Rust（yio_compute_adaptation）——本方法只搬运结果。
-        /// </summary>
+        /// <summary>尺寸以设计像素计，在下次布局时生效。非正或非有限值返回 false。</summary>
         public bool SetRootSize(float w, float h)
         {
             if (_stage == null) return false;
             return Native.yio_stage_set_root_size(_stage, w, h) == 0;
         }
 
-        /// <summary>
-        /// 注入屏幕 safe 矩形 + 适配映射（scale/offset，top-down 屏幕 px）——core 算
-        /// root 伸进 unsafe 区的深度折 design px 存 Stage，作 env(safe-area-inset-*)
-        /// 的取值源。三模式同公式：fit 贴物理边 → 真实 inset；letterbox root 全在
-        /// safe 内 → 恒 0（黑边已让位）。每次 RecomputeAdaptation 后跟调一次。
-        /// 换算单源在 Rust——各引擎宿主只转发数字。
-        /// </summary>
+        /// <summary>安全区和偏移以左上原点的屏幕像素计。舞台据此计算 CSS 安全区变量。</summary>
         public bool SetSafeArea(float scale, float offX, float offY, float safeX, float safeY, float safeW, float safeH)
         {
             if (_stage == null) return false;
             return Native.yio_stage_set_safe_area(_stage, scale, offX, offY, safeX, safeY, safeW, safeH) == 0;
         }
 
-        /// <summary>Stage 原始句柄（internal——同程序集 backend / Driver / InputCollector 可见）。</summary>
         internal IntPtr StagePtr => (IntPtr)_stage;
 
-        /// <summary>
-        /// 运行时渲染隐藏开关（世界锚点出屏/相机背后自动隐藏）。与 display:none 正交——
-        /// 不动布局/命中/子树；visible=false 后端保留镜像对象仅隐藏（MirrorPool SetActive(false)，
-        /// 不销毁）。返回 0=成功；-1=stage 已释放或节点不 live（调用方可据此清理锚点登记）。
-        /// </summary>
+        /// <summary>只切换节点绘制行的可见性，布局和命中仍然有效。</summary>
         internal int SetNodeRenderVisible(ulong nodeId, bool visible)
         {
             if (_stage == null) return -1;
             return Native.yio_stage_set_node_visible(_stage, nodeId, visible ? (byte)1 : (byte)0);
         }
 
-        /// <summary>
-        /// world-space 挂载登记（#109 C8）：slot 非 0 = node 子树挂到业务 3D 容器（渲染行
-        /// 顶点 re-base 到挂载根局部系 + blob mount_id 标注）；slot 0 = 解除回屏幕空间。
-        /// 返回 0=成功；-1=stage 已释放或节点不 live。
-        /// </summary>
+        /// <summary>非零槽位将子树交给对应挂载容器，0 恢复屏幕空间。</summary>
         internal int SetNodeMount(ulong nodeId, uint slot)
         {
             if (_stage == null) return -1;
@@ -102,58 +75,29 @@ namespace Yio
         /// <summary>每个字体族和缺失字符的组合只报告一次。</summary>
         public event Action<string> MissingGlyphReport;
 
-        /// <summary>转发舞台积累的运行时诊断。</summary>
         public event Action<string> RuntimeWarning;
 
-        /// <summary>
-        /// 每帧驱动序（严格时序）：
-        /// 1. <see cref="YioBackend.CollectInput"/>（backend 采集引擎输入 → set_input 系 FFI，引擎中立）
-        /// 2. flush seam：攒批回写——一次性把帧内标脏的 StyleMirror / NodeTransform flush 到 core
-        ///    （在 tick 前，保证下帧 solve/compute_world_transforms 拿到最新 inline/transform）
-        /// 3. yio_stage_tick（核心 process/rematch/solve/refresh/compute_world/build）
-        /// 4. borrow_frame → <see cref="YioBackend.SyncFrame"/>（backend 只消费 blob，不再调 borrow FFI）
-        /// 5. borrow_events → <see cref="EventDemuxer.Pump"/>（typed On&lt;T&gt; 路由，UIContext._eventDemuxer）
-        /// </summary>
-        /// <param name="dt">帧时长（秒，建议 Time.unscaledDeltaTime——暂停不受影响）。</param>
+        /// <summary>推进舞台一帧。dt 以秒计，逻辑回调的样式写入先于本帧布局。</summary>
         public void Step(float dt)
         {
             if (_stage == null) return;
 
-            // 1. 输入采集 → set_input 系 FFI（backend 调引擎中立 FFI，不破坏 YioHost 引擎无关性）。
             _backend.CollectInput((IntPtr)_stage);
 
-            // 1.4 死亡泵：取走 core 节点死亡通知队列（上帧 list 槽位换绑淘汰克隆 /
-            //     外部 remove_node / 内部剪枝）→ evict wrapper + 组件 OnDisconnected。
-            //     先于逻辑泵——已断开的组件本帧不再跑 OnUpdate。C# Dispose 走同步回调，
-            //     此处只见 Rust 侧死亡；无 wrapper 的死亡静默跳过（去重）。
+            // 清理上帧销毁的节点，避免下一次逻辑回调访问已过期的句柄。
             _ctx.PumpRemovedNodes();
 
-            // 1.5 逻辑泵：OnUpdate / 到期 CallLater / CallNextFrame（UIContext 投影层内建调度器）。
-            //     帧头 fire——回调内改 Style 走下述 flush seam 过桥，本帧 solve 生效。
             _ctx.PumpLogic(dt);
 
-            // 2. 帧末 flush seam：攒批回写。把帧内标脏的 StyleMirror（set_inline_override）
-            //    + NodeTransform（set_transform）一次性过桥，在 tick 前保证 core 拿到最新 inline/transform。
-            //    旧即时版：setter 每次立即过桥（本处空）；攒批版：集中过桥（N setter = 1 次 flush 遍历）。
             _ctx.FlushPendingWrites();
 
-            // 2.5 ListView tick-drain：拉 core pending_binds 队列、按 slot 反查所属 ListView
-            //    调 BindItem。须在 tick 前——同帧克隆的 slot 本 tick 即完成绑定 + 布局，
-            //    不首帧显示模板原样。core tick 内 plan/execute 产 pending_binds 是在 solve 前，
-            //    故本帧 drain 的 bind 数据下帧 solve 时可见（文本/图片等业务内容）。
+            // 在布局前绑定新出现的行，新内容可参与同一帧的尺寸计算。
             _ctx.DrainPendingBinds();
 
-            // 3. tick：核心一帧编排（process hit 用上帧 world → rematch → solve → refresh_content →
-            //    compute_world_transforms → build RenderNode blob）。
             Native.yio_stage_tick(_stage, dt);
 
-            // 3.5 tick 后泵：CallAfterLayout 回调（新挂载子树本帧 solve 完成后 fire，
-            //     Geometry 已可读——对 Instantiate 后的摆位是同帧精确值，无需自旋等待）。
-            //     回调内改 Style 落 mirror dirty、下帧 flush seam 过桥 + solve 生效。
             _ctx.PumpAfterLayout();
 
-            // 3.55 桌面指针 affordance（#93）：tick 后指针状态机/hover 已刷新，查询光标
-            //     意图；与上帧不同才 fire（值不变零开销）。宿主不订阅时仅多一次 FFI 查询。
             uint ci = Native.yio_stage_cursor_query(_stage);
             if (ci != _lastCursorIntent)
             {
@@ -162,26 +106,22 @@ namespace Yio
                 CursorIntentChanged?.Invoke(ci);
             }
 
-            // 3.6 缺字诊断（tofu 取证）：取走本帧新记录 → 事件（引擎无关层不直接打日志）。
             nuint mgLen = 0;
             byte* mgPtr = Native.yio_stage_take_missing_glyphs(_stage, &mgLen);
             if (mgPtr != null && mgLen > 0)
             {
                 int n = (int)mgLen;
-                if (n > 0 && mgPtr[n - 1] == 0) n--; // 剥尾部 NUL
+                if (n > 0 && mgPtr[n - 1] == 0) n--;
                 MissingGlyphReport?.Invoke(Encoding.UTF8.GetString(mgPtr, n));
                 Native.yio_bytes_free(mgPtr, mgLen);
             }
 
-            // 3.7 运行时警告 drain（drain 语义，取走即清）：core warn-once 诊断（无滚动容器
-            //     退化全量渲染 / flex 拉伸不能滚等）。多条以 \n 连接，逐条 fire；ptr 由
-            //     StageHandle 拥有（下次 take 覆盖），读完即弃无需 free。
             nuint warnLen = 0;
             byte* warnPtr = Native.yio_stage_take_warnings(_stage, &warnLen);
             if (warnPtr != null && warnLen > 0)
             {
                 int n = (int)warnLen;
-                if (n > 0 && warnPtr[n - 1] == 0) n--; // 剥尾部 NUL
+                if (n > 0 && warnPtr[n - 1] == 0) n--;
                 string joined = Encoding.UTF8.GetString(warnPtr, n);
                 foreach (string line in joined.Split('\n'))
                 {
@@ -189,8 +129,7 @@ namespace Yio
                 }
             }
 
-            // 4. borrow_frame → backend.SyncFrame（backend 不调 borrow FFI，只消费 blob 做镜像渲染）。
-            //    ptr 在下帧 tick 前都有效（核心 reset 借出 buffer）；len=0 时 backend.SyncFrame 自检跳过。
+            // 帧数据由舞台持有，须在下一次推进前同步消费。
             nuint lenRaw = 0;
             byte* ptr = Native.yio_stage_borrow_frame(_stage, &lenRaw);
             _backend.SyncFrame((IntPtr)_stage, (IntPtr)ptr, (int)lenRaw);
@@ -200,11 +139,7 @@ namespace Yio
             _ctx._eventDemuxer.Pump(events, checked((int)count));
         }
 
-        /// <summary>
-        /// 注册字体进 Stage 字体表。bytes 喂 Rust（核心端 ttf-parser 测量 + 自绘字形产 atlas）。
-        /// family = 字体族名（CSS font-family 匹配键）；isDefault=true 设为 Rust FontTable 默认 fallback。
-        /// 多次调可注册多字体（Driver.Awake 后注入项目字体）。
-        /// </summary>
+        /// <summary>family 与页面的 font-family 对应。isDefault 将此字体设为默认字体。</summary>
         public void RegisterFont(string family, byte[] bytes, bool isDefault)
         {
             if (_stage == null) return;
@@ -217,10 +152,7 @@ namespace Yio
             }
         }
 
-        /// <summary>
-        /// 设全局字体回退链。families 中主字体缺字时按序 probe，首个含该字的补上（RmlUi fallback 模型）。
-        /// 空/null 清空回退。须在所有 RegisterFont 之后调（family 须已注册，未注册的 Rust 端静默跳过）。
-        /// </summary>
+        /// <summary>按顺序选择首个包含缺失字形的已注册字体族。空列表清除回退链。</summary>
         public void SetFallbackFamilies(IEnumerable<string> families)
         {
             if (_stage == null) return;
@@ -256,11 +188,7 @@ namespace Yio
             }
         }
 
-        /// <summary>
-        /// dump 整树 JSON（调 <see cref="Native.yio_stage_dump_scene"/>，UTF-8 marshal）。
-        /// Rust 侧拥有 C 串、下 tick 失效——立即消费。未 instantiate（scene=None）/ 已 Dispose → "[]"。
-        /// dev 调试桥用（unity-cli-loop execute-dynamic-code 经 Showcase.YioBridge 调），非冻结公共签名。
-        /// </summary>
+        /// <summary>返回当前节点树的 JSON，无场景时返回空数组。</summary>
         public string DumpSceneJson()
         {
             if (_stage == null) return "[]";
@@ -270,17 +198,11 @@ namespace Yio
             int n = (int)len;
             var buf = new byte[n];
             Marshal.Copy((IntPtr)ptr, buf, 0, n);
-            // FFI out_len 含尾部 NUL（as_bytes_with_nul）——剥掉，避免 JSON 末尾多 \0。
             if (n > 0 && buf[n - 1] == 0) n--;
             return Encoding.UTF8.GetString(buf, 0, n);
         }
 
-        /// <summary>
-        /// dump 可读树视图（#85）：每节点一行 tag#id.class (rect) + 文本（font/行高/行数/
-        /// 内容摘要）与滚动（viewport/content/overlap/pos）关键 resolved 值，ASCII 树缩进。
-        /// filter = id/class 子串（null/空 = 全量），只出命中子树——大 UI 不再全量肉眼扫。
-        /// Rust 侧拥有 C 串、下次调用覆盖——立即消费。未 instantiate / 已 Dispose → "(no scene)"。
-        /// </summary>
+        /// <summary>按 id 或 class 的子串筛选节点树。空筛选返回全树。</summary>
         public string DumpSceneTree(string filter = null)
         {
             if (_stage == null) return "(no scene)";
@@ -297,11 +219,6 @@ namespace Yio
             return Encoding.UTF8.GetString(buf, 0, n);
         }
 
-        /// <summary>
-        /// 建场景根（kind=div Container）并写 ctx._rootId。幂等（已建则跳过）。
-        /// 引导期（集成层 Awake/boot 尾）调一次；<see cref="Instantiate"/> 内部也会确保。
-        /// </summary>
-        /// <exception cref="InvalidOperationException">create_root 失败（stage 已释放 / kind 非 UTF-8）。</exception>
         public void EnsureSceneRoot()
         {
             if (_stage == null) return;
@@ -317,12 +234,7 @@ namespace Yio
             ctx._rootId = rootId;
         }
 
-        /// <summary>
-        /// 实例化模板组件挂到场景根下（引擎无关便捷封装：ensure root → instantiate FFI →
-        /// typed 包装 + eager 组件物化 → append 到 <see cref="UIContext.Root"/>）。
-        /// pkgName 必须已 LoadPackage；compPath 是 HTML 文件主干名（去 .html）。
-        /// </summary>
-        /// <exception cref="UIPackageException">pkg 未加载 / 组件不存在 / 场景未建。</exception>
+        /// <summary>从已加载包实例化组件并挂到场景根。compPath 使用去掉 .html 的组件路径。</summary>
         public Container Instantiate(string pkgName, string compPath)
         {
             if (_stage == null)

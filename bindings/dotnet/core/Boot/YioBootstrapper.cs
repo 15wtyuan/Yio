@@ -3,23 +3,17 @@ using System.Collections.Generic;
 
 namespace Yio
 {
-    /// <summary>从当前资源代读取清单、包和字体。找不到资源时返回 null。</summary>
+    /// <summary>从当前发布的游戏资源读取文件，缺少文件时返回 null。</summary>
     public interface IYioLoadSource
     {
-        /// <summary>读文本（atlas/{name}.atlas.json）。</summary>
         string ReadText(string relPath);
-        /// <summary>读任意字节（保留的通用口——特定种类走下面语义化方法）。</summary>
         byte[] ReadBytes(string relPath);
-        /// <summary>读包二进制（产物布局 ui/{pkgName}.pkg.bin）。</summary>
+        /// <summary>按逻辑包名读取 ui 目录中的 .pkg.bin 文件。</summary>
         byte[] ReadPackageBytes(string pkgName);
-        /// <summary>读字体字节（产物布局 fonts/{fontFile}，file 值已含扩展）。</summary>
+        /// <summary>字体文件名包含扩展名，路径相对于字体目录。</summary>
         byte[] ReadFontBytes(string fontFile);
     }
 
-    /// <summary>
-    /// 引导序列：load packages → parse atlas manifests → push image sizes。
-    /// 字体注册独立方法（共享宿主的 FontsRegistered 守卫是引擎资源层语义，归调用方）。
-    /// </summary>
     public sealed class YioBootstrapper
     {
         readonly YioHost _host;
@@ -33,11 +27,9 @@ namespace Yio
             _warn = warn ?? (_ => { });
         }
 
-        /// <summary>引导结果：图集 manifest 集（引擎侧据此 InitSprites 纹理懒加载）。</summary>
         public sealed class BootResult
         {
             public readonly List<AtlasManifest> Atlases;
-            /// <summary>成功 LoadPackage 的包数（缺包经 warn 报告、不阻断）。</summary>
             public int PackagesLoaded;
             internal BootResult(List<AtlasManifest> atlases, int packagesLoaded)
             {
@@ -46,13 +38,11 @@ namespace Yio
             }
         }
 
-        /// <summary>按 runtime manifest 引导：包 → 图集 manifest → 图尺寸下推。</summary>
+        /// <summary>缺少包或图集时报告警告后继续。已找到的包无法解析时抛出异常。</summary>
         public BootResult Boot(RuntimeManifest runtime)
         {
             if (runtime == null) throw new ArgumentNullException(nameof(runtime));
 
-            // 1. Load packages（typed LoadPackage path——失败抛 UIPackageException 穿透，
-            //    产物契约破裂阻断启动）。
             int loaded = 0;
             foreach (var pkgName in runtime.packages ?? new List<string>())
             {
@@ -66,7 +56,6 @@ namespace Yio
                     _warn($"Package not found: ui/{pkgName}.pkg.bin");
             }
 
-            // 2. Parse atlas manifests（单份缺失/损坏 warn 继续）。
             var atlases = new List<AtlasManifest>();
             foreach (var atlasName in runtime.atlases ?? new List<string>())
             {
@@ -80,8 +69,6 @@ namespace Yio
                 catch (Exception e) { _warn($"Failed to parse atlas/{atlasName}.atlas.json: {e.Message}"); }
             }
 
-            // 3. Push image sizes to core（一次 FFI，首 tick 前——核心用此算 Image 的
-            //    aspect-ratio + 闭包 known.w/h；只传元数据，纹理上传归引擎）。
             var sizes = MergeSpriteSizes(atlases);
             if (sizes.Count > 0)
             {
@@ -101,10 +88,7 @@ namespace Yio
             return new BootResult(atlases, loaded);
         }
 
-        /// <summary>
-        /// 注册 manifest 字体清单（family/file/default/fallback）+ 回退链。
-        /// 守卫（共享宿主已注册则跳过）归引擎调用方——那是资源宿主层语义。
-        /// </summary>
+        /// <summary>使用共享资源宿主时，由调用方保证字体只注册一次。</summary>
         public void RegisterFonts(RuntimeManifest runtime)
         {
             if (runtime?.fonts == null) return;
@@ -115,7 +99,6 @@ namespace Yio
                 byte[] bytes = _io.ReadFontBytes(rf.file);
                 if (bytes != null)
                     _host.RegisterFont(rf.family, bytes, rf.@default);
-                // Collect fallback families (registered or not — Rust side skips unregistered).
                 if (rf.fallback)
                     fallbacks.Add(rf.family);
             }
@@ -123,11 +106,7 @@ namespace Yio
                 _host.SetFallbackFamilies(fallbacks);
         }
 
-        /// <summary>
-        /// Merge all atlas manifests' sprite entries into a deduplicated list of (key, width, height).
-        /// Pure function — testable without any engine. Deduplication: first occurrence wins
-        /// (atlases ordered by manifest list order).
-        /// </summary>
+        /// <summary>按清单顺序合并图片尺寸。同名资源以首次出现为准。</summary>
         public static List<(string key, uint w, uint h)> MergeSpriteSizes(List<AtlasManifest> atlases)
         {
             var result = new List<(string, uint, uint)>();
