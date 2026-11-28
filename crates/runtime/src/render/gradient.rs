@@ -1,9 +1,9 @@
 //! 将 CSS 渐变的百分比和方向换算为当前盒子的像素坐标。
-//! 分段插值由背景着色器和文字的 CPU 字形角采样共用，两端的公式须一致。
+//! 背景和裁到字形的渐变共用着色器的分段插值。
 
 use crate::style::resolved::{GradCoord, Gradient, RadialExtent};
 
-/// 背景着色器和文字顶点采样共享的渐变参数。
+/// 背景着色器和文字着色器共享的渐变参数。
 #[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize)]
 pub struct GradientParams {
     /// 0 表示线性渐变，1 表示径向渐变。

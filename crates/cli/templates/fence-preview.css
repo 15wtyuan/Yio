@@ -16,3 +16,8 @@ input::placeholder, textarea::placeholder { color: #6c7080; opacity: 1; }
 
 input, textarea { appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
 textarea { resize: none; }
+
+[data-yio-font-ink] {
+  text-shadow: var(--yio-painted-shadow) !important;
+  -webkit-text-fill-color: var(--yio-painted-fill) !important;
+}

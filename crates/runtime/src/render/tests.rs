@@ -806,9 +806,7 @@ fn build_text_quad_scales_by_target_over_source() {
         &mut test_glyph_atlas(),
         &fonts48,
         &rect48,
-        &[],
-        None,
-        false,
+        &Default::default(),
     );
     let (fonts24, layout24, rect24) = build_text_fixture(24.0);
     let m24 = build_text_mesh(
@@ -816,9 +814,7 @@ fn build_text_quad_scales_by_target_over_source() {
         &mut test_glyph_atlas(),
         &fonts24,
         &rect24,
-        &[],
-        None,
-        false,
+        &Default::default(),
     );
     let w48 = quad_width(&m48);
     let w24 = quad_width(&m24);
@@ -868,18 +864,14 @@ fn measure_text_weight_bold_double_draws() {
         &mut test_glyph_atlas(),
         &fonts,
         &rect,
-        &[],
-        None,
-        false,
+        &Default::default(),
     );
     let m_bold = build_text_mesh(
         &layout_bold,
         &mut test_glyph_atlas(),
         &fonts,
         &rect,
-        &[],
-        None,
-        false,
+        &Default::default(),
     );
     assert_eq!(page_verts(&m_normal), 4, "1 glyph × 4 verts (normal)");
     assert_eq!(page_verts(&m_bold), 8, "bold 双绘 → 8 verts");
@@ -3323,6 +3315,7 @@ fn gradient_text_spans_whole_text_not_per_glyph() {
     n.style.font_size = 16.0;
     n.style.text_align = TextAlign::Left;
     n.style.background_clip_text = true;
+    n.style.color = [0.1, 0.2, 0.3, 0.4];
     n.style.background_gradient = Some(Gradient::Linear {
         angle_deg: 90.0,
         stops: vec![
@@ -3357,18 +3350,16 @@ fn gradient_text_spans_whole_text_not_per_glyph() {
         .iter()
         .find(|rn| matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 1))
         .expect("gradient text 应产出 program=1 base mesh");
-    let colors = match &text_rn.payload {
-        NodePayload::Mesh { colors, .. } => colors,
-        _ => unreachable!(),
+    let NodePayload::Mesh { verts, colors, .. } = &text_rn.payload else {
+        unreachable!()
     };
-    assert!(colors.len() >= 8, "两字应有 ≥8 顶点，实际 {}", colors.len());
-    let a_left_g = colors[0][1];
-    let b_left_g = colors[4][1];
-    assert!(
-        b_left_g - a_left_g > 0.2,
-        "整体渐变下右侧字左角色应更偏绿（G 差={:.2}）；每字独立渐变时两字左角色都=a，差=0",
-        b_left_g - a_left_g
-    );
+    assert!(colors.len() >= 8);
+    assert!(colors.iter().all(|color| *color == [0.1, 0.2, 0.3, 0.4]));
+    let g = &text_rn.gradient;
+    assert_eq!(g.stop_count, 2);
+    let left = super::gradient::sample_gradient(g, verts[0][0], verts[0][1]);
+    let right = super::gradient::sample_gradient(g, verts[4][0], verts[4][1]);
+    assert!(right[1] > left[1] + 0.2);
 }
 
 #[test]
@@ -3646,9 +3637,10 @@ fn build_text_packs_effects_into_meshes() {
         &mut test_glyph_atlas(),
         &fonts,
         &rect,
-        &effects,
-        None,
-        false,
+        &crate::style::resolved::ResolvedStyle {
+            text_effects: effects.to_vec(),
+            ..Default::default()
+        },
     );
     assert_eq!(m.effect.underlay[0].offset_x, 3.0);
     assert_eq!(m.effect.underlay[0].offset_y, 3.0);

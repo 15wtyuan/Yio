@@ -19,10 +19,10 @@ pub fn compile_rich_runs(
         .children
         .iter()
         .rev()
-        .map(|&id| (id, None, None))
+        .map(|&id| (id, None, None, false))
         .collect();
     let mut runs = Vec::new();
-    while let Some((id, span, link)) = work.pop() {
+    while let Some((id, span, link, underlined)) = work.pop() {
         let Some(node) = scene.get(id) else { continue };
         if node.style.taffy_style.display == taffy::Display::None {
             continue;
@@ -32,12 +32,12 @@ pub fn compile_rich_runs(
                 let text = scene.text_contents.get(&id).cloned().unwrap_or_default();
                 let owner = span.unwrap_or(id);
                 let style = &scene.get(owner).unwrap().style;
-                runs.push(run_from_style(
-                    style,
-                    RichKind::Text { text },
-                    link.unwrap_or(owner),
-                    link,
-                ));
+                let mut run =
+                    run_from_style(style, RichKind::Text { text }, link.unwrap_or(owner), link);
+                if underlined {
+                    run.deco.lines = TextDecoLines::UNDERLINE;
+                }
+                runs.push(run);
             }
             NodeKind::LineBreak => {
                 runs.push(run_from_style(&node.style, RichKind::Break, id, None));
@@ -55,11 +55,13 @@ pub fn compile_rich_runs(
             }
             NodeKind::TextElement | NodeKind::Link => {
                 let link = link.or((node.kind == NodeKind::Link).then_some(id));
+                let underlined =
+                    underlined || node.style.text_decoration == TextDecoration::Underline;
                 work.extend(
                     node.children
                         .iter()
                         .rev()
-                        .map(|&child| (child, Some(id), link)),
+                        .map(|&child| (child, Some(id), link, underlined)),
                 );
             }
             _ => {}

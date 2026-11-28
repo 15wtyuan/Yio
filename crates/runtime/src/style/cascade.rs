@@ -50,7 +50,10 @@ struct Visit {
     variables: Rc<VarEnv>,
 }
 
+const GLYPH_PROPERTIES: [&str; 3] = ["text-shadow", "-webkit-text-stroke", "font-effect"];
+
 struct Computed {
+    glyph_declared: [bool; 3],
     style: ResolvedStyle,
     inherited: InheritedSet,
     display_declared: bool,
@@ -73,6 +76,9 @@ impl Computed {
         };
         if apply_decl(&mut self.style, &decl.prop, &value) {
             self.inherited.0 |= inherited_bit(&decl.prop).unwrap_or(0);
+            if let Some(index) = GLYPH_PROPERTIES.iter().position(|p| *p == decl.prop) {
+                self.glyph_declared[index] = true;
+            }
             self.display_declared |= decl.prop == "display";
         } else if decl.prop == "transition" {
             self.warnings.push(format!(
@@ -88,6 +94,19 @@ impl Computed {
                 if self.inherited.0 & $bit == 0 { self.style.$field.clone_from(&parent.$field); }
             )+ }
         }
+        self.style.text_effects.extend(
+            parent
+                .text_effects
+                .iter()
+                .filter(|effect| {
+                    let index = GLYPH_PROPERTIES
+                        .iter()
+                        .position(|p| *p == effect.property())
+                        .unwrap();
+                    !self.glyph_declared[index]
+                })
+                .copied(),
+        );
         inherit!(INH_FONT_SIZE => font_size, INH_COLOR => color, INH_FONT_FAMILY => font_family,
             INH_FONT_WEIGHT => font_weight, INH_TEXT_ALIGN => text_align, INH_LINE_HEIGHT => line_height,
             INH_LINE_HEIGHT => line_height_px, INH_LETTER_SPACING => letter_spacing,
@@ -141,6 +160,8 @@ fn compute(
         layer.extend_from_slice(overrides);
     }
     let mut computed = Computed {
+        glyph_declared: GLYPH_PROPERTIES
+            .map(|p| base.text_effects.iter().any(|fx| fx.property() == p)),
         style: base.clone(),
         inherited: base.inherited_set,
         display_declared: false,

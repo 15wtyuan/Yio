@@ -229,7 +229,16 @@ pub fn resolve_inline_styles_with_diags(
                     ));
                 } else {
                     // 含变量的简写在运行时展开，后续轴声明须按原顺序重放。
-                    if deferred_overflow && is_overflow {
+                    if (deferred_overflow && is_overflow)
+                        || matches!(
+                            prop,
+                            "font-effect"
+                                | "text-shadow"
+                                | "-webkit-text-stroke"
+                                | "background-clip"
+                                | "-webkit-background-clip"
+                        )
+                    {
                         styles[idx]
                             .deferred_inline
                             .push(yio_core::style::dynamic::Declaration {

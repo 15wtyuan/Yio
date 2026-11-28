@@ -107,6 +107,11 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
             });
             Some(msg)
         }
+        CssValueParser::TextEffect => {
+            let mut style = yio_core::style::resolved::ResolvedStyle::default();
+            (!yio_core::style::mapping::apply_decl(&mut style, prop, value))
+                .then(|| format!("invalid {prop}: {value}. Use none, glow(radius [color]) or blur(radius)"))
+        }
         CssValueParser::BoxShadow => {
             if yio_core::style::mapping::parse_box_shadow(value).is_some() {
                 return None;

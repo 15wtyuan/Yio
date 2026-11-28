@@ -54,19 +54,32 @@ pub(crate) fn font_atlas_path(page: usize) -> String {
     format!("yio://font-atlas/p{page}")
 }
 
-/// 文字渐变以整段文字的盒子为参照，在每个字形的四个角取样。
-fn gradient_glyph_colors(
-    g: &crate::render::gradient::GradientParams,
-    glyph_x: f32,
-    glyph_advance: f32,
-    glyph_top: f32,
-    glyph_bottom: f32,
-) -> [[f32; 4]; 4] {
-    let bl = crate::render::gradient::sample_gradient(g, glyph_x, glyph_bottom);
-    let br = crate::render::gradient::sample_gradient(g, glyph_x + glyph_advance, glyph_bottom);
-    let tr = crate::render::gradient::sample_gradient(g, glyph_x + glyph_advance, glyph_top);
-    let tl = crate::render::gradient::sample_gradient(g, glyph_x, glyph_top);
-    [bl, br, tr, tl]
+fn clipped_glyph_background(
+    style: &crate::style::resolved::ResolvedStyle,
+    rect: &Rect,
+) -> gradient::GradientParams {
+    if !style.background_clip_text {
+        return Default::default();
+    }
+    let solid = style.background_color.unwrap_or([0.0; 4]);
+    let Some(source) = &style.background_gradient else {
+        let mut result = gradient::GradientParams::default();
+        result.stop_count = 1;
+        result.stops[0][..4].copy_from_slice(&solid);
+        return result;
+    };
+    let mut result = gradient::resolve_gradient(source, rect.w, rect.h);
+    for stop in &mut result.stops[..result.stop_count as usize] {
+        let behind = solid[3] * (1.0 - stop[3]);
+        let alpha = stop[3] + behind;
+        if alpha > 0.0 {
+            for c in 0..3 {
+                stop[c] = (stop[c] * stop[3] + solid[c] * behind) / alpha;
+            }
+        }
+        stop[3] = alpha;
+    }
+    result
 }
 
 fn src_size(image_sizes: &ImageSizeTable, path: &str) -> (f32, f32) {
@@ -712,6 +725,7 @@ pub(crate) fn bake_content_offset(
 }
 
 struct TextMeshes {
+    glyph_background: gradient::GradientParams,
     base: Vec<(u32, Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>)>,
     effect: EffectBlock,
 }
@@ -761,14 +775,10 @@ fn build_text_mesh(
     atlas: &mut GlyphAtlas,
     fonts: &crate::text::layout::FontTable,
     rect: &crate::scene::node::Rect,
-    text_effects: &[crate::text::font_effect::FontEffect],
-    background_gradient: Option<&crate::style::resolved::Gradient>,
-    background_clip_text: bool,
+    style: &crate::style::resolved::ResolvedStyle,
 ) -> TextMeshes {
     use std::collections::BTreeMap;
-    let grad_params =
-        background_gradient.map(|g| crate::render::gradient::resolve_gradient(g, rect.w, rect.h));
-    let effect = pack_effects(text_effects);
+    let effect = pack_effects(&style.text_effects);
     // 字形度量从轮廓起算，图集位图还包含距离场的留白。
     let pad = crate::text::atlas::GLYPH_PAD as f32;
     let mut base_pages: BTreeMap<u32, (Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>)> =
@@ -822,22 +832,7 @@ fn build_text_mesh(
                         p.1.push([r.u1, r.v1]);
                         p.1.push([r.u1, r.v0]);
                         p.1.push([r.u0, r.v0]);
-                        let quad_colors: [[f32; 4]; 4] = if background_clip_text {
-                            if let Some(p) = grad_params.as_ref() {
-                                let gx0 = g.x + g.bearing_x - pad_scaled;
-                                let gx1 = gx0 + r.px_w as f32 * scale;
-                                let gy0 = line.baseline - g.bearing_y - pad_scaled;
-                                let gy1 = gy0 + r.px_h as f32 * scale;
-                                gradient_glyph_colors(p, gx0, gx1 - gx0, gy0, gy1)
-                            } else {
-                                [run.color; 4]
-                            }
-                        } else {
-                            [run.color; 4]
-                        };
-                        for c in &quad_colors {
-                            p.2.push(*c);
-                        }
+                        p.2.extend([run.color; 4]);
                         p.3.extend_from_slice(&[
                             base,
                             base + 1,
@@ -849,7 +844,9 @@ fn build_text_mesh(
                     }
                 }
             }
-            if run.deco.lines.0 != 0 {
+            let underline = run.deco.lines.underline()
+                || style.text_decoration == crate::style::resolved::TextDecoration::Underline;
+            if underline || run.deco.lines.0 != 0 {
                 if let Some(x0) = run_x_start {
                     let solid = atlas.ensure_solid();
                     let face = fonts.font_by_id(run.font_id).face();
@@ -876,7 +873,7 @@ fn build_text_mesh(
                             .unwrap_or(run.font_size * 0.3);
                     let overline_y = line.y + deco_thick * 0.5;
                     let line_infos: [(f32, bool); 3] = [
-                        (underline_y, run.deco.lines.underline()),
+                        (underline_y, underline),
                         (strike_y, run.deco.lines.strike()),
                         (overline_y, run.deco.lines.overline()),
                     ];
@@ -964,7 +961,11 @@ fn build_text_mesh(
         .into_iter()
         .map(|(pg, (v, u, c, i))| (pg, v, u, c, i))
         .collect();
-    TextMeshes { base, effect }
+    TextMeshes {
+        base,
+        effect,
+        glyph_background: clipped_glyph_background(style, rect),
+    }
 }
 
 fn emit_deco_quad(
@@ -1046,7 +1047,11 @@ fn push_text_meshes(
     wm: [f32; 6],
     register_id_map: bool,
 ) {
-    let TextMeshes { base, effect } = meshes;
+    let TextMeshes {
+        base,
+        effect,
+        glyph_background,
+    } = meshes;
     if base.is_empty() {
         if register_id_map {
             id_to_pos.insert(n.id, nodes.len());
@@ -1070,7 +1075,7 @@ fn push_text_meshes(
             },
             effect,
             shadow_params: [0.0; 6],
-            gradient: crate::render::gradient::GradientParams::default(),
+            gradient: glyph_background,
             payload: NodePayload::Mesh {
                 verts: vec![],
                 uvs: vec![],
@@ -1109,7 +1114,7 @@ fn push_text_meshes(
             },
             effect,
             shadow_params: [0.0; 6],
-            gradient: crate::render::gradient::GradientParams::default(),
+            gradient: glyph_background,
             payload: NodePayload::Mesh {
                 verts: verts0.clone(),
                 uvs: uvs0.clone(),
@@ -1139,7 +1144,7 @@ fn push_text_meshes(
             reuse_key: 0,
             effect,
             shadow_params: [0.0; 6],
-            gradient: crate::render::gradient::GradientParams::default(),
+            gradient: glyph_background,
             payload: NodePayload::Mesh {
                 verts: verts.clone(),
                 uvs: uvs.clone(),
@@ -1424,15 +1429,7 @@ fn render_one_node(
                 if off_left != 0.0 || off_top != 0.0 {
                     bake_content_offset(&mut layout, off_left, off_top);
                 }
-                let meshes = build_text_mesh(
-                    &layout,
-                    atlas,
-                    fonts,
-                    rect,
-                    &n.style.text_effects,
-                    n.style.background_gradient.as_ref(),
-                    n.style.background_clip_text,
-                );
+                let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style);
                 push_text_meshes(
                     visible,
                     nodes,
@@ -1584,15 +1581,7 @@ fn render_one_node(
             if off_left != 0.0 || off_top != 0.0 {
                 bake_content_offset(&mut layout, off_left, off_top);
             }
-            let meshes = build_text_mesh(
-                &layout,
-                atlas,
-                fonts,
-                rect,
-                &n.style.text_effects,
-                n.style.background_gradient.as_ref(),
-                n.style.background_clip_text,
-            );
+            let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style);
             push_text_meshes(
                 visible,
                 nodes,
@@ -1759,15 +1748,7 @@ fn render_one_node(
                     );
                 }
             }
-            let meshes = build_text_mesh(
-                &layout,
-                atlas,
-                fonts,
-                &rect,
-                &n.style.text_effects,
-                n.style.background_gradient.as_ref(),
-                n.style.background_clip_text,
-            );
+            let meshes = build_text_mesh(&layout, atlas, fonts, &rect, &n.style);
             push_text_meshes(
                 visible,
                 nodes,

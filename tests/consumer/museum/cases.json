@@ -115,6 +115,11 @@
     {"click":"measure-type","checks":[{"id":"font-reading","text":"山川 / 48 px / 1 行"}]},
     {"click":"reset","checks":[{"id":"relative-height","size":[148,24]}]}
   ],
+  "T04": [
+    {"checks":[{"id":"plain","ink":{}},{"id":"solid","ink":{"paint":"solid"}},{"id":"over","ink":{"paint":"ink-over"}},{"id":"stroke","ink":{"paint":"stroke"}},{"id":"shadow","ink":{"paint":"shadow"}},{"id":"line","ink":{"paint":"line"}},{"id":"glow","ink":{"paint":"glow"}},{"id":"blur","ink":{"paint":"blur"}},{"id":"gradient","ink":{"paint":"gradient"}},{"id":"combined","ink":{"same":"plain"}}]},
+    {"click":"variant","checks":[{"id":"combined","ink":{"paint":"combined"}},{"id":"gradient","ink":{"paint":"gradient-box"}}]},
+    {"click":"reset","checks":[{"id":"gradient","ink":{"paint":"gradient"}},{"id":"combined","ink":{"same":"plain"}},{"id":"plain","ink":{}}]}
+  ],
   "T03": [
     {"checks":[{"id":"passage","size":[100,96]},{"id":"link-reading","text":"0 / 尚未选择"}]},
     {"tap":["passage",10,16],"checks":[{"id":"link-reading","text":"0 / 尚未选择"}]},

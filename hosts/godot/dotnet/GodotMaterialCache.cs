@@ -12,7 +12,12 @@ namespace Yio
         const string ClipUniforms = @"
 varying vec4 yio_vertex_color;
 varying vec2 yio_design_pos;
-void vertex() { yio_vertex_color = COLOR; yio_design_pos = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy; }
+varying vec2 yio_local_pos;
+void vertex() {
+    yio_vertex_color = COLOR;
+    yio_local_pos = VERTEX;
+    yio_design_pos = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
+}
 uniform vec4 clip_frame0[4];   // (A, C, Tx, shapeKind)
 uniform vec4 clip_frame1[4];   // (B, D, Ty, rectKind)
 uniform vec4 clip_rect[4];     // (w, h, poly_count, _)
@@ -117,7 +122,8 @@ void fragment() {
 
         const string SdfCode = @"
 shader_type canvas_item;
-" + ClipUniforms + @"
+" + ClipUniforms + GradCommon + @"
+uniform bool glyph_background = false;
 uniform float gradient_scale = 13.0;
 uniform float face_dilate = 0.0;
 uniform float outline_width = 0.0;
@@ -130,6 +136,12 @@ uniform vec4 glow_color = vec4(0.0);
 uniform float blur_width = 0.0;
 void fragment() {
     vec4 vcol = yio_vertex_color;
+    if (glyph_background) {
+        vec4 bg = grad_sample(yio_local_pos);
+        float behind = bg.a * (1.0 - vcol.a);
+        float alpha = vcol.a + behind;
+        vcol = vec4((vcol.rgb * vcol.a + bg.rgb * behind) / max(alpha, 1e-6), alpha);
+    }
     float d = texture(TEXTURE, UV).r;
     vec2 uv_dx = dFdx(UV);
     vec2 uv_dy = dFdy(UV);

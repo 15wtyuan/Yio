@@ -176,6 +176,7 @@ namespace Yio
         public float[] ColorMatrix(int row) => ReadParameters(row, FatCm, 20);
         public float[] EffectBlock(int row) => ReadParameters(row, FatEffect, 32);
         public float[] ShadowParams(int row) => ReadParameters(row, FatShadow, 6);
+        public bool HasGlyphPaintParameters(int row) => FatBlockOff(row, FatEffect) >= 0 || FatBlockOff(row, FatGrad) >= 0;
         public float[] GradParams(int row) => ReadParameters(row, FatGrad, 52);
 
         public int PathCount => PathTableLen >= 4 ? (int)ReadU32(PathTableOff) : 0;

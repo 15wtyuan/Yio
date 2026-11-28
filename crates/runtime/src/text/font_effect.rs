@@ -16,6 +16,16 @@ pub enum FontEffect {
     Blur { w: f32 },
 }
 
+impl FontEffect {
+    pub(crate) fn property(&self) -> &'static str {
+        match self {
+            Self::Shadow { .. } => "text-shadow",
+            Self::Stroke { .. } => "-webkit-text-stroke",
+            Self::Glow { .. } | Self::Blur { .. } => "font-effect",
+        }
+    }
+}
+
 fn hash_color<H: std::hash::Hasher>(h: &mut H, color: &[f32; 4]) {
     use std::hash::Hash;
     for c in color {

@@ -16,6 +16,15 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
     assert box, (specimen, step, name, "no visible ink")
     result["inkBounds"] = list(box)
     params = probe["ink"]
+    if "paint" in params:
+        def color_crop(index, node):
+            checks = cases[specimen][index]["checks"]
+            row = next(row for check, row in zip(checks, results[specimen][index], strict=True) if check["id"] == node)
+            with Image.open(frames / f"{specimen}-{index}.png") as frame:
+                return frame.convert("RGB").crop(tuple(round(v) for v in row["inkRect"]))
+        actual = color_crop(step, name)
+        plain = color_crop(0, "plain")
+        result["paint"] = measure_paint(actual, plain, params["paint"])
     if "left" in params:
         low, high = params["left"]
         assert low <= box[0] <= high, (specimen, step, name, "alignment", box)
@@ -37,3 +46,54 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
             assert mask.histogram()[255] > 1.05 * original.histogram()[255], (name, "weight")
         else:
             assert ImageChops.difference(mask, original).histogram()[255] > 20, (name, "font switch")
+
+def measure_paint(actual, plain, effect):
+    bg = (237, 242, 231)
+    points = [(x, y, actual.getpixel((x,y)), plain.getpixel((x,y)))
+              for y in range(actual.height) for x in range(actual.width)]
+    def near(a,b,tol=12):
+        return max(abs(x-y) for x,y in zip(a,b)) <= tol
+    def ink(c):
+        return not near(c,bg,40)
+    def outside(test):
+        return [(x,y) for x,y,(r,g,b),original in points if not ink(original) and test(r,g,b)]
+    if effect == "line":
+        longest = max(sum(ink(actual.getpixel((x,y))) for x in range(actual.width))
+                      for y in range(actual.height // 2, actual.height))
+        assert longest >= 54, (effect, longest)
+        return longest
+    if effect in ("stroke", "combined"):
+        red = lambda r,g,b: r > g + 58 and r > b + 55
+        outer = outside(red)
+        inside = sum(red(*c) and ink(original) for _,_,c,original in points)
+        assert len(outer) > (12 if effect == "combined" else 30) and inside > 30, (effect, "outline", len(outer), inside)
+    if effect in ("shadow", "combined"):
+        pixels = outside(lambda r,g,b: r > g + 45 and b > g + 28 and abs(r-b) < 65)
+        assert len(pixels) > 40, (effect, "shadow", len(pixels))
+        assert sum(x for x,y in pixels)/len(pixels) > actual.width / 2, (effect, "shadow direction")
+    if effect in ("glow", "combined"):
+        pixels = outside(lambda r,g,b: b > r + 20 and b > g + 6)
+        assert len(pixels) > 30, (effect, "halo", len(pixels))
+    if effect == "blur":
+        hard_before = sum(near(p,(24,56,43),28) for _,_,_,p in points)
+        hard_after = sum(near(c,(24,56,43),28) for _,_,c,_ in points)
+        assert hard_after * 2 < hard_before and len(outside(lambda r,g,b:r < 212)) > 100
+    if effect.startswith("gradient") or effect == "solid" or effect == "ink-over":
+        filled = effect == "gradient-box"
+        assert all((not near(actual.getpixel(p),bg)) == filled for p in
+                   [(2,2),(actual.width-3,2),(2,actual.height-3),(actual.width-3,actual.height-3)])
+        if effect == "gradient":
+            split = 0.37 * actual.width
+            for x,y,c,original in points:
+                if near(original, (24,56,43), 12) and abs(x - split) > 1:
+                    expected = (227,58,50) if x < split else (48,56,208)
+                    assert near(c,expected,20), (effect,x,y,c,expected)
+        if effect.startswith("gradient"):
+            red = [x for x,y,(r,g,b),_ in points if r > b + 45 and r > g + 50]
+            blue = [x for x,y,(r,g,b),_ in points if b > r + 40 and b > g + 50]
+            assert len(red) > 70 and len(blue) > 70 and max(red) < min(blue), (effect,len(red),len(blue))
+        elif effect == "solid":
+            assert sum(near(c,(0,100,94),18) for _,_,c,_ in points) > 270
+        else:
+            assert sum(near(c,(24,56,43),16) for _,_,c,_ in points) > 250
+    return effect

@@ -1776,7 +1776,7 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
         | "animation-play-state" => apply_animation_longhand(style, prop, value.trim()),
         "text-shadow" => {
             let shadows = parse_text_shadow(value);
-            if shadows.is_empty() {
+            if shadows.is_empty() && value.trim() != "none" {
                 return false;
             }
             // 更新文字阴影时保留其他文字效果。
@@ -1809,17 +1809,28 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             };
             style
                 .text_effects
+                .retain(|fx| fx.property() != "-webkit-text-stroke");
+            style
+                .text_effects
                 .push(crate::text::font_effect::FontEffect::Stroke { w, color });
             true
         }
         "font-effect" => {
-            let prev_len = style.text_effects.len();
-            for spec in value.split(',') {
-                if let Some(eff) = parse_font_effect(spec.trim()) {
-                    style.text_effects.push(eff);
-                }
-            }
-            style.text_effects.len() > prev_len
+            use crate::text::font_effect::FontEffect;
+            let effects: Option<Vec<_>> = if value.trim() == "none" {
+                Some(Vec::new())
+            } else {
+                split_top_level_commas(value)
+                    .into_iter()
+                    .map(parse_font_effect)
+                    .collect()
+            };
+            let Some(effects) = effects else { return false };
+            style
+                .text_effects
+                .retain(|e| !matches!(e, FontEffect::Glow { .. } | FontEffect::Blur { .. }));
+            style.text_effects.extend(effects);
+            true
         }
         "resize" => {
             // 围栏接受浏览器的 resize 声明，运行时没有拖拽尺寸手柄。
@@ -2305,28 +2316,21 @@ fn parse_one_box_shadow(s: &str) -> Option<BoxShadow> {
 
 fn parse_font_effect(s: &str) -> Option<crate::text::font_effect::FontEffect> {
     use crate::text::font_effect::FontEffect;
-    let s = s.trim();
-    if let Some(args) = s.strip_prefix("glow(").and_then(|x| x.strip_suffix(")")) {
-        let parts: Vec<&str> = args.split_whitespace().collect();
-        let w_raw = parts.first()?;
-        if w_raw.contains('%') {
-            return None;
-        }
-        let w = parse_number(w_raw.trim_end_matches("px"))?;
-        let color = parts
-            .get(1)
-            .and_then(|c| parse_color(c))
-            .unwrap_or([1.0, 1.0, 1.0, 1.0]);
-        Some(FontEffect::Glow { w, color })
-    } else if let Some(args) = s.strip_prefix("blur(").and_then(|x| x.strip_suffix(")")) {
-        let w_raw = args.trim();
-        if w_raw.contains('%') {
-            return None;
-        }
-        let w = parse_number(w_raw.trim_end_matches("px"))?;
-        Some(FontEffect::Blur { w })
-    } else {
-        None
+    let (name, args) = s.trim().split_once('(')?;
+    let args = split_top_level_ws(args.strip_suffix(')')?);
+    let width = args.first()?;
+    let w: f32 = width.strip_suffix("px").unwrap_or(width).parse().ok()?;
+    if !w.is_finite() || w < 0.0 {
+        return None;
+    }
+    match (name, args.as_slice()) {
+        ("blur", [_]) => Some(FontEffect::Blur { w }),
+        ("glow", [_]) => Some(FontEffect::Glow { w, color: [1.0; 4] }),
+        ("glow", [_, color]) => Some(FontEffect::Glow {
+            w,
+            color: parse_color(color)?,
+        }),
+        _ => None,
     }
 }
 

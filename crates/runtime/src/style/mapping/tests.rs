@@ -1325,6 +1325,28 @@ fn text_stroke_and_shadow_can_coexist() {
 }
 
 #[test]
+fn clearing_a_glyph_effect_preserves_the_other_paint_layers() {
+    let mut style = ResolvedStyle::default();
+    assert!(apply_decl(&mut style, "-webkit-text-stroke", "2px #abc"));
+    assert!(apply_decl(
+        &mut style,
+        "font-effect",
+        "glow(3px rgba(255, 0, 0, 0.5)), blur(2px)"
+    ));
+    assert!(apply_decl(&mut style, "text-shadow", "2px 3px #333"));
+    assert_eq!(style.text_effects.len(), 4);
+    let before = style.text_effects.clone();
+    for invalid in ["blur(-1px)", "glow(3px bad-color)", "blur(2px), typo(4px)"] {
+        assert!(!apply_decl(&mut style, "font-effect", invalid));
+        assert_eq!(style.text_effects, before);
+    }
+    assert!(apply_decl(&mut style, "font-effect", "none"));
+    assert!(apply_decl(&mut style, "text-shadow", "none"));
+    assert_eq!(style.text_effects.len(), 1);
+    assert_eq!(style.text_effects[0].property(), "-webkit-text-stroke");
+}
+
+#[test]
 fn font_effect_glow_with_color() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "font-effect", "glow(3px #ee9900)"));

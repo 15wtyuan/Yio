@@ -144,11 +144,7 @@ namespace Yio
         static bool NeedsItemMaterial(FrameBlob blob, int i, byte prog)
         {
             if (prog >= 3 && prog <= 7) return true;
-            if (prog != 1) return false;
-            float[] eb = blob.EffectBlock(i);
-            for (int k = 0; k < eb.Length; k++)
-                if (eb[k] != 0f) return true;
-            return false;
+            return prog == 1 && blob.HasGlyphPaintParameters(i);
         }
 
         void EnsureItemMaterial(int program, uint ctx)
@@ -195,11 +191,12 @@ namespace Yio
                 RenderingServer.MaterialSetParam(m, "shadow_sigma", sp[3]);
                 RenderingServer.MaterialSetParam(m, "shadow_inset", sp[4]);
             }
-            else if (prog == 6 || prog == 7)
+            if (prog == 1 || prog == 6 || prog == 7)
             {
                 float[] gp = blob.GradParams(i);
                 int n = Mathf.Min((int)gp[10], 8);
-                if (n < 1) n = 1;
+                if (prog == 1) RenderingServer.MaterialSetParam(m, "glyph_background", n > 0);
+                if (n < 1) return;
                 RenderingServer.MaterialSetParam(m, "grad_kind", gp[0]);
                 RenderingServer.MaterialSetParam(m, "grad_geom", new Vector4(gp[2], gp[3], gp[4], gp[5]));
                 RenderingServer.MaterialSetParam(m, "grad_geom2", new Vector4(gp[6], gp[7], gp[8], gp[9]));
