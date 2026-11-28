@@ -6,6 +6,14 @@
 .strip { display:flex; flex-direction:row; gap:14px; }
 .chip { width:82px; height:66px; display:flex; align-items:center; justify-content:center; background-color:#80b6a0; color:#132b24; font-size:24px; }
 .variant > .chip { background-color:#f0b43c; }
+.states { display:flex; flex-direction:row; gap:8px; }
+.states button { display:flex; width:86px; height:34px; align-items:center; justify-content:center;
+  border:3px solid #657a69; background-color:#80b6a0; color:#132b24; }
+.states > button:nth-child(2) { background-color:#b6a6c9; }
+.states button:hover { background-color:#70aed4; }
+.states button:active { background-color:#ef896b; }
+.states button:focus { border-color:#f4bd54; }
+.states button:disabled { background-color:#939b96; }
   </style>
 </head><body>
   <div class="sheet">
@@ -18,8 +26,9 @@
         <div><div class="chip" id="b">B</div></div>
         <div class="chip" id="c" style="background-color:#80b6a0">C</div>
       </div>
+      <div class="states"><button id="state-key">状态</button><button id="ordinal">第二项</button><button id="inactive" disabled>禁用</button></div>
     </div>
     <div class="controls"><button class="action" id="variant">切换选中类</button><button class="link" id="reset">复位</button></div>
-    <div class="notes"><div>加上类后 A 变金色。嵌套的 B 与有行内颜色的 C 保持绿色。再切换恢复原色。</div><div class="source">ui/museum/S02.html</div></div>
+    <div class="notes"><div>加上类后只有 A 变金。下排第二项按序号呈紫色，禁用项呈灰色。第一项悬停变蓝、按下变珊瑚色、获焦显示金边。</div><div class="source">ui/museum/S02.html</div></div>
   </div>
 </body></html>

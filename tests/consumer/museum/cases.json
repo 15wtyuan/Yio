@@ -154,6 +154,13 @@
     {"key":["ArrowRight",false],"checks":[{"id":"keys","text":"按键 2　松键 1"}]},
     {"click":"reset","checks":[{"id":"events","text":"按下 0　释放 0　点击 0"},{"id":"motion","text":"长按 0　开始 0　结束 0"},{"id":"pad","at":[3,3],"color":"80b6a0"}]}
   ],
+  "S02": [
+    {"mouse":["move","a",4,4],"checks":[{"id":"state-key","at":[6,6],"color":"80b6a0"},{"id":"ordinal","at":[6,6],"color":"b6a6c9"},{"id":"inactive","at":[6,6],"color":"939b96"}]},
+    {"mouse":["move","state-key",8,8],"checks":[{"id":"state-key","at":[6,6],"color":"70aed4"}]},
+    {"mouse":["down","state-key",8,8],"checks":[{"id":"state-key","at":[6,6],"color":"ef896b"},{"id":"state-key","at":[1,12],"color":"f4bd54","focus":"state-key"}]},
+    {"mouse":["up","state-key",8,8],"checks":[{"id":"state-key","at":[6,6],"color":"70aed4"}]},
+    {"mouse":["move","a",4,4],"checks":[{"id":"state-key","at":[6,6],"color":"80b6a0"},{"id":"state-key","at":[1,12],"color":"f4bd54"}]}
+  ],
   "I07": [
     {"click":"launch","checks":[{"id":"clicks","focus":"cancel"},{"id":"tray","at":[17,11],"color":"e1e9d9"}]},
     {"key":["Tab",true],"checks":[{"id":"clicks","focus":"confirm"}]},

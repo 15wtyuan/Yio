@@ -206,7 +206,8 @@ def main():
             report.update(specimen=id_, expected=cases[id_])
             report["godot"]["observed"] = native_cases[id_]
             report["chromium"]["observed"] = web_cases[id_]
-            (args.evidence / (id_+".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+            filename = "S02-states" if id_ == "S02" else id_
+            (args.evidence / (filename+".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
         compare_inputs(args.evidence, report)
         print(args.evidence)
 

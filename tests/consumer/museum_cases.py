@@ -12,6 +12,12 @@ def browser_cases(page, home, cases, evidence):
         touch = None
         states = []
         for step in steps:
+            if "mouse" in step:
+                action, id_, x, y = step["mouse"]
+                box = page.locator("#"+id_).bounding_box()
+                page.mouse.move(box["x"]+x, box["y"]+y)
+                if action == "down": page.mouse.down()
+                if action == "up": page.mouse.up()
             if "touch" in step:
                 if touch is None:
                     touch = page.context.new_cdp_session(page)
