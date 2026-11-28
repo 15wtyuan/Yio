@@ -1,19 +1,14 @@
-//! shelf 打包：SourceImage 列表 → atlas 页（RgbaImage）+ AtlasManifest。
-//! 复用 etagere（core 字体图集同款）。禁旋转/trim（轴对齐，对齐 Unity 侧包装约束）。
-
 use super::collect::SourceImage;
 use super::{AtlasManifest, SpriteEntry};
 use etagere::{size2, AtlasAllocator};
 use std::collections::BTreeMap;
 use yio_project::Atlas as AtlasCfg;
 
-/// 打包结果：清单 + 每页像素（caller 负责编码写盘）。
 pub struct PackedAtlas {
     pub manifest: AtlasManifest,
     pub pages: Vec<image::RgbaImage>,
 }
 
-/// 把一个图集的源图 shelf 打包成若干页。
 pub fn pack_atlas(atlas: &AtlasCfg, images: &[SourceImage]) -> Result<PackedAtlas, String> {
     let pad = atlas.padding as i32;
     let max = atlas.max_size;
@@ -23,7 +18,6 @@ pub fn pack_atlas(atlas: &AtlasCfg, images: &[SourceImage]) -> Result<PackedAtla
     let mut sprites: BTreeMap<String, SpriteEntry> = BTreeMap::new();
 
     for img in images {
-        // 单图 + padding 比页还大 → 明确报错（AI 可诉诸行动：调大 max_size 或用 standalone）。
         let need_w = img.w as i32 + pad * 2;
         let need_h = img.h as i32 + pad * 2;
         if need_w > max as i32 || need_h > max as i32 {
@@ -33,7 +27,6 @@ pub fn pack_atlas(atlas: &AtlasCfg, images: &[SourceImage]) -> Result<PackedAtla
             ));
         }
 
-        // standalone：每图独立成页；否则尝试塞进已有页，失败再开新页。
         let (page_idx, alloc) = if atlas.standalone {
             new_page(&mut pages, &mut allocators, max);
             let idx = pages.len() - 1;
@@ -95,7 +88,6 @@ pub fn pack_atlas(atlas: &AtlasCfg, images: &[SourceImage]) -> Result<PackedAtla
     })
 }
 
-/// 页文件名：第 0 页 `<name>.png`，其后 `<name>.<n>.png`。
 pub fn page_file_name(atlas_name: &str, idx: usize) -> String {
     if idx == 0 {
         format!("{atlas_name}.png")
@@ -113,7 +105,7 @@ fn new_page(pages: &mut Vec<image::RgbaImage>, allocators: &mut Vec<AtlasAllocat
     allocators.push(AtlasAllocator::new(size2(max as i32, max as i32)));
 }
 
-// Linear filtering samples half a texel outside each sprite at its edges.
+// 线性采样可能跨出边缘半个纹素，填充区复用边缘颜色以免串色。
 fn blit(page: &mut image::RgbaImage, src: &image::RgbaImage, x0: i32, y0: i32, edge: i32) {
     let (w, h) = (src.width() as i32, src.height() as i32);
     for y in -edge..h + edge {
@@ -156,9 +148,7 @@ mod tests {
         ];
         let packed = pack_atlas(&cfg(256, false), &images).unwrap();
         assert_eq!(packed.pages.len(), 1);
-        // 覆盖：每个输入都有条目。
         assert_eq!(packed.manifest.sprites.len(), 3);
-        // 不重叠：任意两 sprite 的像素 rect（由 uv×256 反推）不相交。
         let rects: Vec<[u32; 4]> = packed
             .manifest
             .sprites
@@ -184,7 +174,6 @@ mod tests {
 
     #[test]
     fn overflow_opens_new_page() {
-        // max=64, padding=2 → 每张 58x58+pad 只能塞一张/页 → 3 张 = 3 页。
         let images = vec![
             img("a.png", 58, 58),
             img("b.png", 58, 58),

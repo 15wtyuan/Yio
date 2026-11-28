@@ -1,18 +1,14 @@
-//! 收集 + 解码 atlas 源 PNG。递归扫 atlas.dirs，key = 相对工作区根路径。
-
 use std::path::Path;
 use yio_project::Atlas as AtlasCfg;
 
-/// 一张已解码的源图。
 pub struct SourceImage {
-    /// sprite_key = 图相对工作区根路径（正斜杠）。
+    /// 相对工作区根目录的路径，统一使用正斜杠。
     pub key: String,
     pub rgba: image::RgbaImage,
     pub w: u32,
     pub h: u32,
 }
 
-/// 递归扫 atlas.dirs 下所有 .png，解码 RGBA8。key 按字母序、去重。
 pub fn collect_pngs(workspace_root: &Path, atlas: &AtlasCfg) -> Result<Vec<SourceImage>, String> {
     let mut keys: Vec<String> = Vec::new();
     for dir in &atlas.dirs {
@@ -39,10 +35,9 @@ pub fn collect_pngs(workspace_root: &Path, atlas: &AtlasCfg) -> Result<Vec<Sourc
     Ok(out)
 }
 
-/// 递归收一个目录下的 .png，push 相对根 key。
 fn collect_dir(workspace_root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), String> {
     if !dir.is_dir() {
-        return Ok(()); // 目录不存在 → 空收集（上层报错留给交叉验证）
+        return Ok(());
     }
     for entry in std::fs::read_dir(dir).map_err(|e| format!("read_dir {}: {e}", dir.display()))? {
         let entry = entry.map_err(|e| format!("dir entry: {e}"))?;
@@ -73,7 +68,6 @@ mod tests {
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(tmp.join("assets/icons")).unwrap();
         std::fs::create_dir_all(tmp.join("assets/sub")).unwrap();
-        // 写两张 2x2 PNG。
         let img = image::RgbaImage::from_pixel(2, 2, image::Rgba([255, 0, 0, 255]));
         img.save(tmp.join("assets/icons/b.png")).unwrap();
         img.save(tmp.join("assets/sub/a.png")).unwrap();

@@ -1,5 +1,4 @@
-//! IrTree → core TemplateNode 桥。
-//! fence parse_template 停在 IrTree；本模块是第一处把 IrTree 翻译成 core 打包结构的代码。
+//! 将 HTML 节点和计算样式转换为可实例化的模板。
 
 use yio_core::asset::{ControlInit, EditInit, TemplateNode};
 use yio_core::scene::{
@@ -13,10 +12,7 @@ use yio_fence::ir::{IrElement, IrNodeKind, IrTree};
 use yio_fence::schema::tag::SemanticKind;
 use yio_fence::ParsedTemplate;
 
-/// 把一个组件 HTML 的 ParsedTemplate 翻译成 TemplateNode 树。
-///
-/// 单根契约：`parsed.tree.roots` 必须恰好 1 个（html/head/body 等 shell 标签已由 fence 剥除）。
-/// base_style = fence styles[ir_idx]（inherited_set 在 cascade 时 bake 进 styles）。
+/// 模板必须有一个根元素。
 pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
     if parsed.tree.roots.len() != 1 {
         return Err(format!(
@@ -90,9 +86,7 @@ pub(crate) fn lower_node(
     Ok(Some(template))
 }
 
-/// Translate fence-local keyframes into the core/pkg representation. Unsupported declarations
-/// remain intentionally absent from `AnimatableProps`; the fence accepts a broader visual CSS
-/// subset than the animatable channels, while malformed supported values are not invented.
+/// 仅将运行时能够插值的声明写入关键帧。
 pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRule> {
     fence_kfs
         .iter()
@@ -118,8 +112,6 @@ pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRul
                             "color" => {
                                 props.text_color = parse_color(&declaration.value);
                             }
-                            // #10 layout/box-shadow 通道（fence 端点校验已拦 auto/异域；
-                            // 理论不可达的解析失败按通道缺席处理，运行时该 stop 不参与）。
                             "width" => props.width = parse_anim_len(&declaration.value),
                             "height" => props.height = parse_anim_len(&declaration.value),
                             "flex-grow" => {
@@ -128,7 +120,7 @@ pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRul
                             "box-shadow" => {
                                 props.box_shadow = parse_box_shadow(&declaration.value);
                             }
-                            // per-stop timing（CSS 语义：作用于本 stop 到下一 stop 区段）
+                            // 缓动曲线作用于当前关键帧到下一个关键帧之间。
                             "animation-timing-function" => {
                                 timing = parse_ease(&declaration.value);
                             }
@@ -153,9 +145,6 @@ pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRul
         .collect()
 }
 
-/// keyframes 停靠点长度值 → AnimLen（`<n>px|%|vw|vh|vmin|vmax`，裸数字按 px——
-/// core parse_length 同语义）。fence 端点校验已拒 auto/异域，这里是值域提取；
-/// 不认识的形态返 None（该通道此 stop 缺席）。
 fn parse_anim_len(value: &str) -> Option<AnimLen> {
     let v = value.trim();
     for (suffix, domain) in [
@@ -181,11 +170,7 @@ fn parse_anim_len(value: &str) -> Option<AnimLen> {
     })
 }
 
-/// `<template>` 是 ListView item 蓝图：根必须为**恰好一个** ListItem
-/// 语义节点。作者写 `<div role="listitem">`（WAI-ARIA），经 resolve_semantic 落到
-/// `SemanticKind::ListItem`，故本校验按 **semantic** 判定而非字面 tag。主循环按
-/// IrTree 顺序建节点、不好回溯 template→child 关系，故做成独立前置遍历。零元素
-/// （如 `<template>text`）与多元素（如 `<template><div/><div/></template>`）均拒。
+/// 列表项模板必须恰好包含一个列表项根元素。
 pub(crate) fn validate_template_children(tree: &IrTree) -> Result<(), String> {
     for node in &tree.nodes {
         let IrNodeKind::Element(el) = &node.kind else {
@@ -214,8 +199,6 @@ pub(crate) fn validate_template_children(tree: &IrTree) -> Result<(), String> {
     Ok(())
 }
 
-/// SemanticKind → NodeKind（total）。rect-diff tag-map 导出（tests/rectdiff_tag_map.rs）
-/// 经此把 role→SemanticKind→NodeKind→tag 串成单源链，不再手抄。
 pub fn semantic_to_kind(s: SemanticKind) -> NodeKind {
     match s {
         SemanticKind::Container => NodeKind::Container,
@@ -244,8 +227,6 @@ pub fn semantic_to_kind(s: SemanticKind) -> NodeKind {
     }
 }
 
-/// SemanticKind → NodeKind（total，非静默）。
-/// None = 未识别标签 → Err（围栏门应已挡，防御性兜底）。
 pub(crate) fn map_semantic(el: &IrElement) -> Result<NodeKind, String> {
     match el.semantic {
         Some(s) => Ok(semantic_to_kind(s)),
@@ -263,12 +244,10 @@ pub(crate) fn attr(el: &IrElement, name: &str) -> Option<String> {
         .map(|a| a.value.clone())
 }
 
-/// attrs 通用属性仓（#8/#22）入库白名单：fence 校验过的 IDREF 型 aria 属性。
-/// 白名单定在打包侧单点（fence 认属性存在性/IDREF 有效性，这里定哪些进 pkg 持久化）。
-/// name 字典序排序保证打包字节确定性（同输入同字节，schema_lock 门的前提）。
+/// 模板保留需要按属性名读取的 ARIA 引用和组件 part。
 pub(crate) const ATTR_STORE_WHITELIST: &[&str] = &["aria-controls", "aria-labelledby", "part"];
 
-/// 从 HTML 元素提取白名单属性进通用属性仓（name 排序）。
+/// 按属性名排序，让相同输入产生相同的包字节。
 pub(crate) fn extract_attrs(el: &IrElement) -> Vec<(String, String)> {
     let mut attrs: Vec<(String, String)> = ATTR_STORE_WHITELIST
         .iter()
@@ -278,21 +257,6 @@ pub(crate) fn extract_attrs(el: &IrElement) -> Vec<(String, String)> {
     attrs
 }
 
-/// 按 NodeKind 从 HTML 属性提取控件初始值（打包期 bake 进 pkg.bin，instantiate 时读出）。
-///
-/// 属性源：**ARIA/data-***。控件一律 role 驱动，`<div role="progressbar"
-/// aria-valuenow="50">` 把初始值放在 ARIA（`aria-valuenow`、`aria-checked`、…）或
-/// `data-*`（`data-step`、`data-name`）里——围栏禁止 `<div>` 上出现 plain 属性。
-///
-/// 语义：
-/// - ProgressBar：始终产 Some。value 源缺席 = indeterminate（HTML 语义：浏览器把无 value
-///   的 progress 渲染为旋转动画）；value 缺省 0.0，max 缺省 100.0。
-/// - Slider：value 源缺席返回 None（运行时用默认值兜底）。
-/// - Toggle/RadioButton：始终产 Some，显式记录勾选状态（缺省 false）；radio name 缺省空串。
-/// - TextField：value 取元素文本内容（ARIA 无 textbox-value 属性）。
-/// - TextArea：value 取元素文本内容。
-/// - Dropdown：扫子树找首个被选中 option（`aria-selected="true"`），无则默认第 0 项；
-///   详见 [`dropdown_selected_index`]。
 pub(crate) fn extract_control_init(
     kind: NodeKind,
     el: &IrElement,
@@ -301,7 +265,7 @@ pub(crate) fn extract_control_init(
 ) -> Option<ControlInit> {
     match kind {
         NodeKind::ProgressBar => {
-            // value 源缺席 = indeterminate（先判 is_some 再 parse，否则 indeterminate 误判 false）。
+            // 缺少 value 表示不确定进度，显式的零表示已知进度。
             let value_attr = attr(el, "aria-valuenow");
             let indeterminate = value_attr.is_none();
             let value = value_attr
@@ -344,7 +308,6 @@ pub(crate) fn extract_control_init(
         }),
         NodeKind::RadioButton => Some(ControlInit::Radio {
             checked: bool_attr(el, "aria-checked"),
-            // data-name 承载 radio 分组（ARIA 无「radio 组名」属性）。
             name: attr(el, "data-name").unwrap_or_default(),
         }),
         NodeKind::TextField => Some(ControlInit::TextField(extract_edit_init_with_value(
@@ -360,28 +323,16 @@ pub(crate) fn extract_control_init(
             option_values: dropdown_option_values(ir_idx, tree),
         }),
         NodeKind::TabList => Some(ControlInit::TabList {
-            // 初始选中项 = 首个 aria-selected="true" 的 role=tab 直接子的序号；
-            // 无则默认第 0 项（与 Dropdown 默认选项同语义）。多重 aria-selected=true 取首个
-            // （作者失误，运行时不崩；选中态运行时从 selected_index 派生，与 aria-selected 解耦）。
             selected_index: tab_children(ir_idx, tree)
                 .iter()
                 .position(|t| bool_attr(t, "aria-selected"))
                 .unwrap_or(0) as u32,
-            // 激活模型：data-activation="manual" → 手动（方向键只移焦点、Enter/Space 提交）；
-            // 缺省/automatic → 自动。fence gate 已在 tablist 语义上校验值域。
             manual: attr(el, "data-activation").is_some_and(|v| v == "manual"),
         }),
-        // Tree 初始选中项（#8）= 首个 aria-selected="true" 的 treeitem 的**文档序序号**
-        //（先序 DFS 全子树，含折叠隐藏的）；无则 0（默认首项，与 Dropdown/TabList 同语义）。
-        // 序号口径与 runtime `tree_items_document_order` 对偶（两侧必须同步演化）。
+        // 初始选中项按文档顺序编号，必须与运行时树控件的遍历顺序一致。
         NodeKind::Tree => Some(ControlInit::Tree {
             selected_item: tree_selected_item(ir_idx, tree),
         }),
-        // Tree 条目初始态（#8）：**全部** treeitem 烘 TreeItem init。branch 的展开态取
-        // aria-expanded="true"（ARIA 可折叠元素缺省折叠）；leaf 恒 expanded=false。leaf
-        // 也须持态：指针激活的目标解析按控件态上溯（find_control_at 只认 ControlState），
-        // 无态叶子会被跳过落到父 branch——点叶子变成激活父分组（选中父 + 误折叠）。
-        // expanded 的读写/合成仍 branch-only（FFI 与 synth_aria_value 侧结构守卫）。
         NodeKind::TreeItem => Some(ControlInit::TreeItem {
             expanded: has_nested_treeitem(ir_idx, tree) && bool_attr(el, "aria-expanded"),
         }),
@@ -408,18 +359,10 @@ pub(crate) fn extract_control_init(
     }
 }
 
-/// Boolean state from an ARIA attribute (value `"true"`/`"false"`).
-///
-/// ARIA boolean attributes are value-driven: `aria-checked="true"` is on,
-/// `aria-checked="false"` is off. Absent or any other value means false.
 fn bool_attr(el: &IrElement, aria: &str) -> bool {
     attr(el, aria).is_some_and(|v| v == "true")
 }
 
-/// Build EditInit from a caller-supplied value plus the shared
-/// placeholder/maxlength/readonly sources (ARIA/data-*). TextField and TextArea
-/// differ only in where `value` comes from; the other three fields share one
-/// resolution path.
 fn extract_edit_init_with_value(el: &IrElement, value: String) -> EditInit {
     EditInit {
         value,
@@ -431,11 +374,7 @@ fn extract_edit_init_with_value(el: &IrElement, value: String) -> EditInit {
     }
 }
 
-/// Collect an element's direct text children into one string.
-///
-/// Used for TextArea/TextField initial values: role-driven `<div role="textbox">`
-/// carries its content as element text children (ARIA has no textbox-value
-/// attribute), matching the HTML `<textarea>` semantics.
+/// 文本域的初值来自直接子文本。
 fn collect_element_text(ir_idx: usize, tree: &IrTree) -> String {
     let mut out = String::new();
     for child_id in &tree.nodes[ir_idx].children {
@@ -446,14 +385,6 @@ fn collect_element_text(ir_idx: usize, tree: &IrTree) -> String {
     out
 }
 
-/// Dropdown initial selected option index.
-///
-/// A role-driven combobox nests `<div role="option">` inside a `role="listbox"`
-/// popup (a structural requirement enforced by control_structure_check), so the
-/// options are never direct children of the combobox. Matching by SemanticKind
-/// (OptionItem) and a subtree walk covers the layout in document order. Selection
-/// is `aria-selected="true"`; when none is selected the default is the first
-/// option (index 0).
 fn dropdown_selected_index(dropdown_idx: usize, tree: &IrTree) -> u32 {
     let mut selected: Option<u32> = None;
     let mut option_index: u32 = 0;
@@ -466,19 +397,13 @@ fn dropdown_selected_index(dropdown_idx: usize, tree: &IrTree) -> u32 {
     selected.unwrap_or(0)
 }
 
-/// Per-option `value` content attribute, in declaration order (same traversal
-/// as `dropdown_selected_index`). Absent attribute → `None` slot: the runtime
-/// SelectedValue/OptionItem.Value falls back to the option text (HTML
-/// semantics: an option without `value` submits its text).
+/// 缺少 value 的选项保留空值，使索引仍与选项列表对齐。
 fn dropdown_option_values(dropdown_idx: usize, tree: &IrTree) -> Vec<Option<String>> {
     let mut values = Vec::new();
     visit_options(dropdown_idx, tree, |el| values.push(attr(el, "value")));
     values
 }
 
-/// Pre-order DFS over descendant OptionItem-semantic elements in document order.
-/// Text children and non-option elements are skipped without advancing the option
-/// counter (the counter lives in the caller's closure).
 fn visit_options(root: usize, tree: &IrTree, mut visit: impl FnMut(&IrElement)) {
     let mut stack: Vec<usize> = tree.nodes[root]
         .children
@@ -496,10 +421,6 @@ fn visit_options(root: usize, tree: &IrTree, mut visit: impl FnMut(&IrElement)) 
     }
 }
 
-/// role=tab 直接子元素（TabList 结构契约要求 tablist 直接子里有 role=tab）。
-///
-/// 返回 IrElement 引用列表，按文档序——供初始 selected_index 推导按位置取序号。
-/// 只看直接子，与 control_structure_check 的 tablist→tab 契约字面对齐。
 fn tab_children(parent_idx: usize, tree: &IrTree) -> Vec<&IrElement> {
     tree.nodes[parent_idx]
         .children
@@ -511,9 +432,6 @@ fn tab_children(parent_idx: usize, tree: &IrTree) -> Vec<&IrElement> {
         .collect()
 }
 
-/// Tree 子树内全量 treeitem 的先序 DFS 序（#8）。runtime 侧
-/// `tree_items_document_order` 的打包期对偶——两侧遍历口径（先序、含折叠隐藏条目、
-/// 非 treeitem 中间层也下钻）必须一致，否则初始选中序号解析错位。
 fn tree_items_preorder(root_idx: usize, tree: &IrTree, out: &mut Vec<usize>) {
     for c in &tree.nodes[root_idx].children {
         let idx = c.0;
@@ -526,7 +444,6 @@ fn tree_items_preorder(root_idx: usize, tree: &IrTree, out: &mut Vec<usize>) {
     }
 }
 
-/// 首个 aria-selected="true" treeitem 的文档序序号；无则 0。
 fn tree_selected_item(root_idx: usize, tree: &IrTree) -> u32 {
     let mut items = Vec::new();
     tree_items_preorder(root_idx, tree, &mut items);
@@ -539,10 +456,7 @@ fn tree_selected_item(root_idx: usize, tree: &IrTree) -> u32 {
         .unwrap_or(0) as u32
 }
 
-/// 元素是否有直接 treeitem 子（#8）——branch 判定的打包期口径。与 runtime
-/// `is_branch`（直接 treeitem 子）严格同口径：声明契约是直接嵌套（无 group 包装层），
-/// 包了 wrapper 的嵌套条目两致判 leaf（静态渲染、无展开语义），不产生「打包认 branch、
-/// 运行时判 leaf」的分裂。
+/// 与运行时使用同一项定义，有直接 treeitem 子项时才是分支。
 fn has_nested_treeitem(root_idx: usize, tree: &IrTree) -> bool {
     tree.nodes[root_idx].children.iter().any(|c| {
         matches!(&tree.nodes[c.0].kind, IrNodeKind::Element(el)
@@ -572,8 +486,6 @@ mod tests {
 
     #[test]
     fn part_attr_stored_and_part_rule_kept_dynamic() {
-        // #57：part 属性入通用属性仓（::part 匹配的运行时值源）；含 ::part 的规则
-        // 照常进动态规则表（全部 <style> 规则运行时 rematch，part 臂在 core 消费）。
         let nodes = bridged(
             r#"<style>.hot::part(title) { color:#f39c12; }</style>
             <div><span part="title">T</span><span>NoMark</span></div>"#,
@@ -616,8 +528,6 @@ mod tests {
 
     #[test]
     fn template_root_role_listitem_ok() {
-        // role 驱动 ListView：作者写 <div role=list> > template > <div role=listitem>。
-        // validate_template_children 按 semantic（ListItem）判定，不挑字面 tag。
         let parsed = yio_fence::parse_template(
             r#"<style>[role="listitem"]{background:#ccc}</style><div role="list" data-fill="3"><template><div role="listitem" class="item"><span>x</span></div></template></div>"#,
             "test.html",
@@ -641,7 +551,6 @@ mod tests {
 
     #[test]
     fn template_with_two_listitem_errors() {
-        // template 根必须恰好一个 ListItem，两个是契约违反。
         let parsed = yio_fence::parse_template(
             r#"<div role="list"><template><div role="listitem">a</div><div role="listitem">b</div></template></div>"#,
             "test.html",
@@ -651,7 +560,6 @@ mod tests {
 
     #[test]
     fn template_with_only_text_errors() {
-        // 零元素（纯文本）也拒：根必须是 ListItem。
         let parsed = yio_fence::parse_template(
             r#"<div role="list"><template>just text</template></div>"#,
             "test.html",
@@ -661,24 +569,18 @@ mod tests {
 
     #[test]
     fn div_container_text_img_mapping_and_structure() {
-        // 根 div 设 display:flex：子是 flex item（不走 rich-text inline/block 分类），
-        // 避免 FenceMixedInlineBlock 拒载（div 块子 + img 语义 inline 子 = mixed）。
         let nodes = bridged(
             r#"<div class="root" id="r" style="display:flex"><div class="t">hi</div><img src="a.png" style="display:block"></div>"#,
         );
-        // [0] div Container root (parent=None, class=root, id=r)
         assert_eq!(nodes[0].kind, NodeKind::Container);
         assert_eq!(nodes[0].parent_idx, None);
         assert!(nodes[0].classes.contains(&"root".to_string()));
         assert_eq!(nodes[0].id_attr.as_deref(), Some("r"));
-        // [1] div Container (parent=0, class=t)
         assert_eq!(nodes[1].kind, NodeKind::Container);
         assert_eq!(nodes[1].parent_idx, Some(0));
-        // [2] "hi" TextNode (parent=1, content=hi) — Text 保留为独立子节点
         assert_eq!(nodes[2].kind, NodeKind::TextNode);
         assert_eq!(nodes[2].parent_idx, Some(1));
         assert_eq!(nodes[2].content.as_deref(), Some("hi"));
-        // [3] img Image (parent=0, src=a.png)
         assert_eq!(nodes[3].kind, NodeKind::Image);
         assert_eq!(nodes[3].parent_idx, Some(0));
         assert_eq!(nodes[3].src.as_deref(), Some("a.png"));
@@ -692,21 +594,16 @@ mod tests {
 
     #[test]
     fn template_element_enters_nodes() {
-        // template 子树是真实 pkg 节点（运行时克隆源），不再打包期丢弃。
         let nodes = bridged(r#"<div><template><div role="listitem">x</div></template></div>"#);
         assert_eq!(nodes[0].kind, NodeKind::Container);
         assert_eq!(nodes[1].kind, NodeKind::Template);
         assert_eq!(nodes[1].parent_idx, Some(0));
         assert_eq!(nodes[2].kind, NodeKind::ListItem);
         assert_eq!(nodes[2].parent_idx, Some(1));
-        // display:none 由 fence tag schema 铺底 → render/layout 自动剪整子树。
         assert_eq!(
             nodes[1].style.display_mode,
             yio_core::style::resolved::DisplayMode::None
         );
-        // 这才是真正驱动剪枝的字段：collect_display_none_subtree / taffy layout cut
-        // / hit-test 全都看 taffy_style.display。display_mode 是旁路标记，无消费者。
-        // 只断言 display_mode 会放过 css_resolve 漏写 taffy_style.display 的 bug。
         assert_eq!(nodes[1].style.taffy_style.display, taffy::Display::None);
     }
 
@@ -719,8 +616,6 @@ mod tests {
 
     #[test]
     fn draggable_mapped_from_html_attr() {
-        // draggable=true 打开 drag 事件链（HTML 声明面）；缺省与 "false" 都是关。
-        // auto 等非法值在 fence gate 已拒，bridge 侧非 "true" 一律按 false 兜底。
         let nodes = bridged(
             r#"<div><div draggable="true" id="d">drag me</div><div draggable="false" id="n"></div><div id="dft"></div></div>"#,
         );
@@ -743,8 +638,6 @@ mod tests {
 
     #[test]
     fn role_and_data_slot_extracted_into_template_node() {
-        // role 驱动语义分派 + data-slot 标识控件视觉部件：两个属性都须从 HTML 提取进 TemplateNode，
-        // 供 runtime RoleTable 查表。验证 bridge 是 HTML→pkg 的唯一入口不丢这两列。
         let nodes = bridged(
             r#"<style>[role="slider"]{background:#ddd}[data-slot="thumb"]{background:#444}</style><div role="slider"><div data-slot="thumb"></div></div>"#,
         );
@@ -760,7 +653,6 @@ mod tests {
 
     #[test]
     fn template_as_root_produces_template_node() {
-        // 根是 <template> 不再产空——它是合法节点，只是 display:none 不渲染。
         let nodes = bridged(r#"<template><div role="listitem">x</div></template>"#);
         assert_eq!(nodes[0].kind, NodeKind::Template);
         assert_eq!(nodes[0].parent_idx, None);
@@ -768,8 +660,6 @@ mod tests {
 
     #[test]
     fn tablist_aria_controls_and_initial_selected_extracted() {
-        // TabList：role=tablist 初始 selected_index 从 aria-selected="true" 的 tab 派生；
-        // 每个 role=tab 的 aria-controls 提取进 TemplateNode（runtime 据此关联 panel）。
         let nodes = bridged(
             r#"<style>[role="tab"]{color:#888}[role="tab"][aria-selected="true"]{color:#ff0000}</style>
             <div>
@@ -791,7 +681,6 @@ mod tests {
                 manual: false
             })
         );
-        // 每个 tab 的 aria-controls 落到 attrs 仓（按值定位 tab，避免 DFS 序硬编码）。
         fn attr_of<'a>(n: &'a yio_core::asset::TemplateNode, name: &str) -> Option<&'a str> {
             n.attrs
                 .iter()
@@ -812,13 +701,7 @@ mod tests {
 
     #[test]
     fn tree_init_extracts_selected_ordinal_and_branch_expansion() {
-        // 文档序（先序 DFS）：0=武器(expanded) 1=剑 2=弓 3=防具(collapsed) 4=盾。
-        // aria-selected="true" 在「弓」（序 2）→ ControlInit::Tree{selected_item:2}；
-        // branch aria-expanded 烘焙（武器 true / 防具缺省 false）；全部条目（含 leaf）持 init。
         let nodes = bridged(
-            // branch 的 label 走子元素（block 全边）——branch 条目宿主嵌套条目为 block 子，
-            // 纯文本 label 会触发 FenceMixedInlineBlock（真实树的 label 行也要组箭头/徽章，
-            // wrapper div 是自然写法）；leaf 纯文本天然合法。
             r#"<style>[role="treeitem"]{color:#888}</style>
             <div role="tree">
               <div role="treeitem" aria-expanded="true">
@@ -841,10 +724,6 @@ mod tests {
             Some(ControlInit::Tree { selected_item: 2 }),
             "aria-selected=true 的 treeitem 文档序序号进初始选中"
         );
-        // 全部 treeitem（branch + leaf）烘 TreeItem init：branch 判定 = 有直接
-        // treeitem 子（label 在 wrapper div 里不影响），展开态取 aria-expanded
-        //（武器 true / 防具缺省 false）；leaf 恒 expanded=false（持态供指针激活
-        // 目标解析——find_control_at 按控件态上溯，无态叶子会落到父 branch）。
         let inits: Vec<&yio_core::asset::TemplateNode> = nodes
             .iter()
             .filter(|n| matches!(n.control_init, Some(ControlInit::TreeItem { .. })))
@@ -860,7 +739,6 @@ mod tests {
         assert!(inits
             .iter()
             .any(|n| n.control_init == Some(ControlInit::TreeItem { expanded: false })));
-        // leaf（剑/弓/盾）无嵌套 treeitem → expanded 恒 false。
         let leaves = nodes
             .iter()
             .filter(|n| n.control_init == Some(ControlInit::TreeItem { expanded: false }))
@@ -873,7 +751,6 @@ mod tests {
 
     #[test]
     fn tree_init_selected_defaults_to_first_item() {
-        // 无 aria-selected="true" → 默认第 0 项（与 Dropdown/TabList 同语义）。
         let nodes = bridged(
             r#"<style>[role="treeitem"]{color:#888}</style>
             <div role="tree"><div role="treeitem">A</div><div role="treeitem">B</div></div>"#,
@@ -890,7 +767,6 @@ mod tests {
 
     #[test]
     fn tablist_initial_selected_defaults_to_zero_when_none_marked_true() {
-        // 无 aria-selected="true" → 默认第 0 项选中（与 Dropdown 默认选项同语义）。
         let nodes = bridged(
             r#"<style>[role="tab"]{color:#ff0000}</style>
             <div>
@@ -916,8 +792,6 @@ mod tests {
 
     #[test]
     fn tablist_manual_activation_extracted() {
-        // data-activation="manual" → ControlInit::TabList.manual（运行时激活模型烙印）；
-        // 显式 automatic 与缺省同值（false）。
         let manual = bridged(
             r#"<style>[role="tab"]{color:#ff0000}</style>
             <div><div role="tablist" data-activation="manual" style="display:flex">

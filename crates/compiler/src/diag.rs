@@ -1,38 +1,18 @@
-//! 打包器结构化诊断：围栏/打包错误与警告的统一载体。
-//!
-//! fence 库的诊断（`fence::Diagnostic`）在单文件内 collect-all；本模块把它与打包器
-//! 自产错误（组件注册、资源覆盖、重名等）拉平成同一结构 `PackDiagnostic`，供
-//! CLI 人类渲染 / `--format json` 机读 / GUI 呈现三端共用。失败的诊断列表携带
-//! collect-all 全量（含 warning）——AI 一轮修完 error 的同时能看到 warning。
-
 use serde::{Deserialize, Serialize};
 
-/// 打包器合成诊断码（非 fence `DiagnosticCode`；与围栏码同场输出，靠字符串区分）。
+/// 与围栏诊断一起输出的打包器诊断码。
 pub mod code {
-    /// 包内页面组件重名 / 注册表组件重名。
     pub const DUPLICATE_COMPONENT_NAME: &str = "DuplicateComponentName";
-    /// 组件文件名缺连字符（custom element 命名规则）。
     pub const COMPONENT_NAME_REQUIRES_HYPHEN: &str = "ComponentNameRequiresHyphen";
-    /// 组件模板非单一根元素。
     pub const COMPONENT_MULTIPLE_ROOTS: &str = "ComponentMultipleRoots";
-    /// 组件动画与宿主同名碰撞（warning：宿主优先）。
     pub const COMPONENT_KEYFRAMES_COLLISION: &str = "ComponentKeyframesNameCollision";
-    /// 字体文件缺失。
     pub const FONT_FILE_MISSING: &str = "FontFileMissing";
-    /// HTML 引用的图不在任何 atlas（覆盖缺失）。
     pub const SPRITE_MISSING_FROM_ATLAS: &str = "SpriteMissingFromAtlas";
-    /// 同一张图进了多个 atlas（覆盖冲突）。
     pub const SPRITE_ATLAS_CONFLICT: &str = "SpriteAtlasConflict";
-    /// 单图 + padding 超过图集单页上限。
     pub const ATLAS_IMAGE_OVERFLOW: &str = "AtlasImageOverflow";
-    /// 打包器通用错误：结构性错误暂无专属码时落此（bridge/子树校验等 String 错误）。
     pub const PACK_ERROR: &str = "PackError";
-    /// workspace 配置值域错误（design 分辨率 / match_mode 枚举）。
     pub const CONFIG_INVALID: &str = "ConfigInvalid";
-    /// 彩色边框与 background-image/gradient 共存（互斥渲染，边框不画）。
     pub const BORDER_BG_EXCLUSIVE: &str = "BorderBgExclusive";
-    /// 页面有 `data-fill`（运行时填充标记）但缺按页预览模拟脚本——人类预览
-    /// 将看到空列表。见 yio-preview skill。
     pub const PREVIEW_DATA_FILL_WITHOUT_SIM: &str = "PreviewDataFillWithoutSim";
 }
 
@@ -52,35 +32,23 @@ impl From<yio_fence::diagnostic::Severity> for Severity {
     }
 }
 
-/// 一条打包诊断：围栏诊断或打包器合成错误的统一形态。
-///
-/// 序列化字段是机读契约（`--format json` 的 diagnostics[] 元素），版本内只增不改。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PackDiagnostic {
     pub severity: Severity,
-    /// 短码：围栏码 = `DiagnosticCode` 的 Debug 名（字符串稳定）；合成码见 [`code`]。
+    /// 稳定的诊断标识，供 CLI、打包器和消费端匹配。
     pub code: String,
-    /// 产生诊断的组件名（页面名或 components/&lt;tag&gt;.html 的 tag）。
     pub component: String,
-    /// 源文件相对 workspace_root（正斜杠）。
+    /// 相对工作区根目录的源文件路径。
     pub file: String,
-    /// 1-based 行号。
+    /// 从 1 起算的行号。
     pub line: u32,
-    /// 1-based 列号。
+    /// 从 1 起算的列号。
     pub column: u32,
-    /// 人类可读主信息（含修复引导）。
     pub message: String,
-    /// help note 文案（围栏 diagnostic 带 `NoteKind::Help` 时）。
     pub help: Option<String>,
 }
 
 impl PackDiagnostic {
-    /// fence 诊断 → 打包诊断。
-    ///
-    /// file 优先取诊断自带的 `location.file`：外部 CSS（`<link rel="stylesheet">`）
-    /// 的诊断 file 是 CSS 的 workspace 相对路径（定位到 CSS 文件）；html 侧诊断的
-    /// file 即 html_rel。占位标签（`"<style>"`/`"<inline>"`，字符串单测直接调
-    /// `parse_style_block` 时出现）回落 `html_rel` 参数。
     pub fn from_fence(
         d: &yio_fence::diagnostic::Diagnostic,
         component: &str,
@@ -109,7 +77,7 @@ impl PackDiagnostic {
         }
     }
 
-    /// 打包器合成错误（非围栏来源）：无结构化位置，行列占位 1:1。
+    /// 没有源代码范围的打包错误定位到文件开头。
     pub fn synthetic_error(
         code: &str,
         component: &str,
@@ -128,7 +96,6 @@ impl PackDiagnostic {
         }
     }
 
-    /// 打包器合成 warning（非围栏来源）。
     pub fn synthetic_warning(
         code: &str,
         component: &str,
@@ -147,8 +114,6 @@ impl PackDiagnostic {
         }
     }
 
-    /// 渲染 CLI 文本（stderr）。error 用 rustc 风格 header；warning 沿用历史多行
-    /// 格式（message 含多句引导，逐行缩进保持视觉层级）——不破坏既有呈现习惯。
     pub fn render(&self) -> String {
         match self.severity {
             Severity::Error => {
@@ -181,20 +146,15 @@ impl PackDiagnostic {
     }
 }
 
-/// 构建失败：携带退出码语义 + collect-all 诊断全量。
-///
-/// 退出码契约（第一天锁定）：1 = 数据性失败（内容错误，输出里有全部诊断）；
-/// 2 = 工具性失败（用法/配置/io，修源文件解决不了）。
 #[derive(Debug, Clone, Serialize)]
 pub struct BuildFailure {
     pub exit_code: u8,
     pub message: String,
-    /// collect-all 全量（error + warning——失败时 warning 一并给出）。
+    /// 包含同次构建中收集到的错误和警告。
     pub diagnostics: Vec<PackDiagnostic>,
 }
 
 impl BuildFailure {
-    /// 工具性失败（exit 2）。
     pub fn config(message: impl Into<String>) -> Self {
         Self {
             exit_code: 2,
@@ -203,7 +163,6 @@ impl BuildFailure {
         }
     }
 
-    /// 数据性失败（exit 1）。
     pub fn validation(message: impl Into<String>, diagnostics: Vec<PackDiagnostic>) -> Self {
         Self {
             exit_code: 1,
@@ -214,7 +173,6 @@ impl BuildFailure {
 }
 
 impl From<String> for BuildFailure {
-    /// 子模块遗留的 `Result<_, String>` 错误（io/workspace 读取等）统一归工具性失败。
     fn from(s: String) -> Self {
         Self::config(s)
     }

@@ -1,7 +1,3 @@
-//! 自绘图集：读 PNG → shelf 打包 → atlas.png + atlas.json。
-//! 图集独立于包；sprite_key = 图相对工作区根路径（全局唯一）。
-//! 本模块的子模块 pack 做实际打包，本文件只定义清单格式。
-
 pub mod collect;
 pub mod pack;
 pub mod validate;
@@ -9,23 +5,19 @@ pub mod validate;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// atlas.json：一个图集的产物清单。后端读它建 sprite_key→UV 表。
-/// BTreeMap 保证 key 有序输出（AI diff 稳定）。
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct AtlasManifest {
-    /// 页 png 文件名（相对产物 atlas 目录，如 ["ui.png", "ui.1.png"]）。
+    /// 相对 atlas 产物目录的文件名。
     pub pages: Vec<String>,
-    /// sprite_key → 条目。
     pub sprites: BTreeMap<String, SpriteEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct SpriteEntry {
-    /// 该 sprite 所在页在 pages 中的索引。
     pub page: u32,
-    /// 归一化 UV [u0, v0, u1, v1]，直接喂后端线性映射。
+    /// 归一化纹理坐标，顺序为 [u0, v0, u1, v1]。
     pub uv: [f32; 4],
-    /// 原图像素尺寸 [w, h]（measure + 九宫格基准）。
+    /// 原图宽高，单位为像素，也是九宫格切分的基准。
     pub orig: [u32; 2],
 }
 

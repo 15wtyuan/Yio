@@ -1,17 +1,4 @@
-//! Custom Element 打包期展开：
-//!
-//! - **注册表 = Package 注册表**（「Package 注册表承担 customElements.define() 的角色」）：
-//!   每个 package dir 下 `components/` 子目录的 `*.html` 即组件，文件名 = 标签名
-//!   （必须含连字符）。未注册 hyphen 标签 / 无效 slot / 页面裸 `<slot>` / 展开环 → 打包错误。
-//! - **展开形状**：host 节点 kind=CustomElement（保留 `custom_tag` 字面量 + `component_scope`
-//!   位），组件模板根成为 host 第一个子。host 在页面作用域；内部归展开域（硬墙）。
-//! - **slot 投影**：组件模板里的 `<slot name=x>`（无 name = 默认 slot）在拼接位被移除，
-//!   替换为 host 的 `slot="x"` light 子（文档序）；无分配子时保留 fallback 原位拼接。
-//!   产物中不再有 NodeKind::Slot 节点——slot 是编译期糖。
-//! - **作用域规则**：每展开实例一条 (host idx, 组件动态规则) 锚定记录，随 pkg v35 的
-//!   PerComponentScopes 段走，instantiate 时按 scope_root=host 包装（Shadow DOM 隔离）。
-//! - **投影内容归组件作用域**（硬墙取舍）：light 子的 CSS/查找/id 都进展开域；
-//!   同一展开域内 light 子 id 与组件模板 id 撞车 → 打包错误。
+//! 组件在打包时展开。模板和填入 slot 的内容共享实例作用域，资源仍相对各自的源文件解析。
 
 use crate::bridge::{attr, lower_node, translate_keyframes, validate_template_children};
 use crate::diag::BuildFailure;
@@ -26,27 +13,23 @@ use yio_fence::ir::{IrNodeKind, IrTree};
 use yio_fence::schema::tag::SemanticKind;
 use yio_fence::ParsedTemplate;
 
-/// 一个注册组件：fence 已解析的模板 + 规则/动画 + 归一化 sprite 引用。
 pub struct ComponentDef {
     slots: HashSet<Option<String>>,
     pub parsed: ParsedTemplate,
     pub dynamic_rules: DynamicRuleTable,
     pub keyframes: Vec<KeyframesRule>,
-    /// img 引用（已按组件文件 html_rel 归一为 sprite_key）——仅被页面用到时进交叉验证。
+    /// 只校验被页面使用的组件所引用的图片。
     pub refs: Vec<String>,
     pub html_rel: String,
 }
 
-/// Custom Element 注册表（workspace 级：所有 package 的 components/ 目录并集）。
-/// `used` 走 RefCell：展开器持 `&ComponentRegistry`（展开中 immutably 借着组件定义），
-/// 用量登记在 walk 途中发生—— interior mutability 免去字段级借用拆分。
+/// 各包的组件共享同一注册表。
 pub struct ComponentRegistry {
     defs: HashMap<String, ComponentDef>,
     used: std::cell::RefCell<HashSet<String>>,
 }
 
 impl ComponentRegistry {
-    /// 空注册表（等价旧行为；页面级 `<slot>` 仍报错——slot 语义只在展开上下文成立）。
     pub fn empty() -> Self {
         ComponentRegistry {
             defs: HashMap::new(),
@@ -54,31 +37,21 @@ impl ComponentRegistry {
         }
     }
 
-    /// 注册条目迭代（名 → 定义）。preview 的 /api 数据面用（名字 → 源文件路径）。
     pub fn entries(&self) -> impl Iterator<Item = (&String, &ComponentDef)> {
         self.defs.iter()
     }
 
-    /// 该 html_rel 是否注册表组件文件本体。components/ 直收条目（build 侧
-    /// resolve_html_list）据此走组件语义 walk——slot 走 fallback、嵌套组件照常
-    /// 展开；否则按页面语义（light 上下文，slot 非法）。
+    /// 用源文件路径区分可独立实例化的组件与普通页面。
     pub fn is_component_file(&self, html_rel: &str) -> bool {
         self.defs.values().any(|d| d.html_rel == html_rel)
     }
 
-    /// 从 (名, HTML 源, html_rel) 构建注册表。单测/字符串入口。
-    ///
-    /// collect-all：单个组件的注册错误（fence Error / 命名 / 单根 / 子树校验）收集成
-    /// 诊断、跳过该组件、继续注册后续组件；循环结束若有 error 级诊断则整体失败——
-    /// 此时不会走到页面展开，未注册组件不产生连锁噪音。
     pub fn from_sources(
         sources: &[(String, String, String)],
     ) -> Result<(Self, Vec<crate::diag::PackDiagnostic>), BuildFailure> {
         Self::from_sources_with_css(sources, &|_| None)
     }
 
-    /// [`from_sources`] 带外部样式表加载器：组件文件里的 `<link rel="stylesheet">`
-    /// 由调用方按 workspace 相对路径提供内容（fence 不做 io）。
     pub fn from_sources_with_css(
         sources: &[(String, String, String)],
         load_css: &dyn Fn(&str) -> Option<String>,
@@ -100,7 +73,7 @@ impl ComponentRegistry {
         Ok((reg, diagnostics))
     }
 
-    /// 注册一个组件：任何错误 push 进 diagnostics 后返回（组件不注册），不中断循环。
+    /// 无效组件保留诊断并跳过注册，其他组件继续检查。
     fn register(
         &mut self,
         file_stem: String,
@@ -143,9 +116,8 @@ impl ComponentRegistry {
                 .map(|d| PackDiagnostic::from_fence(d, &file_stem, html_rel)),
         );
         if has_error {
-            return; // 围栏 Error：组件不注册（循环继续，后续组件诊断照常收集）
+            return;
         }
-        // 单根契约（与页面 bridge 同一条规则）：组件模板必须恰好一个根元素。
         if parsed.tree.roots.len() != 1 {
             diagnostics.push(PackDiagnostic::synthetic_error(
                 code::COMPONENT_MULTIPLE_ROOTS,
@@ -205,8 +177,6 @@ impl ComponentRegistry {
         self.defs.get(tag)
     }
 
-    /// 全部注册组件（名 → 定义）。跨文件检查（组件死规则警告）需要以注册表
-    /// 全量为被检面——页面树证据由调用方逐页聚合。
     pub fn iter(&self) -> impl Iterator<Item = (&String, &ComponentDef)> {
         self.defs.iter()
     }
@@ -215,7 +185,6 @@ impl ComponentRegistry {
         self.used.borrow_mut().insert(tag.to_string());
     }
 
-    /// 被页面实际用到的组件的 sprite 引用（未用组件是设计期存货，其缺图不阻断构建）。
     pub fn used_refs(&self) -> Vec<String> {
         let used = self.used.borrow();
         let mut out = Vec::new();
@@ -228,8 +197,6 @@ impl ComponentRegistry {
     }
 }
 
-/// 扫 workspace 所有 package 的 components/ 目录建注册表。目录不存在 = 跳过（可选设施）。
-/// 组件文件读取 io 错误归工具性失败（exit 2）；注册内容错误在 from_sources 内 collect-all。
 pub fn scan_component_registry(
     workspace_root: &Path,
     packages: &[yio_project::Package],
@@ -239,7 +206,7 @@ pub fn scan_component_registry(
         for dir in &pkg.dirs {
             let comp_dir = workspace_root.join(dir).join("components");
             let Ok(entries) = std::fs::read_dir(&comp_dir) else {
-                continue; // 无 components/ 目录 = 无组件，合法
+                continue;
             };
             let mut files: Vec<String> = entries
                 .flatten()
@@ -264,7 +231,6 @@ pub fn scan_component_registry(
             }
         }
     }
-    // 组件文件里的 <link rel="stylesheet"> 同页面待遇：按 workspace 相对路径读取。
     let load_css = |css_rel: &str| crate::read_css(workspace_root, css_rel);
     let (registry, diagnostics) = ComponentRegistry::from_sources_with_css(&sources, &load_css)?;
     let mut complete = HashSet::new();
@@ -326,35 +292,29 @@ fn detect_cycle<'a>(
     Ok(())
 }
 
-/// bridge_with_components 的产出。
 pub struct ExpansionOutput {
     pub nodes: Vec<TemplateNode>,
-    /// 每展开实例一条 (host 模板 idx, 组件动态规则)——进 pkg v35 PerComponentScopes。
+    /// 每个实例的局部规则都以宿主在模板中的索引为界。
     pub scopes: Vec<(usize, DynamicRuleTable)>,
-    /// 展开引入的组件 @keyframes（名字冲突由调用方按「宿主优先」裁决 + 警告）。
+    /// 组件动画与宿主同名时采用宿主定义。
     pub extra_keyframes: Vec<KeyframesRule>,
-    /// 相对工作区的资源路径，供图集归属校验。
     pub bg_refs: Vec<String>,
 }
 
-/// slot 分配表：slot 名（None = 默认 slot）→ host light 子的 IrNodeId 列表（文档序）。
+/// 默认插槽以 None 表示，同名投影按文档顺序保留。
 type SlotAssignment = HashMap<Option<String>, Vec<yio_fence::ir::IrNodeId>>;
 
 struct Walker<'a> {
     registry: &'a ComponentRegistry,
-    /// 展开栈（tag 名）——环检测：a 用 b 用 a 直接报错。
     stack: Vec<String>,
     scopes: Vec<(usize, DynamicRuleTable)>,
     extra_keyframes: Vec<KeyframesRule>,
-    /// 活跃展开域的 id 集合（每帧 = 组件模板 id + 拼接进来的 light 子 id）。
+    /// 同一实例中的模板 ID 和投影内容 ID 共享命名空间。
     id_frames: Vec<HashSet<String>>,
     nodes: Vec<TemplateNode>,
-    /// 归一 bg-image 时收集的 sprite_key（atlas 交叉验证）。
     bg_refs: Vec<String>,
 }
 
-/// 带组件注册表的 bridge：页面树 + 展开（host/投影/锚定规则）。
-/// 页面级 `<slot>` 在此报错（slot 语义只在组件模板内成立）。
 pub fn bridge_with_components(
     parsed: &ParsedTemplate,
     html_rel: &str,
@@ -377,8 +337,6 @@ pub fn bridge_with_components(
         bg_refs: Vec::new(),
     };
     if registry.is_component_file(html_rel) {
-        // 独立组件文件条目（components/ 直收，运行时 Instantiate 按 Stem 克隆）：
-        // 组件语义但无 host/light 子——空分配表 = slot 全走 fallback。
         w.walk_component_file(parsed, html_rel)?;
     } else {
         w.walk_page(parsed, html_rel)?;
@@ -395,15 +353,12 @@ pub fn bridge_with_components(
 }
 
 impl<'a> Walker<'a> {
-    /// 走页面文件（或任意非展开上下文文件）。
     fn walk_page(&mut self, parsed: &ParsedTemplate, html_rel: &str) -> Result<(), String> {
         let root = parsed.tree.roots[0];
         self.walk_node(parsed, html_rel, root, None, false)
     }
 
-    /// 走独立组件文件条目（components/ 直收为可实例化模板，fgui 组件一等公民）：
-    /// 组件语义但无 host——空 slot 分配（无 light 子可投影，fallback 原位渲染）、
-    /// 嵌套组件经 expand_host 照常展开。根节点归实例化根作用域（同页面根）。
+    /// 独立实例化时没有宿主提供的内容，slot 使用自己的后备子节点。
     fn walk_component_file(
         &mut self,
         parsed: &ParsedTemplate,
@@ -423,8 +378,6 @@ impl<'a> Walker<'a> {
         )
     }
 
-    /// 走一个节点（页面文件或被投影的 light 子）。`in_projection` = 当前处于展开域内
-    ///（拼接进来的 light 子，id 须入当前帧检查）。
     fn walk_node(
         &mut self,
         parsed: &ParsedTemplate,
@@ -445,8 +398,6 @@ impl<'a> Walker<'a> {
                     return self.expand_host(parsed, html_rel, nid, parent_tpl, in_projection);
                 }
                 if el.semantic == Some(SemanticKind::Slot) {
-                    // 页面/light 子里的 <slot> 一律非法：slot 只能出现在组件模板里，
-                    // 且由投影路径消费（walk_component），不会走到这里。
                     return Err(format!(
                         "<slot> 只能出现在组件模板（components/ 目录）里；页面/light 子不支持 \
                         （{} 的 <{}>）",
@@ -462,8 +413,7 @@ impl<'a> Walker<'a> {
         }
     }
 
-    /// 走组件模板（展开上下文）：Slot 元素在拼接位被消费（不产节点），
-    /// 其余元素正常产出。`assignment` 是 host light 子分配表（消费式 remove）。
+    /// slot 只标记拼接位置，展开后由投影或后备节点取代。
     fn walk_component(
         &mut self,
         comp: &ParsedTemplate,
@@ -473,7 +423,6 @@ impl<'a> Walker<'a> {
         host_rel: &str,
         assignment: &mut SlotAssignment,
     ) -> Result<(), String> {
-        // 组件模板根挂 host 下（host 第一个子）。
         let root = comp.tree.roots[0];
         self.walk_component_node(
             comp,
@@ -516,12 +465,10 @@ impl<'a> Walker<'a> {
                     let key = attr(el, "name");
                     let kids = assignment.remove(&key).unwrap_or_default();
                     if !kids.is_empty() {
-                        // 投影：light 子（页面文件）拼到 slot 位，归组件展开域。
                         for &c in &kids {
                             self.walk_node(host_parsed, host_rel, c, parent_tpl, true)?;
                         }
                     } else {
-                        // fallback：slot 自身子（组件文件）原位拼接。
                         for &c in &node.children {
                             self.walk_component_node(
                                 comp,
@@ -538,8 +485,7 @@ impl<'a> Walker<'a> {
                     return Ok(());
                 }
                 if el.semantic == Some(SemanticKind::CustomElement) {
-                    // 嵌套组件：组件文件里再用 hyphen 标签——以当前组件文件为 light 上下文
-                    // 递归展开（环检测在 expand_host 内做）。
+                    // 嵌套使用组件时，外层组件文件是被投影内容的来源。
                     return self.expand_host(comp, comp_rel, nid, parent_tpl, true);
                 }
                 let tpl_idx = self.emit_node(comp, comp_rel, nid, parent_tpl, true)?;
@@ -560,8 +506,6 @@ impl<'a> Walker<'a> {
         }
     }
 
-    /// 展开 host：注册表查组件 → 发射 host 节点 → 计算分配 → 锚定规则/动画/id 帧 →
-    /// 走组件模板（投影感知）。
     fn expand_host(
         &mut self,
         page: &ParsedTemplate,
@@ -588,8 +532,6 @@ impl<'a> Walker<'a> {
             ));
         }
 
-        // host 节点：kind=CustomElement + custom_tag + component_scope；样式/id/class 取
-        // 页面文件（host 在页面作用域——页面对 host 的选择器照常生效）。
         let host_idx = self.emit_node(page, page_rel, nid, parent_tpl, in_outer_scope)?;
         let host = &mut self.nodes[host_idx];
         host.custom_tag = Some(tag.clone());
@@ -610,7 +552,6 @@ impl<'a> Walker<'a> {
             assignment.entry(cname).or_default().push(c);
         }
 
-        // 扫组件模板的 slot 位（名字 → 位置），并校验分配合法性。
         for name in assignment.keys() {
             if !def.slots.contains(name) {
                 return Err(match name {
@@ -632,13 +573,9 @@ impl<'a> Walker<'a> {
         self.bg_refs.extend(def.refs.iter().cloned());
         self.extra_keyframes.extend(def.keyframes.iter().cloned());
 
-        // id 帧：组件模板元素与投影 light 子都在 emit 时入帧（双向撞车任一顺序可检；
-        // 不预填模板 id——预填会让模板自身元素的 insert 撞自己，凡带 id 的组件必误报）。
         self.id_frames.push(HashSet::new());
 
         self.stack.push(tag.clone());
-        // def（registry 不可变借）在本调用后不再使用——NLL 下借用在 mark_used 前结束，
-        // 后续 registry 可变借不冲突。
         self.walk_component(
             &def.parsed,
             &def.html_rel,
@@ -649,7 +586,6 @@ impl<'a> Walker<'a> {
         )?;
         self.stack.pop();
         self.id_frames.pop();
-        // 用量登记（used_refs 只统计被实际用到的组件，未用组件的缺图不阻断构建）。
         self.registry.mark_used(&tag);
         Ok(())
     }
@@ -767,7 +703,6 @@ mod tests {
         .expect_err("pack should fail")
     }
 
-    /// bridge 错误经诊断暴露（message 只带组件名，细节在 Error 级诊断里）。
     fn err_text(err: &crate::diag::BuildFailure) -> String {
         err.diagnostics
             .iter()
@@ -779,8 +714,6 @@ mod tests {
             )
     }
 
-    /// 组件 `<style>` 纯类规则墙外死代码（跨文件证据版）：规则写进组件、元素在
-    /// 页面 host 外 → FenceComponentRuleOutOfScope warning。
     #[test]
     fn registry_reports_the_closing_edge_of_a_component_cycle() {
         let dir = tempfile::tempdir().unwrap();
@@ -822,7 +755,6 @@ mod tests {
         assert_eq!(dead[0].file, "components/game-item-card.html");
     }
 
-    /// 运行时挂类（类名全库不出现，is-hover 类惯例）→ 静默，不误报。
     #[test]
     fn component_runtime_class_rule_silent() {
         let reg =
@@ -837,8 +769,6 @@ mod tests {
         );
     }
 
-    /// 展开 happy path：host（custom_tag + component_scope）+ 组件子树 + 锚定规则 +
-    /// slot 投影（light 子拼进 slot 位，fallback 丢弃）。
     #[test]
     fn expansion_happy_path() {
         let reg = registry_with(CARD_HTML);
@@ -848,18 +778,14 @@ mod tests {
         );
         let pkg = yio_core::asset::read_package(&pr.bytes).unwrap();
         let comp = pkg.components.get("page").unwrap();
-        // host = root 的第一个子
         let host = &comp.nodes[1];
         assert_eq!(host.kind, NodeKind::CustomElement);
         assert_eq!(host.custom_tag.as_deref(), Some("game-item-card"));
         assert!(host.component_scope);
         assert_eq!(host.id_attr.as_deref(), Some("c1"));
-        // 组件根 div.gic = host 第一个子；孙辈 = title fallback span（title slot 无分配）
         let gic = &comp.nodes[2];
         assert_eq!(gic.kind, NodeKind::Container);
         assert!(gic.classes.iter().any(|c| c == "gic"));
-        // fallback span（title 无 light 子 → fallback 保留）+ 投影 button（action slot）。
-        // 空白文本子（模板换行缩进）不计——与普通 bridge 同口径保留，但断言只数元素子。
         let kids: Vec<&TemplateNode> = comp
             .nodes
             .iter()
@@ -870,16 +796,13 @@ mod tests {
             kids.iter().all(|n| n.kind != NodeKind::Slot),
             "无 Slot 节点残留"
         );
-        // 锚定规则：一条，锚 host idx=1
         assert_eq!(comp.component_scopes.len(), 1);
         assert_eq!(comp.component_scopes[0].0, 1);
     }
 
-    /// named slot 无分配 → fallback 保留；有分配 → fallback 丢弃。
     #[test]
     fn slot_fallback_semantics() {
         let reg = registry_with(CARD_HTML);
-        // title 无 light 子 → fallback span 保留
         let pr = pack_page(
             &reg,
             r#"<div style="display:flex"><game-item-card></game-item-card></div>"#,
@@ -892,7 +815,6 @@ mod tests {
             .any(|n| n.classes.iter().any(|c| c == "gic-title"));
         assert!(has_fallback, "无分配 → fallback 保留");
 
-        // title 有 light 子 → fallback 丢弃
         let pr2 = pack_page(
             &reg,
             r#"<div style="display:flex"><game-item-card><span slot="title">我的卡</span></game-item-card></div>"#,
@@ -908,7 +830,6 @@ mod tests {
         );
     }
 
-    /// 默认 slot：无 slot 属性的 light 子 + 裸文本 → 默认 slot（无 name 的 slot）。
     #[test]
     fn default_slot_receives_unslotted_children() {
         let (reg, _) = ComponentRegistry::from_sources(&[(
@@ -936,7 +857,6 @@ mod tests {
         );
     }
 
-    /// 未注册 hyphen → 打包错误（UnregisteredCustomElement，main-design §7.4）。
     #[test]
     fn unregistered_custom_element_errors() {
         let reg = ComponentRegistry::empty();
@@ -951,7 +871,6 @@ mod tests {
         );
     }
 
-    /// light 子 slot 属性指向不存在的 slot 名 → 错误。
     #[test]
     fn invalid_slot_name_errors() {
         let reg = registry_with(CARD_HTML);
@@ -966,10 +885,9 @@ mod tests {
         );
     }
 
-    /// 无 slot 属性 light 子 + 组件无默认 slot → 错误。
     #[test]
     fn unslotted_child_without_default_slot_errors() {
-        let reg = registry_with(CARD_HTML); // 只有 name=title / name=action，无默认 slot
+        let reg = registry_with(CARD_HTML);
         let err = pack_page_err(
             &reg,
             r#"<div style="display:flex"><game-item-card><span>游离子</span></game-item-card></div>"#,
@@ -977,7 +895,6 @@ mod tests {
         assert!(err_text(&err).contains("默认"), "got: {}", err_text(&err));
     }
 
-    /// 页面级（非展开上下文）<slot> → 错误。
     #[test]
     fn page_level_slot_errors() {
         let reg = ComponentRegistry::empty();
@@ -992,7 +909,6 @@ mod tests {
         );
     }
 
-    /// 嵌套组件：组件文件里再用 hyphen 标签 → 递归展开，双层锚定规则。
     #[test]
     fn nested_components_expand() {
         let (reg, _) = ComponentRegistry::from_sources(&[
@@ -1021,13 +937,10 @@ mod tests {
             .filter(|n| n.kind == NodeKind::CustomElement)
             .count();
         assert_eq!(hosts, 3, "card-row host + 2 game-item-card hosts");
-        // 三个展开域锚定：card-row（页面树 idx 1）+ 两个内层 card（各自 host idx）
         assert_eq!(comp.component_scopes.len(), 3);
-        // 内层 host 的 component_scope 也置位
         assert_eq!(comp.nodes.iter().filter(|n| n.component_scope).count(), 3);
     }
 
-    /// 展开环（a 用 b 用 a）→ 错误。
     #[test]
     fn expansion_cycle_errors() {
         let (reg, _) = ComponentRegistry::from_sources(&[
@@ -1047,7 +960,6 @@ mod tests {
         assert!(err_text(&err).contains("环"), "got: {}", err_text(&err));
     }
 
-    /// 同展开域 id 撞车（light 子 id = 组件模板 id）→ 错误。
     #[test]
     fn scope_id_collision_errors() {
         let (reg, _) = ComponentRegistry::from_sources(&[(
@@ -1068,7 +980,6 @@ mod tests {
         );
     }
 
-    /// 组件文件名无连字符 → 注册表构建错误（合成诊断码 + 描述性 message）。
     #[test]
     fn component_name_requires_hyphen() {
         let err = match ComponentRegistry::from_sources(&[(
@@ -1088,7 +999,6 @@ mod tests {
         assert_eq!(diag.file, "components/widget.html");
     }
 
-    /// 组件名同名冲突 → 错误（合成诊断码 + 描述性 message）。
     #[test]
     fn duplicate_component_names_error() {
         let err = match ComponentRegistry::from_sources(&[
@@ -1114,8 +1024,6 @@ mod tests {
         assert!(diag.message.contains("duplicate"), "got: {}", diag.message);
     }
 
-    /// collect-all 回归：两个组件文件各含围栏 Error → 两条 error 诊断都在（修前首错
-    /// 即断只报第一个）。注册表阶段失败不走到页面展开，无未注册连锁噪音。
     #[test]
     fn registry_collects_errors_across_components() {
         let err = match ComponentRegistry::from_sources(&[
@@ -1147,7 +1055,6 @@ mod tests {
         );
     }
 
-    /// 同一组件多实例的 keyframes 重复展开：内容一致 → 静默去重，不逐实例告警。
     #[test]
     fn keyframes_identical_duplicates_silent() {
         let (reg, _) = ComponentRegistry::from_sources(&[(
@@ -1178,7 +1085,6 @@ mod tests {
         );
     }
 
-    /// 组件 keyframes 合并：不同名并入宿主；同名宿主胜 + warning。
     #[test]
     fn keyframes_merge_with_host_priority() {
         let (reg, _) = ComponentRegistry::from_sources(&[(
@@ -1204,7 +1110,6 @@ mod tests {
             1,
             "同名去重（宿主优先）"
         );
-        // fade 是宿主侧（to opacity 0）——宿主优先校验
         let fade = comp.keyframes.iter().find(|k| k.name == "fade").unwrap();
         let to_opacity = fade
             .stops
@@ -1212,7 +1117,6 @@ mod tests {
             .find(|s| matches!(s.selector, yio_core::scene::KeyframeStopSelector::To))
             .and_then(|s| s.props.opacity);
         assert_eq!(to_opacity, Some(0.0), "host fade wins (to opacity 0)");
-        // 同名碰撞 warning
         assert!(
             pr.warnings
                 .iter()
@@ -1222,7 +1126,6 @@ mod tests {
         );
     }
 
-    /// E2E：展开产物 instantiate 后 host 三标记 + 组件内部规则按域隔离 + 查找边界。
     #[test]
     fn expansion_end_to_end_instantiate() {
         let (reg, _) = ComponentRegistry::from_sources(&[(
@@ -1247,18 +1150,12 @@ mod tests {
             scene.get(host).unwrap().custom_tag.as_deref(),
             Some("game-item-card")
         );
-        // 页面级查找不穿透 host 内部，host 自身可命中
         assert_eq!(scene.find_node_by_id_in_subtree(root, "card"), Some(host));
         assert_eq!(scene.find_node_by_id_in_subtree(root, "title"), None);
-        // 组件内部规则按域包装
         let entries = &scene.dynamic_rules.entries;
         assert!(entries.iter().any(|e| e.scope_root == host));
     }
 
-    /// E2E：显式 flex 的 span 宿主 + slot 投影行 → 行元素以自身 display
-    /// 参与宿主布局（flex column 下各占一行），不被折进祖先 rich inline 流。
-    /// 修前：外层 div 把 flex-span 当 inline 子标 rich-text-block，投影行整棵折进
-    /// 一行 inline 流（"堆一起"），div 行更被防御性跳过而隐身。
     #[test]
     fn slot_rows_in_flex_span_stack_vertically() {
         let (reg, _) = ComponentRegistry::from_sources(&[(
@@ -1292,9 +1189,8 @@ mod tests {
         }
         let _frame = stage.tick_and_render();
         let scene = stage.scene.as_ref().unwrap();
-        // 页面级查找不穿透组件边界（作用域硬墙），从 host 往下查投影行。
-        let page_root = scene.get(root).unwrap().children[0]; // structural root > page root
-        let host = scene.get(page_root).unwrap().children[0]; // page root > host
+        let page_root = scene.get(root).unwrap().children[0];
+        let host = scene.get(page_root).unwrap().children[0];
         let atk = scene
             .find_node_by_id_in_subtree(host, "row-atk")
             .expect("row-atk 在展开域内可查");
@@ -1313,10 +1209,6 @@ mod tests {
         );
     }
 
-    /// draggable 属性经组件展开路径（bridge_with_components）烙进 pkg——页面元素与
-    /// 组件 host 两个构造点都提取。修前：expand 路径所有节点 draggable 硬编码
-    /// false（旧 bridge() 只有单测在用），HTML `draggable="true"` 打包即丢，
-    /// 运行时永远拖不动（#75 验收实锤）。缺省与 "false" 保持关。
     #[test]
     fn draggable_imprinted_through_expand_path() {
         let reg = registry_with(CARD_HTML);

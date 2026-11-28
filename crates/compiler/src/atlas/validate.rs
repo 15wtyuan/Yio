@@ -1,12 +1,8 @@
-//! 交叉验证：html 引用的图都能在某 atlas 找到（单向；atlas 里未引用的图合法——运行时动态图标）。
+//! 每张被模板引用的图片只能属于一个图集。图集也可包含游戏动态使用的图片。
 
 use super::AtlasManifest;
 use crate::diag::{code, PackDiagnostic};
 
-/// 验证每个被引用 sprite_key 恰好归属一个 atlas。`atlases` = [(atlas_name, manifest)]。
-///
-/// collect-all：每个违规 key 一条诊断，全量收集后返回（空 = 通过）——check/build
-/// 共享同一份结果，AI 一轮修全。file 用 sprite_key（即资源相对路径，可直接定位）。
 pub fn assign_and_validate(
     referenced: &[String],
     atlases: &[(String, &AtlasManifest)],
@@ -99,7 +95,6 @@ mod tests {
         assert_eq!(diags[0].code, "SpriteAtlasConflict");
     }
 
-    /// collect-all：缺失 + 冲突混合时两条都在（修前首错即断）。
     #[test]
     fn collects_all_violations() {
         let ui = manifest(&["a.png", "shared.png"]);
