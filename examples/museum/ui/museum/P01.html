@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>P01 · 颜色与渐变</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.rack { display:flex; flex-direction:row; gap:16px; flex-wrap:wrap; }
+.patch { width:112px; height:80px; background-color:#1f322d; }
+.solid { background:#f4bd54; }
+.linear { background-image:linear-gradient(90deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%); }
+.radial { background-image:radial-gradient(circle at 25% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%); }
+.variant .linear { background-image:linear-gradient(180deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%); }
+.variant .radial { background-image:radial-gradient(circle at 75% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%); }
+.alpha { background-color:rgba(255,255,255,0.0); }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P01</span></div>
+    <div class="intro"><div class="heading">颜色与渐变</div><div class="caption">三色标渐变与同色参考片</div></div>
+    <div class="work">
+      <div class="work-label">看金色、薄荷绿和珊瑚红标记的位置，再移动渐变方向与圆心。</div>
+      <div id="sample" class="rack"><div id="solid" class="patch solid"></div><div id="linear" class="patch linear"></div><div id="radial" class="patch radial"></div><div id="alpha" class="patch alpha"></div></div>
+    </div>
+    <div class="controls"><button class="action" id="variant">转向 / 移动圆心</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>横带起点与实色片同金色，中段是绿，末端是红。切换后由上往下排列，圆心从左四分之一移动到右四分之一。透明样片始终露出展台底色。</div><div class="source">ui/museum/P01.html</div></div>
+  </div>
+</body></html>

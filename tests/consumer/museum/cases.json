@@ -4,6 +4,10 @@
     {"click":"swap-bitmap","checks":[{"id":"fill","size":[96,96],"at":[48,4],"color":"ef896b"},{"id":"contain","at":[4,48],"color":"364b59"},{"id":"contain","at":[48,4],"color":"ef896b"},{"id":"cover","at":[48,4],"color":"80b6a0"},{"id":"cover","at":[48,48],"color":"f4bd54"}]},
     {"click":"toggle-background","checks":[{"id":"bg-width","at":[36,18],"color":"f4bd54"},{"id":"bg-width","at":[36,64],"color":"364b59"},{"id":"bg-stretch","at":[36,36],"color":"f4bd54"},{"id":"bg-contain","at":[4,64],"color":"364b59"},{"id":"bg-cover","at":[4,36],"color":"ef896b"},{"id":"bg-cover","at":[36,36],"color":"80b6a0"},{"id":"tile-both","at":[27,20],"color":"ef896b"},{"id":"tile-x","at":[27,4],"color":"ef896b"},{"id":"tile-x","at":[27,20],"color":"364b59"},{"id":"tile-y","at":[4,20],"color":"ef896b"},{"id":"tile-y","at":[27,20],"color":"364b59"},{"id":"tile-once","at":[27,4],"color":"364b59"},{"id":"tile-once","at":[53,0],"color":"1f322d"}]}
   ],
+  "P01": [
+    {"checks":[{"id":"solid","at":[8,8],"color":"f4bd54"},{"id":"linear","at":[6,40],"color":"f4bd54"},{"id":"linear","at":[56,40],"color":"80b6a0"},{"id":"linear","at":[104,40],"color":"ef896b"},{"id":"radial","at":[28,40],"color":"f4bd54"},{"id":"radial","at":[106,40],"color":"ef896b"},{"id":"alpha","at":[10,10],"color":"1f322d"}]},
+    {"click":"variant","checks":[{"id":"linear","at":[56,4],"color":"f4bd54"},{"id":"linear","at":[56,76],"color":"ef896b"},{"id":"radial","at":[84,40],"color":"f4bd54"},{"id":"radial","at":[6,40],"color":"ef896b"}]}
+  ],
   "S01": [
     {"checks":[{"id":"readout","text":"0"}]},
     {"click":"count","checks":[{"id":"readout","text":"1"}]},
