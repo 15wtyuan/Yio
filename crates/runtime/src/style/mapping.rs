@@ -1202,6 +1202,14 @@ fn apply_inset_side(style: &mut ResolvedStyle, idx: usize, value: &str) -> bool 
 pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
     let ts = &mut style.taffy_style;
     match prop.trim() {
+        "box-sizing" => {
+            ts.box_sizing = match value.trim() {
+                "content-box" => taffy::BoxSizing::ContentBox,
+                "border-box" => taffy::BoxSizing::BorderBox,
+                _ => return false,
+            };
+            true
+        }
         "width" => {
             apply_size_decl(&mut style.viewport.width, &mut ts.size.width, value);
             true

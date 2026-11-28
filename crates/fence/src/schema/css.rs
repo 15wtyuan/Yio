@@ -54,6 +54,12 @@ pub enum ShorthandKind {
 
 pub static CSS_PROPS: &[CssPropSpec] = &[
     CssPropSpec {
+        name: "box-sizing",
+        default: "content-box",
+        inherited: false,
+        parser: CssValueParser::Keyword(&["content-box", "border-box"]),
+    },
+    CssPropSpec {
         name: "width",
         default: "auto",
         inherited: false,

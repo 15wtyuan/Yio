@@ -83,6 +83,11 @@ fn property<'i>(name: &str, value: &mut Parser<'i, '_>) -> Result<Property, Erro
             "row" => Property::Row,
             _ => return Err(value.new_custom_error("expected row or column")),
         },
+        "box-sizing" => match value.expect_ident_cloned()?.to_ascii_lowercase().as_str() {
+            "content-box" => Property::ContentBox,
+            "border-box" => Property::BorderBox,
+            _ => return Err(value.new_custom_error("expected content-box or border-box")),
+        },
         "width" => Property::Width(pixels(value)?),
         "height" => Property::Height(pixels(value)?),
         "gap" => Property::Gap(pixels(value)?),

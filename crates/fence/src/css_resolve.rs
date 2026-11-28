@@ -11,8 +11,6 @@ use yio_core::style::syntax::DeclarationList;
 
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
     Some(match prop {
-        // Yio 的宽高使用 CSS content-box，padding 另计。
-        "box-sizing" => "Yio uses the CSS default content-box model: padding adds to the set width/height (width:420px with padding:22px renders 464px wide). There is no border-box switch — remove this declaration and subtract padding from width/height yourself.",
         "visibility" => "Yio has no visibility:hidden. To hide an element use `display:none` (removes layout space) or `opacity:0` (keeps space).",
         "cursor" | "outline" | "user-select" | "object-fit" => {
             "not supported by fence — remove this declaration."
@@ -469,23 +467,14 @@ mod tests {
     }
 
     #[test]
-    fn box_sizing_error_guides_to_removal() {
-        let r = crate::parse_template(r#"<div style="box-sizing:border-box"></div>"#, "t.html");
+    fn box_sizing_reports_unsupported_values() {
+        let r = crate::parse_template(r#"<div style="box-sizing:padding-box"></div>"#, "t.html");
         let d = r
             .diagnostics
             .iter()
-            .find(|d| d.code == DiagnosticCode::FenceUnknownCssProp)
+            .find(|d| d.code == DiagnosticCode::FenceBadCssValue)
             .expect("should error");
-        assert!(
-            d.message.contains("content-box"),
-            "msg should state the content-box contract (#116): {}",
-            d.message
-        );
-        assert!(
-            d.message.contains("subtract"),
-            "msg should guide the padding subtraction: {}",
-            d.message
-        );
+        assert!(d.message.contains("content-box") && d.message.contains("border-box"));
     }
 
     #[test]

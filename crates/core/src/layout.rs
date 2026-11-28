@@ -30,6 +30,8 @@ impl ComputedStyle {
             Property::Flex => self.layout.display = Display::Flex,
             Property::Row => self.layout.flex_direction = FlexDirection::Row,
             Property::Column => self.layout.flex_direction = FlexDirection::Column,
+            Property::ContentBox => self.layout.box_sizing = BoxSizing::ContentBox,
+            Property::BorderBox => self.layout.box_sizing = BoxSizing::BorderBox,
             Property::Width(n) => self.layout.size.width = Dimension::from_length(n),
             Property::Height(n) => self.layout.size.height = Dimension::from_length(n),
             Property::FlexGrow(n) => self.layout.flex_grow = n,

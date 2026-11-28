@@ -141,6 +141,7 @@ pub const INLINE_OPACITY: u64 = 1 << 31;
 pub const INLINE_Z_INDEX: u64 = 1 << 32;
 pub const INLINE_TEXT_DECORATION: u64 = 1 << 36;
 pub const INLINE_CURSOR: u64 = 1 << 37;
+pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 
 /// 返回可单独写入或撤销的行内属性位。
 pub fn inline_bit(prop: &str) -> Option<u64> {
@@ -148,6 +149,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         return Some(b);
     }
     match prop.trim() {
+        "box-sizing" => Some(INLINE_BOX_SIZING),
         "width" => Some(INLINE_WIDTH),
         "height" => Some(INLINE_HEIGHT),
         "min-width" => Some(INLINE_MIN_WIDTH),
@@ -572,6 +574,7 @@ pub(super) fn apply_inline_override(
     cpy!(overflow_wrap, INH_OVERFLOW_WRAP);
     cpy!(word_break, INH_WORD_BREAK);
     cpy!(text_wrap, INH_TEXT_WRAP);
+    cpy!(taffy_style.box_sizing, INLINE_BOX_SIZING);
     cpy_slot!(taffy_style.size.width, width, INLINE_WIDTH);
     cpy_slot!(taffy_style.size.height, height, INLINE_HEIGHT);
     cpy_slot!(taffy_style.min_size.width, min_width, INLINE_MIN_WIDTH);
