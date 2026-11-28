@@ -1,3 +1,5 @@
+The museum embeds face 0 of this collection as wqy-microhei.ttf so Chromium and Godot load the same outlines.
+
 wqy-microhei.ttc — 文泉驿微米黑 (WenQuanYi Micro Hei)
 ================================================================
 

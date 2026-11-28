@@ -5,6 +5,7 @@
   "packages": [{ "name": "museum", "dirs": ["museum"] }],
   "atlases": [{ "name": "reference", "dirs": ["reference"], "max_size": 512, "padding": 2 }],
   "fonts": [
-    { "family": "Museum Sans", "file": "fonts/wqy-microhei.ttc", "default": true }
+    { "family": "Museum Sans", "file": "fonts/wqy-microhei.ttf", "default": true },
+    { "family": "Museum Symbols", "file": "fonts/DejaVuSans.ttf", "fallback": true }
   ]
 }

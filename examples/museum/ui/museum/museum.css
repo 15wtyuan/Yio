@@ -1,6 +1,6 @@
 .sheet {
   display: flex; flex-direction: column; height: 100vh; overflow-y: auto;
-  background-color: #f0eee6; color: #20342f; font-family: Museum Sans; font-size: 17px;
+  background-color: #f0eee6; color: #20342f; font-family: Museum Sans, Museum Symbols; font-size: 17px;
 }
 .mast {
   display: flex; flex-direction: row; align-items: center; justify-content: space-between;
