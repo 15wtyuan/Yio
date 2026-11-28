@@ -1,0 +1,163 @@
+"""Check the M2 specimen index against the compiled fence and host declarations."""
+
+import argparse
+import csv
+import re
+import shlex
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+CATALOG = Path(__file__).resolve().parent
+ROOT = CATALOG.parents[1]
+FAMILIES = set("SLPTIACHE")
+REGISTRY_STATES = {"keep", "add", "remove"}
+
+
+def rows(name):
+    with (CATALOG / name).open(encoding="utf-8", newline="") as file:
+        yield from csv.DictReader(file, delimiter="\t")
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8-sig")
+
+
+def names(source, pattern):
+    matches = re.findall(pattern, source, re.MULTILINE)
+    if not matches:
+        raise ValueError(f"source inventory matched nothing: {pattern}")
+    return matches
+
+
+def section(source, pattern):
+    match = re.search(pattern, source, re.DOTALL)
+    if not match:
+        raise ValueError(f"source inventory missing section: {pattern}")
+    return match.group(1)
+
+
+def source_inventory():
+    command = ["cargo", "run", "--locked", "--quiet", "-p", "yio-fence", "--example", "catalog_schema"]
+    result = subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.PIPE,
+                            encoding="utf-8")
+    for line in result.stdout.splitlines():
+        family, item = line.split("\t")
+        yield family, item
+
+    # These registries are private to their Rust module or live in the managed host.
+    def entries(family, source, pattern):
+        return ((family, item) for item in names(source, pattern))
+
+    attr = section(read("crates/fence/src/schema/attr.rs"), r"fn is_global_attr\b[^\{]+\{(.*?)\n\}")
+    for item in names(attr, r'"([\w-]+)"'):
+        yield "global", item + "*" if item.endswith("-") else item
+
+    value_check = read("crates/fence/src/value_check.rs")
+    for family, array in [("filter", "FILTER_FNS"), ("transform", "TRANSFORM_FNS")]:
+        values = section(value_check, rf"const {array}:.*?=\s*&\[(.*?)\];")
+        yield from entries(family, values, r'"([\w-]+)"')
+    ease = section(read("crates/runtime/src/style/mapping.rs"), r"fn css_ease_keyword\b.*?\{(.*?)\n\}")
+    yield from entries("ease", ease, r'^\s*"([\w-]+)"\s*=>')
+    selector = section(read("crates/fence/src/css_rules.rs"),
+                       r"else if let Some\(r\) = rest\.strip_prefix\(':'\).*?match name \{(.*?)\n\s*other =>")
+    yield from entries("pseudo", selector, r'^\s*"([\w-]+)"\s*=>')
+    diagnostic = section(read("crates/fence/src/diagnostic.rs"), r"pub enum DiagnosticCode\s*\{(.*?)\n\}")
+    yield from entries("diagnostic", diagnostic, r"^\s*([A-Z]\w*),")
+    yield from entries("pack-diagnostic", read("crates/compiler/src/diag.rs"),
+                       r'^\s*pub const \w+: &str = "([\w]+)";')
+    bridge = read("crates/compiler/src/bridge.rs").split("#[cfg(test)]", 1)[0]
+    runtime_attrs = read("crates/fence/src/selector.rs").split("pub(crate) fn", 1)[0]
+    for item in sorted(set(names(bridge + runtime_attrs, r'"((?:aria|data)-[\w-]+)"'))):
+        yield "control-attr", item
+
+    events = read("bindings/dotnet/core/Public/Yio.EventType.cs")
+    yield from entries("event", events, r"^\s+([A-Z]\w*)\s*=\s*\d+,?")
+    nodes = read("bindings/dotnet/core/Public/Yio.Nodes.cs")
+    yield from entries("api-type", nodes,
+                       r"^    public (?:[\w]+ )*(?:class|struct) ([A-Z]\w*)")
+    for name in ["GodotStageDriver", "GodotWorld"]:
+        host = read(f"hosts/godot/dotnet/{name}.cs")
+        yield from entries("host", host, r"^        (?:\[Export\] )?public "
+                           r"(?:(?:virtual|override) )?[\w.,<>\[\]]+ (\w+)\s*(?=[(;={])")
+
+    cli = read("crates/cli/src/main.rs")
+    resources = read("crates/cli/src/resources.rs")
+    for prefix, code, enum in [("", cli, "Command"), ("package/", cli, "PackageEdit"),
+                               ("atlas/", resources, "AtlasCommand"), ("font/", resources, "FontCommand")]:
+        variants = section(code, rf"enum {enum}\s*\{{(.*?)\n\}}")
+        for variant in names(variants, r"^    ([A-Z]\w*)\s*[,({]"):
+            yield "cli", prefix + variant.lower()
+
+
+def check_legacy(directory, legacy):
+    if not (directory / "lab.html").is_file():
+        raise ValueError(f"legacy catalog not found: {directory}/lab.html")
+    pages = {p.stem for p in directory.glob("*.html") if p.stem != "lab"}
+    pages.update(f"components/{p.stem}" for p in (directory / "components").glob("*.html"))
+    lab = (directory / "lab.html").read_text(encoding="utf-8-sig")
+    chapters = names(lab, r'class="section-title">\s*(\d+)\s*·')
+    pages.update(f"lab#{chapter}" for chapter in chapters)
+    return [f"legacy chapter/page {item}: missing from one side of the crosswalk"
+            for item in sorted(legacy ^ pages)]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", action="store_true",
+                        help="also fail until every M2 registry addition/removal has landed")
+    parser.add_argument("--legacy", type=Path, metavar="PAGE_DIRECTORY",
+                        help="compare with pages and chapters of the original showcase checkout")
+    args = parser.parse_args()
+
+    errors = []
+    specimens = {}
+    legacy = set()
+    for row in rows("specimens.tsv"):
+        key = row["id"]
+        if not re.fullmatch(r"[SLPTIACHE][0-9]{2}", key) or key in specimens:
+            errors.append(f"invalid or duplicate ID: {key}")
+        if not all(row.values()):
+            errors.append(f"incomplete specimen: {key}")
+        specimens[key] = row
+        legacy.update(set(row["legacy"].split()) - {"—"})
+    if set(key[0] for key in specimens) != FAMILIES:
+        errors.append("the eight categories and engineering must all have specimens")
+
+    mapping = {}
+    for row in rows("coverage.tsv"):
+        key, state, family = row["id"], row["state"], row["family"]
+        if key not in specimens or state not in REGISTRY_STATES or not row["members"]:
+            errors.append(f"invalid coverage row: {row}")
+        for member in shlex.split(row["members"]):
+            entry = (family, member)
+            if entry in mapping:
+                errors.append(f"duplicate primary registration: {entry} ({mapping[entry][0]}, {key})")
+            mapping[entry] = (key, state)
+
+    actual = set(source_inventory())
+    pending = []
+    for family, item in sorted(actual - mapping.keys()):
+        errors.append(f"unassigned registry entry: {family} {item}")
+    for entry, (key, state) in mapping.items():
+        if entry not in actual and state == "keep":
+            errors.append(f"{key}: obsolete registration: {' '.join(entry)}")
+        if (state == "add" and entry not in actual) or (state == "remove" and entry in actual):
+            pending.append(f"{key}: {state} {' '.join(entry)}")
+
+    if args.legacy:
+        errors.extend(check_legacy(args.legacy, legacy))
+    if args.target:
+        errors.extend(pending)
+    for error in errors:
+        print(error, file=sys.stderr)
+    counts = Counter(key[0] for key in specimens)
+    print(f"{len(specimens)} specimen definitions {dict(counts)}; {len(actual)} current registry "
+          f"entries; {len(pending)} pending M2 registry changes; {len(errors)} errors.")
+    print("Registration only. Visual, input, runtime and device outcomes need execution evidence.")
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
