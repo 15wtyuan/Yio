@@ -8,7 +8,7 @@ use crate::bridge::translate_keyframes;
 use crate::diag::{code, BuildFailure, PackDiagnostic, Severity};
 use crate::expand::{bridge_with_components, ComponentRegistry};
 use std::path::Path;
-use yio_core::asset::{write_package_with_scopes, ComponentScopeInput, PackageInput, TemplateNode};
+use yio_core::asset::{try_write_package, ComponentScopeInput, PackageInput, TemplateNode};
 use yio_core::scene::KeyframesRule;
 use yio_core::style::dynamic::DynamicRuleTable;
 use yio_core::style::resolved::BorderStyle;
@@ -288,12 +288,13 @@ fn pack_components_inner(
             })
         })
         .collect();
-    let bytes = write_package_with_scopes(
+    let bytes = try_write_package(
         &PackageInput {
             components: comp_refs,
         },
         &scopes,
-    );
+    )
+    .map_err(|err| BuildFailure::validation(err.to_string(), diagnostics.clone()))?;
     Ok(PackResult {
         bytes,
         referenced_sprites: refs,

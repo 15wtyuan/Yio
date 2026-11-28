@@ -1320,3 +1320,30 @@ fn min_version_tracks_current() {
     );
     assert_eq!(MAX_VERSION, PKG_FORMAT_VERSION);
 }
+
+#[test]
+fn directory_counts_and_leftover_bytes_are_checked_before_publication() {
+    let mut bytes = two_comp_pkg_bytes();
+    bytes.extend_from_slice(&[1, 2]);
+    assert!(matches!(
+        read_package(&bytes),
+        Err(PkgError::UnexpectedData(_))
+    ));
+    bytes[12..16].copy_from_slice(&u32::MAX.to_le_bytes());
+    assert!(matches!(read_package(&bytes), Err(PkgError::Truncated(_))));
+}
+
+#[test]
+fn encoding_reports_unrepresentable_text() {
+    let mut entry = tn(NodeKind::TextNode);
+    entry.content = Some("a".repeat(1 << 16));
+    let rules = empty_rules();
+    let nodes = [entry];
+    let input = PackageInput {
+        components: vec![("title", &nodes, &rules, &[])],
+    };
+    assert!(matches!(
+        try_write_package(&input, &[]),
+        Err(PkgError::Limit("string exceeds 65535 bytes"))
+    ));
+}
