@@ -15,5 +15,4 @@ yio-core.workspace = true
 yio-project.workspace = true
 yio-runtime = { path = "../runtime" }
 yio-compiler = { path = "../compiler" }
-yio-runtime = { path = "../runtime" }
 yio-fence = { path = "../fence" }
