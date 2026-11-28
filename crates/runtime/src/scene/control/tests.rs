@@ -1623,7 +1623,7 @@ fn textarea_home_end_line_level() {
 
 #[test]
 fn textarea_nav_maps_cursor_through_masked_display() {
-    let (mut scene, id) = make_scene_with_textarea("●●\n●●");
+    let (mut scene, id) = make_scene_with_textarea("••\n••");
     scene.get_mut(id).unwrap().style.text_security =
         Some(crate::style::resolved::TextSecurity::Disc);
     if let Some(ControlState::TextArea(e)) = scene.controls.get_mut(id) {
@@ -1631,7 +1631,7 @@ fn textarea_nav_maps_cursor_through_masked_display() {
         e.cursor = 4;
     }
     let ctx = text_nav_context(&scene, id).expect("layout cached");
-    assert_eq!(ctx.display, "●●\n●●", "display = 掩码串");
+    assert_eq!(ctx.display, "••\n••", "display = 掩码串");
 
     let mut e = EditState::from_init("ab\ncd".into(), String::new(), 0, false);
     e.cursor = 4;

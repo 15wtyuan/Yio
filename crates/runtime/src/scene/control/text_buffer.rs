@@ -9,7 +9,7 @@ pub(super) fn selection(edit: &EditState) -> Range<usize> {
 
 pub fn mask_char(security: TextSecurity) -> char {
     match security {
-        TextSecurity::Disc => '●',
+        TextSecurity::Disc => '•',
         TextSecurity::Circle => '○',
         TextSecurity::Square => '■',
     }
