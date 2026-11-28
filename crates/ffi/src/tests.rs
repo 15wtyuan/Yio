@@ -1315,22 +1315,17 @@ fn ffi_get_control_readonly_text_and_number() {
 }
 
 /// blur：request_focus 后 focused_node 非 null；blur 后下 tick 清焦点（pending 消费）。
-/// 本测试只验 FFI rc=0 且 Stage.pending_focus_request 被置为 Some(None)。
 #[test]
-fn ffi_blur_sets_pending_none() {
+fn blur_releases_the_focused_node_on_the_next_tick() {
     let h = stage_new_with_dejavu(200.0, 100.0);
-    let root = yio_stage_create_root(h, b"div".as_ptr(), 3, b"".as_ptr(), 0);
+    let root = yio_stage_create_root(h, b"button".as_ptr(), 6, b"".as_ptr(), 0);
     yio_stage_request_focus(h, root);
-    // blur FFI 包装
-    let rc = yio_stage_blur(h);
-    assert_eq!(rc, 0, "blur rc");
-    // 验 pending_focus_request == Some(None)（下 tick 消费清焦点）
-    let sh = unsafe { &*h };
-    assert_eq!(
-        sh.stage.pending_focus_request,
-        Some(None),
-        "blur sets pending to Some(None)"
-    );
+    yio_stage_tick(h, 0.016);
+    assert_eq!(yio_stage_focused_node(h), root);
+    assert_eq!(yio_stage_blur(h), 0);
+    assert_eq!(yio_stage_focused_node(h), root);
+    yio_stage_tick(h, 0.016);
+    assert_eq!(yio_stage_focused_node(h), u64::MAX);
     yio_stage_free(h);
 }
 

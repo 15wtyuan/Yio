@@ -161,39 +161,11 @@ pub extern "C" fn yio_stage_set_control_text(
             }
         };
         let sh = unsafe { &mut *h };
-        let scene = match sh.stage.scene.as_mut() {
-            Some(s) => s,
-            None => return -1,
-        };
-        let id = NodeId(node_id);
-        let new_value = text.to_string();
-        // 原地改 EditState（get_mut），不重建 ControlState——重建为 TextField 会把 TextArea
-        // 节点改写成 TextField，破坏 ControlState/NodeKind variant 一致性不变量。同 control.rs
-        // on_text_pointer_down 的 in-place 改法。
-        let mut changed = false;
-        if let Some(ControlState::TextField(e) | ControlState::TextArea(e)) =
-            scene.controls.get_mut(id)
-        {
-            // 同值仍重置光标但不发事件。
-            if e.value != new_value {
-                e.value = new_value.clone();
-                e.cursor_visible = true;
-                e.cursor_timer = 0.0;
-                changed = true;
-            }
-            e.cursor = new_value.len();
-            e.anchor = e.cursor;
-            // value 被整体替换 → 抹掉正在进行的 composition（旧预提交文本失效）。
-            e.composition = None;
+        if sh.stage.set_control_text(NodeId(node_id), text) {
+            0
         } else {
-            return -1;
+            -1
         }
-        // ValueChanged 须在 get_mut 借用结束后产：if-let 块出来后 scene 借用（借 sh.stage.scene）
-        // 由 NLL 释放，方可另借 sh.stage.pending_events（不同字段）。
-        if changed {
-            yio_core::scene::control::emit_value_changed(&mut sh.stage.pending_events, id);
-        }
-        0
     })
 }
 

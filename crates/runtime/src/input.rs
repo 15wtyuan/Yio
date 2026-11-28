@@ -918,9 +918,18 @@ impl PointerState {
         None
     }
 
-    /// 消费本帧输入 → 产 EventRecord 序列。
     pub fn process(&mut self, scene: &mut Scene, events: &[PointerEvent]) -> Vec<UiEvent> {
-        let mut out: Vec<UiEvent> = Vec::new();
+        let mut out = Vec::new();
+        self.dispatch(scene, events, &mut out);
+        out
+    }
+
+    pub(crate) fn dispatch(
+        &mut self,
+        scene: &mut Scene,
+        events: &[PointerEvent],
+        out: &mut Vec<UiEvent>,
+    ) {
         let time_s = self.time_s; // 本地化避免 &mut self 与 &mut slot 借用冲突
                                   // stationary hover follow：本帧无事件的活跃槽刷新命中 + hover diff
                                   // （静止光标下元素移动 → :hover 刷新）。
@@ -929,7 +938,7 @@ impl PointerState {
             let active = i == 0 || self.slots[i].touch_id >= 0;
             if active && !used_touch_ids.contains(&self.slots[i].touch_id) {
                 self.slots[i].last_hit = hit_test(scene, self.slots[i].last_pos);
-                Self::hover_diff_slot(&mut self.slots[i], scene, &mut out);
+                Self::hover_diff_slot(&mut self.slots[i], scene, out);
             }
         }
         // longpress tick：每帧跑（含空事件 tick，此处先于 is_empty early-return）。
@@ -967,7 +976,7 @@ impl PointerState {
         if events.is_empty() {
             self.recompute_hovered(scene);
             self.recompute_active(scene);
-            return out;
+            return;
         }
         for ev in events {
             let slot_idx = match self.find_or_alloc_slot(ev) {
@@ -1187,7 +1196,7 @@ impl PointerState {
                             s.drag_follow(scroll_delta, DRAG_FOLLOW_ASSUMED_DT);
                         }
                     }
-                    Self::hover_diff_slot(slot, scene, &mut out);
+                    Self::hover_diff_slot(slot, scene, out);
                     for m in &slot.touch_monitors {
                         out.push(UiEvent::new(
                             *m,
@@ -1227,7 +1236,7 @@ impl PointerState {
                             Some(r) => ((ev.x - (r.x + r.w * 0.5)), (ev.y - (r.y + r.h * 0.5))),
                             None => (0.0, 0.0),
                         };
-                        Self::hover_diff_slot(slot, scene, &mut out);
+                        Self::hover_diff_slot(slot, scene, out);
                         continue; // grip 不走 drag/scroll/click 候选
                     }
                     slot.is_down = true;
@@ -1323,7 +1332,7 @@ impl PointerState {
                             })
                         })
                         .copied();
-                    focus_node(scene, focus_target, &mut out);
+                    focus_node(scene, focus_target, out);
                     if let Some(n) = hit {
                         if scene.get(n).is_some_and(|node| {
                             !node.interaction.flags.contains(NodeFlags::DISABLED)
@@ -1342,7 +1351,7 @@ impl PointerState {
                             ));
                         }
                     }
-                    Self::hover_diff_slot(slot, scene, &mut out);
+                    Self::hover_diff_slot(slot, scene, out);
                 }
                 PointerKind::Up | PointerKind::Canceled => {
                     if ev.kind == PointerKind::Canceled {
@@ -1455,7 +1464,7 @@ impl PointerState {
                     slot.scroll_candidate = None;
                     slot.scroll_gesture = 0;
                     slot.grip_dragging = false; // grip Up 清（不惯性）
-                    Self::hover_diff_slot(slot, scene, &mut out);
+                    Self::hover_diff_slot(slot, scene, out);
                     if slot_idx > 0 {
                         slot.touch_id = -1; // 释放触摸槽（鼠标不释放）
                     }
@@ -1464,7 +1473,6 @@ impl PointerState {
         }
         self.recompute_hovered(scene);
         self.recompute_active(scene);
-        out
     }
 
     /// click 目标判定。返 Click 应派发的节点；None=不产 Click。

@@ -1,16 +1,10 @@
-//! Stage 层：串起 parse → style → scene → layout → render 的端到端入口。
-//!
-//! 资源池模型：`load_package(name, bytes)` 进 `packages` 字典不建 scene；
-//! scene 由 `create_root`/`create_node` 建（动态树 API）。`tick_and_render` 跑
-//! solve + build_render_nodes。`render_json` serde 序列化产渲染 JSON。
+mod frame;
 
 use crate::event::UiEvent;
 use crate::input::{PointerEvent, PointerState};
-use crate::layout::solve;
+use frame::{FocusChange, FrameHistory, FrameInput};
 
-use crate::render::FrameData;
 use crate::scene::node::{NodeFlags, NodeId, Rect, Scene};
-use crate::style::dynamic::{rematch_pseudo_classes, sync_animation_players};
 use crate::style::resolved::OverflowMode;
 
 // 宿主经 Stage 命名空间消费光标决策（FFI 返回判别值）；裸 use 已在上方供本模块用。
@@ -39,63 +33,17 @@ pub enum MeasureTextError {
 
 pub struct Stage {
     pub scene: Option<Scene>,
-    /// 共享资源宿主（字体表 / 字形 atlas / 包池 / 图尺寸表 / 注册表代数）。
-    /// `new` 自建独占宿主（单 Stage 行为与拆分前一致）；`new_bound` 挂外部宿主——
-    /// 多 Stage 共享一份字体驻留与 glyph atlas。单线程 FFI 纪律：一个 Stage 的
-    /// tick/资源调用运行到完成才轮到下一个，RefCell 重入 = bug 探测器。
     pub host: std::rc::Rc<std::cell::RefCell<crate::host::ResourceHost>>,
-    /// 上次 tick 对账看到的宿主 `generation`。不等 = 宿主注册表变过（register_font /
-    /// set_fallback / set_image_sizes 都不经场景 mutation），tick 前强制文本失效重测。
     host_generation_seen: u64,
     pub root_size: (f32, f32),
-    /// viewport inset 四边 design px [top, right, bottom, left]（env(safe-area-inset-*)
-    /// 的取值源）。数值 = root 覆盖 unsafe 屏区的深度：Fit 贴物理边 → 真实 inset，
-    /// Letterbox → 恒 0。宿主经 FFI `yio_stage_set_safe_area` 按 adapt 结果注入；
-    /// 默认全 0（桌面/无刘海 = 无 unsafe 区）。与 root_size 同类：Stage 级环境输入，
-    /// 不从包来。（packages/image_sizes 等资源字段已迁 ResourceHost——#109 宿主分离。）
     pub safe_insets: [f32; 4],
-    /// 单指针状态机（hover/active 状态 + 命中 diff + 产事件）。
     pub pointer_state: PointerState,
-    /// set_input 缓存的本帧输入；tick_and_render 消费后 clear。
-    pub pending_input: Vec<PointerEvent>,
-    /// 本帧 tick 产出的事件序列（process 返回）；last_events/borrow_events 读。
-    pub last_events: Vec<UiEvent>,
-    /// set_key_input 缓存的本帧键盘输入；tick 消费后 clear。
-    pub pending_keys: Vec<crate::input::KeyEvent>,
-    /// set_text_input 缓存的本帧字符输入（UTF-32 codepoints，已 shift-mapped）。
-    /// tick 消费（插进聚焦 TextField/TextArea）后 clear。与 pending_keys 互补：
-    /// keydown 通道走物理键（KeyEvent），textinput 通道走可打印字符（已映射好的 codepoint）。
-    pub pending_text_input: Vec<u32>,
-    /// set_wheel_input 缓存的本帧滚轮输入；tick 消费（apply_wheel_to_hit）后 clear。
-    /// 累积式（extend，非 clear-then-set）——多组滚轮合并到一帧。
-    pub pending_wheel: Vec<crate::scroll::WheelEvent>,
-    /// 编程聚焦/清焦点请求（request_focus/blur tick 外调记，tick 最前消费）。
-    /// 外层 Some=有请求；内层 Some(id)=聚焦某节点 / None=清焦点。
-    pub pending_focus_request: Option<Option<NodeId>>,
-    /// FFI setter（set_control_text 等）产的事件缓冲。这些 setter 在 tick 外调用，
-    /// 不能直接写 last_events（下 tick 会 clear 覆盖）。tick_and_render 最前把它 drain
-    /// 进本帧 out，使 setter 产的事件在下一 tick 入 last_events（与 C# 读事件节奏一致）。
-    pub pending_events: Vec<UiEvent>,
-    /// tween 引擎（每 tick update 写 scene.anim + 产 complete 事件）。
     pub tweens: crate::tween::TweenManager,
-    /// advance_time stash 的本帧 dt（tick_and_render 消费，喂 tweens.update）。
-    pub pending_dt: f32,
-    /// 上帧每节点 (header_hash, payload_hash)（node_id 键）。跨 tick 持续，供
-    /// build_render_nodes 比较定 ChangeLevel。transient 不进 pkg（Stage 字段非 Scene 字段）。
-    /// reload/节点数变 → clear → 下帧全 dirty（无基线）。
-    pub prev_node_hashes: std::collections::HashMap<u64, (u64, u64)>,
-    /// A2 增量 render build 缓存（输入指纹 → 上帧产物）。present-set 签名变自动清空；
-    /// 新 scene 也清（ensure_scene）。transient 不进 pkg。
-    pub render_cache: crate::render::dirty::RenderBuildCache,
-    /// 单调帧号（每 tick +1）。增量指纹的 nonce（控件壳永不命中路径）。
-    pub frame_no: u64,
-    /// A2 增量开关（false = 每帧清空 render 缓存 = 全量重建，等价拆分前行为）。
-    /// A/B 对拍测试用（同脚本两 Stage 对比逐帧输出必须全等）。
     pub incremental_render: bool,
-    /// 全局 ListView 序号分配器（reuse_key 命名空间隔离用，见 list::encode_reuse_key）。
-    /// 每个 ListView 首次进入数据驱动模式时取一个唯 ordinal，确保多 List 的 slot reuse_key
-    /// 在场景级全局命名空间不冲突。Stage 持有（跨 tick 单调递增，重置场景也不回卷）。
     pub next_list_ordinal: u32,
+    input: FrameInput,
+    last_events: Vec<UiEvent>,
+    history: FrameHistory,
 }
 
 /// 加载包失败的结构化错误。版本错配单列——宿主须给「Unity 包与 yio.exe 同版本
@@ -176,18 +124,10 @@ impl Stage {
             root_size,
             safe_insets: [0.0; 4],
             pointer_state: PointerState::new(),
-            pending_input: Vec::new(),
+            input: FrameInput::default(),
             last_events: Vec::new(),
-            pending_keys: Vec::new(),
-            pending_text_input: Vec::new(),
-            pending_wheel: Vec::new(),
-            pending_focus_request: None,
-            pending_events: Vec::new(),
+            history: FrameHistory::default(),
             tweens: crate::tween::TweenManager::new(),
-            pending_dt: 0.0,
-            prev_node_hashes: std::collections::HashMap::new(),
-            render_cache: crate::render::dirty::RenderBuildCache::default(),
-            frame_no: 0,
             incremental_render: true,
             next_list_ordinal: 0,
         })
@@ -353,8 +293,8 @@ impl Stage {
 
     /// 缓存本帧指针输入（tick 前调；覆盖式——每帧全量替换 pending_input）。
     pub fn set_input(&mut self, events: &[PointerEvent]) {
-        self.pending_input.clear();
-        self.pending_input.extend_from_slice(events);
+        self.input.pointers.clear();
+        self.input.pointers.extend_from_slice(events);
     }
 
     /// 业务设节点 disabled（伪类源 + active/click 抑制）。悬空 NodeId 静默跳过。
@@ -481,8 +421,10 @@ impl Stage {
 
     /// 累积时间（C# 传 Time.unscaledDeltaTime；双击窗口用）。
     pub fn advance_time(&mut self, dt: f32) {
-        self.pointer_state.time_s += dt;
-        self.pending_dt = dt;
+        if dt.is_finite() && dt >= 0.0 {
+            self.pointer_state.time_s += dt;
+            self.input.elapsed += dt;
+        }
     }
 
     /// 外部取消待 click（照 fgui CancelClick）。FFI cancel_click 转发。
@@ -492,16 +434,36 @@ impl Stage {
 
     /// 缓存本帧键盘输入（tick 前调；覆盖式）。
     pub fn set_key_input(&mut self, keys: &[crate::input::KeyEvent]) {
-        self.pending_keys.clear();
-        self.pending_keys.extend_from_slice(keys);
+        self.input.keys.clear();
+        self.input.keys.extend_from_slice(keys);
     }
 
     /// 缓存本帧字符输入（tick 前调；覆盖式）。codepoints 为已 shift-mapped 的 UTF-32。
     /// 后端把按键事件映射成可打印字符后由此注入；tick 在处理 keydown 后把 codepoints
     /// 插进聚焦的 TextField/TextArea。非聚焦/非文本控件 → 字符静默丢弃（无副作用）。
     pub fn set_text_input(&mut self, codepoints: &[u32]) {
-        self.pending_text_input.clear();
-        self.pending_text_input.extend_from_slice(codepoints);
+        self.input.text.clear();
+        self.input.text.extend_from_slice(codepoints);
+    }
+
+    pub fn set_control_text(&mut self, id: NodeId, value: &str) -> bool {
+        use crate::scene::node::ControlState::{TextArea, TextField};
+        let Some(TextField(edit) | TextArea(edit)) =
+            self.scene.as_mut().and_then(|s| s.controls.get_mut(id))
+        else {
+            return false;
+        };
+        if edit.value != value {
+            edit.value.clear();
+            edit.value.push_str(value);
+            edit.cursor_visible = true;
+            edit.cursor_timer = 0.0;
+            crate::scene::control::emit_value_changed(&mut self.input.events, id);
+        }
+        edit.cursor = edit.value.len();
+        edit.anchor = edit.cursor;
+        edit.composition = None;
+        true
     }
 
     /// 设文本控件的 IME composition（后端读 Input.compositionString 回灌）。pos 是 composition
@@ -564,7 +526,7 @@ impl Stage {
     /// 缓存本帧滚轮输入（tick 前调；**累积式** extend——多组滚轮合并）。
     /// wire 进 tick 消费（apply_wheel_to_hit）。
     pub fn set_wheel_input(&mut self, events: &[crate::scroll::WheelEvent]) {
-        self.pending_wheel.extend_from_slice(events);
+        self.input.wheels.extend_from_slice(events);
     }
 
     /// 编程滚动到指定位置。非 scroll 容器 / 越界 node → no-op（不 panic）。
@@ -829,12 +791,12 @@ impl Stage {
         } else {
             return;
         }
-        self.pending_focus_request = Some(Some(node_id));
+        self.input.focus = FocusChange::To(node_id);
     }
 
     /// 编程清焦点。记 pending_focus_request = Some(None)，下 tick 消费。
     pub fn blur(&mut self) {
-        self.pending_focus_request = Some(None);
+        self.input.focus = FocusChange::Blur;
     }
 
     /// 注册 tween（spec 形态；链式 builder 见 `tween_builder`）。
@@ -902,8 +864,7 @@ impl Stage {
     pub(crate) fn ensure_scene(&mut self) {
         if self.scene.is_none() {
             self.scene = Some(crate::scene::node::Scene::default());
-            self.prev_node_hashes.clear(); // 新 scene → 无基线，下帧全 dirty
-            self.render_cache.entries.clear(); // 新 scene → 产物缓存全失效
+            self.history = FrameHistory::default();
         }
     }
 
@@ -1164,209 +1125,6 @@ impl Stage {
     /// 本帧产出的事件（tick 后读；FFI borrow_events 用）。
     pub fn last_events(&self) -> &[UiEvent] {
         &self.last_events
-    }
-
-    /// 每帧管线（rematch 提到 solve 前，伪类三类全当帧消费）：
-    /// ①tween ②focus_request ③process（仲裁+拖拽写 scroll_pos；hit_test 读上帧 world，1帧延迟已认）
-    /// ④scroll update ⑤process_keys ⑥rematch_pseudo_classes（提到 solve 前：改 layout/transform/colors
-    /// 三类，本帧 solve+compute 全消费）⑥.5 transition drain（rematch 产请求 → kill 旧 tween + 提交新）
-    /// ⑥.6 sync_animation_players（rematch 后启停 player：class 触发声明式动画）
-    /// ⑦solve（读 rematch 后 taffy_style）
-    /// ⑧refresh_content_sizes ⑨compute_world_transforms（读 rematch 后 transform+scroll_pos）
-    /// ⑩build_render_nodes
-    ///
-    /// **compute_world_transforms 时机**：rematch 之后、render 之前，每帧 1 次。
-    /// transform 改由 rematch 写 style.transform → compute 同帧读 → world 含缩放。
-    /// scroll_pos 同帧进 world matrix。
-    /// **1 帧延迟语义**：hit_test 用上帧 world_transforms。首帧 world_transforms 为空，
-    /// hit_test bounds guard 拦截（越界返 None → 未命中，零回归安全）。仲裁在 Down 未滚动前
-    /// 不影响；clip 门控用 viewport 固定主导，不依赖每帧变换精度。
-    pub fn tick_and_render(&mut self) -> FrameData {
-        // FFI 入口绝不 panic。scene=None（load 前）早返空帧，不 expect
-        // （cdylib .expect 遇 None non-unwinding abort 拖垮宿主进程）。
-        let scene = match self.scene.as_mut() {
-            Some(s) => s,
-            None => return FrameData::default(),
-        };
-        // 宿主注册表对账：register_font / set_fallback / set_image_sizes 等宿主侧变更
-        // 不经场景 mutation（Text 的 MeasureContext 只存 family 名），taffy 与 measure
-        // 缓存都无感。代数不等 → 清文本缓存两表 + taffy mark_dirty 文本叶子，本帧重测。
-        let host_generation = self.host.borrow().generation;
-        if host_generation != self.host_generation_seen {
-            self.host_generation_seen = host_generation;
-            invalidate_text_after_host_change(scene);
-        }
-        let mut out: Vec<UiEvent> = Vec::new();
-        // drain FFI setter 产的事件（set_control_text 等）进本帧 out。这些 setter 在 tick 外
-        // 调用、写 pending_events；此处 drain 使事件在下 tick 入 last_events（与 C# 读
-        // 事件节奏一致）。排在最前 = 先于本帧输入事件（setter 发生在上 tick 与本 tick 之间）。
-        let ffi_events = std::mem::take(&mut self.pending_events);
-        out.extend(ffi_events);
-        // tween 推进（写 scene.anim + 产 complete 事件进 out）。须在 solve/compute_world_transforms 前。
-        let dt = self.pending_dt;
-        self.pending_dt = 0.0;
-        self.tweens.update(dt, scene, &mut out);
-        // player 推进（写 scene.anim）。在 tweens.update **之后** = 写入顺序即优先级：
-        // animation 覆盖 transition 同通道。须在 solve/compute_world_transforms 前。
-        crate::scene::animation::update_all(scene, dt, &mut out);
-        // 光标闪烁 timer（单一动画时钟：与 tweens 同 dt，每帧 tick 推进一步）。
-        crate::scene::control::advance_cursor_blink(scene, dt);
-        // 消费 pending_focus_request（编程聚焦/清焦点，tick 外 request_focus/blur 记）。
-        // 最前消费——下 tick 才生效，避免 tick 覆写 last_events 丢请求事件。
-        if let Some(req) = self.pending_focus_request.take() {
-            crate::input::focus_node(scene, req, &mut out);
-        }
-        // 1. process（仲裁 + 拖拽跟手写 scroll_pos）
-        // hit_test 读上帧 world_transforms（1 帧延迟，已认）——首帧 world_transforms 为空，
-        // hit_test bounds guard 拦截（越界返 None → 未命中，零回归安全）。
-        // 借用冲突解：process 借 &mut scene + &input——scene 与 pending_input 都是 self 字段，
-        // 同时借 self 冲突。先 take 出 input（离开 self 借用），process 返回后 drop。
-        let input = std::mem::take(&mut self.pending_input);
-        let mut ptr_out = self.pointer_state.process(scene, &input);
-        out.append(&mut ptr_out);
-        // 2. scroll.update（消费 pending_wheel + 惯性/回弹 advance）
-        let wheels = std::mem::take(&mut self.pending_wheel);
-        for w in &wheels {
-            crate::scroll::apply_wheel_to_hit(scene, *w);
-        }
-        crate::scroll::advance_all(dt, scene);
-        // 吸附页码结算（#59）：静止 snap 容器净页变化 → PageChanged 事件。
-        crate::scroll::drain_scroll_events(scene, &mut out);
-        crate::scroll::drain_page_events(scene, &mut out);
-        // 3. 键盘事件（keydown/up + Tab 导航 + FocusIn/Out）
-        let keys = std::mem::take(&mut self.pending_keys);
-        crate::input::process_keys(scene, &keys, &mut out);
-        // 3.5 字符输入通道（UTF-32 codepoints，已 shift-mapped）。与 keydown 互补：
-        //     keydown 走物理键，textinput 走可打印字符。集中到 input.rs 的 process_text_input
-        //     处理（含 NumberField 数字 guard；TextField/TextArea 接受任意字符）。
-        //     readonly 控件 insert_text 自身返 false（不改值）。
-        let cps = std::mem::take(&mut self.pending_text_input);
-        crate::input::process_text_input(scene, &cps, &mut out);
-        self.last_events = out;
-        // 3.6 ListView 虚拟化可见区更新（solve 前：新克隆 slot 本帧布局）。拆 plan/execute 两阶段
-        //     解 clone 借用冲突——两阶段都只借 scene，依次调即可。
-        let list_ops = crate::list::plan_visible(scene);
-        crate::list::execute_visible(scene, list_ops);
-        // 4. 伪类重匹配（提到 solve 前：改 taffy_style/transform/colors，本帧全部消费）
-        rematch_pseudo_classes(scene, self.root_size, self.safe_insets);
-        crate::list::advance_exits(scene, dt);
-        // 4.5 transition drain：rematch 检测可动画通道变化时推入 scene.pending_transitions。
-        //     每个请求 kill 旧 (node,prop) tween（override 保留 mid-flight 末值，见 tween.rs kill）
-        //     + 提交新 tween（start = mid-flight override → 无闪烁）。切页 kill 语义。
-        //     借用：scene 经 self.scene.as_mut() 借；self.tweens 独立字段（同 tweens.update 访问形）。
-        let reqs: Vec<crate::tween::TransitionRequest> =
-            std::mem::take(&mut scene.pending_transitions);
-        for r in reqs {
-            self.tweens.kill(r.node, r.prop);
-            let pad = |v: [f32; 5]| {
-                let mut buf = [0.0f32; 8];
-                buf[..5].copy_from_slice(&v);
-                buf
-            };
-            let start = pad(r.start);
-            let end = pad(r.end);
-            // 提交即预写起始值（n=0）进 anim：本帧 solve 读 override 而非级联终点——
-            // 否则 transition 首帧渲染端点值一帧（展开先满高再塌回起点起播；反向则先消失
-            // 一帧）。delay 期间 tween.update 不写槽，此预写兜底 = CSS「延迟期持有旧值」。
-            // 与 4.6 sync_animation_players 的「新 player backwards 首帧立即写 NodeAnim」
-            // 同纪律：声明式动画的起始态当帧可消费。
-            crate::tween::apply(
-                &mut scene.anim,
-                r.node,
-                r.prop,
-                &start,
-                &end,
-                r.shadow.as_deref(),
-                0.0,
-            );
-            self.tweens.tween(
-                r.node,
-                crate::tween::TweenSpec {
-                    prop: r.prop,
-                    start,
-                    end,
-                    ease: r.ease,
-                    delay: r.delay,
-                    duration: r.duration,
-                    tag: TRANSITION_TAG,
-                    repeat: 0,
-                    yoyo: false,
-                    shadow: r.shadow,
-                },
-            );
-        }
-        // 4.55 layout transition 跨域/auto 端点的跳变警告（rematch 推入；进本帧事件流，
-        // C# EventDemuxer 转日志——运行时 add_class 漏网端的可观测信号）。
-        let warns = std::mem::take(&mut scene.pending_anim_warnings);
-        self.last_events.extend(warns);
-        // 4.6 animation 声明同步：rematch 后读 computed style.animation
-        //     启停 player。新 player 的 backwards 首帧立即写 NodeAnim，本帧 solve+render 消费；
-        //     回收时通道回 None（tween/base 下帧接管）。在 transition drain 之后：两者都只读
-        //     computed style、写各自运行时态，互不干扰（检测独立）。
-        sync_animation_players(scene);
-        // 4.7 控件状态→视觉同步：ControlState 变化后把 fill width / check display 写进
-        //     子节点 inline_override。须在 solve 前（inline 影响布局：fill width 决定 bar 宽度）。
-        //     每帧对所有控件节点扫一次（控件稀疏，代价可接受）。读 controls.0.keys() 克隆
-        //     避免与 sync_control_visuals 的可变借冲突。
-        let control_ids: Vec<NodeId> = scene.controls.0.keys().copied().collect();
-        for cid in control_ids {
-            crate::scene::control::sync_control_visuals(scene, cid, self.root_size.1);
-        }
-        // 5. solve（读 rematch 后的 taffy_style → layout_rect）
-        // 核心知图尺寸（打包期 PNG IHDR 静态，存宿主 image_sizes）。solve 查尺寸表算
-        // Image intrinsic（三档：CSS > 真实像素 > 64×64）。不知图集（运行时纹理/UV 归 Unity）。
-        self.frame_no += 1;
-        let frame_no = self.frame_no;
-        if !self.incremental_render {
-            self.render_cache.entries.clear();
-        }
-        let res_gen = self.host.borrow().generation;
-        let mut host_ref = self.host.borrow_mut();
-        let host = &mut *host_ref;
-        solve(
-            scene,
-            &host.fonts,
-            self.root_size,
-            self.safe_insets,
-            &host.image_sizes,
-        );
-        // 5.5 measure 文本控件显示文本——需 solve 产出的 layout_rect.w 定 content width,
-        //     且须在 render 前完成（光标命中测试/几何依赖 TextLayout 缓存）。
-        crate::scene::control::measure_text_controls(scene, &host.fonts);
-        // 5.55 单行文本视口跟随：measure 刷新缓存后、render 前钳 view_x（光标跟随滚动）。
-        crate::scene::control::sync_edit_view(scene);
-        // 5.6 ListView 高度回填：solve 后 slot 拿到真实 layout_rect.h，回填 HeightCache。
-        //     须在 refresh_content_sizes 前——content_size 用 spacer 高度（由可见区算法算出，
-        //     下帧用回填后的精准高度而非 estimate）。
-        crate::list::collect_heights(scene);
-        // 6. content_size 填充（solve 后 content_size/viewport/overlap）
-        crate::scroll::refresh_content_sizes(scene);
-        // 6.5 Smooth ScrollToItem 锚重算：回填后的最新高度 + 新 overlap 定 tween 终点
-        //     （须在 refresh_content_sizes 后——clamp 用新 overlap）。
-        crate::list::recompute_smooth_scroll_targets(scene);
-        // 7. compute_world_transforms（读 rematch 后 transform + scroll_pos → world）
-        crate::scene::transform::compute_world_transforms(scene);
-        // 8. 渲染（+ 合成 scrollbar）。传上帧 hash 基线，未变节点 change_level=Skip；
-        //    返回新 hash 存 self.prev_node_hashes 供下帧比。
-        // build_render_nodes 查宿主 image_sizes 算九宫格 UV（slice_px / src_px）。
-        // Image payload 带 path，UV 全图 (0,0)-(1,1)（无 atlas 子区），Unity 查 Sprite 拿真实 UV。
-        let (frame, new_hashes, sort_keys) = crate::render::build_render_nodes_cached(
-            scene,
-            &host.fonts,
-            &self.prev_node_hashes,
-            &host.image_sizes,
-            &mut host.glyph_atlas,
-            &mut self.render_cache,
-            res_gen,
-            frame_no,
-        );
-        drop(host_ref);
-        scene.node_sort_keys = sort_keys;
-        self.prev_node_hashes = new_hashes;
-        // 帧内警告（clip 链超深等）归集进场景警告通道（宿主经 take_warnings 拉取）。
-        let mut frame = frame;
-        scene.warnings.append(&mut frame.warnings);
-        frame
     }
 
     pub fn render_json(&mut self) -> String {

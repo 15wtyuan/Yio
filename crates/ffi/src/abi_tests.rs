@@ -550,26 +550,33 @@ fn evt_constants() {
     assert_eq!(yio_core::input::EVT_FOCUS_OUT, 15);
 }
 
-/// set_wheel_input round-trip —— 推 WheelEvent 入 Stage，验 pending_wheel 累积。
-/// 复用 Stage 类型直接构造（不经过 FFI pointer 层——abi_tests 测 public API 契约）。
 #[test]
-fn set_wheel_input_round_trip() {
-    let fp = format!(
-        "{}/../runtime/tests/fixtures/DejaVuSans.ttf",
-        env!("CARGO_MANIFEST_DIR")
-    );
+fn wheel_submissions_accumulate_until_the_next_frame() {
     let mut stage = Stage::new((200.0, 100.0)).unwrap();
-    stage
-        .register_font("DejaVu", std::fs::read(&fp).unwrap(), true)
+    let view = stage
+        .create_root("div", "overflow:scroll;width:200px;height:100px")
         .unwrap();
-    let evs = [yio_core::scroll::WheelEvent {
+    let content = stage
+        .create_node("div", "height:1000px;width:1000px")
+        .unwrap();
+    stage.append_child(view, content).unwrap();
+    stage.tick_and_render();
+    let wheel = yio_core::scroll::WheelEvent {
         x: 10.0,
         y: 20.0,
+        delta_x: -1.0,
+        delta_y: 0.0,
+    };
+    stage.set_wheel_input(&[wheel]);
+    stage.set_wheel_input(&[yio_core::scroll::WheelEvent {
         delta_x: 0.0,
-        delta_y: 1.0,
-    }];
-    stage.set_wheel_input(&evs);
-    assert_eq!(stage.pending_wheel.len(), 1);
+        delta_y: -1.0,
+        ..wheel
+    }]);
+    stage.advance_time(0.016);
+    stage.tick_and_render();
+    let (x, y) = stage.get_scroll_pos(view).unwrap();
+    assert!(x > 0.0 && y > 0.0, "lost a wheel submission: ({x}, {y})");
 }
 
 /// helper：构造带 overflow:scroll 容器的 Stage（无子；手动填 layout_rect + scroll state）。
