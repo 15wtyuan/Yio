@@ -1,206 +1,168 @@
-//! Stacking context 全局画序（CSS Appendix E painting order，#100）。
-//!
-//! 画序不是「逐父兄弟排序」而是**每个 stacking context 内的全局分层**：SC 的所有
-//! 后代（任意深度）按属性归入 负 z SC → static 树序 → z0 层 → 正 z SC 四段绘制。
-//! 嵌套在 static 子树里的 opacity<1 / transform / filter / 定位+声明 z 元素会被
-//! **上提**出所在 static 层，进入所属 SC 的 z0/正负 z 层——浏览器把 opacity<1 的
-//! static 元素「当作 z-index:0 的 positioned 元素绘制」（CSS Color §opacity），这是
-//! #100 的根因：static 顶栏里的半透明图标在浏览器里浮在 absolute z0 底图之上、
-//! 文本留在 static 层被盖，而逐父排序的实现让整个 static 子树（含图标）沉底。
-//!
-//! 消费点三处共用本模块同一份序（语义单一真相源）：render 主 DFS（batch.rs
-//! `assign_sort_keys` 画序 pass）、open popup 追加循环（render/mod.rs）、hit
-//! （hit.rs 逆序遍历）。
-
-use super::node::{Node, NodeId, Scene};
+use super::node::{ControlState, Node, NodeId, Scene};
 use crate::style::resolved::{DisplayMode, PositionDeclared};
 
-/// 节点在所属 stacking context 里的归类。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StackClass {
-    /// static 内容：留在当前层的树序段里（与所在 positioned-z:auto 组或 SC 根绑定）。
-    Static,
-    /// positioned 且未声明 z（z:auto）：画在 z0 层，自身成组（static 后代跟组走），
-    /// 但其后代 SC / positioned 会上提到所属 SC 的层（CSS App E step 8：treat as
-    /// if it created a new stacking context, but positioned descendants ... part of
-    /// the parent stacking context）。
-    PositionedAuto,
-    /// 真 stacking context：整棵子树作为单元在对应层一次画完（负 z / z0 / 正 z）。
-    /// 子树内部再按本算法递归分层——「子树整体移动」不变量的载体。
-    Context { z: i32 },
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Layer {
+    Negative(i32),
+    Flow,
+    Zero,
+    Positive(i32),
 }
 
-/// 归类判定（当帧有效值：opacity/transform 吃动画覆写）。
-///
-/// SC 判据（CSS）：
-/// - positioned + 声明 z（z≠0 或 `z_declared`）→ `Context{z}`；
-/// - positioned z:auto → `PositionedAuto`；但叠加 opacity<1 / transform / filter
-///   时仍成原子 `Context{0}`（这些属性无条件创建 SC，定位与否只决定画在哪层）；
-/// - **非定位** + opacity<1 / transform≠identity / filter → `Context{0}`（CSS Color
-///   §opacity：as if positioned with z-index: 0）；
-/// - **非定位** + 声明 z（flex item 上 z 即使 static 也生效；运行时直改 z 的
-///   逃生舱路径同此）→ `Context{z}`。**已知口径分歧**：浏览器对非定位、非 flex
-///   item 的声明 z 视而不见，core 恒生效（fgui 血统的运行时语义）——围栏侧避免
-///   该写法即可（见 fence.md §z-index）。
-fn classify(scene: &Scene, n: &Node) -> StackClass {
-    let s = &n.style;
-    let positioned = s.position_declared != PositionDeclared::Static;
-    // z 是否生效：作者声明（含 flex item 的 z:0）或运行时直改非 0（缺省恒 0，
-    // 非 0 即被改过的证据）。
-    let z_active = s.z_declared || s.z_index != 0;
-    // opacity<1 / transform / filter：无条件 SC（动画覆写优先于 CSS 声明）。
-    let opacity_sc = scene
-        .anim
-        .get(n.id)
-        .and_then(|a| a.opacity)
-        .unwrap_or(s.opacity)
-        < 1.0;
-    let transform_sc = match scene.anim.get(n.id).and_then(|a| a.transform) {
-        Some(m) => !crate::transform::is_identity(&m),
-        None => !s.transform.is_identity(),
-    };
-    let filter_sc = s.color_filter.is_some();
-    if z_active {
-        StackClass::Context { z: s.z_index }
-    } else if opacity_sc || transform_sc || filter_sc {
-        // CSS：非定位时画在 z0 层；定位 z:auto 时本非 SC，但叠加这些属性即原子组。
-        StackClass::Context { z: 0 }
-    } else if positioned {
-        StackClass::PositionedAuto
-    } else {
-        StackClass::Static
-    }
+#[derive(Clone, Copy)]
+enum Paint {
+    Node(NodeId),
+    Group(usize),
 }
 
-/// `root` 子树的扁平绘制序（含 root 本身在首位）。`include` 为 false 的节点整棵
-/// 子树剪掉——render 侧传 `id_to_pos` 含有性（display:none / popup 剪枝口径），
-/// hit 侧传 world_transforms 缺席守卫（1 帧延迟语义）。
-///
-/// 输出性质：父恒先于子（statics 段天然树序；SC/组先发自身再发内容）；跨节点则
-/// 按 SC 分层语义（statics 全部先于 z0 层，负 z 沉底，正 z 按 (z 升, 树序)）。
-pub fn paint_order(scene: &Scene, root: NodeId, include: &dyn Fn(NodeId) -> bool) -> Vec<NodeId> {
-    let mut out = Vec::new();
-    if !include(root) {
-        return out;
-    }
-    sc_paint(scene, root, include, &mut out);
-    out
+struct Group {
+    root: NodeId,
+    entries: Vec<(Layer, Paint)>,
 }
 
-/// z0 层条目：positioned-z:auto 组（自身 + 其 static 段）或 z=0 SC，按树序混排。
-enum ZeroEntry {
-    /// positioned z:auto：node 自身先画，statics 段（groups[group]）紧随。
-    Group(NodeId, usize),
-    /// z=0 的 SC：子树整体在 emit 时递归 [`sc_paint`]。
-    Sc(NodeId),
+#[derive(Clone, Copy)]
+struct Parent {
+    flow: usize,
+    context: usize,
 }
 
-/// 画一个 stacking context：root 先画，后代分四段——负 z SC（z 升, 树序）→
-/// root 的 statics（树序平铺，层 3/5 的近似合并）→ z0 层（树序）→ 正 z SC
-/// （z 升, 树序）。
-fn sc_paint(scene: &Scene, root: NodeId, include: &dyn Fn(NodeId) -> bool, out: &mut Vec<NodeId>) {
-    out.push(root);
-    // statics 段 arena：groups[0] = 本 SC 根的 statics；后续 = 各 positioned-z:auto 组的。
-    let mut groups: Vec<Vec<NodeId>> = vec![Vec::new()];
-    let mut zeros: Vec<ZeroEntry> = Vec::new();
-    let mut neg: Vec<(i32, u32, NodeId)> = Vec::new();
-    let mut pos: Vec<(i32, u32, NodeId)> = Vec::new();
-    let mut seq: u32 = 0;
-    walk(
-        scene,
-        root,
-        include,
-        &mut groups,
-        &mut zeros,
-        &mut neg,
-        &mut pos,
-        &mut seq,
-        0,
+fn context_layer(scene: &Scene, node: &Node) -> Option<Layer> {
+    let style = &node.style;
+    let animation = scene.anim.get(node.id);
+    let opacity = animation.and_then(|a| a.opacity).unwrap_or(style.opacity);
+    let transformed = animation.and_then(|a| a.transform).map_or_else(
+        || !style.transform.is_identity(),
+        |m| !crate::transform::is_identity(&m),
     );
-    neg.sort_by_key(|&(z, s, _)| (z, s));
-    for &(_, _, sc) in &neg {
-        sc_paint(scene, sc, include, out);
-    }
-    out.extend(groups[0].iter().copied());
-    for entry in zeros {
-        match entry {
-            ZeroEntry::Group(n, gi) => {
-                out.push(n);
-                out.extend(groups[gi].iter().copied());
-            }
-            ZeroEntry::Sc(n) => sc_paint(scene, n, include, out),
+    match style.z_index {
+        z if z < 0 => Some(Layer::Negative(z)),
+        z if z > 0 => Some(Layer::Positive(z)),
+        _ if style.z_declared || opacity < 1.0 || transformed || style.color_filter.is_some() => {
+            Some(Layer::Zero)
         }
-    }
-    pos.sort_by_key(|&(z, s, _)| (z, s));
-    for &(_, _, sc) in &pos {
-        sc_paint(scene, sc, include, out);
+        _ => None,
     }
 }
 
-/// 树序走查 `parent` 的后代并归类。statics 追加进 `groups[group]`；SC 节点只登记
-/// 不深入（emit 时整树递归）；positioned-z:auto 开新组并把其 static 后代挂进新组，
-/// 其 SC/positioned 后代继续上提到本 SC 的层。
-///
-/// 兄弟访问序 = CSS order-modified tree order：flex 父（围栏缺省 display）下按
-/// `order` 升序稳定排（等值保 DOM 序）——浏览器 painting 用同序，`order` 只影响
-/// flex item（block 父纯 DOM 序）。
-fn walk(
-    scene: &Scene,
-    parent: NodeId,
-    include: &dyn Fn(NodeId) -> bool,
-    groups: &mut Vec<Vec<NodeId>>,
-    zeros: &mut Vec<ZeroEntry>,
-    neg: &mut Vec<(i32, u32, NodeId)>,
-    pos: &mut Vec<(i32, u32, NodeId)>,
-    seq: &mut u32,
-    group: usize,
-) {
-    let Some(pn) = scene.get(parent) else {
-        return;
+fn children(scene: &Scene, node: &Node, parent: Parent, work: &mut Vec<(NodeId, Parent)>) {
+    let start = work.len();
+    work.extend(node.children.iter().map(|&id| (id, parent)));
+    let siblings = &mut work[start..];
+    if node.style.display_mode == DisplayMode::Flex {
+        siblings.sort_by_key(|(id, _)| scene.get(*id).map_or(0, |n| n.style.order));
+    }
+    siblings.reverse();
+}
+
+pub fn paint_order(scene: &Scene, root: NodeId, include: &dyn Fn(NodeId) -> bool) -> Vec<NodeId> {
+    let Some(node) = scene.get(root).filter(|_| include(root)) else {
+        return Vec::new();
     };
-    let kids = children_in_tree_order(scene, pn);
-    for c in kids {
-        if !include(c) {
+    let mut groups = vec![Group {
+        root,
+        entries: Vec::new(),
+    }];
+    let mut work = Vec::new();
+    children(
+        scene,
+        node,
+        Parent {
+            flow: 0,
+            context: 0,
+        },
+        &mut work,
+    );
+    while let Some((id, parent)) = work.pop() {
+        let Some(node) = scene.get(id).filter(|_| include(id)) else {
             continue;
-        }
-        let Some(cn) = scene.get(c) else {
-            continue; // 死 id 防御（children 恒 live 的不变量外的兜底）
         };
-        match classify(scene, cn) {
-            StackClass::Static => {
-                groups[group].push(c);
-                walk(scene, c, include, groups, zeros, neg, pos, seq, group);
-            }
-            StackClass::PositionedAuto => {
-                groups.push(Vec::new());
-                let gi = groups.len() - 1;
-                zeros.push(ZeroEntry::Group(c, gi));
-                walk(scene, c, include, groups, zeros, neg, pos, seq, gi);
-            }
-            StackClass::Context { z } => {
-                *seq += 1;
-                let s = *seq - 1;
-                if z < 0 {
-                    neg.push((z, s, c));
-                } else if z == 0 {
-                    zeros.push(ZeroEntry::Sc(c));
+        let layer = context_layer(scene, node);
+        let next = if layer.is_some() || node.style.position_declared != PositionDeclared::Static {
+            let index = groups.len();
+            groups.push(Group {
+                root: id,
+                entries: Vec::new(),
+            });
+            groups[parent.context]
+                .entries
+                .push((layer.unwrap_or(Layer::Zero), Paint::Group(index)));
+            // Positioned elements with auto z-index group their static children. Descendant contexts
+            // still participate directly in the enclosing stacking context.
+            Parent {
+                flow: index,
+                context: if layer.is_some() {
+                    index
                 } else {
-                    pos.push((z, s, c));
-                }
-                // 子树不深入：emit 时 sc_paint 整树递归（SC 边界包含其后代）。
+                    parent.context
+                },
             }
+        } else {
+            groups[parent.flow]
+                .entries
+                .push((Layer::Flow, Paint::Node(id)));
+            parent
+        };
+        children(scene, node, next, &mut work);
+    }
+
+    let mut output = Vec::new();
+    let mut pending = vec![Paint::Group(0)];
+    while let Some(item) = pending.pop() {
+        match item {
+            Paint::Node(id) => output.push(id),
+            Paint::Group(index) => {
+                let group = &mut groups[index];
+                output.push(group.root);
+                group.entries.sort_by_key(|(layer, _)| *layer);
+                pending.extend(group.entries.drain(..).rev().map(|(_, item)| item));
+            }
+        }
+    }
+    output
+}
+
+pub(crate) fn on_screen(scene: &Scene, mut id: NodeId) -> bool {
+    loop {
+        let Some(node) = scene.get(id) else {
+            return false;
+        };
+        if !screen_node(scene, node) {
+            return false;
+        }
+        match node.parent {
+            Some(parent) => id = parent,
+            None => return scene.roots.contains(&id),
         }
     }
 }
 
-/// 兄弟树序：flex 父按 `order` 升序稳定排（CSS order-modified tree order），其余
-/// 纯 DOM 序。
-fn children_in_tree_order(scene: &Scene, pn: &Node) -> Vec<NodeId> {
-    let mut kids = pn.children.clone();
-    if pn.style.display_mode == DisplayMode::Flex {
-        kids.sort_by_key(|&c| scene.get(c).map(|n| n.style.order).unwrap_or(0));
-    }
-    kids
+pub(crate) fn screen_node(scene: &Scene, node: &Node) -> bool {
+    node.style.display_mode != DisplayMode::None
+        && node.style.taffy_style.display != taffy::Display::None
+        && !scene.exiting_rows.contains_key(&node.id)
+        && !scene.mounts.contains_key(&node.id)
+}
+
+pub(crate) fn open_popup_roots(scene: &Scene) -> Vec<NodeId> {
+    // The renderer publishes popups in this order. Picking examines it back to front.
+    scene
+        .nodes
+        .values()
+        .filter(|node| {
+            matches!(
+                scene.controls.get(node.id),
+                Some(ControlState::Dropdown { open: true, .. })
+            )
+        })
+        .filter_map(|node| {
+            super::control::find_child_by_role_recursive(
+                scene,
+                node.id,
+                super::control::ROLE_LISTBOX,
+            )
+        })
+        .filter(|&root| on_screen(scene, root))
+        .collect()
 }
 
 #[cfg(test)]

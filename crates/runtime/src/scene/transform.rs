@@ -1,75 +1,51 @@
-//! 每帧 DFS 算每节点累计世界矩阵。
-//! pivot = transform-origin（`<length|%>` 延迟解析：px + pct/100×w/h；default 50% 50%
-//! = 盒心，未声明时与既有硬编码盒心零回归）。
-//! local = T(rel) ∘ T(pivot) ∘ transform ∘ T(-pivot)；world = parent.world ∘ local。
-
-use crate::scene::node::{AnimTable, NodeId, Scene};
-use crate::transform::{self, Affine2};
+use crate::scene::node::Scene;
+use crate::transform;
 
 pub fn compute_world_transforms(scene: &mut Scene) {
-    // worlds 1 基索引（id.index()，slotmap idx 1..=capacity），len = capacity+1，idx 0 占位。
-    // **容量而非存活数**：remove_node 后 slotmap 槽位可复用但 idx 不变——若按 nodes.len()
-    // （存活计数）分配，删后高 idx 的 live 节点会越界 panic。capacity ≥ 任何 live idx，故安全。
-    // capacity 在 remove 后不缩（slotmap 保留槽供复用），故无需 shrink；insert 满时 slotmap
-    // 自增 capacity，下次 compute 用新 capacity——每帧重算，始终对齐。
-    let cap = scene.nodes.capacity();
-    let mut worlds: Vec<Affine2> = vec![transform::IDENTITY; cap + 1];
-    let roots = scene.roots.clone();
-    for root in roots {
-        rec(scene, &scene.anim, root, transform::IDENTITY, &mut worlds);
-    }
-    scene.world_transforms = worlds;
-}
+    let mut matrices = std::mem::take(&mut scene.world_transforms);
+    matrices.resize(scene.nodes.capacity() + 1, transform::IDENTITY);
+    matrices.fill(transform::IDENTITY);
+    let mut pending: Vec<_> = scene
+        .roots
+        .iter()
+        .map(|&id| (id, transform::IDENTITY, (0.0, 0.0)))
+        .collect();
+    while let Some((id, parent, origin)) = pending.pop() {
+        let node = scene.get(id).expect("live transform owner");
+        let bounds = node.layout_rect;
+        let pivot = &node.style.transform_origin;
+        let x = pivot.x.resolve(bounds.w);
+        let y = pivot.y.resolve(bounds.h);
+        let css = scene
+            .anim
+            .get(id)
+            .and_then(|a| a.transform)
+            .unwrap_or(node.style.transform.matrix);
+        let local = transform::mul(&css, &node.user_transform.to_matrix());
+        let offset = transform::from_translate(bounds.x - origin.0 + x, bounds.y - origin.1 + y);
+        let local = transform::mul(
+            &transform::mul(&offset, &local),
+            &transform::from_translate(-x, -y),
+        );
+        let world = transform::mul(&parent, &local);
+        matrices[id.index()] = world;
 
-fn rec(scene: &Scene, anim: &AnimTable, id: NodeId, parent_world: Affine2, worlds: &mut [Affine2]) {
-    let node = scene.get_live(id, "transform/rec");
-    let lr = node.layout_rect;
-    // pivot = transform-origin 延迟解析（default 50% 50% = 盒心）。#21 CSS 半边。
-    let o = &node.style.transform_origin;
-    let pivot = (o.x.resolve(lr.w), o.y.resolve(lr.h));
-    let rel = match node.parent {
-        Some(p) => {
-            let plr = scene.get(p).expect("live parent").layout_rect;
-            (lr.x - plr.x, lr.y - plr.y)
-        }
-        None => (lr.x, lr.y),
-    };
-    // transform 矩阵源 = anim.transform override（replace-override）unwrap css matrix。
-    // 再并入用户态 user_transform（public-api Transform API 的 core 端存储，TRS 三元组）。
-    // 合成顺序 m = base_m ∘ user_m：点先经 user_transform（节点局部空间平移/缩放/旋转），
-    // 再经 css/anim 矩阵——即 css/anim 在外层（最后应用），user_transform 在内层（最先作用）。
-    // 对 slider thumb 等纯平移场景，css 矩阵多为 identity，两者可交换，效果一致。
-    // 不触发 layout solve——仅此帧 compute 生效（渲染/命中层）。
-    let base_m = anim
-        .get(id)
-        .and_then(|a| a.transform)
-        .unwrap_or(node.style.transform.matrix);
-    let m = transform::mul(&base_m, &node.user_transform.to_matrix());
-    let local = transform::mul(
-        &transform::from_translate(rel.0, rel.1),
-        &transform::mul(
-            &transform::from_translate(pivot.0, pivot.1),
-            &transform::mul(&m, &transform::from_translate(-pivot.0, -pivot.1)),
-        ),
-    );
-    // 父若是滚动容器，world 前乘 T(-父.scroll_pos)（offset 注入）。
-    // 容器自身 world 不含自己 scroll_pos（其 world 用它父的 offset）；后代每层累积。
-    // scroll_pos=(0,0) → T(0,0)=identity → no-op。
-    let world = match node.parent.and_then(|p| scene.scroll.get(p)) {
-        Some(st) => transform::mul(
-            &parent_world,
-            &transform::mul(
-                &transform::from_translate(-st.scroll_pos.0, -st.scroll_pos.1),
-                &local,
-            ),
-        ),
-        None => transform::mul(&parent_world, &local),
-    };
-    worlds[id.index()] = world;
-    let kids = node.children.clone();
-    for c in kids {
-        rec(scene, anim, c, world, worlds);
+        let (sx, sy) = scene
+            .scroll
+            .get(id)
+            .map_or((0.0, 0.0), |scroll| scroll.scroll_pos);
+        let child_world = if sx == 0.0 && sy == 0.0 {
+            world
+        } else {
+            transform::mul(&world, &transform::from_translate(-sx, -sy))
+        };
+        pending.extend(
+            node.children
+                .iter()
+                .map(|&id| (id, child_world, (bounds.x, bounds.y))),
+        );
     }
+    scene.world_transforms = matrices;
 }
 
 #[cfg(test)]
@@ -77,6 +53,7 @@ mod tests {
     use super::*;
     use crate::scene::dynamic::set_user_transform;
     use crate::scene::node::{Node, Rect, Scene};
+    use crate::scene::NodeId;
     use crate::style::resolved::{LocalTransform, OverflowMode};
     use crate::transform::{Affine2Ext, NodeTransform};
 

@@ -1,219 +1,187 @@
-//! 命中测试：输入 design 坐标点 → 返回命中 NodeId。
-//! 逆等效绘制序遍历（顶层优先），layout_rect AABB + clip 门控 + pointer-events。
-//! 命中几何 = layout_rect 经累计 world_matrix 逆变换回节点本地空间（transform 动画
-//! 生效；world_transforms 用上帧值，1 帧延迟语义见 hit_subtree bounds guard）。
+use crate::{
+    scene::{stacking, Node, NodeId, Rect, Scene},
+    style::resolved,
+    transform,
+};
+use std::collections::HashMap;
 
-use crate::scene::node::{ControlState, NodeId, Rect, Scene};
-
-/// 点是否在 Rect 内（含边界，design 坐标）。
-pub(crate) fn point_in_rect(point: (f32, f32), r: Rect) -> bool {
-    point.0 >= r.x && point.0 <= r.x + r.w && point.1 >= r.y && point.1 <= r.y + r.h
+pub(crate) fn point_in_rect((x, y): (f32, f32), rect: Rect) -> bool {
+    rect.w > 0.0
+        && rect.h > 0.0
+        && x >= rect.x
+        && x <= rect.x + rect.w
+        && y >= rect.y
+        && y <= rect.y + rect.h
 }
 
-// 绘制序不再本地推导：hit 与 render 共用 crate::scene::stacking::paint_order
-//（stacking context 全局分层，#100——嵌套 static 子树里的 opacity/transform/
-// 定位+声明 z 后代会上提层，逆序遍历即顶层优先，语义单一真相源）。flex `order`
-// 的兄弟序也由该走查统一（order-modified tree order）。
-
-/// 命中合成 scrollbar thumb → (container_id, axis: 0=v 1=h)。None 不命中。
-/// scrollbar 最上层——遍历所有容器 check v/h thumb rect。
 pub fn hit_scrollbar_grip(scene: &Scene, point: (f32, f32)) -> Option<(NodeId, u8)> {
-    for (_key, n) in &scene.nodes {
-        let nid = n.id;
-        if let Some(r) = crate::scroll::v_thumb_rect(scene, nid) {
-            if point_in_rect(point, r) {
-                return Some((nid, 0));
+    scene
+        .nodes
+        .values()
+        .filter_map(|node| {
+            let axis = if crate::scroll::v_thumb_rect(scene, node.id)
+                .is_some_and(|r| point_in_rect(point, r))
+            {
+                0
+            } else if crate::scroll::h_thumb_rect(scene, node.id)
+                .is_some_and(|r| point_in_rect(point, r))
+            {
+                1
+            } else {
+                return None;
+            };
+            if !stacking::on_screen(scene, node.id) {
+                return None;
             }
-        }
-        if let Some(r) = crate::scroll::h_thumb_rect(scene, nid) {
-            if point_in_rect(point, r) {
-                return Some((nid, 1));
-            }
-        }
-    }
-    None
+            Some((
+                scene
+                    .node_sort_keys
+                    .get(node.id.index())
+                    .copied()
+                    .unwrap_or(0),
+                node.id,
+                axis,
+            ))
+        })
+        .max_by_key(|&(order, _, _)| order)
+        .map(|(_, id, axis)| (id, axis))
 }
 
-/// 命中 open Dropdown 的 popup 子树。open popup 浮层渲染在所有正常内容之上（
-/// mask=0、末尾追加 DFS），故命中优先级高于正常内容——在主 roots DFS 前测。
-///
-/// 与 [`hit_scrollbar_grip`] 的优先级：scrollbar grip 仍先于此（grip 返 sentinel NodeId）。
-/// 理由：popup 自身可滚（长 option 列表）时其 scrollbar grip 不能被 popup 命中遮蔽——
-/// grip 必须可抓。grip 与正常 dropdown popup 几何重叠极少（grip 在滚动容器边缘、popup
-/// 绝对定位浮层），两者互不冲突。返真节点（option/popup）的 NodeId。
-fn hit_open_popups(scene: &Scene, point: (f32, f32)) -> Option<NodeId> {
-    // 先收集所有 open Dropdown 的 listbox 根（不可变借），再逐个 hit_subtree（不可变借）。
-    // 两阶段分开避免边迭代 controls 边递归 scene 的复杂借用。收集口径与 render 层
-    // `collect_open_popup_roots` 一致（同源：open Dropdown → role=listbox 子节点，递归定位）。
-    let mut popups: Vec<NodeId> = Vec::new();
-    for n in scene.nodes.values() {
-        let is_open_dropdown = matches!(
-            scene.controls.get(n.id),
-            Some(ControlState::Dropdown { open: true, .. })
-        );
-        if !is_open_dropdown {
-            continue;
-        }
-        if let Some(popup) = crate::scene::control::find_child_by_role_recursive(
-            scene,
-            n.id,
-            crate::scene::control::ROLE_LISTBOX,
-        ) {
-            popups.push(popup);
-        }
-    }
-    for popup in popups {
-        if let Some(hit) = hit_subtree(scene, popup, point) {
-            return Some(hit);
-        }
-    }
-    None
+struct Picker<'a> {
+    scene: &'a Scene,
+    point: (f32, f32),
+    clip: HashMap<NodeId, bool>,
+    clip_root: Option<NodeId>,
 }
 
-/// 命中测试。逆等效绘制序遍历，第一个命中即返回（顶层优先）。
-/// scrollbar thumb 最上层，前置 check。
+impl Picker<'_> {
+    fn local(&self, id: NodeId) -> Option<(f32, f32)> {
+        let world = self.scene.world_transforms.get(id.index())?;
+        let inverse = transform::try_inverse(world)?;
+        Some(transform::apply_point(&inverse, self.point.0, self.point.1))
+    }
+
+    fn inside_clip(&self, node: &Node) -> bool {
+        if !stacking::screen_node(self.scene, node) {
+            return false;
+        }
+        if node.clip_rect.is_none() && node.style.clip_path.is_none() {
+            return true;
+        }
+        let Some((x, y)) = self.local(node.id) else {
+            return false;
+        };
+        let bounds = node.layout_rect;
+        if node.clip_rect.is_some() {
+            let radii = resolved::clamp_corner_radii(
+                bounds.w,
+                bounds.h,
+                &node.style.border_radius.as_corners(bounds.w, bounds.h),
+            );
+            if !resolved::point_in_rounded_rect(x, y, bounds.w, bounds.h, &radii) {
+                return false;
+            }
+        }
+        node.style
+            .clip_path
+            .as_ref()
+            .is_none_or(|path| path.resolve(bounds.w, bounds.h).contains(x, y))
+    }
+
+    fn passes_ancestors(&mut self, id: NodeId) -> bool {
+        let mut unchecked = Vec::new();
+        let mut next = Some(id);
+        let mut passes = true;
+        while let Some(id) = next {
+            if let Some(&known) = self.clip.get(&id) {
+                passes = known;
+                break;
+            }
+            let Some(node) = self.scene.get(id) else {
+                return false;
+            };
+            unchecked.push(id);
+            next = if self.clip_root == Some(id) {
+                None
+            } else {
+                node.parent
+            };
+        }
+        for id in unchecked.into_iter().rev() {
+            passes = passes && self.inside_clip(self.scene.get(id).unwrap());
+            self.clip.insert(id, passes);
+        }
+        passes
+    }
+
+    fn target(&mut self, id: NodeId) -> Option<NodeId> {
+        let node = self.scene.get(id)?;
+        if !node.interaction.touchable {
+            return None;
+        }
+        let local = self.local(id)?;
+        let bounds = Rect {
+            x: 0.0,
+            y: 0.0,
+            ..node.layout_rect
+        };
+        if !point_in_rect(local, bounds) || !self.passes_ancestors(id) {
+            return None;
+        }
+        if node.rich_text_block {
+            if let Some(span) = crate::text::hit_test::hit_test_rich(self.scene, id, local) {
+                if self
+                    .scene
+                    .get(span)
+                    .is_some_and(|n| n.interaction.touchable)
+                {
+                    return Some(span);
+                }
+            }
+        }
+        Some(id)
+    }
+
+    fn subtree(&mut self, root: NodeId) -> Option<NodeId> {
+        let order = stacking::paint_order(self.scene, root, &|id| {
+            self.scene.world_transforms.get(id.index()).is_some()
+                && self
+                    .scene
+                    .get(id)
+                    .is_some_and(|n| stacking::screen_node(self.scene, n))
+        });
+        order.into_iter().rev().find_map(|id| self.target(id))
+    }
+}
+
 pub fn hit_test(scene: &Scene, point: (f32, f32)) -> Option<NodeId> {
-    if let Some((container, axis)) = hit_scrollbar_grip(scene, point) {
+    let mut picker = Picker {
+        scene,
+        point,
+        clip: HashMap::new(),
+        clip_root: None,
+    };
+    for root in stacking::open_popup_roots(scene).into_iter().rev() {
+        picker.clip_root = Some(root);
+        if let Some(id) = picker.subtree(root) {
+            return Some(id);
+        }
+        picker.clip.clear();
+    }
+    if let Some((id, axis)) = hit_scrollbar_grip(scene, point) {
         let flag = if axis == 0 {
             crate::scroll::V_THUMB_FLAG
         } else {
             crate::scroll::H_THUMB_FLAG
         };
-        return Some(NodeId(container.0 | flag));
+        return Some(NodeId(id.0 | flag));
     }
-    // open popup 浮层渲染在所有正常内容之上 → 命中优先于正常内容。
-    // 顺序在 scrollbar grip 之后（见 [`hit_open_popups`] 文档：grip 须可抓）。
-    if let Some(hit) = hit_open_popups(scene, point) {
-        return Some(hit);
-    }
-    // 多 root：渲染序后 root 画在上层（roots 序追加 = 顶层）→ 命中先测后 root。
-    for &root in scene.roots.iter().rev() {
-        if let Some(hit) = hit_subtree(scene, root, point) {
-            return Some(hit);
-        }
-    }
-    None
-}
-
-/// 测某子树：绘制序取 [`crate::scene::stacking::paint_order`]（render 同源，
-/// #100：嵌套 static 子树里的 opacity/transform/定位+声明 z 后代会上提层），逆序
-/// 遍历 = 顶层优先。父恒先于子绘制 → 逆序子先测，父自然成为子的 fallback。
-/// 逐节点独立检查：box/clip 门/touchable 在 [`hit_node`]；clip 门沿祖先链求值
-/// （见 [`clip_gate_passed`]），与逐父递归时代的「祖先 gate 失败剪整子树」等价。
-fn hit_subtree(scene: &Scene, id: NodeId, point: (f32, f32)) -> Option<NodeId> {
-    // include = world_transforms 缺席守卫（bounds guard 的子树粒度版：结构变更帧
-    // 新增节点本帧 transforms 未算 / 首帧空 → 整子树不进画序，1 帧延迟语义）。
-    let order = crate::scene::stacking::paint_order(scene, id, &|n| {
-        !scene.exiting_rows.contains_key(&n)
-            && !scene.mounts.contains_key(&n)
-            && scene.world_transforms.get(n.index()).is_some()
-    });
-    // clipper 祖先门求值缓存：同一次命中查询内，同一点对同一 clipper 只算一次
-    //（多后代共享祖先 gate；逆逆变换不便宜）。
-    let mut gate_cache: std::collections::HashMap<NodeId, bool> = std::collections::HashMap::new();
-    for nid in order.iter().rev() {
-        if let Some(hit) = hit_node(scene, *nid, point, &mut gate_cache) {
-            return Some(hit);
-        }
-    }
-    None
-}
-
-/// clip 门控：节点未被任何 clipper 祖先（含自身 `clip_rect`）挡住。
-///
-/// gate(A) = 点映回 A 的 box-local 后落进 A 的有效裁剪形。映射 = 逆世界变换
-/// （已含滚动逆变换）——与 render 侧 clip entry 的 inv_frame 同构（多 entry 链
-/// 逐裁剪器判定的 hit 面；clipper 自身 transform 旋转时裁剪形随之旋转 = web
-/// 语义，与浏览器 hit test 尊重 clip-path/border-radius 一致）。递归时代的
-/// 语义是「A 的 gate 失败 → A 整棵子树跳过」；扁平序下等价于「后代逐个沿祖先
-/// 链问 gate」，结果一致但顺序无关。
-fn clip_gate_passed(
-    scene: &Scene,
-    id: NodeId,
-    point: (f32, f32),
-    cache: &mut std::collections::HashMap<NodeId, bool>,
-) -> bool {
-    let node = match scene.get(id) {
-        Some(n) => n,
-        None => return true, // 死 id 防御：无 gate 可挡
-    };
-    if let Some(&passed) = cache.get(&id) {
-        return passed;
-    }
-    let mut passed = true;
-    // clipper 判定与 render 侧 dfs_mask 同源：overflow 裁剪（clip_rect）或
-    // clip-path 声明（声明即 clipper）。几何测试 = box-local 的圆角矩形 +
-    // 形状判定（与 shader 同语义基准，见 resolved::point_in_rounded_rect /
-    // ClipShape::contains）。
-    let has_clip_path = node.style.clip_path.is_some();
-    if node.clip_rect.is_some() || has_clip_path {
-        // world_transforms 缺席 → bounds guard 语义：本 gate 挡下（paint_order 的
-        // include 已按子树剪过，这里到不了；防御分支）。
-        if let Some(wm) = scene.world_transforms.get(id.index()) {
-            let inv = crate::transform::inverse(wm);
-            let (lx, ly) = crate::transform::apply_point(&inv, point.0, point.1);
-            let lr = node.layout_rect;
-            if node.clip_rect.is_some() {
-                let radii = crate::style::resolved::clamp_corner_radii(
-                    lr.w,
-                    lr.h,
-                    &node.style.border_radius.as_corners(lr.w, lr.h),
-                );
-                passed = crate::style::resolved::point_in_rounded_rect(lx, ly, lr.w, lr.h, &radii);
-            }
-            if passed {
-                if let Some(d) = &node.style.clip_path {
-                    passed = d.resolve(lr.w, lr.h).contains(lx, ly);
-                }
-            }
-        }
-    }
-    // 自身 gate 过了还要过祖先的（祖先 gate 挡 = 整子树不可命中）。
-    if passed {
-        if let Some(p) = node.parent {
-            passed = clip_gate_passed(scene, p, point, cache);
-        }
-    }
-    cache.insert(id, passed);
-    passed
-}
-
-/// 单节点命中检查：world 逆变换 → 本地 box → clip 门（祖先链）→ touchable。
-/// rich-text-block 命中细化到 inline 流 source（span 事件归属契约）。
-fn hit_node(
-    scene: &Scene,
-    id: NodeId,
-    point: (f32, f32),
-    gate_cache: &mut std::collections::HashMap<NodeId, bool>,
-) -> Option<NodeId> {
-    let node = scene.get_live(id, "hit/hit_node");
-    // bounds guard（子树版已在 paint_order include 剪掉；此处防御）。
-    let wm = scene.world_transforms.get(id.index())?;
-    let inv = crate::transform::inverse(wm);
-    // 点逆投到节点本地空间（box 判定的 (0,0,w,h) 系）。
-    let (lx, ly) = crate::transform::apply_point(&inv, point.0, point.1);
-    let lr = node.layout_rect;
-    // clip 门控：自身 + 祖先链（见 [`clip_gate_passed`]）。
-    if !clip_gate_passed(scene, id, point, gate_cache) {
-        return None;
-    }
-    if node.interaction.touchable && lx >= 0.0 && lx <= lr.w && ly >= 0.0 && ly <= lr.h {
-        // rich-text-block：命中容器后细化到 inline 流的 source 节点（span / TextNode /
-        // Image）——事件归属契约（公共树保留 span，订阅 span 的 click 命中 span 本身，
-        // 非容器）。坐标同空间（box 判定的 (0,0,w,h) 系；hit_test_rich 自扣
-        // border/padding）。source 不可触摸 / 未细化中（无 text_layout，首帧）→ 回落
-        // 容器（HTML 语义：纯文本段的点击目标也是宿主元素）。
-        if node.rich_text_block {
-            if let Some(src) = crate::text::hit_test::hit_test_rich(scene, id, (lx, ly)) {
-                let src_touchable = scene.get(src).is_some_and(|sn| sn.interaction.touchable);
-                if src_touchable {
-                    return Some(src);
-                }
-            }
-        }
-        return Some(id);
-    }
-    None
+    picker.clip_root = None;
+    scene
+        .roots
+        .iter()
+        .rev()
+        .find_map(|&root| picker.subtree(root))
 }
 
 #[cfg(test)]
@@ -988,6 +956,29 @@ mod tests {
         };
         compute_world_transforms(&mut s);
         (s, select, popup, opt0, opt1)
+    }
+
+    #[test]
+    fn popup_escapes_parent_clip_and_stops_picking_after_detach() {
+        let (mut scene, select, _, first, _) = open_dropdown_scene();
+        let root = scene.roots[0];
+        let bounds = scene.get(select).unwrap().layout_rect;
+        scene.get_mut(select).unwrap().clip_rect = Some(bounds);
+        assert_eq!(hit_test(&scene, (50., 50.)), Some(first));
+        crate::scene::dynamic::remove_child(&mut scene, root, select).unwrap();
+        assert!(stacking::open_popup_roots(&scene).is_empty());
+        assert_ne!(hit_test(&scene, (50., 50.)), Some(first));
+    }
+
+    #[test]
+    fn a_collapsed_transform_exposes_the_layer_below() {
+        let mut scene = overlap_scene();
+        let (_, lower, upper) = overlap_ids(&scene);
+        compute_world_transforms(&mut scene);
+        assert_eq!(hit_test(&scene, (75., 75.)), Some(upper));
+        scene.get_mut(upper).unwrap().user_transform.scale = [0.0, 0.0];
+        compute_world_transforms(&mut scene);
+        assert_eq!(hit_test(&scene, (75., 75.)), Some(lower));
     }
 
     #[test]

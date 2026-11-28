@@ -169,42 +169,6 @@ fn collect_display_none_subtree(scene: &Scene) -> std::collections::HashSet<Node
     pruned
 }
 
-/// 收集所有 open Dropdown 的 `role="listbox"` 根 NodeId（供末尾浮层追加 DFS 用）。
-///
-/// 浮层渲染（套 scrollbar thumb 末尾追加模式）：open Dropdown 的 `role="listbox"`
-/// 子树跳出正常 DFS 渲染序——正常 DFS 跳过它（不进 id_to_pos），merge 后末尾追加，
-/// sort_key 续 max_sort+1，mask_context=MaskContext(0) 跳出祖先 overflow:hidden clip
-/// （dropdown 常出现在 scroll 容器/固定高度面板里，展开列表要溢出父边界显示，同 scrollbar
-/// thumb 语义）。收起态（open=false）的 popup 已被 `collect_display_none_subtree` 剪掉
-/// （display:none），不在此收集——只在 open 时收集根，供 render 末尾 DFS。
-///
-/// 返回 popup 根 NodeId 列表（调用方再展开整子树进 pruned 集 + 末尾按根 DFS 追加）。
-fn collect_open_popup_roots(scene: &Scene) -> Vec<NodeId> {
-    let mut roots = Vec::new();
-    for n in scene.nodes.values() {
-        // 仅 open 的 Dropdown 才收集其 popup（收起态 popup 是 display:none，已被常规剪枝）。
-        let is_open_dropdown = matches!(
-            scene.controls.get(n.id),
-            Some(ControlState::Dropdown { open: true, .. })
-        );
-        if !is_open_dropdown {
-            continue;
-        }
-        if let Some(popup) = crate::scene::control::find_child_by_role_recursive(
-            scene,
-            n.id,
-            crate::scene::control::ROLE_LISTBOX,
-        ) {
-            roots.push(popup);
-        }
-    }
-    roots
-}
-
-/// 把 `roots` 列表里每个根的整子树 NodeId 并入 `pruned`（防环）。
-///
-/// 供 open popup 子树：正常 DFS 跳过（不进 id_to_pos）→ assign_sort_keys 的 dfs 遇
-/// `!id_to_pos.contains_key(&id)` 早返，自然不赋 sort_key / mask / 不递归。
 fn prune_subtrees(scene: &Scene, roots: &[NodeId], pruned: &mut std::collections::HashSet<NodeId>) {
     for &root in roots {
         let mut stack = vec![root];
@@ -759,7 +723,7 @@ pub fn build_render_nodes_cached(
     let mut pruned = collect_display_none_subtree(scene);
     // open Dropdown 的 role=listbox 浮层子树也跳过正常 DFS：末尾以浮层模式追加（sort_key 续号、
     // mask=0 跳出祖先 clip）。收集根列表供末尾 DFS 用，同时把整子树并入 pruned。
-    let open_popup_roots = collect_open_popup_roots(scene);
+    let open_popup_roots = crate::scene::stacking::open_popup_roots(scene);
     prune_subtrees(scene, &open_popup_roots, &mut pruned);
     let mut nodes: Vec<RenderNode> = Vec::new();
     // 累积 alpha 预计算（父 opacity 逐层乘入子）：RenderNode.alpha 存累积值，后端画时直接用。

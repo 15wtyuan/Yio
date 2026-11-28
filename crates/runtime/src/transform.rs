@@ -74,10 +74,14 @@ pub fn apply_point(m: &Affine2, x: f32, y: f32) -> (f32, f32) {
 /// 仿射逆。det≈0（奇异，如 scale(0,*) 动画过零）降级返 IDENTITY——避免 1/det=Inf→NaN
 /// 污染调用方（hit_test 把屏幕点逆投本地 box 比较）；零尺寸节点自然 miss。
 pub fn inverse(m: &Affine2) -> Affine2 {
+    try_inverse(m).unwrap_or(IDENTITY)
+}
+
+pub(crate) fn try_inverse(m: &Affine2) -> Option<Affine2> {
     let (a, b, c, d, tx, ty) = (m[0], m[1], m[2], m[3], m[4], m[5]);
     let det = a * d - b * c;
-    if det.abs() < 1e-12 {
-        return IDENTITY;
+    if !det.is_finite() || det.abs() < 1e-12 {
+        return None;
     }
     let inv_det = 1.0 / det;
     // 线性部分逆 = 1/det · [[d,-c],[-b,a]]；平移部分 = -inv_lin · (tx,ty)
@@ -87,7 +91,7 @@ pub fn inverse(m: &Affine2) -> Affine2 {
     let inv_d = a * inv_det;
     let inv_tx = -(inv_a * tx + inv_c * ty);
     let inv_ty = -(inv_b * tx + inv_d * ty);
-    [inv_a, inv_b, inv_c, inv_d, inv_tx, inv_ty]
+    Some([inv_a, inv_b, inv_c, inv_d, inv_tx, inv_ty])
 }
 
 pub fn is_identity(m: &Affine2) -> bool {
