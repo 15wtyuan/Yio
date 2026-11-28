@@ -237,6 +237,8 @@ pub struct Node {
     pub render_input_version: u32,
     /// 隐藏该节点的绘制行。子树、布局与输入仍有效。
     pub render_hidden: bool,
+    /// A nonzero host texture replaces only the drawn pixels of an image.
+    pub image_texture: u64,
     /// 重新匹配运行时样式时使用的编译期基准。
     pub base_style: ResolvedStyle,
     pub classes: Vec<String>,
@@ -267,6 +269,7 @@ impl Default for Node {
             dirty_text: false,
             render_input_version: 0,
             render_hidden: false,
+            image_texture: 0,
             base_style: ResolvedStyle::default(),
             classes: Vec::new(),
             id_attr: None,

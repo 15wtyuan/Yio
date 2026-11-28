@@ -98,6 +98,34 @@ pub fn set_src(scene: &mut Scene, node: NodeId, src: &str) -> Result<(), String>
     Ok(())
 }
 
+/// A host-supplied texture changes the draw source while the authored image still supplies intrinsic dimensions.
+pub fn set_image_texture(scene: &mut Scene, node: NodeId, slot: u64) -> Result<(), String> {
+    let image = scene.get_mut(node).ok_or("image is no longer live")?;
+    if image.kind != NodeKind::Image {
+        return Err("expected an image node".into());
+    }
+    if image.image_texture == slot {
+        return Ok(());
+    }
+    image.image_texture = slot;
+    image.render_input_version += 1;
+    let mut ancestor = image.parent;
+    while let Some(parent) = ancestor.and_then(|id| scene.get_mut(id)) {
+        ancestor = parent.parent;
+        if parent.rich_text_block {
+            parent.dirty_text = true;
+            parent.render_input_version += 1;
+            scene.layout_cache.invalidate_measurements();
+            break;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn image_draw_path(src: String, slot: u64) -> String {
+    if slot == 0 { src } else { format!("yio-texture://{slot}") }
+}
+
 /// 只写入行内覆盖支持的属性。先检查属性位，避免后续操作意外应用先前忽略的值。
 pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
@@ -988,6 +1016,20 @@ mod tests {
             scene.image_srcs.get(&img).map(|s| s.as_str()),
             Some("icon.png")
         )
+    }
+
+    #[test]
+    fn host_image_texture_does_not_replace_the_source_or_copy_to_a_clone() {
+        let mut scene = empty_scene();
+        let img = create_node(&mut scene, "img", "").unwrap();
+        set_src(&mut scene, img, "foil.png").unwrap();
+        set_image_texture(&mut scene, img, 19).unwrap();
+        assert_eq!(scene.image_srcs[&img], "foil.png");
+        let copy = scene.clone_subtree(img).unwrap();
+        assert_eq!(scene.get(copy).unwrap().image_texture, 0);
+        assert_eq!(scene.image_srcs[&copy], "foil.png");
+        set_image_texture(&mut scene, img, 0).unwrap();
+        assert_eq!(scene.get(img).unwrap().image_texture, 0);
     }
 
     #[test]

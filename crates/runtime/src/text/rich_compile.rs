@@ -43,7 +43,7 @@ pub fn compile_rich_runs(
                 let src = scene.image_srcs.get(&id).cloned().unwrap_or_default();
                 let (w, h) = image_run_dims(image_sizes, &src);
                 let image = RichKind::Image {
-                    src,
+                    src: crate::scene::dynamic::image_draw_path(src, node.image_texture),
                     w,
                     h,
                     valign: RichVAlign::Baseline,

@@ -23,7 +23,7 @@ namespace Yio
             get => _acceptsInput;
             set { _acceptsInput=value; if (_serial!=0) RefreshLayers(GetViewport()); }
         }
-        public int WorldBindingCount => _worldBindings.Count;
+        public int WorldBindingCount => _worldBindings.Count - shaders.Count;
         void RegisterLayer()
         {
             var viewport=GetViewport();

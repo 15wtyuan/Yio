@@ -531,6 +531,9 @@ namespace Yio.Bindings
         [DllImport(__DllName, EntryPoint = "yio_stage_set_src", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_src(StageHandle* h, ulong node, byte* src, nuint len);
 
+        [DllImport(__DllName, EntryPoint = "yio_stage_set_image_texture", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_stage_set_image_texture(StageHandle* h, ulong node, ulong slot);
+
         /// <summary>
         ///  行内覆盖的优先级高于规则表。
         /// </summary>

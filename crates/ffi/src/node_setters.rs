@@ -282,6 +282,16 @@ pub extern "C" fn yio_stage_set_src(
     })
 }
 
+#[no_mangle]
+pub extern "C" fn yio_stage_set_image_texture(h: *mut StageHandle, node: u64, slot: u64) -> i32 {
+    ffi_guard(-1, || {
+        let Some(scene) = (unsafe { h.as_mut() }).and_then(|h| h.stage.scene.as_mut()) else {
+            return -1;
+        };
+        dynamic::set_image_texture(scene, NodeId(node), slot).map_or(-1, |()| 0)
+    })
+}
+
 /// 行内覆盖的优先级高于规则表。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_inline_override(

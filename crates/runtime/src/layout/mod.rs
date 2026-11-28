@@ -1451,6 +1451,7 @@ mod tests {
             style: ResolvedStyle::default(),
             render_input_version: 0,
             render_hidden: false,
+            image_texture: 0,
             base_style: ResolvedStyle::default(),
             layout_rect: Rect::default(),
             clip_rect: None,
