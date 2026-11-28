@@ -59,6 +59,16 @@ def browser_stage(game, cli, executable, out, specimen):
                 page.wait_for_function("!document.querySelector('.spec-row.exiting')")
                 page.locator("#list-home").click()
                 assert int(page.locator("#list-pool").inner_text().split("复用 ")[-1]) > 0
+            elif specimen == "E05":
+                page.locator("#start-profile").click()
+                page.wait_for_function("window.museumProfile || document.getElementById('profile-state').textContent.startsWith('采集失败')", timeout=80000)
+                report = page.evaluate("window.museumProfile")
+                assert report, page.locator("#profile-state").inner_text()
+                assert report["before"] == report["after"] and len(report["readings"]) == 3, report
+                for row in report["readings"]:
+                    assert len(row["framesMs"]) == 120 and row["p50"] <= row["p95"] <= row["p99"] <= row["max"], row
+                assert report["readings"][0]["nodes"] > 1000 and report["readings"][1]["nodes"] < 200
+                (out/"E05-browser.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
             browser.close()
     finally:
         preview("--stop")
@@ -90,7 +100,7 @@ def main():
                       "--host-audit",args.evidence], game)
         if "MUSEUM_HOST_OK" not in output:
             raise RuntimeError(output)
-        if args.specimen in ("H01","H02","C03"):
+        if args.specimen in ("H01","H02","C03","E05"):
             browser_stage(game, cli, args.browser, args.evidence, args.specimen)
         print(args.evidence / (args.specimen + ".json"))
 

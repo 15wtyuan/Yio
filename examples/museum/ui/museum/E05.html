@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>E05 · 压力与性能</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .bench { position:relative; z-index:0; height:120px; background-color:#30483d; overflow:hidden; }
+  .bar { position:absolute; left:0; top:0; width:24px; height:3px; background-color:#162b21; pointer-events:none; }
+  .bar-fill { height:3px; background-color:#a4ce8e; }
+  .result { position:relative; z-index:0; color:#d6e9ca; font-size:15px; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收  /  E05</span></div>
+  <div class="intro"><div class="heading">压力与性能</div><div class="caption">每组预热 1 秒，记录 120 帧间隔。运行结束后回到这里对照 P50 / P95 / P99。</div></div>
+  <div class="work"><div class="bench" id="stress-bench"><template id="meter"><div class="bar" role="listitem"><div class="bar-fill" id="fill"></div></div></template></div>
+    <span class="result" id="bar-result">500 条血条 · 固定正交相机路径</span>
+    <span class="result" id="list-result">C03 · 10000 条异高记录</span>
+    <span class="result" id="filter-result">A04 · 780 × 280 整组滤镜</span>
+  </div>
+  <div class="controls"><button class="action" id="start-profile">开始三组测量</button></div>
+  <div class="notes"><span id="profile-state">保持当前窗口可见。手动离页会中止本轮。</span><div class="source">Godot 记录活动节点、绘制批次、纹理页以及离页后读数。浏览器性能由浏览器自身测量。</div></div>
+</div></body></html>
