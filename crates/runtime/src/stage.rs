@@ -500,19 +500,19 @@ impl Stage {
             | ControlState::NumberField { edit: e, .. } => e,
             _ => return None,
         };
-        let layout = scene.text_layouts.get(node.index())?.as_ref()?.clone();
+        let layout = scene.text_layouts.get(node.index())?.as_ref()?;
         let mask = n.style.text_security.map(crate::scene::control::mask_char);
         let (display, comp_range) = display_value_masked(e, mask);
         if display.is_empty() {
             return None;
         }
-        let ranges = line_byte_ranges(&layout, &display);
+        let ranges = line_byte_ranges(layout, &display);
         // 输入法候选窗定位在预编辑串的起点。
         let cur = match comp_range {
             Some((start, _)) => start,
             None => value_to_display_byte(&e.value, &display, e.cursor),
         };
-        let (cx, li) = cursor_pixel_x(&layout, &ranges, cur);
+        let (cx, li) = cursor_pixel_x(layout, &ranges, cur);
         let line = layout.lines.get(li)?;
         let off_left = resolve_lp(n.style.taffy_style.border.left)
             + resolve_lp(n.style.taffy_style.padding.left);
@@ -521,28 +521,17 @@ impl Stage {
             .get(node.index())
             .copied()
             .unwrap_or(crate::transform::IDENTITY);
-        // 这里与绘制光标使用相同的局部原点，否则旋转或缩放后两者会偏离。
-        let pure = crate::transform::is_pure_translation(&wm);
-        let (rx, ry) = if pure { (wm[4], wm[5]) } else { (0.0, 0.0) };
-        let lx = rx + off_left + cx - e.view_x;
-        let ly = ry + line.y;
-        let lw = 1.0_f32;
-        let lh = line.height;
-        let (x0, y0) = if pure {
-            (lx, ly)
-        } else {
-            crate::transform::apply_point(&wm, lx, ly)
-        };
-        let (x1, y1) = if pure {
-            (lx + lw, ly + lh)
-        } else {
-            crate::transform::apply_point(&wm, lx + lw, ly + lh)
-        };
-        Some(crate::scene::node::Rect {
-            x: x0.min(x1),
-            y: y0.min(y1),
-            w: (x1 - x0).abs(),
-            h: (y1 - y0).abs(),
+        let left = off_left + cx - e.view_x;
+        let (center_x, center_y) =
+            crate::transform::apply_point(&wm, left + 0.5, line.y + line.height * 0.5);
+        // 光标宽度为 1。两条局部边在各世界轴上的投影长度之和就是外框尺寸。
+        let width = wm[0].abs() + (wm[2] * line.height).abs();
+        let height = wm[1].abs() + (wm[3] * line.height).abs();
+        Some(Rect {
+            x: center_x - width * 0.5,
+            y: center_y - height * 0.5,
+            w: width,
+            h: height,
         })
     }
 
@@ -1156,6 +1145,49 @@ mod tests {
             None,
             "invalid node -> None"
         );
+    }
+
+    #[test]
+    fn ime_anchor_encloses_a_rotated_caret() {
+        use crate::asset::{ControlInit, EditInit};
+        use crate::scene::node::NodeKind;
+        use crate::transform::{apply_point, from_trs, IDENTITY};
+
+        let mut stage = Stage::new_for_test();
+        let root = stage.create_root("div", "").unwrap();
+        let field = crate::scene::dynamic::create_node_from_template(
+            stage.scene.as_mut().unwrap(),
+            NodeKind::TextField,
+            Default::default(),
+            Some(ControlInit::TextField(EditInit {
+                value: "sample".into(),
+                placeholder: String::new(),
+                max_length: 0,
+                readonly: false,
+            })),
+        );
+        stage.append_child(root, field).unwrap();
+        stage.tick_and_render();
+        stage.scene.as_mut().unwrap().world_transforms[field.index()] = IDENTITY;
+        let local = stage.cursor_rect(field).unwrap();
+        let world = from_trs(40.0, 20.0, 1.5, 0.8, std::f32::consts::FRAC_PI_4);
+        stage.scene.as_mut().unwrap().world_transforms[field.index()] = world;
+        let anchor = stage.cursor_rect(field).unwrap();
+        let mut xs = Vec::new();
+        let mut ys = Vec::new();
+        for x in [local.x, local.x + local.w] {
+            for y in [local.y, local.y + local.h] {
+                let (x, y) = apply_point(&world, x, y);
+                xs.push(x);
+                ys.push(y);
+            }
+        }
+        xs.sort_by(f32::total_cmp);
+        ys.sort_by(f32::total_cmp);
+        assert!((anchor.x - xs[0]).abs() < 1e-4);
+        assert!((anchor.x + anchor.w - xs[3]).abs() < 1e-4);
+        assert!((anchor.y - ys[0]).abs() < 1e-4);
+        assert!((anchor.y + anchor.h - ys[3]).abs() < 1e-4);
     }
 
     #[test]
