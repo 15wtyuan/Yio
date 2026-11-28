@@ -1,132 +1,13 @@
 //! 检查行内元素的布局上下文。富文本、flex 子项和投影内容各有自己的布局规则。
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
-use crate::ir::{IrElement, IrNodeKind, IrTree};
+use crate::ir::{IrNodeKind, IrTree};
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
-use yio_core::style::dynamic::{AttrOp, Compound, DynamicRule};
+use crate::static_display::{self, NodeDisplay};
+use yio_core::style::dynamic::DynamicRule;
 use yio_core::style::resolved::ResolvedStyle;
 
 const TEXT_LEVEL_SEMANTICS: &[SemanticKind] = &[SemanticKind::TextElement, SemanticKind::Slot];
-
-pub(crate) fn collect_display_class_rules<'a>(
-    dynamic_rules: &'a [DynamicRule],
-    value: &str,
-) -> (Vec<&'a Compound>, bool) {
-    let mut single_compound_rules: Vec<&Compound> = Vec::new();
-    let mut has_multi_compound_rule = false;
-    for rule in dynamic_rules {
-        let declares = rule
-            .declarations
-            .iter()
-            .any(|d| d.prop == "display" && d.value.trim() == value);
-        if !declares {
-            continue;
-        }
-        if rule.selector.compound.len() == 1 {
-            single_compound_rules.push(&rule.selector.compound[0]);
-        } else {
-            has_multi_compound_rule = true;
-        }
-    }
-    (single_compound_rules, has_multi_compound_rule)
-}
-
-pub(crate) fn collect_flex_class_rules(dynamic_rules: &[DynamicRule]) -> (Vec<&Compound>, bool) {
-    collect_display_class_rules(dynamic_rules, "flex")
-}
-
-/// 含可变状态属性的选择器只能在运行时确定，不能证明元素始终使用某种布局。
-pub(crate) const RUNTIME_MUTABLE_ATTRS: &[&str] = &[
-    "aria-checked",
-    "aria-expanded",
-    "aria-selected",
-    "aria-disabled",
-    "aria-pressed",
-    "aria-valuenow",
-    "aria-activedescendant",
-    "hidden",
-    "tabindex",
-];
-
-pub(crate) fn compound_statically_matches(comp: &Compound, el: &IrElement) -> bool {
-    let tag_ok = comp
-        .tag
-        .as_ref()
-        .is_none_or(|t| t.eq_ignore_ascii_case(&el.tag));
-    let no_pseudo = !comp.pseudo_hover
-        && !comp.pseudo_active
-        && !comp.pseudo_disabled
-        && !comp.pseudo_focus
-        && comp.pseudo_nth_child.is_none();
-    if !tag_ok || !no_pseudo {
-        return false;
-    }
-    if let Some(id) = &comp.id {
-        let el_id = el
-            .attributes
-            .iter()
-            .find(|a| a.name == "id")
-            .map(|a| a.value.as_str());
-        if el_id != Some(id.as_str()) {
-            return false;
-        }
-    }
-    let classes: Vec<&str> = el
-        .attributes
-        .iter()
-        .find(|a| a.name == "class")
-        .map(|a| a.value.split_whitespace().collect())
-        .unwrap_or_default();
-    if !comp.classes.iter().all(|c| classes.contains(&c.as_str())) {
-        return false;
-    }
-    comp.attrs.iter().all(|a| {
-        if RUNTIME_MUTABLE_ATTRS.contains(&a.name.as_str()) {
-            return false;
-        }
-        let node_attr = el
-            .attributes
-            .iter()
-            .find(|na| na.name.eq_ignore_ascii_case(&a.name));
-        match a.op {
-            AttrOp::Exists => node_attr.is_some(),
-            AttrOp::Eq => {
-                matches!(node_attr, Some(na) if na.value == a.value.as_deref().unwrap_or(""))
-            }
-        }
-    })
-}
-
-/// 单段规则按元素匹配。遇到声明该 display 的多段选择器时，按可能匹配处理，避免误报。
-pub(crate) fn statically_declares_display(
-    el: &IrElement,
-    rules: &[&Compound],
-    has_multi_compound_rule: bool,
-) -> bool {
-    if rules
-        .iter()
-        .any(|comp| compound_statically_matches(comp, el))
-    {
-        return true;
-    }
-    has_multi_compound_rule
-}
-
-pub(crate) fn is_flex_context(
-    parent_el: &IrElement,
-    parent_style: &ResolvedStyle,
-    single_compound_flex_rules: &[&Compound],
-    has_multi_compound_flex_rule: bool,
-) -> bool {
-    if parent_style.taffy_style.display == taffy::Display::Flex {
-        return true;
-    }
-    statically_declares_display(
-        parent_el,
-        single_compound_flex_rules,
-        has_multi_compound_flex_rule,
-    )
-}
 
 pub fn check_inline_context(
     tree: &IrTree,
@@ -136,11 +17,17 @@ pub fn check_inline_context(
     file: &str,
     line_map: &LineMap,
 ) -> Vec<Diagnostic> {
-    let (single_compound_flex_rules, has_multi_compound_flex_rule) =
-        collect_flex_class_rules(dynamic_rules);
-    let (single_compound_block_rules, has_multi_compound_block_rule) =
-        collect_display_class_rules(dynamic_rules, "block");
+    let display = static_display::resolve(tree, styles, dynamic_rules);
+    check_with_display(tree, &display, rich_text_blocks, file, line_map)
+}
 
+pub(crate) fn check_with_display(
+    tree: &IrTree,
+    display: &[NodeDisplay],
+    rich_text_blocks: &[usize],
+    file: &str,
+    line_map: &LineMap,
+) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for (idx, node) in tree.nodes.iter().enumerate() {
         let IrNodeKind::Element(el) = &node.kind else {
@@ -165,13 +52,7 @@ pub fn check_inline_context(
             continue;
         }
 
-        if styles[idx].taffy_style.display == taffy::Display::Block
-            || statically_declares_display(
-                el,
-                &single_compound_block_rules,
-                has_multi_compound_block_rule,
-            )
-        {
+        if display[idx].layout == taffy::Display::Block {
             continue;
         }
 
@@ -182,12 +63,7 @@ pub fn check_inline_context(
             continue;
         };
 
-        if is_flex_context(
-            parent_el,
-            &styles[parent_id.0],
-            &single_compound_flex_rules,
-            has_multi_compound_flex_rule,
-        ) {
+        if display[parent_id.0].layout == taffy::Display::Flex {
             continue;
         }
 
@@ -304,6 +180,41 @@ mod tests {
             "条件化 flex（状态属性选择器）不应静态放行: {:?}",
             result.diagnostics
         );
+    }
+
+    #[test]
+    fn display_rules_only_apply_in_their_matching_ancestor_chain() {
+        let out = parse_template(
+            r#"<style>.toolbar > .row { display:flex } .toolbar .wide { display:block }</style>
+            <div><div class="toolbar"><div class="row"><button>OK</button></div></div>
+            <div class="row"><button class="wide">Outside</button></div></div>"#,
+            "menu.html",
+        );
+        let errors: Vec<_> = out
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagnosticCode::FenceInlineElementInBlockContext)
+            .collect();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].location.line, 3);
+    }
+
+    #[test]
+    fn layout_uses_inline_priority_specificity_and_source_order() {
+        let result = parse_template(
+            r#"<style>.panel {display:flex} #plain {display:block} .panel {display:block} .row {display:flex}</style>
+            <div><div id="plain" class="row"><button>ID wins</button></div>
+            <div class="panel"><button>Last wins</button></div>
+            <div class="panel" style="display:flex"><button>Inline wins</button></div></div>"#,
+            "menu.html",
+        );
+        let lines: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagnosticCode::FenceInlineElementInBlockContext)
+            .map(|d| d.location.line)
+            .collect();
+        assert_eq!(lines, [2, 3]);
     }
 
     #[test]

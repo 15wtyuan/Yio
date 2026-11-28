@@ -1,8 +1,9 @@
 //! 控件外观由游戏的 CSS 提供，控件根节点及每个必需部件都需要命中样式。
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
-use crate::ir::{IrElement, IrNodeId, IrNodeKind, IrTree};
-use yio_core::style::dynamic::{AttrOp, Combinator, Compound, DynamicRule, ParsedSelector};
+use crate::ir::{IrElement, IrNodeKind, IrTree};
+use crate::selector::selector_matches_node;
+use yio_core::style::dynamic::DynamicRule;
 
 const CONTROL_ROLES: &[&str] = &[
     "combobox",
@@ -23,109 +24,6 @@ fn node_role(el: &IrElement) -> Option<&str> {
 
 fn is_control(el: &IrElement) -> bool {
     node_role(el).is_some_and(|r| CONTROL_ROLES.contains(&r))
-}
-
-/// 这里检查结构上的匹配可能性，伪类的当前状态由运行时决定。
-fn compound_matches_element(c: &Compound, el: &IrElement) -> bool {
-    if let Some(t) = &c.tag {
-        if !t.eq_ignore_ascii_case(&el.tag) {
-            return false;
-        }
-    }
-    if let Some(id) = &c.id {
-        let node_id = el
-            .attributes
-            .iter()
-            .find(|a| a.name == "id")
-            .map(|a| a.value.as_str());
-        if node_id != Some(id.as_str()) {
-            return false;
-        }
-    }
-    if !c.classes.is_empty() {
-        let node_classes: Vec<&str> = el
-            .attributes
-            .iter()
-            .find(|a| a.name == "class")
-            .map(|a| a.value.split_whitespace().collect())
-            .unwrap_or_default();
-        for cls in &c.classes {
-            if !node_classes.contains(&cls.as_str()) {
-                return false;
-            }
-        }
-    }
-    for a in &c.attrs {
-        let node_attr = el
-            .attributes
-            .iter()
-            .find(|na| na.name.eq_ignore_ascii_case(&a.name));
-        match a.op {
-            AttrOp::Exists => {
-                if node_attr.is_none() {
-                    return false;
-                }
-            }
-            AttrOp::Eq => match node_attr {
-                Some(na) => {
-                    if na.value != a.value.as_deref().unwrap_or("") {
-                        return false;
-                    }
-                }
-                None => return false,
-            },
-        }
-    }
-    true
-}
-
-pub(crate) fn selector_matches_node(sel: &ParsedSelector, tree: &IrTree, node_idx: usize) -> bool {
-    let comps = &sel.compound;
-    if comps.is_empty() {
-        return false;
-    }
-    let last = &comps[comps.len() - 1];
-    let last_el = match &tree.nodes[node_idx].kind {
-        IrNodeKind::Element(e) => e,
-        _ => return false,
-    };
-    if !compound_matches_element(last, last_el) {
-        return false;
-    }
-    if comps.len() == 1 {
-        return true;
-    }
-    match_ancestor_chain(comps, comps.len() - 1, node_idx, tree)
-}
-
-fn match_ancestor_chain(
-    comps: &[Compound],
-    end_idx: usize,
-    start_node: usize,
-    tree: &IrTree,
-) -> bool {
-    if end_idx == 0 {
-        return true;
-    }
-    let target_comp = &comps[end_idx - 1];
-    let matched = |ancestor: IrNodeId| {
-        matches!(&tree.nodes[ancestor.0].kind, IrNodeKind::Element(anc_el)
-            if compound_matches_element(target_comp, anc_el))
-            && match_ancestor_chain(comps, end_idx - 1, ancestor.0, tree)
-    };
-    match comps[end_idx].combinator {
-        Combinator::Child => tree.nodes[start_node].parent.is_some_and(matched),
-        Combinator::Descendant => {
-            let mut cur = tree.nodes[start_node].parent;
-            while let Some(ancestor) = cur {
-                if matched(ancestor) {
-                    return true;
-                }
-                cur = tree.nodes[ancestor.0].parent;
-            }
-            false
-        }
-    }
 }
 
 fn any_rule_matches(rules: &[DynamicRule], tree: &IrTree, node_idx: usize) -> bool {
@@ -468,6 +366,8 @@ fn check_required_child_css(
 mod tests {
     use super::*;
     use crate::pipeline::parse_template;
+    use crate::selector::compound_matches_element;
+    use yio_core::style::dynamic::Compound;
 
     fn check(html: &str) -> Vec<Diagnostic> {
         let result = parse_template(html, "t.html");

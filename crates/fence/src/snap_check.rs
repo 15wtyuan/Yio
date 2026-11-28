@@ -2,6 +2,7 @@
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
+use crate::selector::selector_has_runtime_mutable_attr;
 use yio_core::style::dynamic::DynamicRule;
 use yio_core::style::resolved::{OverflowMode, ResolvedStyle, SnapAlign, SnapTypeMode};
 
@@ -25,7 +26,7 @@ fn snap_flags(
     let mut y_capable = capable(s.overflow_y);
     for r in rules {
         if selector_has_runtime_mutable_attr(r)
-            || !crate::control_css_check::selector_matches_node(&r.selector, tree, idx)
+            || !crate::selector::selector_matches_node(&r.selector, tree, idx)
         {
             continue;
         }
@@ -61,7 +62,7 @@ fn snap_flags(
         }
         let from_rule = rules.iter().any(|r| {
             !selector_has_runtime_mutable_attr(r)
-                && crate::control_css_check::selector_matches_node(&r.selector, tree, c.0)
+                && crate::selector::selector_matches_node(&r.selector, tree, c.0)
                 && r.declarations.iter().any(|d| {
                     d.prop == "scroll-snap-align"
                         && yio_core::style::mapping::parse_scroll_snap_align(&d.value)
@@ -91,15 +92,6 @@ fn parse_overflow_decl(v: &str) -> OverflowMode {
         "hidden" => OverflowMode::Hidden,
         _ => OverflowMode::Visible,
     }
-}
-
-fn selector_has_runtime_mutable_attr(rule: &DynamicRule) -> bool {
-    use crate::inline_context_check::RUNTIME_MUTABLE_ATTRS;
-    rule.selector.compound.iter().any(|c| {
-        c.attrs
-            .iter()
-            .any(|a| RUNTIME_MUTABLE_ATTRS.contains(&a.name.as_str()))
-    })
 }
 
 pub fn check_snap(

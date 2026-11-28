@@ -1,23 +1,12 @@
 //! 连续的行内子节点可以折叠为同一段富文本。缩进空白不参与行内与块级分类。
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
-use crate::inline_context_check::{collect_flex_class_rules, is_flex_context};
 use crate::ir::{IrNodeKind, IrTree};
-use crate::schema::tag::SemanticKind;
+use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
+use crate::selector::{selector_matches_node, unconditional};
+use crate::static_display::{self, NodeDisplay};
+use yio_core::style::dynamic::{DynamicRule, ParsedSelector};
 use yio_core::style::resolved::ResolvedStyle;
-
-fn span_declares_flex(
-    el: &crate::ir::IrElement,
-    single_compound_flex_rules: &[&yio_core::style::dynamic::Compound],
-    has_multi_compound_flex_rule: bool,
-) -> bool {
-    has_explicit_display_flex(el)
-        || crate::inline_context_check::statically_declares_display(
-            el,
-            single_compound_flex_rules,
-            has_multi_compound_flex_rule,
-        )
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ChildRole {
@@ -26,151 +15,85 @@ enum ChildRole {
     Neutral,
 }
 
-fn classify_child(
-    kind: &IrNodeKind,
-    single_compound_flex_rules: &[&yio_core::style::dynamic::Compound],
-    has_multi_compound_flex_rule: bool,
-) -> ChildRole {
+fn classify_child(kind: &IrNodeKind, display: NodeDisplay) -> ChildRole {
     match kind {
-        IrNodeKind::Text(t) => {
-            if t.trim().is_empty() {
-                ChildRole::Neutral
-            } else {
-                ChildRole::Inline
-            }
-        }
+        IrNodeKind::Text(t) if !t.trim().is_empty() => ChildRole::Inline,
         IrNodeKind::Element(el) => match el.semantic {
             Some(SemanticKind::Image) => ChildRole::Inline,
-            Some(SemanticKind::TextElement) => {
-                if span_declares_flex(el, single_compound_flex_rules, has_multi_compound_flex_rule)
-                {
-                    ChildRole::Block
-                } else {
-                    ChildRole::Inline
-                }
-            }
-            Some(SemanticKind::Link) => {
-                if span_declares_flex(el, single_compound_flex_rules, has_multi_compound_flex_rule)
-                {
-                    ChildRole::Block
-                } else {
-                    ChildRole::Inline
-                }
+            Some(SemanticKind::TextElement | SemanticKind::Link) if !display.explicit_flex => {
+                ChildRole::Inline
             }
             _ => ChildRole::Block,
         },
-        IrNodeKind::Comment(_) | IrNodeKind::Doctype { .. } => ChildRole::Neutral,
+        _ => ChildRole::Neutral,
     }
-}
-
-/// 显式使用 flex 的文本容器保留子节点，供布局和交互使用。
-fn is_block_container(
-    idx: usize,
-    tree: &IrTree,
-    styles: &[ResolvedStyle],
-    single_compound_flex_rules: &[&yio_core::style::dynamic::Compound],
-    has_multi_compound_flex_rule: bool,
-) -> bool {
-    let IrNodeKind::Element(el) = &tree.nodes[idx].kind else {
-        return false;
-    };
-    if matches!(el.semantic, Some(SemanticKind::TextElement)) {
-        return !span_declares_flex(el, single_compound_flex_rules, has_multi_compound_flex_rule);
-    }
-    // 自定义组件的投影内容要等 slot 展开后才有实际的布局上下文。
-    if matches!(el.semantic, Some(SemanticKind::CustomElement)) {
-        return false;
-    }
-    if styles[idx].taffy_style.display != taffy::Display::Block {
-        return false;
-    }
-    !is_flex_context(
-        el,
-        &styles[idx],
-        single_compound_flex_rules,
-        has_multi_compound_flex_rule,
-    )
-}
-
-fn has_explicit_display_flex(el: &crate::ir::IrElement) -> bool {
-    let Some(style) = el.attributes.iter().find(|a| a.name == "style") else {
-        return false;
-    };
-    for decl in style.value.split(';') {
-        let mut parts = decl.split(':');
-        if parts
-            .next()
-            .map(|p| p.trim().eq_ignore_ascii_case("display"))
-            .unwrap_or(false)
-        {
-            if let Some(v) = parts.next() {
-                if v.trim().eq_ignore_ascii_case("flex") {
-                    return true;
-                }
-            }
-        }
-    }
-    false
 }
 
 pub fn classify_rich_text(
     tree: &IrTree,
     styles: &[ResolvedStyle],
-    dynamic_rules: &[yio_core::style::dynamic::DynamicRule],
+    dynamic_rules: &[DynamicRule],
     file: &str,
     line_map: &LineMap,
 ) -> (Vec<usize>, Vec<Diagnostic>) {
-    let (single_compound_flex_rules, has_multi_compound_flex_rule) =
-        collect_flex_class_rules(dynamic_rules);
+    let display = static_display::resolve(tree, styles, dynamic_rules);
+    classify_with_display(tree, &display, file, line_map)
+}
 
+pub(crate) fn classify_with_display(
+    tree: &IrTree,
+    display: &[NodeDisplay],
+    file: &str,
+    line_map: &LineMap,
+) -> (Vec<usize>, Vec<Diagnostic>) {
     let mut rich = Vec::new();
     let mut diagnostics = Vec::new();
 
     for (idx, node) in tree.nodes.iter().enumerate() {
-        if !is_block_container(
-            idx,
-            tree,
-            styles,
-            &single_compound_flex_rules,
-            has_multi_compound_flex_rule,
-        ) {
+        let IrNodeKind::Element(el) = &node.kind else {
+            continue;
+        };
+        let container = match el.semantic {
+            Some(SemanticKind::TextElement) => !display[idx].explicit_flex,
+            Some(SemanticKind::CustomElement) => false,
+            // 隐藏的块容器仍需为日后显示的链接保留富文本结构。
+            _ if display[idx].layout == taffy::Display::None => {
+                find_tag(&el.tag).is_some_and(|tag| tag.display == DisplayDefault::Block)
+            }
+            _ => display[idx].layout == taffy::Display::Block,
+        };
+        if !container {
             continue;
         }
 
         // slot 可以投影块级内容，折叠成文本会丢失结构。
-        if let IrNodeKind::Element(el) = &node.kind {
-            if el.semantic == Some(SemanticKind::TextElement)
-                && node.children.iter().any(|c| {
-                    matches!(
-                        &tree.nodes[c.0].kind,
-                        IrNodeKind::Element(ce) if ce.semantic == Some(SemanticKind::Slot)
-                    )
-                })
-            {
-                diagnostics.push(Diagnostic::error(
-                    DiagnosticCode::FenceSlotInInlineContext,
-                    format!(
-                        "<{}> hosts <slot> without display:flex: slot-projected children \
+        if el.semantic == Some(SemanticKind::TextElement)
+            && node.children.iter().any(|c| {
+                matches!(
+                    &tree.nodes[c.0].kind,
+                    IrNodeKind::Element(ce) if ce.semantic == Some(SemanticKind::Slot)
+                )
+            })
+        {
+            diagnostics.push(Diagnostic::error(
+                DiagnosticCode::FenceSlotInInlineContext,
+                format!(
+                    "<{}> hosts <slot> without display:flex: slot-projected children \
                          land in an inline context and cannot participate in host layout \
                          with their own display (block children fold into one inline line \
                          or get skipped). Fix: move the slot into a <div>, or declare \
                          display:flex on the span",
-                        el.tag
-                    ),
-                    line_map.source_location(node.span.start, file.to_string()),
-                ));
-                continue;
-            }
+                    el.tag
+                ),
+                line_map.source_location(node.span.start, file.to_string()),
+            ));
+            continue;
         }
 
         let mut inline_cnt = 0usize;
         let mut block_cnt = 0usize;
         for child in &node.children {
-            match classify_child(
-                &tree.nodes[child.0].kind,
-                &single_compound_flex_rules,
-                has_multi_compound_flex_rule,
-            ) {
+            match classify_child(&tree.nodes[child.0].kind, display[child.0]) {
                 ChildRole::Inline => inline_cnt += 1,
                 ChildRole::Block => block_cnt += 1,
                 ChildRole::Neutral => {}
@@ -183,9 +106,6 @@ pub fn classify_rich_text(
         if block_cnt == 0 {
             rich.push(idx);
         } else {
-            let IrNodeKind::Element(el) = &node.kind else {
-                continue;
-            };
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceMixedInlineBlock,
                 format!(
@@ -213,12 +133,10 @@ pub fn classify_rich_text(
 pub(crate) fn check_links(
     tree: &IrTree,
     rich_text_blocks: &[usize],
-    dynamic_rules: &[yio_core::style::dynamic::DynamicRule],
+    display: &[NodeDisplay],
     file: &str,
     line_map: &LineMap,
 ) -> Vec<Diagnostic> {
-    let (single_compound_flex_rules, has_multi_compound_flex_rule) =
-        collect_flex_class_rules(dynamic_rules);
     let mut diagnostics = Vec::new();
     for node in tree.nodes.iter() {
         let IrNodeKind::Element(el) = &node.kind else {
@@ -251,11 +169,7 @@ pub(crate) fn check_links(
                 let parent_legal = match &parent.kind {
                     IrNodeKind::Element(pel) => {
                         (matches!(pel.semantic, Some(SemanticKind::TextElement))
-                            && !span_declares_flex(
-                                pel,
-                                &single_compound_flex_rules,
-                                has_multi_compound_flex_rule,
-                            ))
+                            && !display[parent_id.0].explicit_flex)
                             || rich_text_blocks.contains(&parent_id.0)
                     }
                     _ => false,
@@ -286,11 +200,7 @@ pub(crate) fn check_links(
                 continue;
             };
             let legal_span = matches!(cel.semantic, Some(SemanticKind::TextElement))
-                && !span_declares_flex(
-                    cel,
-                    &single_compound_flex_rules,
-                    has_multi_compound_flex_rule,
-                );
+                && !display[child.0].explicit_flex;
             if !legal_span {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceLinkInvalidChild,
@@ -317,24 +227,11 @@ const SIZING_PROPS: &[&str] = &[
     "max-width",
     "max-height",
 ];
-fn collect_sizing_class_rules(
-    dynamic_rules: &[yio_core::style::dynamic::DynamicRule],
-) -> Vec<&yio_core::style::dynamic::Compound> {
-    dynamic_rules
-        .iter()
-        .filter(|r| {
-            r.selector.compound.len() == 1
-                && r.declarations
-                    .iter()
-                    .any(|d| SIZING_PROPS.contains(&d.prop.as_str()))
-        })
-        .map(|r| &r.selector.compound[0])
-        .collect()
-}
-
 fn el_declares_sizing(
+    tree: &IrTree,
+    idx: usize,
     el: &crate::ir::IrElement,
-    sizing_rules: &[&yio_core::style::dynamic::Compound],
+    sizing_rules: &[&ParsedSelector],
 ) -> bool {
     if let Some(style) = el.attributes.iter().find(|a| a.name == "style") {
         if style.value.split(';').any(|d| {
@@ -347,7 +244,7 @@ fn el_declares_sizing(
     }
     sizing_rules
         .iter()
-        .any(|c| crate::inline_context_check::compound_statically_matches(c, el))
+        .any(|sel| selector_matches_node(sel, tree, idx))
 }
 
 fn under_custom_host(mut idx: usize, tree: &IrTree) -> bool {
@@ -368,12 +265,22 @@ fn under_custom_host(mut idx: usize, tree: &IrTree) -> bool {
 pub(crate) fn warn_inline_sizing(
     tree: &IrTree,
     rich: &[usize],
-    dynamic_rules: &[yio_core::style::dynamic::DynamicRule],
+    dynamic_rules: &[DynamicRule],
     file: &str,
     line_map: &LineMap,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let sizing_rules = collect_sizing_class_rules(dynamic_rules);
+    let sizing_rules: Vec<_> = dynamic_rules
+        .iter()
+        .filter(|rule| {
+            unconditional(rule)
+                && rule
+                    .declarations
+                    .iter()
+                    .any(|d| SIZING_PROPS.contains(&d.prop.as_str()))
+        })
+        .map(|rule| &rule.selector)
+        .collect();
     let mut stack: Vec<usize> = Vec::new();
     for &root_idx in rich {
         if under_custom_host(root_idx, tree) {
@@ -383,7 +290,7 @@ pub(crate) fn warn_inline_sizing(
         while let Some(idx) = stack.pop() {
             if let IrNodeKind::Element(el) = &tree.nodes[idx].kind {
                 if matches!(el.semantic, Some(SemanticKind::TextElement))
-                    && el_declares_sizing(el, &sizing_rules)
+                    && el_declares_sizing(tree, idx, el, &sizing_rules)
                 {
                     diagnostics.push(Diagnostic::warning(
                         DiagnosticCode::FenceInlineSizing,
@@ -421,6 +328,32 @@ mod tests {
             .diagnostics
             .iter()
             .all(|d| d.code != DiagnosticCode::FenceMixedInlineBlock));
+    }
+
+    #[test]
+    fn unrelated_flex_and_state_rules_keep_inline_links() {
+        let html = r#"<style>.tools > .row {display:flex} .copy:hover span {display:flex}</style>
+            <div class="copy">Read <a href="details"><span>details</span></a></div>"#;
+        let out = parse_template(html, "page.html");
+        let root = out.tree.roots[0].0;
+        assert!(out.rich_text_blocks.contains(&root));
+        assert!(!out.diagnostics.iter().any(|d| matches!(
+            d.code,
+            DiagnosticCode::FenceLinkOutsideRich | DiagnosticCode::FenceLinkInvalidChild
+        )));
+    }
+
+    #[test]
+    fn a_hidden_block_keeps_its_link_runs_for_when_it_is_shown() {
+        let out = parse_template(
+            r#"<style>.closed {display:none}</style><div class="closed"><a href="item">Item</a></div>"#,
+            "panel.html",
+        );
+        assert!(out.rich_text_blocks.contains(&out.tree.roots[0].0));
+        assert!(!out
+            .diagnostics
+            .iter()
+            .any(|d| d.code == DiagnosticCode::FenceLinkOutsideRich));
     }
 
     #[test]

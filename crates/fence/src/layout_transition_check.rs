@@ -2,6 +2,7 @@
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
+use crate::selector::selector_has_runtime_mutable_attr;
 use yio_core::style::dynamic::DynamicRule;
 use yio_core::style::mapping::parse_transition;
 use yio_core::style::resolved::ResolvedStyle;
@@ -89,7 +90,7 @@ pub fn check_layout_transition_endpoints(
             .iter()
             .filter(|r| {
                 !selector_has_runtime_mutable_attr(r)
-                    && crate::control_css_check::selector_matches_node(&r.selector, tree, idx)
+                    && crate::selector::selector_matches_node(&r.selector, tree, idx)
             })
             .collect();
         for (prop, prop_name) in [(TweenProp::Width, "width"), (TweenProp::Height, "height")] {
@@ -174,13 +175,4 @@ fn check_endpoint_set(
             loc,
         ));
     }
-}
-
-fn selector_has_runtime_mutable_attr(rule: &DynamicRule) -> bool {
-    use crate::inline_context_check::RUNTIME_MUTABLE_ATTRS;
-    rule.selector.compound.iter().any(|c| {
-        c.attrs
-            .iter()
-            .any(|a| RUNTIME_MUTABLE_ATTRS.contains(&a.name.as_str()))
-    })
 }

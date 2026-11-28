@@ -4,9 +4,9 @@ use crate::css_resolve::resolve_inline_styles_with_diags;
 use crate::css_rules::{parse_style_block_named, KeyframesRule};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::fence_gate::run_fence_gate;
-use crate::inline_context_check::check_inline_context;
+use crate::inline_context_check;
 use crate::ir::{IrNodeKind, IrTree};
-use crate::rich_text_classify::classify_rich_text;
+use crate::rich_text_classify;
 use crate::structural::run_structural;
 use crate::tree_builder::parse_html_to_ir_named;
 use yio_core::style::dynamic::DynamicRule;
@@ -83,13 +83,14 @@ pub fn parse_template_with_css(
     annotate(&mut tree);
 
     // 链接与行内尺寸检查都依赖富文本分类结果。
+    let display = crate::static_display::resolve(&tree, &styles, &dynamic_rules);
     let (rich_text_blocks, rich_diags) =
-        classify_rich_text(&tree, &styles, &dynamic_rules, file, &line_map);
+        rich_text_classify::classify_with_display(&tree, &display, file, &line_map);
     diagnostics.extend(rich_diags);
     diagnostics.extend(crate::rich_text_classify::check_links(
         &tree,
         &rich_text_blocks,
-        &dynamic_rules,
+        &display,
         file,
         &line_map,
     ));
@@ -102,10 +103,9 @@ pub fn parse_template_with_css(
         &mut diagnostics,
     );
 
-    diagnostics.extend(check_inline_context(
+    diagnostics.extend(inline_context_check::check_with_display(
         &tree,
-        &styles,
-        &dynamic_rules,
+        &display,
         &rich_text_blocks,
         file,
         &line_map,
@@ -121,10 +121,11 @@ pub fn parse_template_with_css(
 
     diagnostics.extend(check_consistency(&tree, &styles, file, &line_map));
 
-    diagnostics.extend(crate::paint_order_check::check_paint_order(
+    diagnostics.extend(crate::paint_order_check::check_with_display(
         &tree,
         &styles,
         &dynamic_rules,
+        &display,
         file,
         &line_map,
     ));

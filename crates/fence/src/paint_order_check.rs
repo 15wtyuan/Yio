@@ -2,6 +2,8 @@
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
+use crate::selector::selector_has_runtime_mutable_attr;
+use crate::static_display::{self, NodeDisplay};
 use yio_core::style::dynamic::DynamicRule;
 use yio_core::style::resolved::{PositionDeclared, ResolvedStyle};
 
@@ -9,7 +11,6 @@ use yio_core::style::resolved::{PositionDeclared, ResolvedStyle};
 struct StackingFlags {
     positioned: bool,
     z_declared: bool,
-    rendered: bool,
 }
 
 /// 同一元素可能命中多条样式。只要其中一条允许定位，就避免报告确定无效的 z-index。
@@ -23,11 +24,10 @@ fn stacking_flags(
     let mut flags = StackingFlags {
         positioned: s.position_declared != PositionDeclared::Static,
         z_declared: s.z_declared,
-        rendered: s.taffy_style.display != taffy::Display::None,
     };
     for r in rules {
         if selector_has_runtime_mutable_attr(r)
-            || !crate::control_css_check::selector_matches_node(&r.selector, tree, idx)
+            || !crate::selector::selector_matches_node(&r.selector, tree, idx)
         {
             continue;
         }
@@ -40,46 +40,11 @@ fn stacking_flags(
                     }
                 }
                 "z-index" => flags.z_declared = true,
-                "display" if d.value.trim().eq_ignore_ascii_case("none") => {
-                    flags.rendered = false;
-                }
                 _ => {}
             }
         }
     }
     flags
-}
-
-/// flex 子项即使采用静态定位也支持 z-index。
-fn is_flex_item(
-    tree: &IrTree,
-    styles: &[ResolvedStyle],
-    rules: &[DynamicRule],
-    idx: usize,
-) -> bool {
-    let Some(parent) = tree.nodes[idx].parent else {
-        return false;
-    };
-    let p = &styles[parent.0];
-    if p.taffy_style.display == taffy::Display::Flex {
-        return true;
-    }
-    rules.iter().any(|r| {
-        !selector_has_runtime_mutable_attr(r)
-            && crate::control_css_check::selector_matches_node(&r.selector, tree, parent.0)
-            && r.declarations
-                .iter()
-                .any(|d| d.prop == "display" && d.value.trim().eq_ignore_ascii_case("flex"))
-    })
-}
-
-fn selector_has_runtime_mutable_attr(rule: &DynamicRule) -> bool {
-    use crate::inline_context_check::RUNTIME_MUTABLE_ATTRS;
-    rule.selector.compound.iter().any(|c| {
-        c.attrs
-            .iter()
-            .any(|a| RUNTIME_MUTABLE_ATTRS.contains(&a.name.as_str()))
-    })
 }
 
 pub fn check_paint_order(
@@ -89,17 +54,36 @@ pub fn check_paint_order(
     file: &str,
     line_map: &LineMap,
 ) -> Vec<Diagnostic> {
+    let display = static_display::resolve(tree, styles, rules);
+    check_with_display(tree, styles, rules, &display, file, line_map)
+}
+
+pub(crate) fn check_with_display(
+    tree: &IrTree,
+    styles: &[ResolvedStyle],
+    rules: &[DynamicRule],
+    display: &[NodeDisplay],
+    file: &str,
+    line_map: &LineMap,
+) -> Vec<Diagnostic> {
     let mut diags = Vec::new();
+    let flags: Vec<_> = tree
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(idx, node)| {
+            (matches!(node.kind, IrNodeKind::Element(_)) && idx < styles.len())
+                .then(|| stacking_flags(tree, styles, rules, idx))
+        })
+        .collect();
 
     for (idx, node) in tree.nodes.iter().enumerate() {
-        if !matches!(node.kind, IrNodeKind::Element(_)) {
-            continue;
-        }
-        if styles.get(idx).is_none() {
-            continue;
-        }
-        let f = stacking_flags(tree, styles, rules, idx);
-        if f.z_declared && !f.positioned && !is_flex_item(tree, styles, rules, idx) {
+        let Some(f) = flags[idx] else { continue };
+        let flex_item = node
+            .parent
+            .and_then(|p| display.get(p.0))
+            .is_some_and(|d| d.layout == taffy::Display::Flex);
+        if f.z_declared && !f.positioned && !flex_item {
             diags.push(
                 Diagnostic::error(
                     DiagnosticCode::FenceZIndexOnStatic,
@@ -136,23 +120,11 @@ pub fn check_paint_order(
         }
         groups[group_idx].push(idx);
     }
-    let flags: Vec<Option<StackingFlags>> = tree
-        .nodes
-        .iter()
-        .enumerate()
-        .map(|(idx, node)| {
-            if matches!(node.kind, IrNodeKind::Element(_)) && styles.get(idx).is_some() {
-                Some(stacking_flags(tree, styles, rules, idx))
-            } else {
-                None
-            }
-        })
-        .collect();
     for group in &groups {
         let rendered: Vec<usize> = group
             .iter()
             .copied()
-            .filter(|&i| flags[i].is_some_and(|f| f.rendered))
+            .filter(|&i| flags[i].is_some() && display[i].layout != taffy::Display::None)
             .collect();
         let has_stacking_sibling = rendered
             .iter()
@@ -161,7 +133,7 @@ pub fn check_paint_order(
             continue;
         }
         for &i in &rendered {
-            let f = flags[i].unwrap_or_else(|| stacking_flags(tree, styles, rules, i));
+            let f = flags[i].unwrap();
             if !f.positioned && !f.z_declared {
                 diags.push(
                     Diagnostic::warning(

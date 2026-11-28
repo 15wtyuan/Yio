@@ -16,6 +16,7 @@
   .page-title { color:#e0e6ec; font-size:36px; font-weight:700; }
   .page-desc { color:#9aa0b4; font-size:15px; }
   .field {display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:24px; padding:14px 0; border-width:0 0 1px 0; border-style:solid; border-color:#1a2f45; }
+  .field-copy { display:flex; flex-direction:column; }
   .field-label { color:#e0e6ec; font-size:16px; }
   .field-hint { color:#6c7080; font-size:13px; margin-top:3px; }
   .field-control {display:flex; flex-direction:row; align-items:center; gap:12px; }
@@ -55,15 +56,15 @@
         <div class="page-title">音效</div>
         <div class="page-desc">slider · spinbutton</div>
         <div class="field">
-          <div><span class="field-label">主音量</span><div class="field-hint">range 0–100</div></div>
+          <div class="field-copy"><span class="field-label">主音量</span><div class="field-hint">range 0–100</div></div>
           <div class="field-control"><div role="slider" id="vol-master" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100" data-step="1"><div data-slot="fill"></div><div data-slot="thumb"></div></div><span class="val" id="vol-master-val">80</span></div>
         </div>
         <div class="field">
-          <div><span class="field-label">音效音量</span><div class="field-hint">range 0–100</div></div>
+          <div class="field-copy"><span class="field-label">音效音量</span><div class="field-hint">range 0–100</div></div>
           <div class="field-control"><div role="slider" id="vol-sfx" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" data-step="1"><div data-slot="fill"></div><div data-slot="thumb"></div></div><span class="val">65</span></div>
         </div>
         <div class="field">
-          <div><span class="field-label">最多同时发声数</span><div class="field-hint">spinbutton min/max/step</div></div>
+          <div class="field-copy"><span class="field-label">最多同时发声数</span><div class="field-hint">spinbutton min/max/step</div></div>
           <div class="field-control"><div role="spinbutton" id="snd-voices" aria-valuenow="32" aria-valuemin="1" aria-valuemax="64" data-step="1"></div><span class="val"> voices</span></div>
         </div>
       </div>
@@ -71,11 +72,11 @@
         <div class="page-title">画面</div>
         <div class="page-desc">slider · combobox/option · switch</div>
         <div class="field">
-          <div><span class="field-label">亮度</span><div class="field-hint">range 0–100</div></div>
+          <div class="field-copy"><span class="field-label">亮度</span><div class="field-hint">range 0–100</div></div>
           <div class="field-control"><div role="slider" id="gfx-bright" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" data-step="1"><div data-slot="fill"></div><div data-slot="thumb"></div></div><span class="val">50</span></div>
         </div>
         <div class="field">
-          <div><span class="field-label">分辨率</span><div class="field-hint">combobox + option</div></div>
+          <div class="field-copy"><span class="field-label">分辨率</span><div class="field-hint">combobox + option</div></div>
           <div class="field-control">
             <div role="combobox" id="gfx-res">
               <div data-slot="value">1920×1080</div>
@@ -108,7 +109,7 @@
           </div>
         </div>
         <div class="field">
-          <div><span class="field-label">自定义按键</span><div class="field-hint">textbox</div></div>
+          <div class="field-copy"><span class="field-label">自定义按键</span><div class="field-hint">textbox</div></div>
           <div class="field-control"><div role="textbox" id="key-custom" aria-placeholder="按键序列"></div></div>
         </div>
       </div>

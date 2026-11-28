@@ -502,7 +502,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 **空白折叠**：纯空白文本子（缩进/换行，块间装饰空白）视为**中性**——既不算 inline 也不算 block。否则任何缩进的 block 模板都会被误判成 mixed。与浏览器块间空白折叠语义一致。
 
-**display 判定**：复用阶段 6.5 的 parent-display 判定 helper（inline style + tag 默认 + 单 compound 静态可判定选择器——class / id / 静态属性如 `[role="tablist"]`；状态属性选择器（aria-checked 等）与多 compound 后代/子代规则保守放行）——两阶段对「parent 是 block 还是 flex」结论一致，避免 showcase 的 `.row { display:flex }` 等布局被误判。
+富文本分类和行内布局检查共用每个节点的静态 display。子选择器和后代选择器按该节点的实际祖先链匹配。
 
 **须在 6.5 之前跑**：6.5 的 img 豁免读本阶段产出的 `rich_text_blocks`。
 
@@ -522,7 +522,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 - parent 是 flex（inline style / tag 默认 / `<style>` 规则声明 `display:flex`——单 compound 静态可判定选择器：class / id / 静态属性）。
 - **parent 是 rich-text-block**（阶段 6.4 判定）时 `img` 豁免：img 作为 inline run 走 rich-text inline flow，与浏览器一致。`button` 不豁免——button 是控件非 phrasing，不进 inline 级集合。
 
-**parent display 判定**：stage 4 css_resolve 只烘 inline style + tag 默认 display；`<style>` class 规则的 display 在 dynamic_rules（运行时 rematch）。检查合并两个来源判定 parent 是 block 还是 flex：匹配用单 compound 的**静态可判定**选择器（class / id / 静态属性如 `[role="tablist"]`、`[data-slot="fill"]`；运行时可变状态属性——aria-checked / aria-expanded / hidden / tabindex 等——与伪类属条件化命中，不做静态判定）；多 compound（后代/子代）声明 flex 时保守放行（避免假阳性）。display:block 的子元素显式块级判定同源。
+**父元素的 display** 由标签默认值、匹配的无条件样式和行内声明决定。样式表按选择器优先级和源码顺序层叠，行内声明优先。伪类、运行时可变属性和组件的 `::part` 由运行时处理。子元素显式声明的 `display:block` 使用相同的判定。
 
 ### 阶段 6.7：控件 CSS 命中校验
 
