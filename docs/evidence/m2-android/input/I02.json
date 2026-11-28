@@ -1,0 +1,51 @@
+{
+  "specimen": "I02",
+  "apkSha256": "2671fe7ac2cd98871431ed8093db503c581dd55d2781c88ef7a5359dd1ab4e82",
+  "androidApi": 36,
+  "abi": "x86_64",
+  "device": "Android Emulator",
+  "viewport": [
+    960,
+    540
+  ],
+  "inputMethod": "AOSP LatinIME",
+  "hardwareKeyboard": "nokeys",
+  "operations": [
+    {
+      "action": "Tap the empty single-line field",
+      "imeShown": true,
+      "servedView": "GodotEditText"
+    },
+    {
+      "action": "Touch Q, Q, E on LatinIME",
+      "visibleText": "qq",
+      "caretAboveKeyboard": true,
+      "image": "single-line.png"
+    },
+    {
+      "action": "Tap the readonly field while the canvas is shifted",
+      "imeShown": false,
+      "canvasReturned": true
+    },
+    {
+      "action": "Tap the second line and touch the IME return key",
+      "imeShown": true,
+      "inputTypeHex": "0x20001",
+      "image": "multi-line.png"
+    },
+    {
+      "action": "Dismiss with Android Back, then tap the readout button",
+      "inputUtf16Length": 2,
+      "memoNewlineCount": 2,
+      "readonlyValue": "校对本",
+      "image": "readout.png"
+    }
+  ],
+  "museumBaseCommit": "cb2f37b",
+  "museumDispatchCorrection": "7f06b8b",
+  "avdConfig": {
+    "hw.keyboard": "no",
+    "kernel.parameters": "i8042.nokbd=1"
+  },
+  "androidConfigCheck": "adb shell am get-config must report nokeys for this soft keyboard test"
+}

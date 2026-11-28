@@ -45,27 +45,35 @@ namespace Yio
                 if (DisplayServer.HasFeature(DisplayServer.Feature.Ime))
                     DisplayServer.WindowSetImeActive(editing != 0, window.GetWindowId());
             }
+            int keyboardHeight = 0;
             if (DisplayServer.HasFeature(DisplayServer.Feature.VirtualKeyboard))
             {
+                keyboardHeight = DisplayServer.VirtualKeyboardGetHeight();
                 if (editing == 0)
                     HideKeyboard();
-                else if (focusChanged || (touchPressed && DisplayServer.VirtualKeyboardGetHeight() == 0))
+                else if (focusChanged || (touchPressed && keyboardHeight == 0))
                     ShowKeyboard(focused, h);
             }
             touchPressed = false;
-            if (editing != 0 && DisplayServer.HasFeature(DisplayServer.Feature.Ime))
+            if (editing != 0 && (keyboardHeight > 0 || DisplayServer.HasFeature(DisplayServer.Feature.Ime)))
             {
                 CursorRectRepr rect;
                 var box = focused.Geometry.WorldRect;
                 var anchor = Native.yio_stage_get_cursor_rect(h, editing, &rect) == 0
                     ? new Vector2(rect.x, rect.y + rect.h) : new Vector2(box.X, box.Y + box.Height);
-                var point = (Vector2I)(driver.GetViewport().GetScreenTransform() * driver.ToViewport(anchor)).Round();
-                if (point != imePosition)
+                driver.KeepCaretAboveKeyboard(anchor, keyboardHeight);
+                if (DisplayServer.HasFeature(DisplayServer.Feature.Ime))
                 {
-                    DisplayServer.WindowSetImePosition(point, window.GetWindowId());
-                    imePosition = point;
+                    var point = (Vector2I)(driver.GetViewport().GetScreenTransform() * driver.ToViewport(anchor)).Round();
+                    if (point != imePosition)
+                    {
+                        DisplayServer.WindowSetImePosition(point, window.GetWindowId());
+                        imePosition = point;
+                    }
                 }
             }
+            else
+                driver.KeepCaretAboveKeyboard(Vector2.Zero, 0);
             int shape = (int)Native.yio_stage_cursor_query(h);
             if (shape == cursor) return;
             cursor = shape;
@@ -131,6 +139,7 @@ namespace Yio
         {
             HideKeyboard();
             touchPressed = false;
+            driver.KeepCaretAboveKeyboard(Vector2.Zero, 0);
             SetPreedit("");
             if (editing != 0 && DisplayServer.HasFeature(DisplayServer.Feature.Ime))
                 DisplayServer.WindowSetImeActive(false, driver.GetWindow().GetWindowId());
