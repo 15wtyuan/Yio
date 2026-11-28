@@ -1,207 +1,134 @@
-//! Mesh 合并：按 sort_key 扫描，连续同 DrawState 的 program=0 Mesh 节点
-//! 拼成单个 merged Mesh payload → 1 draw call。
-//!
-//! 前置：`batch::reorder_for_batching` 已把同 DrawState 不相交元素排到 sort_key 相邻。
-//! Text（program=1）/ 不同 DrawState 保持独立。
+//! Merge consecutive draw rows only when their geometry can share a host object and material.
 
-use crate::render::node::{NodePayload, RenderNode};
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
+use super::node::{ChangeLevel, EffectBlock, MaskContext, NodePayload, RenderNode};
+use std::collections::{HashMap, HashSet};
 
-/// Hash a [f32; 20] color matrix to a u64 for mesh_key comparison.
-/// Floats are hashed via their IEEE 754 bit patterns so that NaN == NaN and -0 == 0
-/// don't accidentally split batches.
-fn hash_color_matrix(m: &[f32; 20]) -> u64 {
-    let mut h = DefaultHasher::new();
-    for &v in m.iter() {
-        v.to_bits().hash(&mut h);
-    }
-    h.finish()
+#[derive(PartialEq)]
+struct DrawState<'a> {
+    texture: Option<&'a str>,
+    program: u32,
+    clip: MaskContext,
+    alpha: u32,
+    filter: &'a [f32; 20],
+    tint: &'a [f32; 4],
+    effects: &'a EffectBlock,
+    visible: bool,
+    mount: u32,
 }
 
-/// DrawState 键（image_path, program, mask_context, alpha_bits, color_matrix_hash, visible,
-/// mount_root_id）。program=0/1 Mesh 才参与合并。含 color_matrix 哈希——不同 color filter
-/// （如 grayscale vs sepia）不能合批，否则 filter 数据在 merge_batch 中被清零丢失。含
-/// visible——隐藏行（世界锚点出屏）不得与可见行合批：merged 行按 visible 整体 park/显示，
-/// 混批会让可见行陪隐或隐藏行漏出。含 mount 槽位——不同挂载的行最终父到不同 3D 容器，
-/// 合批会绑架路由。
-///
-/// 控件 node_id（control_ids）强制返回 None：merge 会把被合并者的 node_id 吞成 anchor，
-/// 控件必须保留独立 node_id 供 Unity 后端建交互实体（hit test / 状态 / 镜像 GameObject）。
-fn mesh_key(
-    control_ids: &std::collections::HashSet<u64>,
-    rn: &RenderNode,
-) -> Option<(Option<String>, u32, u32, u32, u64, bool, u32)> {
-    if control_ids.contains(&rn.node_id) {
-        return None; // 控件保留独立 node_id，不参与合并
+fn draw_state<'a>(node: &'a RenderNode, controls: &HashSet<u64>) -> Option<DrawState<'a>> {
+    let NodePayload::Mesh {
+        image_path,
+        program,
+        color_matrix,
+        ..
+    } = &node.payload;
+    if *program > 1
+        || node.reuse_key != 0
+        || controls.contains(&node.node_id)
+        || super::is_shadow_synth(node.node_id)
+        || super::is_tf_edit_synth(node.node_id)
+        || super::is_tf_text_synth(node.node_id)
+        || !crate::transform::is_pure_translation(&node.world_matrix)
+    {
+        return None;
     }
-    if crate::render::is_shadow_synth(rn.node_id) {
-        return None; // box-shadow 合成节点（inset high byte 36.. / outer 44..）不合批
-    }
-    if crate::render::is_tf_edit_synth(rn.node_id) {
-        return None; // TextField 编辑反馈 mesh（光标/选区/composition）须独立保留
-    }
-    if crate::render::is_tf_text_synth(rn.node_id) {
-        return None; // 文本控件文字主体 mesh（合成 id）须独立保留：背景与文字已拆为两个
-                     // node_id（见 TF_TEXT_SYNTH_BYTE），合批会把文字并入别的 GO，
-                     // 破坏 C# MirrorPool 按 node_id 的 dirty/change_level 跟踪。
-    }
-    match &rn.payload {
-        NodePayload::Mesh {
-            image_path,
-            program,
-            color_matrix,
-            ..
-        } if (*program == 0 || *program == 1)
-            && crate::transform::is_pure_translation(&rn.world_matrix) =>
-        {
-            Some((
-                image_path.clone(),
-                *program,
-                rn.mask_context.0,
-                rn.alpha.to_bits(),
-                hash_color_matrix(color_matrix),
-                rn.visible,
-                rn.mount_root_id,
-            ))
-        }
-        _ => None,
-    }
+    Some(DrawState {
+        texture: image_path.as_deref(),
+        program: *program,
+        clip: node.mask_context,
+        alpha: node.alpha.to_bits(),
+        filter: color_matrix,
+        tint: &node.color_tint,
+        effects: &node.effect,
+        visible: node.visible,
+        mount: node.mount_root_id,
+    })
 }
 
-/// 按 sort_key 扫描，连续同 DrawState 的 Mesh 节点合并成单个 merged Mesh payload。
-/// merged node_id = batch 内最小原始 node_id（锚）。控件 node_id（control_ids）排除合并。
-pub fn merge_meshes(
-    control_ids: &std::collections::HashSet<u64>,
-    nodes: Vec<RenderNode>,
-) -> Vec<RenderNode> {
-    merge_meshes_tracked(control_ids, nodes).0
+pub fn merge_meshes(controls: &HashSet<u64>, nodes: Vec<RenderNode>) -> Vec<RenderNode> {
+    merge_adjacent(controls, nodes, |_, _, _| {})
 }
 
-/// <see cref="merge_meshes"/> 的生产入口：额外返回 merged 锚 → 批成员 node_id 表。
-/// 增量定级消费（build_render_nodes_cached）：merged 行的 ph 须对整批 payload 直接
-/// hash（成员 ph 是位移不变量，拼合会漏检纯滚动），成员表用于把锚路由到批 hash 分支。
 pub fn merge_meshes_tracked(
-    control_ids: &std::collections::HashSet<u64>,
+    controls: &HashSet<u64>,
     nodes: Vec<RenderNode>,
-) -> (Vec<RenderNode>, std::collections::HashMap<u64, Vec<u64>>) {
-    let mut order: Vec<usize> = (0..nodes.len()).collect();
-    order.sort_by_key(|&i| nodes[i].sort_key);
-
-    let mut out: Vec<RenderNode> = Vec::with_capacity(nodes.len());
-    let mut merged_members: std::collections::HashMap<u64, Vec<u64>> =
-        std::collections::HashMap::new();
-    let mut i = 0;
-    while i < order.len() {
-        let idx = order[i];
-        let key = mesh_key(control_ids, &nodes[idx]);
-        if key.is_none() {
-            // Text / 控件：原样保留独立 node_id。
-            out.push(nodes[idx].clone());
-            i += 1;
-            continue;
-        }
-        let key = key.unwrap();
-        // key 含 Option<String>（非 Copy），用 ref 比较避免 move。
-        let mut batch_idx: Vec<usize> = vec![idx];
-        let mut j = i + 1;
-        while j < order.len() && mesh_key(control_ids, &nodes[order[j]]).as_ref() == Some(&key) {
-            batch_idx.push(order[j]);
-            j += 1;
-        }
-        if batch_idx.len() == 1 {
-            out.push(nodes[idx].clone());
-        } else {
-            merged_members.insert(
-                batch_idx.iter().map(|&bi| nodes[bi].node_id).min().unwrap(),
-                batch_idx.iter().map(|&bi| nodes[bi].node_id).collect(),
-            );
-            out.push(merge_batch(&nodes, &batch_idx));
-        }
-        i = j;
-    }
-    (out, merged_members)
+) -> (Vec<RenderNode>, HashMap<u64, Vec<u64>>) {
+    let mut members = HashMap::new();
+    let merged = merge_adjacent(controls, nodes, |id, first, rest| {
+        members.insert(
+            id,
+            std::iter::once(first.node_id)
+                .chain(rest.iter().map(|n| n.node_id))
+                .collect(),
+        );
+    });
+    (merged, members)
 }
 
-/// 把一组同 DrawState Mesh 节点拼成单个 merged Mesh payload。
-///
-/// 坐标约定（滚动/transform 增量的正确性根基）：批持有 **anchor 的世界平移矩阵**
-/// T(t_anchor)，成员顶点保持世界系绝对坐标 concat（blob emit 侧按矩阵 tx/ty 统一
-/// re-base，与独立行同契约）。这样纯滚动/user_transform 变更只改矩阵 → header_hash
-/// 变（Header 级，后端只挪 GO 不重传 mesh），payload_hash（成员 ph concat，成员局部
-/// 系）保持 scroll 不变量。旧实现矩阵恒 IDENTITY + 绝对顶点：滚动时 header_hash/
-/// payload_hash 双不变 → 整批 Skip → 镜像冻结在旧滚动位（拖动布局全乱、世界锚点
-/// 跟随跳变的根因）。
-fn merge_batch(nodes: &[RenderNode], batch: &[usize]) -> RenderNode {
-    let anchor_idx = *batch.iter().min_by_key(|&&i| nodes[i].node_id).unwrap();
-    let anchor = nodes[anchor_idx].node_id;
-    let last = &nodes[*batch.last().unwrap()]; // 取 texture/program/mask_context/sort_key 模板
-                                               // anchor 的世界平移（成员均纯平移——mesh_key 门控）：批矩阵的 re-base 基准。
-    let (tax, tay) = (
-        nodes[anchor_idx].world_matrix[4],
-        nodes[anchor_idx].world_matrix[5],
-    );
-    let mut verts: Vec<[f32; 2]> = Vec::new();
-    let mut uvs: Vec<[f32; 2]> = Vec::new();
-    let mut colors: Vec<[f32; 4]> = Vec::new();
-    let mut indices: Vec<u32> = Vec::new();
-    let mut base: u32 = 0;
-    for &bi in batch {
-        let NodePayload::Mesh {
-            verts: v,
-            uvs: u,
-            colors: c,
-            indices: ix,
-            ..
-        } = &nodes[bi].payload;
-        {
-            verts.extend_from_slice(v);
-            uvs.extend_from_slice(u);
-            // alpha 不烤进 colors（alpha 走 _Alpha uniform，单值 per-draw-call）。
-            colors.extend_from_slice(c);
-            for &ixv in ix {
-                indices.push(ixv + base);
+pub(super) fn merge_adjacent(
+    controls: &HashSet<u64>,
+    mut nodes: Vec<RenderNode>,
+    mut on_merge: impl FnMut(u64, &RenderNode, &[RenderNode]),
+) -> Vec<RenderNode> {
+    nodes.sort_by_key(|row| row.sort_key);
+    let mut out = Vec::with_capacity(nodes.len());
+    let mut rows = nodes.into_iter();
+    while let Some(mut first) = rows.next() {
+        if let Some(state) = draw_state(&first, controls) {
+            let remaining = rows.as_slice();
+            let count = remaining
+                .iter()
+                .take_while(|n| draw_state(n, controls).as_ref() == Some(&state))
+                .count();
+            if count > 0 {
+                let rest = &remaining[..count];
+                // The host identifies the batch by its lowest node ID and rebases vertices
+                // against that node's translation. Paint order still follows the last drawn row.
+                let anchor = rest
+                    .iter()
+                    .fold(&first, |a, b| if a.node_id < b.node_id { a } else { b });
+                let id = anchor.node_id;
+                let matrix = crate::transform::from_translate(
+                    anchor.world_matrix[4],
+                    anchor.world_matrix[5],
+                );
+                on_merge(id, &first, rest);
+                first.node_id = id;
+                first.world_matrix = matrix;
+                first.sort_key = rest[count - 1].sort_key;
+                first.parent_id = None;
+                first.change_level = ChangeLevel::Full;
+                for row in rows.by_ref().take(count) {
+                    append_mesh(&mut first.payload, row.payload);
+                }
             }
-            base += v.len() as u32;
         }
+        out.push(first);
     }
-    RenderNode {
-        mount_root_id: last.mount_root_id,
-        node_id: anchor,
-        parent_id: None,
-        // 同批 visible 一致（mesh_key 含该维）——整批同显隐，随批保留。
-        visible: last.visible,
-        alpha: last.alpha, // merged alpha=子 alpha（同 key 保证一致；走 _Alpha uniform）
-        color_tint: [1.0; 4],
-        // anchor 平移矩阵（非 IDENTITY）：滚动/transform 增量经此走 header_hash → Header
-        // 级（blob Mtx/Mty 列刷新，GO 挪位；mesh anchor 局部不变不重传）。
-        world_matrix: crate::transform::from_translate(tax, tay),
-        blend: last.blend,
-        mask_context: last.mask_context,
-        sort_key: last.sort_key,
-        change_level: crate::render::node::ChangeLevel::Full,
-        reuse_key: 0,
-        effect: crate::render::node::EffectBlock::default(),
-        shadow_params: [0.0; 6],
-        gradient: crate::render::gradient::GradientParams::default(),
-        payload: NodePayload::Mesh {
-            verts,
-            uvs,
-            colors,
-            indices,
-            image_path: match &last.payload {
-                NodePayload::Mesh { image_path, .. } => image_path.clone(),
-            },
-            // 继承模板 program：text（program=1）合批后必须仍 program=1，否则 Unity 用
-            // image shader 渲染 atlas R8 → 字形 quad 填满顶点色成实心方块。program=0 通用 mesh 同理继承。
-            program: match &last.payload {
-                NodePayload::Mesh { program, .. } => *program,
-            },
-            color_matrix: match &last.payload {
-                NodePayload::Mesh { color_matrix, .. } => *color_matrix,
-            },
-        },
-    }
+    out
+}
+
+fn append_mesh(target: &mut NodePayload, source: NodePayload) {
+    let NodePayload::Mesh {
+        verts,
+        uvs,
+        colors,
+        indices,
+        ..
+    } = target;
+    let NodePayload::Mesh {
+        verts: positions,
+        uvs: texcoords,
+        colors: tints,
+        indices: elements,
+        ..
+    } = source;
+    let offset = verts.len() as u32;
+    verts.extend(positions);
+    uvs.extend(texcoords);
+    colors.extend(tints);
+    indices.extend(elements.into_iter().map(|i| i + offset));
 }
 
 #[cfg(test)]
@@ -284,6 +211,26 @@ mod tests {
         // merged world_matrix=IDENTITY / alpha=1.0（子 alpha）。
         assert!(crate::transform::is_identity(&out[0].world_matrix));
         assert!((out[0].alpha - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn merged_text_keeps_its_effect_and_different_effects_stay_separate() {
+        let mut label = mesh_node(10, Some("yio://font-atlas/p0"), 0, 1.0, 0.0);
+        let NodePayload::Mesh { program, .. } = &mut label.payload;
+        *program = 1;
+        label.effect.outline_width = 2.0;
+        let mut other = label.clone();
+        other.node_id = 11;
+        other.sort_key = 1;
+        let mut plain = other.clone();
+        plain.node_id = 12;
+        plain.sort_key = 2;
+        plain.effect = EffectBlock::default();
+        let (rows, members) = merge_meshes_tracked(&HashSet::new(), vec![plain, other, label]);
+        assert_eq!(members[&10], [10, 11]);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].effect.outline_width, 2.0);
+        assert_eq!(rows[1].effect.outline_width, 0.0);
     }
 
     #[test]
@@ -482,9 +429,7 @@ mod tests {
 
         let n1 = make_node(1, grayscale);
         let n2 = make_node(2, sepia);
-        let k1 = mesh_key(&Default::default(), &n1);
-        let k2 = mesh_key(&Default::default(), &n2);
-        assert_ne!(k1, k2, "不同 color_matrix → 不同 mesh_key，不合并");
+        assert_eq!(merge_meshes(&Default::default(), vec![n1, n2]).len(), 2);
     }
 
     /// Regression: same color_matrix (even non-zero) → same mesh_key → still mergeable.

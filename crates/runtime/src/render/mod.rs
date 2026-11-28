@@ -621,7 +621,10 @@ pub fn build_render_nodes_cached(
         .filter(|&&id| dirty::control_row(scene.get(id).unwrap().kind))
         .map(|id| id.0)
         .collect();
-    let (mut nodes, merged_members) = merge::merge_meshes_tracked(&control_ids, nodes);
+    let mut nodes = merge::merge_adjacent(&control_ids, nodes, |anchor, _, _| {
+        // Cached hashes describe individual rows, before their vertices were joined.
+        ph_reuse.remove(&anchor);
+    });
     // v1 挂载内禁 clip：挂载行 mask 清 0（clip 平面定义在屏幕系，随 3D 容器变换后无
     // 意义）。须在 assign_sort_keys / 各 mask 传播 pass 之后做——那些 pass 按祖先 clip
     // 链重写 mask，build 期清会被覆盖（行自身 mount_root_id 标注在此处仍有效）。
@@ -718,20 +721,10 @@ pub fn build_render_nodes_cached(
     let mut new_hashes = std::collections::HashMap::with_capacity(nodes.len());
     for rn in &mut nodes {
         let hh = crate::render::dirty::header_hash(rn);
-        // merged 行的 payload 是批内多行 concat（世界绝对顶点，行内 hash 按自身矩阵
-        // re-base）——对整批 payload 直接 hash：成员几何变 / 拆并批 / 混合批（静态
-        // anchor + 滚动成员）的净位移都会变 ph → Full。旧实现用成员 ph（各自局部系、
-        // 位移不变量）拼合——纯滚动下双轴全不变 → 整批 Skip → 镜像冻结在旧滚动位
-        //（拖动布局乱/世界锚点跟随跳位的根因）。同质批（全员随 anchor 平移）ph 不变、
-        // 仅矩阵变 → Header 级：blob 只刷 Mtx/Mty 列，后端挪 GO 不重传 mesh。
-        let ph = if merged_members.contains_key(&rn.node_id) {
-            crate::render::dirty::payload_hash(rn)
-        } else {
-            ph_reuse
-                .get(&rn.node_id)
-                .copied()
-                .unwrap_or_else(|| crate::render::dirty::payload_hash(rn))
-        };
+        let ph = ph_reuse
+            .get(&rn.node_id)
+            .copied()
+            .unwrap_or_else(|| dirty::payload_hash(rn));
         rn.change_level = match prev.get(&rn.node_id) {
             None => ChangeLevel::Full,
             Some(&(prev_hh, prev_ph)) => {

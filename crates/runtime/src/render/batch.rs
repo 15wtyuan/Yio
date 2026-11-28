@@ -35,13 +35,13 @@ fn is_mergeable_mesh(rn: &RenderNode) -> bool {
 /// （program 已由 is_mergeable_mesh 保证 0；blend 仅 Normal 不入 key。）
 /// image_path 作合并键（同 path 的图可合批）。
 /// 非 mergeable Mesh / Text → None。
-fn draw_state(rn: &RenderNode) -> Option<(Option<String>, u32)> {
+fn draw_state(rn: &RenderNode) -> Option<(Option<&str>, u32)> {
     match &rn.payload {
         NodePayload::Mesh {
             image_path,
             program,
             ..
-        } if *program == 0 => (image_path.clone(), rn.mask_context.0).into(),
+        } if *program == 0 => Some((image_path.as_deref(), rn.mask_context.0)),
         _ => None,
     }
 }
@@ -77,14 +77,13 @@ fn reorder_unit(scene: &Scene, nodes: &[RenderNode], unit: &mut Vec<usize>) {
         };
         let cur_aabb = aabb_of(cur);
         let mut k: Option<usize> = None; // 插入点（unit 内下标）
-        let mut last_ds: Option<(Option<String>, u32)> = None;
+        let mut last_ds: Option<(Option<&str>, u32)> = None;
         let mut m = i;
         for j in (0..i).rev() {
             let test = unit[j];
             let test_ds = draw_state(&nodes[test]).unwrap(); // 单元内必 mergeable
-                                                             // draw_state 含 Option<String>（非 Copy），用 ref 比较避免 move。
             if last_ds.as_ref() != Some(&test_ds) {
-                last_ds = Some(test_ds.clone());
+                last_ds = Some(test_ds);
                 m = j + 1;
             }
             if cur_ds == test_ds {
