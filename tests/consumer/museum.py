@@ -40,10 +40,12 @@ def run(command, cwd, timeout=240):
 
 def browser_border_image(page, evidence):
     states = {}
-    page.locator("#open-P04").click()
+    with page.expect_navigation(wait_until="networkidle"):
+        page.locator("#open-P04").click()
     for state in ("initial", "wide", "tall", "filled", "empty", "reset"):
         if state == "reset":
-            page.locator("#reset").click()
+            with page.expect_navigation(wait_until="networkidle"):
+                page.locator("#reset").click()
         elif state != "initial":
             page.locator("#toggle-" + ("filled" if state == "empty" else state)).click()
         page.locator("#count").click()

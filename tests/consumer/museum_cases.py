@@ -33,9 +33,12 @@ def browser_cases(page, home, cases, evidence):
                     {"x":box["x"]+x, "y":box["y"]+y, "id":1}]
                 touch.send("Input.dispatchTouchEvent", {"type":"touch"+action.title(), "touchPoints":points})
             if "click" in step:
-                page.locator("#" + step["click"]).click()
+                button = page.locator("#" + step["click"])
                 if step["click"] == "reset":
-                    page.wait_for_load_state("networkidle")
+                    with page.expect_navigation(wait_until="networkidle"):
+                        button.click()
+                else:
+                    button.click()
             if "key" in step:
                 code, pressed, *shift = step["key"]
                 if shift and shift[0]: page.keyboard.down("Shift")
