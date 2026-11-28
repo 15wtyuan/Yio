@@ -2,6 +2,109 @@
 
 use crate::scene::node::Rect;
 
+pub(super) type Mesh = (Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>);
+
+pub(super) fn arc_segments(radius: f32) -> u32 {
+    // 弦高不超过 r·θ²/8。按 0.08 设计像素选段数，大圆无需按周长逐像素细分。
+    (std::f32::consts::FRAC_PI_2 * (radius / (8.0 * 0.08)).sqrt())
+        .ceil()
+        .max(2.0) as u32
+}
+
+/// 每个角用单位圆坐标求覆盖率，中间的平直区沿对应轴保持 UV 为零。
+pub(super) fn rounded_fill(rect: &Rect, color: [f32; 4], radius: (f32, f32)) -> Mesh {
+    fn axis(start: f32, size: f32, radius: f32) -> ([(f32, f32); 4], usize) {
+        let end = start + size;
+        let extent = 1.0 + 1.0 / radius;
+        let mut points = [
+            (start - 1.0, -extent),
+            (end + 1.0, extent),
+            (0.0, 0.0),
+            (0.0, 0.0),
+        ];
+        if 2.0 * radius >= size {
+            (points, 2)
+        } else {
+            points[3] = points[1];
+            points[1] = (start + radius, 0.0);
+            points[2] = (end - radius, 0.0);
+            (points, 4)
+        }
+    }
+    let scale = radius_scale(&[radius; 4], rect.w, rect.h);
+    let (xs, cols) = axis(rect.x, rect.w, radius.0 * scale);
+    let (ys, rows) = axis(rect.y, rect.h, radius.1 * scale);
+    let mut positions = Vec::with_capacity(cols * rows);
+    let mut uv = Vec::with_capacity(cols * rows);
+    for &(y, v) in &ys[..rows] {
+        for &(x, u) in &xs[..cols] {
+            positions.push([x, y]);
+            uv.push([u, v]);
+        }
+    }
+    let mut indices = Vec::with_capacity((cols - 1) * (rows - 1) * 6);
+    for row in 0..rows - 1 {
+        for col in 0..cols - 1 {
+            let a = (row * cols + col) as u32;
+            let b = a + cols as u32;
+            indices.extend_from_slice(&[a, a + 1, b + 1, a, b + 1, b]);
+        }
+    }
+    (positions, uv, vec![color; cols * rows], indices)
+}
+
+/// 在已有顺时针轮廓两侧各铺半条过渡带，内孔的方向取反。重合顶点共用接缝法线。
+pub(super) fn feather_contour(
+    mesh: &mut Mesh,
+    contour: std::ops::Range<usize>,
+    half_width: impl Fn(usize) -> f32,
+) {
+    let (points, uvs, colors, indices) = mesh;
+    let path = &points[contour.clone()];
+    let n = path.len();
+    let edges: Vec<_> = (0..n)
+        .filter_map(|i| {
+            let a = path[i];
+            let b = path[(i + 1) % n];
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = (dx * dx + dy * dy).sqrt();
+            (len > 1e-4).then(|| (i, [dy / len, -dx / len]))
+        })
+        .collect();
+    if edges.len() < 3 {
+        return;
+    }
+
+    let base = points.len();
+    points.extend_from_within(contour.clone());
+    uvs.extend_from_within(contour.clone());
+    colors.extend_from_within(contour.clone());
+    let (mut previous, mut normal) = *edges.last().unwrap();
+    for (end, next_normal) in edges {
+        let projection = (1.0 + normal[0] * next_normal[0] + normal[1] * next_normal[1]).max(0.5);
+        let nx = (normal[0] + next_normal[0]) / projection;
+        let ny = (normal[1] + next_normal[1]) / projection;
+        let mut i = (previous + 1) % n;
+        loop {
+            let inner = contour.start + i;
+            let [x, y] = points[inner];
+            let offset = half_width(i);
+            points[inner] = [x - nx * offset, y - ny * offset];
+            points[base + i] = [x + nx * offset, y + ny * offset];
+            colors[base + i][3] = 0.0;
+            if i == end {
+                break;
+            }
+            i = (i + 1) % n;
+        }
+        let next = (end + 1) % n;
+        let (a, b) = ((contour.start + end) as u32, (contour.start + next) as u32);
+        let (c, d) = ((base + end) as u32, (base + next) as u32);
+        indices.extend_from_slice(&[a, c, d, a, d, b]);
+        (previous, normal) = (end, next_normal);
+    }
+}
+
 /// 顶点从左上角起顺时针排列。调用方通过两个 UV 端点控制纹理方向。
 #[allow(clippy::type_complexity)]
 pub fn quad(
@@ -209,7 +312,7 @@ pub fn rounded_rect(
             colors.push(color);
             continue;
         }
-        let sides = ((std::f32::consts::PI * rx.max(ry) / 4.0).ceil() as i32 + 1).max(2);
+        let sides = arc_segments(rx.max(ry));
         let delta = std::f32::consts::FRAC_PI_2 / sides as f32;
         for j in 0..=sides {
             let a = if j == sides {
@@ -492,7 +595,7 @@ pub fn nine_slice_rounded(
         }
         let fan_base = verts.len() as u32;
         push_rect_uv(&mut verts, &mut uvs, &mut colors, center[0], center[1]);
-        let sides = ((std::f32::consts::PI * rx.max(ry) / 4.0).ceil() as i32 + 1).max(2);
+        let sides = arc_segments(rx.max(ry));
         let delta = std::f32::consts::FRAC_PI_2 / sides as f32;
         for j in 0..=sides {
             let a = if j == sides {
@@ -504,7 +607,7 @@ pub fn nine_slice_rounded(
             let py = center[1] + a.sin() * ry;
             push_rect_uv(&mut verts, &mut uvs, &mut colors, px, py);
         }
-        for j in 0..sides as u32 {
+        for j in 0..sides {
             indices.extend_from_slice(&[fan_base, fan_base + 1 + j, fan_base + 1 + j + 1]);
         }
     }
@@ -823,7 +926,10 @@ mod tests {
             [0.0, 0.0],
             [1.0, 1.0],
         );
-        assert_eq!(v.len(), 37, "1 中心 + 4 角 × (8+1) 顶点");
+        let segments = (v.len() - 1) / 4 - 1;
+        let half_angle = std::f32::consts::FRAC_PI_4 / segments as f32;
+        assert!(8.0 * (1.0 - half_angle.cos()) <= 0.08);
+        assert!(arc_segments(80.0) > segments as u32);
     }
 
     #[test]

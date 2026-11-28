@@ -225,7 +225,17 @@ fn build_container_mesh(
     } else {
         None
     };
-    let (mut v, mut uvc, mut col, mut idx) = if do_tile {
+    let analytic_fill = !has_image
+        && !has_slice
+        && !use_gradient
+        && !has_filter
+        && !all_zero
+        && draw_rect.w > 0.0
+        && draw_rect.h > 0.0
+        && radii.iter().all(|r| *r == radii[0]);
+    let mut background = if analytic_fill {
+        mesh::rounded_fill(&draw_rect, color, radii[0])
+    } else if do_tile {
         crate::render::mesh::tile_image(
             rect,
             draw_rect.w,
@@ -298,6 +308,12 @@ fn build_container_mesh(
             }
         }
     };
+    if !analytic_fill && !all_zero && !has_image && !has_slice && !use_gradient && color[3] > 0.0 {
+        let count = background.0.len();
+        let half_width = 0.5 * draw_rect.w.min(draw_rect.h).clamp(0.0, 1.0);
+        mesh::feather_contour(&mut background, 1..count, |_| half_width);
+    }
+    let (mut v, mut uvc, mut col, mut idx) = background;
     // 纯色边框可以追加到背景网格。图片或渐变使用不同的着色方式，需要独立的绘制行。
     if !has_image
         && !use_gradient
@@ -312,7 +328,10 @@ fn build_container_mesh(
                 left: resolve_lp(bw.left),
             };
             if widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0 || widths.left > 0.0 {
-                let br = crate::render::border::border_ring(rect, &radii, widths, border_col);
+                let mut br = crate::render::border::border_ring(rect, &radii, widths, border_col);
+                if !all_zero {
+                    border::soften_rounded_border(&mut br);
+                }
                 if !br.3.is_empty() {
                     let base = v.len() as u32;
                     v.extend_from_slice(&br.0);
@@ -323,7 +342,9 @@ fn build_container_mesh(
             }
         }
     }
-    let program = if use_gradient {
+    let program = if analytic_fill {
+        ROUND_FILL_PROGRAM
+    } else if use_gradient {
         if has_filter {
             7u32
         } else {

@@ -2532,12 +2532,9 @@ fn container_radius_percent_resolved() {
     );
     let rn = &frame.nodes[0];
     match &rn.payload {
-        NodePayload::Mesh { verts, .. } => {
-            assert!(
-                verts.len() > 4,
-                "% resolve 后 radius>0 → rounded_rect，得 {}",
-                verts.len()
-            );
+        NodePayload::Mesh { verts, program, .. } => {
+            assert_eq!(*program, ROUND_FILL_PROGRAM);
+            assert_eq!(verts.len(), 4, "a circle fits in one quad");
         }
         other => panic!("期望 Mesh，得 {:?}", other),
     }

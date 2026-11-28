@@ -20,6 +20,8 @@ pub enum ChangeLevel {
     Full = 2,
 }
 
+pub(crate) const ROUND_FILL_PROGRAM: u32 = 8;
+
 /// `image_path` 为图片路径或舞台字形图集的 `yio://font-atlas/p<n>`。纯色网格省略路径。
 #[derive(Debug, Clone, Serialize)]
 pub enum NodePayload {

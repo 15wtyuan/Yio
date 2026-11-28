@@ -19,6 +19,19 @@ public partial class PaintProbe : Godot.Node
         return GetViewport().GetTexture().GetImage();
     }
 
+    static void CheckEdge(Godot.Image image, int x, int width, int scale)
+    {
+        int mixed = 0;
+        for (int py = 144 * scale; py < 160 * scale; py++)
+            for (int px = x * scale; px < (x + width) * scale; px++)
+            {
+                var red = image.GetPixel(px, py).R;
+                if (red > 0.16f && red < 0.94f) mixed++;
+            }
+        if (mixed < 4 * scale || image.GetPixel((x + width / 2) * scale, 152 * scale).R < 0.95f)
+            throw new InvalidOperationException($"Missing coverage at {x}, scale {scale}, mixed {mixed}");
+    }
+
     public override async void _Ready()
     {
         try
@@ -39,6 +52,8 @@ public partial class PaintProbe : Godot.Node
                 long idle = stage.Backend.MeshUploads - stableStart;
                 int batches = stage.Backend.VisibleMeshBatches;
                 using var before = await Pixels();
+                CheckEdge(before, 140, 16, scale);
+                CheckEdge(before, 168, 12, scale);
                 page.Get<Yio.Container>("patch").Classes.Add("changed");
                 await Frames(4);
                 long changed = stage.Backend.MeshUploads - stableStart;

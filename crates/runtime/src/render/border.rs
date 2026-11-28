@@ -125,7 +125,7 @@ pub fn border_ring(
         if rx <= 0.0 || ry <= 0.0 {
             1u32
         } else {
-            ((PI * rx.max(ry) / 4.0).ceil() as i32 + 1).max(2) as u32
+            crate::render::mesh::arc_segments(rx.max(ry))
         }
     };
     let mut outer_pts: Vec<[f32; 2]> = Vec::new();
@@ -161,6 +161,17 @@ pub fn border_ring(
         indices.extend_from_slice(&[i, ni, n_u32 + ni, i, n_u32 + ni, n_u32 + i]);
     }
     (verts, uvs, colors, indices)
+}
+
+pub(super) fn soften_rounded_border(mesh: &mut crate::render::mesh::Mesh) {
+    let n = mesh.0.len() / 2;
+    let half_width: Vec<_> = mesh.0[..n]
+        .iter()
+        .zip(&mesh.0[n..])
+        .map(|(a, b)| ((a[0] - b[0]).hypot(a[1] - b[1]) * 0.5).min(0.5))
+        .collect();
+    crate::render::mesh::feather_contour(mesh, 0..n, |i| half_width[i]);
+    crate::render::mesh::feather_contour(mesh, n..2 * n, |i| -half_width[i]);
 }
 
 /// 为一层阴影生成网格和着色器参数。UV 是相对于阴影中心的像素偏移。

@@ -23,7 +23,7 @@ fn draw_state<'a>(node: &'a RenderNode, controls: &HashSet<u64>) -> Option<DrawS
         color_matrix,
         ..
     } = &node.payload;
-    if *program > 1
+    if !matches!(*program, 0 | 1 | super::ROUND_FILL_PROGRAM)
         || node.reuse_key != 0
         || controls.contains(&node.node_id)
         || super::is_shadow_synth(node.node_id)

@@ -22,6 +22,9 @@ uniform vec4 clip_radii1[4];   // (br_rx, br_ry, bl_rx, bl_ry)
 uniform vec4 clip_circle[4];   // (cx, cy, r, _)
 uniform vec4 clip_poly[32];    // 每个裁剪多边形占 8 个 vec4，每个 vec4 存两个顶点。
 uniform float clip_count;
+float edge_coverage(float distance_to_edge) {
+    return clamp(0.5 - distance_to_edge / max(fwidth(distance_to_edge), 1e-4), 0.0, 1.0);
+}
 ";
         const string ClipApply = @"
     // 宿主为每个材质设置视口变换，用它将片元位置还原到裁剪使用的设计坐标。
@@ -46,34 +49,38 @@ uniform float clip_count;
             vec2 qn = q / r;
             float sdist = length(max(qn, vec2(0.0))) + min(max(qn.x, qn.y), 0.0) - 1.0;
             float sdf = sdist * min(r.x, r.y);
-            keep = 1.0 - smoothstep(0.0, 1.0, sdf);
+            keep = edge_coverage(sdf);
         } else if (rect_kind > 0.5) {
-            vec2 wh = clip_rect[e].xy;
-            keep = step(0.0, lp.x) * step(0.0, lp.y) * step(lp.x, wh.x) * step(lp.y, wh.y);
+            vec2 edge = max(-lp, lp - clip_rect[e].xy);
+            keep = edge_coverage(max(edge.x, edge.y));
         }
-        if (keep > 0.0) {
-            if (shape_kind > 1.5) {
-                int n = int(clip_rect[e].z);
-                int pbase = e * 8;
-                int inside = 0;
-                int j = n - 1;
-                for (int k = 0; k < 16; k++) {
-                    if (k >= n) break;
-                    vec4 seg_a = clip_poly[pbase + k / 2];
-                    vec2 a = ((k & 1) == 0) ? seg_a.xy : seg_a.zw;
-                    vec4 seg_b = clip_poly[pbase + j / 2];
-                    vec2 b = ((j & 1) == 0) ? seg_b.xy : seg_b.zw;
-                    if ((a.y > lp.y) != (b.y > lp.y)) {
-                        float t = (lp.y - a.y) / (b.y - a.y);
-                        if (lp.x < a.x + t * (b.x - a.x)) inside ^= 1;
-                    }
-                    j = k;
+        if (shape_kind > 1.5) {
+            int n = int(clip_rect[e].z);
+            int pbase = e * 8;
+            int inside = 0;
+            float nearest2 = 1e20;
+            int j = n - 1;
+            for (int k = 0; k < 16; k++) {
+                if (k >= n) break;
+                vec4 seg_a = clip_poly[pbase + k / 2];
+                vec2 a = ((k & 1) == 0) ? seg_a.xy : seg_a.zw;
+                vec4 seg_b = clip_poly[pbase + j / 2];
+                vec2 b = ((j & 1) == 0) ? seg_b.xy : seg_b.zw;
+                vec2 ab = b - a;
+                vec2 to_point = lp - a;
+                vec2 delta = to_point - ab * clamp(dot(to_point, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+                nearest2 = min(nearest2, dot(delta, delta));
+                if ((a.y > lp.y) != (b.y > lp.y)) {
+                    float t = (lp.y - a.y) / (b.y - a.y);
+                    if (lp.x < a.x + t * (b.x - a.x)) inside ^= 1;
                 }
-                keep = float(inside);
-            } else if (shape_kind > 0.5) {
-                vec2 d_c = lp - clip_circle[e].xy;
-                keep = 1.0 - smoothstep(0.0, 1.0, length(d_c) - clip_circle[e].z);
+                j = k;
             }
+            float sd = sqrt(nearest2) * ((inside != 0) ? -1.0 : 1.0);
+            keep = min(keep, edge_coverage(sd));
+        } else if (shape_kind > 0.5) {
+            vec2 d_c = lp - clip_circle[e].xy;
+            keep = min(keep, edge_coverage(length(d_c) - clip_circle[e].z));
         }
         COLOR.a *= keep;
     }
@@ -90,6 +97,15 @@ uniform vec4 cf_m2 = vec4(0.0, 0.0, 1.0, 0.0);
         dot(cf_m0.xyz, COLOR.rgb) + cf_m0.w,
         dot(cf_m1.xyz, COLOR.rgb) + cf_m1.w,
         dot(cf_m2.xyz, COLOR.rgb) + cf_m2.w);
+";
+
+        const string RoundedFillCode = @"
+shader_type canvas_item;
+" + ClipUniforms + @"
+void fragment() {
+    COLOR = vec4(yio_vertex_color.rgb, yio_vertex_color.a * edge_coverage(length(UV) - 1.0));
+" + ClipApply + @"
+}
 ";
 
         const string UnlitCode = @"
@@ -312,7 +328,7 @@ void fragment() {
 }
 ";
 
-        readonly Shader[] _shaders = new Shader[8];
+        readonly Shader[] _shaders = new Shader[9];
         readonly Dictionary<(int prog, uint ctx), Rid> _cache = new();
         readonly Dictionary<uint, ClipArrays> _clipByCtx = new();
         // 节点独占的效果材质也要随祖先裁剪链和视口适配更新。
@@ -350,8 +366,8 @@ void fragment() {
 
         public GodotMaterialCache()
         {
-            string[] codes = { UnlitCode, SdfCode, BgCode, UnlitCfCode, BgCfCode, ShadowCode, GradientCode, GradientCfCode };
-            for (int i = 0; i < 8; i++)
+            string[] codes = { UnlitCode, SdfCode, BgCode, UnlitCfCode, BgCfCode, ShadowCode, GradientCode, GradientCfCode, RoundedFillCode };
+            for (int i = 0; i < codes.Length; i++)
                 _shaders[i] = new Shader { Code = codes[i] };
         }
 

@@ -16,19 +16,21 @@ pub fn rect_intersect(a: Rect, b: Rect) -> Rect {
 }
 
 fn is_mergeable_mesh(rn: &RenderNode) -> bool {
-    matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 0)
+    matches!(&rn.payload, NodePayload::Mesh { program, .. } if matches!(*program, 0 | super::ROUND_FILL_PROGRAM))
         && crate::transform::is_pure_translation(&rn.world_matrix)
         && !crate::render::is_shadow_synth(rn.node_id)
         && !crate::render::is_tf_edit_synth(rn.node_id)
 }
 
-fn draw_state(rn: &RenderNode) -> Option<(Option<&str>, u32)> {
+fn draw_state(rn: &RenderNode) -> Option<(u32, Option<&str>, u32)> {
     match &rn.payload {
         NodePayload::Mesh {
             image_path,
             program,
             ..
-        } if *program == 0 => Some((image_path.as_deref(), rn.mask_context.0)),
+        } if matches!(*program, 0 | super::ROUND_FILL_PROGRAM) => {
+            Some((*program, image_path.as_deref(), rn.mask_context.0))
+        }
         _ => None,
     }
 }
@@ -62,7 +64,7 @@ fn reorder_unit(scene: &Scene, nodes: &[RenderNode], unit: &mut Vec<usize>) {
         };
         let cur_aabb = aabb_of(cur);
         let mut k: Option<usize> = None;
-        let mut last_ds: Option<(Option<&str>, u32)> = None;
+        let mut last_ds = None;
         let mut m = i;
         for j in (0..i).rev() {
             let test = unit[j];
