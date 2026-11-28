@@ -207,9 +207,7 @@ pub enum BackgroundSize {
     Contain = 2, // 完整放入留白（scale=min，UV 外扩，子区外透明透出底色）
 }
 
-/// CSS `background-repeat`。默认 Repeat（CSS 初始值）——图小于盒时平铺填满；
-/// NoRepeat 单张；RepeatX/RepeatY 仅横向/纵向。此前 core 渲染单张（等价 NoRepeat），
-/// 与 CSS 默认 Repeat 分歧（标本馆 bg-contain HTML 平铺填盒、Unity 单张 80×80 根因）。
+/// CSS 初始值为 Repeat，较小的图片沿水平和垂直方向平铺。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum BackgroundRepeat {
@@ -1017,20 +1015,8 @@ pub fn placeholder_render_color(declared: Option<[f32; 4]>, text_color: [f32; 4]
 
 impl Default for ResolvedStyle {
     fn default() -> Self {
-        // CSS spec: flex-direction initial value is `row`. taffy Style::DEFAULT
-        // is already Row — we used to override to Column for the legacy v1
-        // "div is always a flex container" model, but that was removed (div
-        // is real CSS block flow now). Keeping the Column default broke
-        // containers whose display:flex comes from a <style> class rule (applied
-        // at runtime rematch, past stage-4's row-override) — they stacked
-        // vertically instead of flowing in a row. Default now matches the CSS
-        // initial value (Row), same as taffy's own default.
         Self {
-            // box_sizing 显式钉 ContentBox（CSS 初始值 / 浏览器 UA 缺省）：taffy 0.14 的
-            // Style::DEFAULT 是 BorderBox（0.12 无此字段、行为等价 ContentBox）——#82 升级
-            // 时未显式设置，定宽+padding 元素的外框静默比预览（content-box）窄一圈，
-            // 引擎与 css-reference 的 "padding adds to the set width/height" 文档矛盾
-            // （#52 shape-mask D 区 preview/Unity 宽度差 20px 实锤）。
+            // Taffy 默认为 BorderBox，CSS 声明的宽高默认只包含内容区。
             taffy_style: {
                 let mut ts = TaffyStyle::DEFAULT;
                 ts.box_sizing = taffy::style::BoxSizing::ContentBox;

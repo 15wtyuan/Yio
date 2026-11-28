@@ -1,19 +1,5 @@
-//! 分辨率适配数学（设计分辨率 → 任意屏幕）。纯函数、无状态——引擎集成层
-//! （Unity Driver / 未来 Godot 后端）每帧或屏幕变化时调 [`compute`]，拿
-//! scale/root/offset 三件套去设根变换 + `Stage::set_root_size`，全引擎共享
-//! 同一份策略实现（跨引擎行为一致 = 分辨率适配是框架承诺，不是各引擎良心）。
-//!
-//! 模型（web 启发，见 main-design §11.5）：
-//! - **Letterbox**：contain——root 锁设计分辨率，取较小缩放比，safe 区内居中
-//!   留黑边。布局永远按设计稿排（最可预测），屏幕长宽比不匹配时留白。
-//! - **FitWidth / FitHeight**：拆黑边——锁定一维锚（宽或高按设计稿），另一维
-//!   root 直接取真实屏幕换算值，布局重排（flex/% / vw-vh 声明流动）。无黑边、
-//!   无裁切，px 不变形（缩放仍是均匀的）。
-//!
-//! safe-area：Fit 模式 root 贴物理全屏（背景满铺到物理边，unsafe 带被 root 覆盖），
-//! 避让交给 CSS `env(safe-area-inset-*)`（unsafe 深度经 Stage viewport inset 暴露，
-//! web viewport-fit=cover 语义）；Letterbox 以 safe 矩形为 contain 的框——root 全在
-//! safe 内，env() 恒 0，黑边已让位、不重复避让。
+//! 屏幕坐标以左上角为原点。宿主将同一组缩放和偏移用于根变换和输入坐标换算。
+//! Letterbox 在安全区内居中。FitWidth 和 FitHeight 铺满屏幕，由 CSS 安全区变量处理避让。
 
 /// 适配模式。数值即 FFI 侧 u32（ABI 稳定：只增不改）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,10 +24,7 @@ impl AdaptMode {
     }
 }
 
-/// 适配输出。`scale` = 渲染均匀缩放比（screen_px = design_px * scale）；
-/// `root` = 喂 Stage 的画布尺寸（设计单位）；`offset` = 设计原点 (0,0) 在屏幕
-/// 像素系的落点（screen 系原点左上、y 向下——与 Unity Screen 一致）。Fit 模式
-/// offset = (0,0)（root 贴物理原点，unsafe 避让走 CSS env()）。
+/// 根尺寸以设计单位表示，偏移以屏幕像素表示。
 #[derive(Debug, Clone, Copy, PartialEq)]
 #[repr(C)]
 pub struct AdaptResult {
@@ -52,10 +35,7 @@ pub struct AdaptResult {
     pub offset_y: f32,
 }
 
-/// 计算适配三件套。`safe` = 安全区矩形 (x, y, w, h) 屏幕像素，仅 Letterbox 消费
-/// （contain 框）；Fit 模式忽略它（root 贴物理边，unsafe 深度走 env() 通道）。
-/// 零宽高（编辑器未配屏等防御场景）自动退回全屏。design 非有限或 ≤0 时按
-/// 1080×1920 兜底（与 Unity Driver 侧零向量兜底同值，双端一致）。
+/// 安全区无效时使用全屏。设计尺寸无效时使用 1080×1920。
 pub fn compute(
     design: (f32, f32),
     screen: (f32, f32),

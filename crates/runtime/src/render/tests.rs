@@ -159,9 +159,6 @@ fn build_container_with_border_emits_border_node() {
     assert!(colors.contains(&[0.0, 0.0, 1.0, 1.0]), "背景蓝色顶点存在");
 }
 
-/// CSS `border` 简写（`<width> <style>? <color>?`）经 apply_decl → border_color + ts.border
-/// → render border_ring。端到端验简写解析 color 后边框环确实渲染（修复前简写只取 width、
-/// color 丢 → border_color=None → 不画，html 预览有边框而 Unity 无）。
 #[test]
 fn border_shorthand_renders_border_ring() {
     use crate::style::mapping::apply_decl;
@@ -299,10 +296,6 @@ fn build_container_without_border_no_border_node() {
 
 #[test]
 fn build_skips_display_none_subtree() {
-    // parent(flex,红底) → child(display:none,绿底) → grandchild(Text "hi")
-    // CSS 语义：display:none 整子树不渲染——Text 后代不该进 frame.nodes。
-    // 之前 bug：build 遍历所有节点无过滤，display:none 节点的 Text 后代虽 layout_rect=0
-    //   但仍产 Text RenderNode，Unity 渲染了字形（"内容堆在左边显示"根因）。
     let parent = container_node(
         0,
         None,
@@ -520,8 +513,6 @@ fn solid_container_image_path_is_none() {
     }
 }
 
-/// Image payload 带 path + UV 全图 (0,0)-(1,1)（核心不知图集，无子区）。
-/// v-flip 仍保留（design y-down 配 Unity y-up）：TL=(0,1)，BR=(1,0)。
 #[test]
 fn build_image_carries_path_and_full_uv() {
     let mut a = Node::default();
@@ -4393,11 +4384,6 @@ fn text_control_text_mesh_sort_key_follows_background_in_multi_node_scene() {
     );
 }
 
-// 回归守卫：这四种控件是「空 div」——视觉全靠自身 background（不像 Slider/ProgressBar
-// 的 data-slot 子节点能兑底，Toggle/RadioButton 连子节点都没有）。修复前它们不在 is_container()
-// 也无专门 render arm，落入 `_ => 空 mesh`，在 Unity PlayMode 完全不渲染/不可交互。
-// 本组测试固化「控件外壳画自身 background」不变量。
-
 /// 构造一个控件外壳叶子节点 scene（带 background + ControlState）。
 fn make_control_shell_scene(kind: NodeKind, state: ControlState, bg: [f32; 4]) -> (Scene, NodeId) {
     let mut n = Node::default();
@@ -5305,10 +5291,7 @@ fn closed_popup_not_rendered() {
 
 #[test]
 fn popup_sort_key_strictly_above_scrollbar_thumb() {
-    // 回归防护：scrollbar thumb 与 open popup 末尾追加同走 max_sort+1 续号——
-    // popup_counter 必须从 thumb 之后再续，避免 popup 首节点与 thumb sort_key 撞号
-    // （撞号会让 Unity MirrorPool 按 sort_key 排序时 popup/thumb 顺序不确定）。
-    // 构造：outer(overflow:scroll + 超高 content → 产 thumb) > select(open, popup 子树)。
+    // 滚动条和弹出的菜单均在普通节点之后分配排序值。
     use crate::style::resolved::OverflowMode;
     let fonts = test_font_table();
     let mut outer_style = ResolvedStyle::default();

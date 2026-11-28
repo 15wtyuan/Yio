@@ -110,14 +110,10 @@ namespace Yio.Bindings
         internal static extern void yio_stage_free(StageHandle* h);
 
         /// <summary>
-        ///  装载二进制包（spec §12/§13）。name = 包名（进 packages 字典 key），bytes = .pkg.bin。
-        ///  0=ok；1=pkg 格式版本过旧（TooOld）；2=过新（TooNew）；-1=其他 err（null/UTF-8/损坏）。
-        ///  版本错配时用 `yio_stage_last_pkg_load_version` 取 pkg 声明的版本、
-        ///  `yio_pkg_format_version` 取运行时版本，给「Unity 包与 yio.exe 同版本重打」的专属指引。
-        ///  包是 Rust-internal，C# 只透传 bytes（不解析）。
-        ///
-        ///  FFI 签名带 name 参数（对齐 `Stage::load_package(name, bytes)`）。
-        ///  load_package 只进资源池不建 scene——Unity 侧需先 create_root 建 scene 再 instantiate 建内容。
+        ///  Register a binary package under its UTF-8 name. Returns 0 on success, 1 for an old
+        ///  format, 2 for a newer format, or -1 for invalid input. On a version mismatch, compare
+        ///  `yio_stage_last_pkg_load_version` with `yio_pkg_format_version`.
+        ///  The caller creates a scene before instantiating its registered components.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_load_package", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_load_package(StageHandle* h, byte* name, nuint name_len, byte* bytes, nuint bytes_len);
@@ -251,12 +247,8 @@ namespace Yio.Bindings
         internal static extern byte* yio_stage_dump_scene(StageHandle* h, nuint* out_len);
 
         /// <summary>
-        ///  拉取累积的运行时警告（drain：取走后清空，同 take_pending_binds 语义）。多条以 `\n`
-        ///  连接成单个 UTF-8 C 串 + len；宿主 split('\n') 逐条打到引擎日志（Unity Debug.LogWarning）。
-        ///  无警告 → null + len=0（宿主不 log）。警告推送方自带 warn-once 去重（core list.rs），
-        ///  无人调用本函数缓冲也不会无限涨。指针到下次 take 失效。
-        ///
-        ///  **常驻（不 gate）：**运行时诊断出口，`--no-default-features` 构建的 .dll 仍有本函数。
+        ///  Drain runtime warnings as newline-separated UTF-8. An empty queue yields null
+        ///  and a zero length. Copy the bytes before the next drain on this stage.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_take_warnings", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern byte* yio_stage_take_warnings(StageHandle* h, nuint* out_len);
@@ -1219,7 +1211,7 @@ namespace Yio.Bindings
         internal static extern int yio_stage_commit_composition(StageHandle* h, ulong node);
 
         /// <summary>
-        ///  读文本控件光标的世界矩形（IME 候选窗定位用，照 Unity Input.compositionCursorPos）。
+        ///  读取文本控件光标的世界矩形，供宿主定位输入法候选窗口。
         ///  out 指向 [`CursorRectRepr`]（4 个 f32）。返 0 = 成功且 `*out` 已填；1 = 失败（节点无效 /
         ///  非文本控件 / 无缓存 TextLayout / out 为 null）。null 句柄 → -1。
         ///
@@ -1755,8 +1747,7 @@ namespace Yio.Bindings
     }
 
     /// <summary>
-    ///  光标世界矩形（IME 候选窗定位用）。#[repr(C)] POD，4 × f32 = 16B。后端读 [`crate::CursorRectRepr`]
-    ///  定位 Unity Input.compositionCursorPos / Win32 IME 候选窗。
+    ///  Caret bounds in world coordinates, in the order x, y, width, height.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     internal unsafe partial struct CursorRectRepr

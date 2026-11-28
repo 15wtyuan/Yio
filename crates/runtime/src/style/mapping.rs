@@ -2589,8 +2589,7 @@ pub fn css_ease_keyword(kw: &str) -> Option<crate::tween::Ease> {
         "ease-in-out" => b(EASE_IN_OUT_BEZIER),
         "step-start" => Ease::Step { start: true },
         "step-end" => Ease::Step { start: false },
-        // yio 超集 keyword（非标，游戏 UI 刚需；fence.md 登记）。命名照 CSS keyword 惯例
-        // （ease-in-back），GSAP/Unity 先验同族。
+        // Yio 的游戏动效扩展在围栏文档中列出。
         "ease-in-back" => Ease::BackIn,
         "ease-out-back" => Ease::BackOut,
         "ease-in-out-back" => Ease::BackInOut,

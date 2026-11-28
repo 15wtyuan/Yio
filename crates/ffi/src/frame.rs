@@ -81,12 +81,8 @@ pub extern "C" fn yio_stage_dump_scene(h: *mut StageHandle, out_len: *mut usize)
     })
 }
 
-/// 拉取累积的运行时警告（drain：取走后清空，同 take_pending_binds 语义）。多条以 `\n`
-/// 连接成单个 UTF-8 C 串 + len；宿主 split('\n') 逐条打到引擎日志（Unity Debug.LogWarning）。
-/// 无警告 → null + len=0（宿主不 log）。警告推送方自带 warn-once 去重（core list.rs），
-/// 无人调用本函数缓冲也不会无限涨。指针到下次 take 失效。
-///
-/// **常驻（不 gate）：**运行时诊断出口，`--no-default-features` 构建的 .dll 仍有本函数。
+/// Drain runtime warnings as newline-separated UTF-8. An empty queue yields null
+/// and a zero length. Copy the bytes before the next drain on this stage.
 #[no_mangle]
 pub extern "C" fn yio_stage_take_warnings(h: *mut StageHandle, out_len: *mut usize) -> *const u8 {
     ffi_guard(std::ptr::null(), || {

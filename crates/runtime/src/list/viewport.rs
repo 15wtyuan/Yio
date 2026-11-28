@@ -25,8 +25,7 @@ pub(super) fn ancestor_scroll_viewport(scene: &Scene, node: NodeId) -> Option<(f
     None
 }
 
-/// 无滚动容器的 warn-once：推 `Scene::warnings`（宿主每帧 drain 到引擎日志，如 Unity
-/// Debug.LogWarning）。每列表只推一次（warned_no_pane 旗标防每帧刷屏）。
+/// 每个缺少滚动容器的列表仅向宿主报告一次。
 pub(super) fn warn_no_pane_once(scene: &mut Scene, ul: NodeId) {
     let warned = scene
         .lists

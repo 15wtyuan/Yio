@@ -1,13 +1,5 @@
-//! 渐变渲染参数：CSS `Gradient`（解析期，% 未解析）→ 像素参数（渲染期按当帧 box 解析）。
-//!
-//! 同一套数学两处消费：
-//! - Unity shader（program=6/7，GRADIENT 变体）：blob grad_params 列下发本结构，
-//!   per-fragment 算 t + 分段 lerp；
-//! - 文本渐变（background-clip:text）：`sample_gradient` 在 CPU 按字形角采样
-//!   （与 shader 公式逐字对齐——改公式两侧必须同步）。
-//!
-//! 背景渐变统一走 program=6 per-fragment（顶点色路径只对 2 色正交 linear 精确，
-//! 多 stop 是分段函数、radial 非 affine，顶点色均不可表达）。
+//! 将 CSS 渐变的百分比和方向换算为当前盒子的像素坐标。
+//! 分段插值由背景着色器和文字的 CPU 字形角采样共用，两端的公式须一致。
 
 use crate::style::resolved::{GradCoord, Gradient, RadialExtent};
 

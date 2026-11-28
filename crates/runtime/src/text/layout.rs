@@ -136,8 +136,7 @@ pub struct Glyph {
     /// build 期 `build_text_mesh` 按此 id 取 face 光栅 + 拼 GlyphKey——run 级 `GlyphRun.font_id`
     /// 仍是主字体 id（run 样式归属），per-glyph font_id 才是字形真实来源。
     pub font_id: u32,
-    /// Unicode 码点：Unity `Font.GetCharacterInfo(char)` 按码点查（非 ttf glyph_id）。
-    /// `measure_text` 遍历 `content.chars()` 时 `c as u32` 填入。
+    /// 源文本中的 Unicode 标量。不同字体可为同一标量分配不同的 glyph_id。
     pub codepoint: u32,
     /// pen x（已累加 advance + 已应用 align 偏移）。
     pub x: f32,
@@ -2120,8 +2119,6 @@ mod tests {
         assert!(g[1].x > 0.0);
     }
 
-    /// 缺字（DejaVuSans 无 CJK「中」）→ advance 走字体 .notdef(gid0) advance，非 font_size 兜底。
-    /// 核心权威：缺字画 .notdef/tofu，advance 确定性，不再猜 Unity fallback 1em。
     #[test]
     fn missing_glyph_uses_notdef_advance() {
         let font = test_font();

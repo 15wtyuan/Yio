@@ -207,14 +207,10 @@ pub extern "C" fn yio_stage_free(h: *mut StageHandle) {
     })
 }
 
-/// 装载二进制包（spec §12/§13）。name = 包名（进 packages 字典 key），bytes = .pkg.bin。
-/// 0=ok；1=pkg 格式版本过旧（TooOld）；2=过新（TooNew）；-1=其他 err（null/UTF-8/损坏）。
-/// 版本错配时用 `yio_stage_last_pkg_load_version` 取 pkg 声明的版本、
-/// `yio_pkg_format_version` 取运行时版本，给「Unity 包与 yio.exe 同版本重打」的专属指引。
-/// 包是 Rust-internal，C# 只透传 bytes（不解析）。
-///
-/// FFI 签名带 name 参数（对齐 `Stage::load_package(name, bytes)`）。
-/// load_package 只进资源池不建 scene——Unity 侧需先 create_root 建 scene 再 instantiate 建内容。
+/// Register a binary package under its UTF-8 name. Returns 0 on success, 1 for an old
+/// format, 2 for a newer format, or -1 for invalid input. On a version mismatch, compare
+/// `yio_stage_last_pkg_load_version` with `yio_pkg_format_version`.
+/// The caller creates a scene before instantiating its registered components.
 #[no_mangle]
 pub extern "C" fn yio_stage_load_package(
     h: *mut StageHandle,

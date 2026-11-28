@@ -277,10 +277,7 @@ fn build_container_mesh(
     } else {
         *rect
     };
-    // background-repeat 平铺：图（background-size 后）小于盒时按 repeat/repeat-x/repeat-y
-    // 平铺填满（CSS 默认 repeat）。此前 core 只画单张（等价 no-repeat）→ 与浏览器默认
-    // repeat 分歧（HTML 平铺填盒、Unity 单张 80×80）。圆角+repeat 退回
-    // 单张（圆角裁剪+平铺混合 mesh 留待后续）。
+    // 圆角裁剪使用单张图片。只有直角盒才能沿选定的轴平铺。
     let repeat = n.style.background_repeat;
     let do_tile = has_image
         && !has_slice

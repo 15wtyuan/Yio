@@ -310,10 +310,7 @@ mod tests {
         }
     }
 
-    /// merged text mesh 必须保留 program=1（不能硬写 0）。
-    /// mesh_key 含 program → 同 batch 的 text 全是 program=1，merged 应继承。
-    /// 若 merged program=0：Unity 用 image shader 渲染 atlas R8 纹理 → 整个字形 quad
-    /// 填满顶点色 = 实心方块（字看不清）。core 侧根因。
+    /// 字形图集依赖文字着色器解码。
     #[test]
     fn merged_text_mesh_preserves_program_one() {
         let mut t1 = mesh_node(1, Some("yio://font-atlas/p0"), 0, 1.0, 0.0);
@@ -496,11 +493,7 @@ mod tests {
 
     #[test]
     fn control_node_id_excluded_from_merge() {
-        // 控件节点（control_ids）必须保留独立 node_id：Unity 后端按 node_id 建交互实体
-        // （hit test / 状态 / 镜像 GameObject）。即便与邻居同 DrawState 相邻，也排除合并——
-        // 否则 merge 把控件 node_id 吞成 anchor，Unity 丢失控件实体（不渲染、不可交互）。
-        // 复现：pivot 后 Toggle/RadioButton 是空 div，自身 background mesh 走 program=0，
-        // 与相邻纯色背景同 DrawState，被合并后 node_id 消失。
+        // 宿主按节点标识更新控件，控件必须拥有独立的绘制行。
         let nodes = vec![
             mesh_node(10, None, 0, 1.0, 0.0),   // 控件
             mesh_node(11, None, 1, 1.0, 100.0), // 同 DrawState 邻居

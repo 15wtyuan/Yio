@@ -1761,12 +1761,7 @@ fn pkg_disabled_bit_defaults_false() {
     assert!(!tn.disabled, "未声明的 disabled 位读出 false");
 }
 
-/// #13/#75 验收批（P2）：方向键移动 TabList 选中后，aria-selected 属性选择器驱动的
-/// 样式必须在**新旧两个 tab** 上都翻转——新 tab 上色 + 旧 tab 褪色，且两侧
-/// render_input_version 都 bump（增量渲染指纹失效，不 skip）。Unity 实测现场
-/// （F8 dump）曾见多 tab 同时带选中背景 mesh：新选中上色生效、旧选中褪色丢失。
-/// 本测试锁全链：pkg → instantiate → tick(rematch) → 键盘方向键 → tick →
-/// 两 tab 的 style 与 version 终态。
+/// 切换选中项时，新旧标签都需要使样式和渲染缓存失效。
 #[test]
 fn tablist_arrow_selection_flips_aria_selected_both_directions() {
     let tablist_style = {

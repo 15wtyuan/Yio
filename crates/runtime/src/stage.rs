@@ -210,14 +210,8 @@ impl Stage {
         })
     }
 
-    /// 加载包进资源池（不碰 scene）。重复 load 同名包 = 替换。多包共存。
-    ///
-    /// `load_package(name, bytes)` 解析 pkg.bin → Package，存进 `self.packages[name]`。
-    /// **不建 scene**——加载与实例化解耦（fgui/Unity prefab 模型）。
-    /// scene 由 `create_root`/`create_node` 建；组件实例化由 `instantiate` 做。
-    /// `root_size` 归 Stage（不从包来）；图集归 Unity（核心不知图集）。
-    ///
-    /// **图尺寸**：由 `set_image_sizes` 在运行时灌入（来自 atlas.json），不再从包 manifest 自建。
+    /// 注册包中的组件模板。同名加载会替换模板。宿主创建场景后即可实例化组件。
+    /// 图片尺寸随宿主图集注册。
     pub fn load_package(&mut self, name: &str, bytes: &[u8]) -> Result<(), LoadPkgError> {
         crate::host::load_package_into(&mut self.host.borrow_mut(), name, bytes)
     }
@@ -227,13 +221,7 @@ impl Stage {
         self.host.borrow().last_pkg_load_version
     }
 
-    /// 卸载包：从资源池移除模板注册（Unity prefab 删除语义——已实例化的活节点是
-    /// 独立副本，不受影响；持有旧模板句柄再实例化会报「组件不在包内」）。
-    ///
-    /// 只动模板注册表。atlas 纹理与字体不在此列：atlas 是 workspace 级共享资源
-    /// （runtime.json 的 atlases 列表跨包并行、SpriteResolver 全局懒缓存），字体是
-    /// driver 级注册，二者都不隶属任何包——卸载单个包既无可释放也无可破坏的资源。
-    /// 未加载的包名 → Err。
+    /// 移除包中的模板。已实例化的节点拥有独立状态，多个包共享舞台的字体和图片。
     pub fn unload_package(&mut self, name: &str) -> Result<(), String> {
         let mut host = self.host.borrow_mut();
         host.bump_generation();
@@ -570,7 +558,7 @@ impl Stage {
         scene.world_transforms.get(node.index()).copied()
     }
 
-    /// 读文本控件光标的世界矩形（IME 候选窗定位用，照 Unity Input.compositionCursorPos）。
+    /// 返回输入法候选窗口定位用的光标世界矩形。
     ///
     /// 几何与 render arm 画光标同源：layout 空间 caret = `{rect.x + off_left + cx,
     /// rect.y + line.y, 1.0, line.height}`，再经节点 world transform 投到世界。display 取

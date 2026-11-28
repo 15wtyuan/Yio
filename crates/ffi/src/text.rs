@@ -85,7 +85,7 @@ pub extern "C" fn yio_stage_commit_composition(h: *mut StageHandle, node: u64) -
     })
 }
 
-/// 读文本控件光标的世界矩形（IME 候选窗定位用，照 Unity Input.compositionCursorPos）。
+/// 读取文本控件光标的世界矩形，供宿主定位输入法候选窗口。
 /// out 指向 [`CursorRectRepr`]（4 个 f32）。返 0 = 成功且 `*out` 已填；1 = 失败（节点无效 /
 /// 非文本控件 / 无缓存 TextLayout / out 为 null）。null 句柄 → -1。
 ///
@@ -123,8 +123,7 @@ pub extern "C" fn yio_stage_get_cursor_rect(
     })
 }
 
-/// 光标世界矩形（IME 候选窗定位用）。#[repr(C)] POD，4 × f32 = 16B。后端读 [`crate::CursorRectRepr`]
-/// 定位 Unity Input.compositionCursorPos / Win32 IME 候选窗。
+/// Caret bounds in world coordinates, in the order x, y, width, height.
 #[repr(C)]
 #[derive(Default, Copy, Clone, Debug)]
 pub struct CursorRectRepr {
