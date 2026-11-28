@@ -52,3 +52,5 @@ python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-a
 I02 的中文输入用横屏 960 × 540、Fcitx 5 Android 0.1.3 和拼音键盘。使用模拟器时，在 AVD 的 `config.ini` 设 `hw.keyboard=no` 和 `kernel.parameters=i8042.nokbd=1`，冷启动后核对输入法已选中。向上面的设备命令添加 `--pinyin`，即可逐键输入 n、i，点选候选「你」，核对单行长度、多行内容与手动换行计数。[输入法配置和对照帧](../evidence/m2-android/input/I02.json)
 
 首次模拟器实测使用 Android 36、x86_64、960 × 540 和主机 GPU。记录包含 APK SHA-256、S02 三块色片及 P04 各态的五个色点和计数字形。[读数](../evidence/m2-android/android.json) · [S02 选中](../evidence/m2-android/S02-selected.png) · [P04 填心](../evidence/m2-android/P04-filled.png)
+
+0.2.0 发行配置的 APK 使用本地验收签名，包含 arm64-v8a 和 x86_64。两台 Android 16 x86_64 模拟器完成了正式包的安装、39 页目录、输入、绘制、恢复与压力验收。物理 ARM64 手机仍待复测。[正式包校验值、平台与原始结果](../evidence/m2-android/final/README.md)

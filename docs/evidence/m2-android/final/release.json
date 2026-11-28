@@ -1,0 +1,63 @@
+{
+  "sourceCommit": "3c9426b30e906544ab89a38d1edc3e035000a7c9",
+  "artifact": "Yio-Museum-0.2.0-android.apk",
+  "sizeBytes": 194882827,
+  "sha256": "8245e78a1b5d78b47d2816e644fe916247b6939532aad05f24566bd3e827786e",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 2,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "signing": {
+    "purpose": "local acceptance key",
+    "signatureSchemes": [
+      "v2"
+    ],
+    "certificateSha256": [
+      "4e248f7c596fbb3973e194d7ba7ba57550416a3753c2bcdc6e87a1d53649d264"
+    ]
+  },
+  "zipAlignmentBytes": 16384,
+  "abis": {
+    "arm64-v8a": {
+      "nativeLibraries": 13,
+      "minimumLoadAlignmentBytes": 16384,
+      "yioSha256": {
+        "libyio_ffi_c.so": "74ccd68f60dcdedeef41f5abfb09285d4a73daa4f35a973b66632b7722d03b37",
+        "libyio_godot.so": "8a0cdfb8121c81f9649c3372d540e34879f808cc0990cfa5bbd8dc2fb3893d05"
+      }
+    },
+    "x86_64": {
+      "nativeLibraries": 13,
+      "minimumLoadAlignmentBytes": 16384,
+      "yioSha256": {
+        "libyio_ffi_c.so": "5db6a5941242e09977902b5e55aa2ad43f5994ee747a6d198834700957c264e0",
+        "libyio_godot.so": "2c9827ff0b11c251f1437f2a6e407badcfaa48e7158a866cfb0b215817a2ed04"
+      }
+    }
+  },
+  "installedOn": [
+    {
+      "serial": "emulator-5560",
+      "emulator": true,
+      "model": "Android SDK built for x86_64",
+      "api": "36",
+      "abi": "x86_64",
+      "gpu": "Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)",
+      "kernelPageBytes": 4096
+    },
+    {
+      "serial": "emulator-5562",
+      "emulator": true,
+      "model": "Android SDK built for x86_64",
+      "api": "36",
+      "abi": "x86_64",
+      "gpu": "Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)",
+      "kernelPageBytes": 4096
+    }
+  ],
+  "physicalArm64": "pending: no authorized physical device in adb inventory"
+}
