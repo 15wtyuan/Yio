@@ -1,3 +1,5 @@
+mod common;
+
 use yio_compiler::build::{pack_components, pack_components_with_css, Component};
 use yio_compiler::expand::ComponentRegistry;
 use yio_core::{event::Signal, scene::NodeId, stage::Stage, tween::TweenProp};
@@ -17,12 +19,7 @@ fn mount(src: &str) -> (Stage, NodeId) {
     )
     .unwrap();
     let mut stage = Stage::new((640.0, 900.0)).unwrap();
-    let font = std::fs::read(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/museum/ui/fonts/wqy-microhei.ttc"
-    ))
-    .unwrap();
-    stage.register_font("Museum", font, true).unwrap();
+    common::register_museum_fonts(&mut stage);
     let root = stage.create_root("div", "").unwrap();
     stage.load_package("ui", &package.bytes).unwrap();
     let page = stage.instantiate("ui", "sample").unwrap();
