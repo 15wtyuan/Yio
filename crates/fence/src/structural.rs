@@ -3,19 +3,12 @@ use crate::ir::{IrNodeKind, IrTree};
 use crate::schema::tag::{find_tag, Category, ContentModel};
 use std::collections::HashSet;
 
-/// Run Stage 5 (Structural): validate cross-element constraints.
-///
-/// Checks:
-/// - Content model: child Category must be allowed by parent's ContentModel
-/// - Text children rejected by parents that don't accept text
-/// - ID uniqueness within the template scope
-/// - ARIA IdRef attributes (aria-controls, aria-labelledby) reference existing IDs
 pub fn run_structural(tree: &IrTree, file: &str, line_map: &LineMap) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     validate_content_model(tree, file, line_map, &mut diagnostics);
     validate_id_uniqueness(tree, file, line_map, &mut diagnostics);
 
-    // Deferred validation: reference checks need the full ID set.
+    // 引用可以指向后出现的元素，先收集整棵树的 ID。
     let all_ids = collect_all_ids(tree);
     validate_aria_relations(tree, file, line_map, &all_ids, &mut diagnostics);
     diagnostics
@@ -62,8 +55,6 @@ fn validate_content_model(
                     let child_tag = child_el.tag.as_str();
                     let child_cat = find_tag(child_tag).map(|s| s.category);
                     if !is_child_allowed(&parent_spec.content, child_cat, child_tag) {
-                        // 自定义元素（tag 带 '-'）是块级组件根，嵌进 phrasing 容器
-                        // （span 等）必然违规——顺带教学 Web Components 的正确槽位写法。
                         let hint = if child_tag.contains('-') {
                             concat!(
                                 " (custom elements are block-level component roots and cannot ",
@@ -97,13 +88,13 @@ fn is_child_allowed(
 ) -> bool {
     match parent_content {
         ContentModel::None => false,
-        ContentModel::Text => false, // text only, no child elements
+        ContentModel::Text => false,
         ContentModel::Phrasing => matches!(
             child_category,
             Some(Category::Phrasing) | Some(Category::Void) | Some(Category::Transparent)
         ),
         ContentModel::Flow => true,
-        ContentModel::Transparent => true, // simplified: accept (proper impl walks ancestors)
+        ContentModel::Transparent => true, // 此处对透明容器的子元素放行，祖先的内容模型尚未参与检查。
         ContentModel::Only(allowed) => allowed.contains(&child_tag),
     }
 }
@@ -132,7 +123,6 @@ fn validate_id_uniqueness(
     }
 }
 
-/// Collect every element ID declared in the tree (for reference checks).
 fn collect_all_ids(tree: &IrTree) -> HashSet<String> {
     let mut ids = HashSet::new();
     for id in tree.all_element_ids() {
@@ -149,7 +139,6 @@ fn collect_all_ids(tree: &IrTree) -> HashSet<String> {
 /// Each token must resolve to an existing element within the template scope.
 const ARIA_IDREF_ATTRS: &[&str] = &["aria-controls", "aria-labelledby"];
 
-/// Validate ARIA IdRef attributes -- every referenced ID must exist.
 fn validate_aria_relations(
     tree: &IrTree,
     file: &str,
@@ -197,7 +186,6 @@ mod tests {
 
     #[test]
     fn block_inside_phrasing_rejected() {
-        // <span> has ContentModel::Phrasing, <div> is Block -> invalid
         let diags = structural(r#"<span><div>x</div></span>"#);
         assert!(diags
             .iter()

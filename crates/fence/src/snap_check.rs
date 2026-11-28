@@ -1,38 +1,17 @@
-//! scroll-snap 声明完整性检查（#59，warning）。吸附是容器能力：`scroll-snap-type`
-//! 挂滚动容器、子元素 `scroll-snap-align` 提供吸附点。两种「声明了却不生效」的
-//! 形态在此显式化（同一诊断码 [`DiagnosticCode::FenceSnapNoEffect`]）：
-//!
-//! - **W1**：snap-type 声明在 snap 轴无 `overflow:scroll/auto` 的元素上——吸附
-//!   语义挂滚动容器，非滚动容器声明是无效能力。
-//! - **W2**：snap 容器的直接子元素全部未声明 `scroll-snap-align`（CSS 初始值
-//!   `none` = 不提供吸附点，照浏览器——无吸附点则不吸附）。AI 最常见漏写形态：
-//!   容器写了 snap-type、页子忘了 align，浏览器预览同样不吸附（预览不说谎），
-//!   但「不吸附」应当显式而非静默。
-//!
-//! warning 而非 error：两种形态与浏览器行为一致（浏览器同样静默不吸附），无
-//! 预览↔运行时分歧；提示只为把静默失效变成可见事实。
-//!
-//! 视野边界（paint_order_check 同款）：inline resolve 产物（styles）+ 结构匹配
-//! 的 class 规则原文，保守合并「可能生效」方向；运行时可变属性选择器规则跳过。
+//! 吸附轴需要可滚动的容器及至少一个在该轴上对齐的子项。
 
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
 use yio_core::style::dynamic::DynamicRule;
 use yio_core::style::resolved::{OverflowMode, ResolvedStyle, SnapAlign, SnapTypeMode};
 
-/// 元素的静态可见 snap 事实（inline resolve + class 规则保守合并）。
 #[derive(Debug, Clone, Copy)]
 struct SnapFlags {
-    /// 声明的 snap-type（None = 未声明）。
     snap_type: SnapTypeMode,
-    /// 子元素里是否存在 align 声明。
     child_align_declared: bool,
-    /// snap 轴 overflow 是否 ∈ {scroll, auto}（capable）。
     snap_axis_scrollable: bool,
 }
 
-/// 计算容器侧声明：snap-type + snap 轴 overflow。class 规则任一匹配规则声明
-/// 即计（保守方向：可能生效就当生效——W1/W2 是 warning，少误报优先）。
 fn snap_flags(
     tree: &IrTree,
     styles: &[ResolvedStyle],
@@ -41,8 +20,7 @@ fn snap_flags(
 ) -> SnapFlags {
     let s = &styles[idx];
     let mut snap_type = s.scroll_snap_type;
-    // 两轴「可能 capable」无序收集（规则声明顺序与 cascade 无关——保守方向：
-    // 任一来源声明 scroll/auto 即计，防 overflow 先于 snap-type 处理时漏计误报）。
+    // 匹配规则可能在不同状态下生效。只要一种状态可滚动，就不报告缺少滚动能力。
     let mut x_capable = capable(s.overflow_x);
     let mut y_capable = capable(s.overflow_y);
     for r in rules {
@@ -55,7 +33,6 @@ fn snap_flags(
             match d.prop.as_str() {
                 "scroll-snap-type" => {
                     if let Some(m) = yio_core::style::mapping::parse_scroll_snap_type(&d.value) {
-                        // 首个非 none 声明定型（多规则互斥不猜特异性，保守取有声明）。
                         if m != SnapTypeMode::None && snap_type == SnapTypeMode::None {
                             snap_type = m;
                         }
@@ -72,7 +49,6 @@ fn snap_flags(
         SnapTypeMode::YMandatory => y_capable,
         SnapTypeMode::None => false,
     };
-    // 子侧：任一直接子元素（inline 或匹配规则）声明 align != none。
     let mut child_align_declared = false;
     for &c in &tree.nodes[idx].children {
         let node = &tree.nodes[c.0];
@@ -117,7 +93,6 @@ fn parse_overflow_decl(v: &str) -> OverflowMode {
     }
 }
 
-/// 规则选择器含运行时可变属性（hidden/aria-*）→ 跳过（paint_order_check 同口径）。
 fn selector_has_runtime_mutable_attr(rule: &DynamicRule) -> bool {
     use crate::inline_context_check::RUNTIME_MUTABLE_ATTRS;
     rule.selector.compound.iter().any(|c| {
@@ -127,7 +102,6 @@ fn selector_has_runtime_mutable_attr(rule: &DynamicRule) -> bool {
     })
 }
 
-/// 入参形状与 [`crate::paint_order_check::check_paint_order`] 同构。
 pub fn check_snap(
     tree: &IrTree,
     styles: &[ResolvedStyle],
@@ -184,7 +158,6 @@ mod tests {
             .any(|d| d.code == code && d.severity == sev)
     }
 
-    /// W1：snap 轴无 overflow 的元素声明 snap-type → warning。
     #[test]
     fn w1_snap_without_overflow_warns() {
         let html = r#"<div style="scroll-snap-type:x mandatory">
@@ -198,7 +171,6 @@ mod tests {
         );
     }
 
-    /// W2：snap 容器无任何子声明 align → warning。
     #[test]
     fn w2_no_aligned_children_warns() {
         let html = r#"<div style="overflow-x:scroll;scroll-snap-type:x mandatory">
@@ -212,7 +184,6 @@ mod tests {
         );
     }
 
-    /// 健康 banner（overflow + snap-type + align 子）→ 无 FenceSnapNoEffect。
     #[test]
     fn healthy_banner_no_warning() {
         let html = r#"<div style="overflow-x:scroll;scroll-snap-type:x mandatory">
@@ -227,7 +198,6 @@ mod tests {
         );
     }
 
-    /// class 规则侧声明同样计入（结构匹配的 .pages 规则声明 overflow/snap-type）。
     #[test]
     fn class_rule_declarations_counted() {
         let html = r#"<style>

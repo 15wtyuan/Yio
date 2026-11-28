@@ -1,9 +1,3 @@
-//! 控件结构契约校验（Stage 6.8，端到端）。
-//!
-//! role 驱动控件自写结构，作者可能漏写必需子节点。打包期
-//! `FenceMissingControlChild` error 严格拦截，不依赖运行时 reparent 兜底。本测试
-//! 覆盖端到端 parse_template：role 驱动控件缺必需子 → error。
-
 use yio_fence::diagnostic::{DiagnosticCode, Severity};
 use yio_fence::pipeline::parse_template;
 
@@ -21,7 +15,6 @@ fn struct_errors(html: &str) -> Vec<String> {
 
 #[test]
 fn combobox_missing_listbox_reports_error() {
-    // 缺 listbox + 缺 value 槽 → 两条 error（value 槽是选中值显示区，6.8 契约）
     let msgs = struct_errors(r#"<div role="combobox"></div>"#);
     assert_eq!(msgs.len(), 2, "{msgs:?}");
     assert!(msgs
@@ -31,7 +24,6 @@ fn combobox_missing_listbox_reports_error() {
 
 #[test]
 fn combobox_with_option_but_no_listbox_reports_error() {
-    // option 直接挂 combobox（缺 listbox 中间层 + 缺 value 槽）→ 两条 error
     let msgs = struct_errors(r#"<div role="combobox"><div role="option">A</div></div>"#);
     assert_eq!(msgs.len(), 2, "{msgs:?}");
 }
@@ -92,7 +84,6 @@ fn list_with_listitem_passes() {
 
 #[test]
 fn controls_without_required_children_not_checked() {
-    // textbox / spinbutton / switch / radio：裸节点不报结构 error
     let msgs = struct_errors(
         r#"<div role="textbox"></div><div role="spinbutton"></div><div role="switch"></div><div role="radio"></div>"#,
     );
@@ -101,7 +92,6 @@ fn controls_without_required_children_not_checked() {
 
 #[test]
 fn required_child_must_be_direct() {
-    // thumb 嵌在 wrapper 里不算直接子
     let msgs = struct_errors(
         r#"<div role="slider"><div class="wrap"><div data-slot="thumb"></div></div></div>"#,
     );
@@ -112,8 +102,6 @@ fn required_child_must_be_direct() {
 fn missing_child_message_is_actionable() {
     let msgs = struct_errors(r#"<div role="combobox"></div>"#);
     let m = &msgs[0];
-    // 必须告诉作者该写什么结构（含 role=listbox）+ 指向 scaffold 分发的契约表
-    // （fence-schema.md 的 role registry——错误信息不得引工作区拿不到的仓库文档）。
     assert!(m.contains("role=\"listbox\""), "{}", m);
     assert!(m.contains("fence-schema.md"), "{}", m);
     assert!(!m.contains("docs/design/"), "{}", m);

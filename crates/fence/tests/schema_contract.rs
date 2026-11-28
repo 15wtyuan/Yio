@@ -2,8 +2,6 @@ use yio_fence::schema::attr::is_global_attr;
 use yio_fence::schema::css::{find_css_prop, find_shorthand, CssValueParser};
 use yio_fence::schema::tag::{find_tag, is_shell_tag, Category, ContentModel, DisplayDefault};
 
-/// The 7 runtime fence tags (div/span/button/img/a/template/slot). Controls and
-/// lists have no dedicated tag -- authors express them with `role` on a `div`.
 #[test]
 fn all_runtime_tags_have_specs() {
     let tags = ["div", "span", "button", "img", "a", "template", "slot"];
@@ -13,9 +11,6 @@ fn all_runtime_tags_have_specs() {
     assert_eq!(tags.len(), 7);
 }
 
-/// The 8 document-shell tags (html/head/body/title/meta/style/link/script).
-/// `script` was previously omitted from the assertion even though it is in
-/// SHELL_TAGS; this locks all eight.
 #[test]
 fn shell_tags_are_eight() {
     let shells = [
@@ -32,14 +27,11 @@ fn shell_tags_are_eight() {
     );
 }
 
-/// Retired control/list tags must be rejected by the fence (find_tag is None).
 #[test]
 fn removed_tags_rejected() {
     for removed in [
-        // old block/text tags (retired earlier)
-        "p", "header", "nav", "ol", "canvas", "strong", "em", "br", "label",
-        // control/list tags retired in favour of `role`
-        "input", "textarea", "select", "option", "progress", "ul", "li",
+        "p", "header", "nav", "ol", "canvas", "strong", "em", "br", "label", "input", "textarea",
+        "select", "option", "progress", "ul", "li",
     ] {
         assert!(
             find_tag(removed).is_none(),
@@ -130,6 +122,5 @@ fn global_attr_detection() {
     assert!(is_global_attr("id"));
     assert!(is_global_attr("data-anything"));
     assert!(is_global_attr("aria-label"));
-    // `type` is a plain global attribute (control semantics come from `role`).
     assert!(is_global_attr("type"));
 }

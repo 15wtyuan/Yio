@@ -1,10 +1,3 @@
-//! fence `animation`/`transition` 简写从「只校验」变成「解析存值」。
-//!
-//! 解析产 `Vec<AnimationSpec>` / `Vec<TransitionSpec>`（core 类型），bake 进
-//! `base_style.animation` / `base_style.transition`。语义：首个 time=duration、
-//! 次个=delay；ease 按对齐表映射（CSS 标准关键字 → 精确 bezier，#9 起 cubic-bezier()
-//! 函数形 + yio 超集 keyword 也收）。
-
 use yio_core::style::resolved::{AnimationDirection, AnimationFillMode, AnimationPlayState};
 use yio_core::tween::{Ease, TweenProp};
 use yio_fence::css_resolve::resolve_inline_styles;
@@ -15,7 +8,6 @@ use yio_fence::tree_builder::parse_html_to_ir;
 
 #[test]
 fn animation_full_shorthand() {
-    // 全部子属性 + 顺序无关关键字（CSS 语义：name 必须首位，其余任意序）。
     let specs = parse_animation_value("fadeIn .4s .1s infinite alternate both ease");
     assert_eq!(specs.len(), 1);
     let s = &specs[0];
@@ -40,7 +32,6 @@ fn animation_full_shorthand() {
 
 #[test]
 fn animation_multi_declaration_comma() {
-    // 逗号多声明 → 2 个 AnimationSpec。
     let specs = parse_animation_value("a .3s, b .5s infinite");
     assert_eq!(specs.len(), 2);
     assert_eq!(specs[0].name, "a");
@@ -57,7 +48,6 @@ fn animation_multi_declaration_comma() {
 
 #[test]
 fn animation_first_time_duration_second_delay() {
-    // 首个 time = duration，次个 time = delay（不再都当匿名 time）。
     let s = &parse_animation_value("fadeIn .1s .4s")[0];
     assert!((s.duration - 0.1).abs() < 1e-6, "首个 time 是 duration");
     assert!((s.delay - 0.4).abs() < 1e-6, "次个 time 是 delay");
@@ -65,8 +55,6 @@ fn animation_first_time_duration_second_delay() {
 
 #[test]
 fn animation_ease_keywords_exact_css() {
-    // CSS 标准关键字 → 精确 bezier（CSS Easing Functions L1 定义值；早期 Quad/Cubic
-    // 幂函数近似已在 #9 废除）。
     let b = |p: [f32; 4]| Ease::CubicBezier {
         x1: p[0],
         y1: p[1],
@@ -81,7 +69,6 @@ fn animation_ease_keywords_exact_css() {
         ("ease-in-out", b([0.42, 0.0, 0.58, 1.0])),
         ("step-start", Ease::Step { start: true }),
         ("step-end", Ease::Step { start: false }),
-        // yio 超集（游戏 UI 刚需；fence.md 登记）
         ("ease-in-back", Ease::BackIn),
         ("ease-out-elastic", Ease::ElasticOut),
         ("ease-in-out-bounce", Ease::BounceInOut),
@@ -94,7 +81,6 @@ fn animation_ease_keywords_exact_css() {
 
 #[test]
 fn animation_cubic_bezier_functional_form() {
-    // cubic-bezier(x1,y1,x2,y2)：x∈[0,1] 约束（y 可越界 overshoot）。
     let s = &parse_animation_value("fadeIn .4s cubic-bezier(.3,0,.7,1)")[0];
     assert_eq!(
         s.timing_function,
@@ -105,11 +91,8 @@ fn animation_cubic_bezier_functional_form() {
             y2: 1.0
         }
     );
-    // y 越界合法（overshoot 表达）
     let s = &parse_animation_value("fadeIn .4s cubic-bezier(.3,1.5,.7,-0.5)")[0];
     assert!(matches!(s.timing_function, Ease::CubicBezier { .. }));
-    // x 越界拒：parse 侧未知 token 静默回落缺省（与默认值同形不可辨），真正的拦截在
-    // validate 门（is_animation_keyword → parse_ease 判 false → 整条声明拒）。
     assert!(
         !validate_animation_value("fadeIn .4s cubic-bezier(-0.3,0,.7,1)"),
         "x 越界的 bezier 在 validate 门拒"
@@ -132,8 +115,6 @@ fn animation_iteration_count_integer() {
 
 #[test]
 fn animation_defaults_match_css_initial() {
-    // 无关键字声明 → CSS initial：direction=normal / fill=none / play-state=running /
-    // timing=ease（精确 bezier(0.25,0.1,0.25,1)；#9 前用 CubicOut 近似）/ iteration-count=1。
     let s = &parse_animation_value("fadeIn .4s")[0];
     assert_eq!(s.direction, AnimationDirection::Normal);
     assert_eq!(s.fill_mode, AnimationFillMode::None);
@@ -166,14 +147,12 @@ fn animation_none_is_empty() {
 
 #[test]
 fn animation_garbage_is_empty() {
-    // 越界输入不 panic、不产 spec（围栏外由 validate 门拦，parse 只是防御）。
     assert!(parse_animation_value("").is_empty());
     assert!(parse_animation_value("123 2s").is_empty(), "数字开头 name");
 }
 
 #[test]
 fn transition_prop_duration_ease_delay() {
-    // prop + duration + ease + delay 全解析。
     let ts = parse_transition_value("opacity .3s ease .05s");
     assert_eq!(ts.len(), 1);
     assert_eq!(ts[0].prop, Some(TweenProp::Opacity));
@@ -193,7 +172,6 @@ fn transition_prop_duration_ease_delay() {
 
 #[test]
 fn transition_all_is_none_prop() {
-    // all → prop=None（任一通道变化触发）。
     let ts = parse_transition_value("all .2s linear");
     assert_eq!(ts.len(), 1);
     assert_eq!(ts[0].prop, None);
@@ -204,7 +182,6 @@ fn transition_all_is_none_prop() {
 
 #[test]
 fn transition_color_prop_mapping() {
-    // CSS 语义：color=文字色（TextColor 通道）、background-color=背景色（BgColor 通道）。
     let ts = parse_transition_value("color .3s");
     assert_eq!(ts[0].prop, Some(TweenProp::TextColor));
     let ts = parse_transition_value("background-color .3s");
@@ -231,7 +208,6 @@ fn transition_multi_declaration_comma() {
 
 #[test]
 fn transition_missing_prop_defaults_to_all() {
-    // 缺 prop → None（all）。
     let ts = parse_transition_value(".3s ease");
     assert_eq!(ts[0].prop, None);
     assert!((ts[0].duration - 0.3).abs() < 1e-6);
@@ -239,7 +215,6 @@ fn transition_missing_prop_defaults_to_all() {
 
 #[test]
 fn transition_defaults_match_css_initial() {
-    // CSS transition-timing-function 初始值 = ease（精确 bezier；#9 前用 CubicOut 近似）。
     let ts = parse_transition_value("opacity .3s");
     assert_eq!(
         ts[0].ease,
@@ -261,7 +236,6 @@ fn transition_ms_duration() {
 
 #[test]
 fn transition_garbage_is_noop_spec() {
-    // 零校验宽松语义（保持现状：transition 值不报错）——未知 token 忽略，产默认 spec。
     let ts = parse_transition_value("bogus .3s");
     assert_eq!(ts.len(), 1);
     assert_eq!(ts[0].prop, None);
@@ -271,7 +245,6 @@ fn transition_garbage_is_noop_spec() {
 
 #[test]
 fn inline_animation_bakes_into_base_style() {
-    // css_resolve 的 Animation arm：合法值存进 styles[idx].animation（不再 continue 丢弃）。
     let (tree, _) = parse_html_to_ir(r#"<div style="animation: fadeIn .4s both"></div>"#);
     let styles = resolve_inline_styles(&tree);
     let id = tree.roots[0];
@@ -283,7 +256,6 @@ fn inline_animation_bakes_into_base_style() {
 
 #[test]
 fn inline_transition_bakes_into_base_style() {
-    // css_resolve 的 Transition arm：合法值存进 styles[idx].transition。
     let (tree, _) = parse_html_to_ir(r#"<div style="transition: opacity .3s ease .05s"></div>"#);
     let styles = resolve_inline_styles(&tree);
     let id = tree.roots[0];

@@ -1,12 +1,7 @@
 use crate::ir::{IrNodeKind, IrTree};
 use crate::schema::tag::resolve_semantic;
 
-/// Run Stage 6 (Annotate): fill in `IrElement.semantic` for all elements.
-///
-/// Semantics are role-driven: a WAI-ARIA `role` attribute takes precedence and
-/// maps to the corresponding `SemanticKind`; without a role the tag itself maps
-/// to a kind. CSS class or computed style never changes the result. Controls and
-/// lists have no dedicated tag -- authors express them with `role` on a `div`.
+/// 元素的控件类型取决于 role 和标签，样式变化不会改变其类型。
 pub fn annotate(tree: &mut IrTree) {
     for node in &mut tree.nodes {
         if let IrNodeKind::Element(el) = &mut node.kind {
@@ -81,12 +76,10 @@ mod tests {
 
     #[test]
     fn role_takes_precedence_and_unknown_role_falls_back() {
-        // role takes precedence over the tag.
         let mut tree = build_tree("button", &[("role", "slider")]);
         annotate(&mut tree);
         assert_eq!(semantic_at(&tree, IrNodeId(0)), Some(SemanticKind::Slider));
 
-        // An unrecognized role falls back to the tag mapping.
         let mut tree = build_tree("div", &[("role", "totally-made-up")]);
         annotate(&mut tree);
         assert_eq!(

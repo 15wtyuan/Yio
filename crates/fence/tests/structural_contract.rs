@@ -1,10 +1,3 @@
-//! Contract tests for deferred structural validation: ARIA IdRef references.
-//!
-//! `label[for]` and `<template>`-root-inside-list checks were retired with the
-//! `label`/`ul`/`ol`/`li` tags: `label` left the fence earlier, and list→listitem
-//! structure is now validated by `control_structure_check` via `role`. Only the
-//! ARIA IdRef relation check (aria-controls / aria-labelledby) remains here.
-
 use yio_fence::diagnostic::{Diagnostic, DiagnosticCode, LineMap, Severity};
 use yio_fence::structural::run_structural;
 use yio_fence::tree_builder::parse_html_to_ir;
@@ -90,7 +83,6 @@ fn aria_controls_multiple_targets_one_missing() {
 
 #[test]
 fn aria_non_idref_attr_not_checked() {
-    // aria-label is free text, not an IdRef -- should not be validated
     let diags = structural(r#"<div aria-label="Settings"></div>"#);
     assert!(
         errors(&diags).is_empty(),

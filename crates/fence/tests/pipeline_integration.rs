@@ -5,8 +5,6 @@ use yio_fence::schema::tag::SemanticKind;
 
 #[test]
 fn complex_template_parses_clean() {
-    // role-driven controls + data-driven list (template blueprint). Controls need
-    // a matching CSS rule (no UA defaults), so a `[role]` selector covers them.
     let html = r#"<style>[role="slider"],[role="list"]{background:#ddd} [data-slot="thumb"]{background:#444} [role="listitem"]{background:#ccc}</style><div id="root" class="panel">
         <div><my-title>Title</my-title>
             <button class="close" style="display:block">X</button>
@@ -22,17 +20,14 @@ fn complex_template_parses_clean() {
         .iter()
         .filter(|d| d.severity == Severity::Error)
         .collect();
-    // my-title is a custom element (contains '-') -- should be accepted
     assert!(errors.is_empty(), "unexpected errors: {:?}", errors);
 
-    // Verify semantic annotation
     let root = result.tree.roots[0];
     assert_eq!(
         result.tree.element(root).unwrap().semantic,
         Some(SemanticKind::Container)
     );
 
-    // Find the role-driven controls and check their semantics
     for node in &result.tree.nodes {
         if let IrNodeKind::Element(el) = &node.kind {
             if el.tag == "div"
@@ -89,7 +84,6 @@ fn rich_text_mixed_children() {
         result.diagnostics
     );
     let root = result.tree.roots[0];
-    // div should have 5 children: Text, span, Text, span, Text
     assert_eq!(result.tree.nodes[root.0].children.len(), 5);
 }
 
@@ -102,7 +96,6 @@ fn display_grid_rejected() {
         .any(|d| d.code == DiagnosticCode::FenceBadCssValue));
 }
 
-/// `<style>` 规则里的好渐变（多 stop / 任意角度 / radial 全形）零 diagnostic。
 #[test]
 fn style_rule_gradient_subset_parses_clean() {
     let html = r#"<style>
@@ -120,7 +113,6 @@ fn style_rule_gradient_subset_parses_clean() {
         .filter(|d| d.severity == Severity::Error)
         .collect();
     assert!(errors.is_empty(), "unexpected errors: {:?}", errors);
-    // g1 规则应保留（合法值不因探针被丢）。
     assert!(
         result
             .dynamic_rules
@@ -130,8 +122,6 @@ fn style_rule_gradient_subset_parses_clean() {
     );
 }
 
-/// `<style>` 规则里的坏渐变（探针捕获）：conic / repeating / 超 8 stops / 坏 radial 配置
-/// → 打包期 FenceBadCssValue（原先运行时静默丢背景）。
 #[test]
 fn style_rule_bad_gradient_reported_at_pack_time() {
     let html = r#"<style>
@@ -147,14 +137,12 @@ fn style_rule_bad_gradient_reported_at_pack_time() {
         .filter(|d| d.code == DiagnosticCode::FenceBadCssValue)
         .collect();
     assert_eq!(bad.len(), 4, "4 条坏渐变各自报错，实 {bad:?}");
-    // 坏值不进规则表（防运行时静默）。
     assert!(!result
         .dynamic_rules
         .iter()
         .any(|r| r.declarations.iter().any(|d| d.value.contains("conic"))));
 }
 
-/// inline style 坏渐变照旧报错（apply_decl false 路径，回归保障）。
 #[test]
 fn inline_bad_gradient_reported() {
     let result = parse_template(

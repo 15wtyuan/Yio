@@ -10,13 +10,6 @@ use crate::schema::tag::{
     find_tag, is_known_role, is_shell_tag, known_roles_list, resolve_semantic, SemanticKind,
 };
 
-/// Run Stage 3 (Fence Gate): validate every element against the schema.
-///
-/// Checks tag names, attribute names/values, and inline CSS property names.
-/// No cross-element checks here (those are Stage 5).
-///
-/// `line_map` should be the same one built during tree building so that
-/// diagnostics carry accurate line/column information.
 pub fn run_fence_gate(tree: &IrTree, file: &str, line_map: &LineMap) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for id in tree.all_element_ids() {
@@ -41,7 +34,6 @@ fn validate_element(
 ) {
     let tag = element.tag.as_str();
 
-    // Unknown tag: not in registry, not shell, not custom
     if !is_shell_tag(tag) && find_tag(tag).is_none() && !tag.contains('-') {
         diagnostics.push(Diagnostic::error(
             DiagnosticCode::FenceUnknownTag,
@@ -52,7 +44,6 @@ fn validate_element(
     }
 
     let tag_spec = find_tag(tag);
-    // Resolved control semantic (tag + role), for semantic-scoped content attrs.
     let role = element
         .attributes
         .iter()
@@ -84,8 +75,6 @@ fn validate_element(
                 .iter()
                 .find(|(name, _)| *name == attr.name)
             {
-                // 值域受枚举约束的全局属性（draggable 等）。HTML 标准里的 `auto` 等
-                // 浏览器原生语义在自绘引擎无对应物，静默吞掉会埋「写了没生效」的坑。
                 if !allowed.contains(&attr.value.as_str()) {
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::FenceBadAttrValue,
@@ -105,8 +94,7 @@ fn validate_element(
                 && attr.value != "manual"
                 && attr.value != "automatic"
             {
-                // 语义消费的 data-* 属性在消费位校验值域（data-* 在别处是自由透传，
-                // 只有消费它的 role 才校验——坏值会静默关掉一个行为，必须报错）。
+                // data-* 通常可透传，只有被控件消费的属性才在对应位置校验取值。
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceBadAttrValue,
                     format!(
@@ -140,8 +128,6 @@ fn validate_element(
             }
         }
 
-        // Semantic-scoped content attrs -- legal only on the role that carries
-        // the control semantic (e.g. `value` on role=option), not on the bare tag.
         if let Some(kind) = semantic {
             if is_semantic_content_attr(kind, &attr.name) {
                 continue;
@@ -179,7 +165,7 @@ fn validate_attr_value(
             }
         }
         AttrValueDomain::IdRef | AttrValueDomain::FreeText | AttrValueDomain::Number => {
-            // Stage 5 validates IdRef targets; FreeText and Number pass through here.
+            // ID 引用等整棵树的节点收齐后再检查。
         }
     }
 }
@@ -200,8 +186,6 @@ fn validate_inline_style(
         if prop.is_empty() {
             continue;
         }
-        // `--*` 自定义属性（#11）：值近乎自由（css_resolve 做 var() 形状校验并存
-        // deferred_inline），本门只放行名字。
         if crate::var_check::is_custom_prop(prop) {
             continue;
         }
@@ -261,7 +245,6 @@ mod tests {
 
     #[test]
     fn unknown_role_value_reported() {
-        // 拼错的 role 若静默回退成基础标签类型，会跳过全部控件校验——必须报错。
         let diags = gate(r#"<div role="silder"><div data-slot="thumb"></div></div>"#);
         assert!(diags
             .iter()
@@ -270,7 +253,6 @@ mod tests {
 
     #[test]
     fn known_roles_pass_gate() {
-        // 注册表全集 + textbox/tabpanel/dialog 表外例外都必须放行。
         let html = "<div role=\"tabpanel\"></div>\
                     <div role=\"dialog\"></div>\
                     <div role=\"textbox\" aria-multiline=\"true\"></div>\
@@ -291,8 +273,6 @@ mod tests {
 
     #[test]
     fn option_value_attr_accepted_on_role_option_only() {
-        // `value` 是 semantic-scoped 内容属性：只在 role=option 上合法（镜像原生
-        // <option value> 语义），普通 div 上仍是未知属性。
         let ok = gate(
             r#"<div role="combobox"><div role="listbox"><div role="option" value="en">English</div></div></div>"#,
         );
@@ -341,7 +321,6 @@ mod tests {
 
     #[test]
     fn draggable_auto_and_bad_values_rejected() {
-        // HTML 标准有 auto（浏览器原生拖拽），自绘引擎无对应物——围栏收窄到 true|false。
         for bad in ["auto", "TRUE", "1", ""] {
             let diags = gate(&format!(r#"<div draggable="{bad}"></div>"#));
             assert!(
@@ -356,7 +335,6 @@ mod tests {
 
     #[test]
     fn data_activation_validated_on_tablist_only() {
-        // tablist 上值域 manual|automatic；写坏值报错（静默关掉激活模型是坑）。
         let ok = gate(
             r#"<div role="tablist" data-activation="manual"><button role="tab">a</button></div>"#,
         );
@@ -374,7 +352,6 @@ mod tests {
             .any(|d| d.code == DiagnosticCode::FenceBadAttrValue
                 && d.message.contains("data-activation")));
 
-        // 非 tablist 上的 data-activation 是自由透传 data-*（不校验、不报错）。
         let elsewhere = gate(r#"<div data-activation="whatever"></div>"#);
         assert!(
             elsewhere.is_empty(),
