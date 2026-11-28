@@ -35,10 +35,18 @@ adb -s DEVICE shell am start -a android.intent.action.MAIN -c android.intent.cat
 
 将 `DEVICE` 替换为已授权设备序列号。验收时记录 APK 的 SHA-256、机型、Android 版本、ABI 和本次操作结果。触摸目录、滑动、输入法组合、确认与取消、退到后台后恢复分别在目标设备上操作。模拟器和真机分别记录。
 
-运行桌面对照生成 Godot 参照帧后，以下命令在设备上重新安装同版 APK，通过 Android 触摸切换 S02 三态、P04 六态，并将九宫格四角、中心、计数文本与桌面参照逐一对照。首次启动时先确认系统的全屏提示。
+下列命令为同一份源码生成桌面参照帧，再在设备上安装 APK 并执行验收。首次启动时先确认系统的全屏提示。
 
 ```powershell
-python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-nine-evidence/godot target/m2-android/device --adb adb --serial DEVICE --browser PATH_TO_CHROME
+$kit = 'target/android-build/kit'
+$chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+python tests/consumer/museum.py $kit $godot target/m2-android/desktop --case I06 --browser $chrome
+python tests/consumer/museum_shader.py $kit $godot target/m2-android/shader --browser $chrome
+python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-android/desktop/godot target/m2-android/device --serial DEVICE --browser $chrome --catalog --layout --animation --keyframes --compositing --gesture-frames target/m2-android/desktop/godot --shader-frames target/m2-android/shader/godot --engineering
 ```
+
+`--catalog` 逐页触摸目录并比对标题。布局与动效项目量取屏幕坐标和像素，I06 注入系统触摸取消和长按方向键，P04 与 H03 对照桌面参照帧。E04 核对应用读取的资源哈希与 APK 中字节，E05 在设备上各采集 120 帧并检查卸载后的节点与绑定数。截图、触点、运行日志和 `android.json` 均保存在证据目录。
+
+I02 的中文输入用横屏 960 × 540、Fcitx 5 Android 0.1.3 和拼音键盘。使用模拟器时，在 AVD 的 `config.ini` 设 `hw.keyboard=no` 和 `kernel.parameters=i8042.nokbd=1`，冷启动后核对输入法已选中。向上面的设备命令添加 `--pinyin`，即可逐键输入 n、i，点选候选「你」，核对单行长度、多行内容与手动换行计数。[输入法配置和对照帧](../evidence/m2-android/input/I02.json)
 
 首次模拟器实测使用 Android 36、x86_64、960 × 540 和主机 GPU。记录包含 APK SHA-256、S02 三块色片及 P04 各态的五个色点和计数字形。[读数](../evidence/m2-android/android.json) · [S02 选中](../evidence/m2-android/S02-selected.png) · [P04 填心](../evidence/m2-android/P04-filled.png)

@@ -1,0 +1,426 @@
+"""Device screenshots and gestures for viewport, per-axis scrolling, and group effects."""
+
+import io
+import time
+
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from museum import CASES
+
+
+def catalog_checks(tap, point, capture, page, scale, project):
+    from_source = sorted(p.stem for p in (project / "ui/museum").glob("[A-Z][0-9][0-9].html"))
+    entries = sorted(page.locator(".entry").evaluate_all("rows => rows.map(row => row.id.slice(5))"))
+    assert entries == from_source, (entries, from_source)
+    titles = {}
+    for id_ in entries:
+        tap("open-" + id_)
+        title = page.locator(".intro .heading").first
+        ref = Image.open(io.BytesIO(title.screenshot())).convert("L").point(lambda v: 255 if v < 135 else 0)
+        ref = ref.crop(ref.getbbox())
+        box = title.bounding_box()
+
+        def same_title(frame):
+            region = (
+                *point(box["x"] - 3, box["y"] - 3),
+                *point(box["x"] + box["width"] + 3, box["y"] + box["height"] + 3),
+            )
+            ink = frame.crop(region).convert("L").point(lambda v: 255 if v < 135 else 0)
+            if not ink.getbbox():
+                return False
+            ink = ink.crop(ink.getbbox())
+            if abs(ink.width / scale - ref.width) > 4 or abs(ink.height / scale - ref.height) > 2:
+                return False
+            ink = ink.resize(ref.size, Image.Resampling.NEAREST)
+            return min(mask_coverage(ink, ref), mask_coverage(ref, ink)) > 0.91
+
+        capture("catalog-" + id_, same_title)
+        titles[id_] = title.inner_text()
+        tap("open-home")
+    return titles
+
+
+def mask_coverage(mask, reference):
+    expanded = reference.filter(ImageFilter.MaxFilter(3))
+    return sum(bool(x and y) for x, y in zip(mask.tobytes(), expanded.tobytes())) / sum(
+        bool(x) for x in mask.tobytes()
+    )
+
+
+def layout_checks(tap, rect, point, capture, rgb, adb, page, scale, size):
+    tap("open-L04")
+    bars = {}
+    for id_, color, expected in (
+        ("vw", "80b6a0", size[0] / 4),
+        ("vh", "ef896b", size[1] / 4),
+        ("vmin", "f0b43c", min(size) / 4),
+    ):
+        box = rect(id_)
+        left, y = point(box["x"], box["y"] + 2)
+
+        def width(frame):
+            end = left
+            while end < frame.width and rgb(frame, (end, y)) == color:
+                end += 1
+            return end - left
+
+        frame = capture("L04-" + id_, lambda im: abs(width(im) - expected) <= 1)
+        bars[id_] = {"left": left, "width": width(frame), "expected": expected}
+    tap("open-home")
+    tap("open-L05")
+    windows = {}
+    for id_ in ("short", "long"):
+        box = rect(id_)
+        x, y = box["x"], box["y"]
+        bottom = point(x + 8, y + box["height"] - 8)
+        start = point(x + 8, y + 4)
+        capture("L05-" + id_ + "-initial", lambda im: rgb(im, start) == "80b6a0")
+        adb("shell", "input", "swipe", *point(x + 150, y + 72), *point(x + 46, y + 50), "150")
+        capture("L05-" + id_ + "-horizontal", lambda im: rgb(im, start) == "80b6a0")
+        for _ in range(2):
+            adb("shell", "input", "swipe", *point(x + 150, y + 83), *point(x + 126, y + 9), "150")
+        page.locator("#" + id_).evaluate("e=>{e.scrollLeft=500;e.scrollTop=e.scrollHeight;}")
+        frame = capture(
+            "L05-" + id_ + "-scrolled", lambda im: rgb(im, bottom) == "f0b43c" and rgb(im, start) != "80b6a0"
+        )
+        clip = tuple(round(v * scale) for v in (x, y, x + box["width"] + 10, y + box["height"]))
+        assert all(pixel != (255, 86, 86) for pixel in frame.crop(clip).getdata()), id_
+        windows[id_] = {"startAfter": rgb(frame, start), "endAfter": rgb(frame, bottom), "redOverflowPixels": 0}
+    tap("open-home")
+    return {"L04": bars, "L05": windows}
+
+
+def compositing_checks(tap, rect, point, capture, rgb):
+    tap("open-A04")
+
+    def at(id_, x, y):
+        box = rect(id_)
+        return point(box["x"] + x, box["y"] + y)
+
+    background, art = at("plate", 3, 3), at("art", 5, 5)
+    base = capture("A04-initial", lambda im: rgb(im, background) == "e04040" and rgb(im, art) == "409860")
+    cost = rect("cost")
+    x, y = point(cost["x"], cost["y"])
+    right, bottom = point(cost["x"] + cost["width"], cost["y"] + cost["height"])
+    ink = next((px, py) for py in range(y, bottom) for px in range(x, right) if rgb(base, (px, py)) == "f8b934")
+    anchors = (background, art, ink)
+
+    def colors(im):
+        return [rgb(im, p) for p in anchors]
+
+    def gray(im):
+        return all(max(im.getpixel(p)) - min(im.getpixel(p)) <= 2 for p in anchors)
+
+    start = colors(base)
+    tap("variant")
+
+    def within(color, bounds):
+        low, high = (bytes.fromhex(s) for s in bounds)
+        return all(a <= value <= b for a, value, b in zip(low, bytes.fromhex(color), high))
+
+    mid_limits = [probe["color"] for probe in CASES["A04"][1]["checks"]]
+    mid = capture("A04-mid", lambda im: all(within(c, b) for c, b in zip(colors(im), mid_limits)))
+    tap("variant")
+    capture("A04-reversed", lambda im: colors(im) == start)
+    tap("variant")
+    end = capture("A04-gray", gray)
+    assert colors(end) == [probe["color"] for probe in CASES["A04"][3]["checks"]]
+    tap("toggle-faded")
+    points = [at(i, 5, 5) for i in ("first-ink", "second-ink")]
+    fade = capture("A04-faded", lambda im: [rgb(im, p) for p in points] == ["305070"] * 2)
+    tap("toggle-nested")
+    nested = capture("A04-nested", lambda im: [rgb(im, p) for p in points] == ["584050"] * 2)
+    tap("toggle-chained")
+    chained_limits = [probe["color"] for probe in CASES["A04"][-1]["checks"]]
+    chained = capture("A04-chain", lambda im: all(within(c, b) for c, b in zip(colors(im), chained_limits)))
+    tap("open-home")
+    return {
+        "initial": start,
+        "reversed": start,
+        "mid": colors(mid),
+        "gray": colors(end),
+        "groupOpacity": [rgb(fade, p) for p in points],
+        "nestedOpacity": [rgb(nested, p) for p in points],
+        "chained": colors(chained),
+    }
+
+
+def transform_checks(tap, reveal, rect, point, capture, page, scale):
+    tap("open-A01")
+    result = []
+    for index, step in enumerate(CASES["A01"]):
+        if "click" in step:
+            tap(step["click"])
+        if "wait_ms" in step:
+            time.sleep(step["wait_ms"] / 1000)
+        observations = []
+        for check in step["checks"]:
+            if "text" in check:
+                reveal("readout")
+                box = rect("readout")
+                region = (
+                    *point(box["x"] - 16, box["y"] - 7),
+                    *point(box["x"] + box["width"] + 16, box["y"] + box["height"] + 7),
+                )
+
+                def ink(im):
+                    mask = im.convert("L").point(lambda v: 255 if v < 120 else 0)
+                    return mask.crop(mask.getbbox()) if mask.getbbox() else None
+
+                web = Image.open(io.BytesIO(page.locator("#readout").screenshot()))
+                reference = ink(web)
+
+                def agrees(im):
+                    actual = ink(im.crop(region))
+                    if actual is None or any(
+                        abs(a / scale - b) > 1 for a, b in zip(actual.size, reference.size)
+                    ):
+                        return False
+                    padded = ImageOps.expand(actual, border=1, fill=0)
+                    ImageDraw.floodfill(padded, (0, 0), 128)
+                    if 0 in padded.tobytes():
+                        return False
+
+                    def at_same_size(image):
+                        return image.resize((24, 32), Image.Resampling.NEAREST).tobytes()
+
+                    return (
+                        sum(a == b for a, b in zip(at_same_size(actual), at_same_size(reference))) / (24 * 32)
+                        >= 0.70
+                    )
+
+                capture("A01-count", agrees)
+                observations.append({"text": check["text"]})
+                continue
+            axis = check["relative"]
+            track_id = axis.replace("-axis", "-track")
+            reveal(track_id)
+            track, origin = rect(track_id), rect(axis)
+            left, top = point(track["x"], track["y"])
+            right, bottom = point(track["x"] + track["width"], track["y"] + track["height"])
+
+            def bounds(im):
+                cut = im.crop((left, top, right, bottom))
+                # The card's source color is unique within its track, including while rotated.
+                pixels = cut.convert("RGB")
+                mask = Image.frombytes(
+                    "L", pixels.size, bytes(255 if px == (128, 182, 160) else 0 for px in pixels.getdata())
+                )
+                return mask.getbbox()
+
+            def measured(im):
+                b = bounds(im)
+                if not b:
+                    return None
+                return [
+                    (left + b[0]) / scale - origin["x"],
+                    (top + b[1]) / scale - origin["y"],
+                    (b[2] - b[0]) / scale,
+                    (b[3] - b[1]) / scale,
+                ]
+
+            expected = check["pos"] + check.get("size", [])
+            frame = capture(
+                f"A01-{index}-{check['id']}",
+                lambda im: (
+                    (v := measured(im)) is not None and all(abs(a - b) <= 2 for a, b in zip(v, expected))
+                ),
+            )
+            observations.append({"id": check["id"], "geometry": measured(frame)})
+        result.append(observations)
+    tap("open-home")
+    return result
+
+
+def transition_checks(tap, rect, point, capture, rgb, scale):
+    tap("open-A02")
+    bar = rect("bar-rail")
+    chip = rect("chip-rail")
+    x, y = point(bar["x"], bar["y"] + 4)
+    cx, cy = point(chip["x"], chip["y"] + 4)
+
+    def reading(im):
+        color = rgb(im, (x + 3, y))
+        right = max(i for i in range(x, x + round(180 * scale)) if rgb(im, (i, y)) == color)
+        width = right - x + 1
+        chip_left = next(
+            (i - cx for i in range(cx, cx + round(180 * scale)) if rgb(im, (i, cy)) == "edbd65"), -1000
+        )
+        return {"color": color, "width": width / scale, "chip": chip_left / scale}
+
+    def state(name, accept):
+        im = capture("A02-" + name, lambda f: accept(reading(f)))
+        return reading(im)
+
+    def start(row):
+        return row["color"] == "506050" and abs(row["width"] - 64) <= 1
+
+    first = state("initial", lambda r: start(r) and r["chip"] == 0)
+    tap("variant")
+    delay = state("delay", start)
+
+    def mid(row):
+        color = bytes.fromhex(row["color"])
+        return (
+            95 <= row["width"] <= 130
+            and all(a <= v <= b for a, v, b in zip(bytes.fromhex("6f7f6f"), color, bytes.fromhex("92a292")))
+            and abs(row["chip"] - 136) <= 1
+        )
+
+    middle = state("middle", mid)
+    tap("variant")
+    reversed_ = state("reversed", lambda r: start(r) and abs(r["chip"]) <= 1)
+    tap("variant")
+    end = state(
+        "end", lambda r: r["color"] == "b0c0b0" and abs(r["width"] - 160) <= 1 and abs(r["chip"] - 136) <= 1
+    )
+    tap("open-home")
+    return [first, delay, middle, reversed_, end]
+
+
+def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, keys):
+    tap("open-I06")
+    events = []
+    for index, step in enumerate(CASES["I06"]):
+        if "touch" in step:
+            kind, id_, x, y = step["touch"]
+            box = rect(id_)
+            adb(
+                "shell",
+                "input",
+                "touchscreen",
+                "motionevent",
+                {"start": "DOWN", "move": "MOVE", "end": "UP", "cancel": "CANCEL"}[kind],
+                *point(box["x"] + x, box["y"] + y),
+            )
+        elif "wait_ms" in step:
+            time.sleep(step["wait_ms"] / 1000)
+        elif "key" in step:
+            if index == 10:
+                held_key = keys.submit(
+                    adb, "shell", "input", "keyevent", "--duration", 1800, "KEYCODE_DPAD_RIGHT"
+                )
+            elif not step["key"][1]:
+                held_key.result()
+        elif "click" in step:
+            tap(step["click"])
+        if not step["checks"]:
+            continue
+        reference = Image.open(frames / f"I06-{index}.png").convert("RGB")
+        measures = []
+        for probe in step["checks"]:
+            box = rect(probe["id"])
+            if "color" in probe:
+                sample = point(box["x"] + probe["at"][0], box["y"] + probe["at"][1])
+                measures.append(lambda im, p=sample, c=probe["color"]: rgb(im, p) == c)
+            elif "text" in probe:
+                bounds = (box["x"] - 2, box["y"] - 2, box["x"] + 240, box["y"] + box["height"] + 2)
+
+                def glyph(im, ratio, bounds):
+                    area = tuple(round(v * ratio) for v in bounds)
+                    mask = im.crop(area).convert("L").point(lambda v: 255 if v > 175 else 0)
+                    return mask.crop(mask.getbbox()) if mask.getbbox() else None
+
+                ref = glyph(reference, 1, bounds)
+
+                def matches(im, b=bounds, r=ref):
+                    value = glyph(im, scale, b)
+                    if value is None or r is None:
+                        return False
+                    actual = value.resize(r.size, Image.Resampling.NEAREST).tobytes()
+                    expected = r.tobytes()
+                    union = sum(bool(x or y) for x, y in zip(actual, expected))
+                    return union and sum(bool(x and y) for x, y in zip(actual, expected)) / union >= 0.98
+
+                measures.append(matches)
+        capture(f"I06-{index}", lambda f: all(test(f) for test in measures))
+        events.append({"step": index, "checks": step["checks"]})
+    tap("open-home")
+    return events
+
+
+def keyframe_checks(tap, reveal, rect, point, capture, rgb, page, scale):
+    tap("open-A03")
+    results = []
+    for index, step in enumerate(CASES["A03"]):
+        if "click" in step:
+            tap(step["click"])
+        if index == 7:
+            time.sleep(0.3)
+        if index == 9:
+            time.sleep(1.1)
+        state = {}
+        for probe in step["checks"]:
+            id_ = probe["id"]
+            if "pos" in probe:
+                rail = probe["relative"]
+                reveal(rail)
+                box = rect(rail)
+                x, y = point(box["x"], box["y"])
+                color = (
+                    "edb94f"
+                    if id_ in ("back", "bounce", "elastic")
+                    else "e7b751"
+                    if id_ == "event-target"
+                    else "96cfb7"
+                )
+
+                def pos(frame):
+                    row = y + round(7 * scale)
+                    left = next(
+                        (i for i in range(x, x + round(box["width"] * scale)) if rgb(frame, (i, row)) == color),
+                        None,
+                    )
+                    if left is None:
+                        return None
+                    top = next(
+                        (
+                            j
+                            for j in range(y, y + round(18 * scale))
+                            if rgb(frame, (left + round(3 * scale), j)) == color
+                        ),
+                        None,
+                    )
+                    return [(left - x) / scale, (top - y) / scale] if top is not None else None
+
+                def matches(frame):
+                    actual = pos(frame)
+                    if actual is None:
+                        return False
+                    for value, expected in zip(actual, probe["pos"]):
+                        lo, hi = expected if isinstance(expected, list) else (expected, expected)
+                        if not lo - 1 <= value <= hi + 1:
+                            return False
+                    return True
+
+                frame = capture(f"A03-{index}-{id_}", matches)
+                state[id_] = pos(frame)
+            else:
+                reveal(id_)
+                node = page.locator("#" + id_)
+                assert node.inner_text().split() == probe["text"].split(), probe
+                box = rect(id_)
+                ref = (
+                    Image.open(io.BytesIO(node.screenshot()))
+                    .convert("L")
+                    .point(lambda v: 255 if v < 140 else 0)
+                )
+                ref = ref.crop(ref.getbbox())
+
+                def text_matches(frame):
+                    x, y = point(box["x"] - 3, box["y"] - 2)
+                    right, bottom = point(box["x"] + ref.width + 9, box["y"] + box["height"] + 2)
+                    im = frame.crop((x, y, right, bottom)).convert("L").point(lambda v: 255 if v < 140 else 0)
+                    if not im.getbbox():
+                        return False
+                    im = im.crop(im.getbbox())
+                    if abs(im.width / scale - ref.width) > 3:
+                        return False
+                    im = im.resize(ref.size, Image.Resampling.NEAREST)
+
+                    return min(mask_coverage(im, ref), mask_coverage(ref, im)) > 0.95
+
+                capture("A03-events-" + id_, text_matches)
+                state[id_] = probe["text"]
+        results.append(state)
+    tap("open-home")
+    return results
