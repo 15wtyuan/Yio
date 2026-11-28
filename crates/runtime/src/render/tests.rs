@@ -3626,7 +3626,7 @@ fn effect_block_to_bytes_stable() {
 fn build_text_packs_effects_into_meshes() {
     use crate::text::font_effect::FontEffect;
     let (fonts, layout, rect) = build_text_fixture(48.0);
-    let effects = vec![FontEffect::Shadow {
+    let effects = [FontEffect::Shadow {
         ox: 3.0,
         oy: 3.0,
         blur: 0.0,
