@@ -82,8 +82,13 @@ public partial class Museum
             if (file == null) throw new InvalidOperationException("m2-profile.json: "+Godot.FileAccess.GetOpenError());
             file.StoreString(JsonSerializer.Serialize(lastProfile));
             if (OS.GetName() == "Android")
-                foreach (var row in rows)
-                    GD.Print("MUSEUM_PROFILE_SAMPLES "+JsonSerializer.Serialize(row));
+                foreach (var row in rows) {
+                    GD.Print("MUSEUM_PROFILE_TIMING "+JsonSerializer.Serialize(new {row.Workload,row.P50,row.P95,row.P99,row.Max,row.Active}));
+                    // Godot truncates long Android log messages before logcat receives them.
+                    for (int offset=0; offset<row.FramesMs.Length; offset+=30)
+                        GD.Print("MUSEUM_PROFILE_SAMPLES "+JsonSerializer.Serialize(new {row.Workload,offset,
+                            samples=row.FramesMs.Skip(offset).Take(30)}));
+                }
             GD.Print("MUSEUM_PROFILE "+JsonSerializer.Serialize(new {
                 before=before.Nodes,after=lastProfile.After.Nodes,remaining=lastProfile.After.WorldBindings,
                 workloads=rows.Select(t=>new {t.Workload,t.P50,t.P95,t.P99,nodes=t.Active.Nodes,world=t.Active.WorldBindings,frames=t.FramesMs.Length}),
