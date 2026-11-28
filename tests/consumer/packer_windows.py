@@ -22,6 +22,10 @@ u.FindWindowW.restype = wintypes.HWND
 u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 u.GetForegroundWindow.restype = wintypes.HWND
 u.GetAncestor.restype = wintypes.HWND
+u.WindowFromPoint.argtypes = [wintypes.POINT]
+u.WindowFromPoint.restype = wintypes.HWND
+u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                           ctypes.c_int, ctypes.c_int, wintypes.UINT]
 
 def until(get, description, seconds=18):
     start = time.monotonic()
@@ -32,10 +36,41 @@ def until(get, description, seconds=18):
     raise RuntimeError(description)
 
 
+def focus_packer(hwnd):
+    if u.GetForegroundWindow() == hwnd:
+        return
+    until(lambda: u.IsWindowVisible(hwnd), "Packer window is not visible")
+    if u.SetForegroundWindow(hwnd) and u.GetForegroundWindow() == hwnd:
+        return
+
+    # Windows can decline programmatic focus. Click only the packer's verified title bar.
+    keep_geometry = 0x0001 | 0x0002 | 0x0010  # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+    u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, keep_geometry)  # HWND_TOPMOST
+    try:
+        bounds = wintypes.RECT()
+        if not u.GetWindowRect(hwnd, ctypes.byref(bounds)):
+            raise RuntimeError("Could not locate packer window")
+        title = wintypes.POINT((bounds.left + bounds.right) // 2,
+                               bounds.top + u.GetSystemMetrics(4) // 2 + u.GetSystemMetrics(33))
+        point = (title.x & 0xffff) | ((title.y & 0xffff) << 16)
+        until(lambda: u.WindowFromPoint(title) == hwnd and
+              u.SendMessageW(hwnd, 0x0084, 0, point) == 2, "Packer title bar is covered", 3)
+        previous = wintypes.POINT()
+        if not u.GetCursorPos(ctypes.byref(previous)) or not u.SetCursorPos(title.x, title.y):
+            raise RuntimeError("Could not reach packer title bar")
+        try:
+            if u.WindowFromPoint(title) == hwnd:
+                u.mouse_event(0x0002, 0, 0, 0, 0)
+                u.mouse_event(0x0004, 0, 0, 0, 0)
+            until(lambda: u.GetForegroundWindow() == hwnd, "Could not focus packer", 3)
+        finally:
+            u.SetCursorPos(previous.x, previous.y)
+    finally:
+        u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, keep_geometry)  # HWND_NOTOPMOST
+
+
 def key(hwnd, vk, ctrl=False):
-    if u.GetForegroundWindow()!=hwnd:
-        u.SetForegroundWindow(hwnd)
-        until(lambda: u.GetForegroundWindow()==hwnd, "Could not focus packer", 3)
+    focus_packer(hwnd)
     if ctrl: u.keybd_event(0x11, 0, 0, 0)
     u.keybd_event(vk, 0, 0, 0); u.keybd_event(vk, 0, 2, 0)
     if ctrl: u.keybd_event(0x11, 0, 2, 0)
