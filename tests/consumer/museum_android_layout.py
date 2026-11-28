@@ -264,9 +264,6 @@ def compositing_checks(tap, rect, point, capture, rgb):
     def colors(im):
         return [rgb(im, p) for p in anchors]
 
-    def gray(im):
-        return all(max(im.getpixel(p)) - min(im.getpixel(p)) <= 2 for p in anchors)
-
     start = colors(base)
     tap("variant")
 
@@ -279,8 +276,8 @@ def compositing_checks(tap, rect, point, capture, rgb):
     tap("variant")
     capture("A04-reversed", lambda im: colors(im) == start)
     tap("variant")
-    end = capture("A04-gray", gray)
-    assert colors(end) == [probe["color"] for probe in CASES["A04"][3]["checks"]]
+    expected_gray = [probe["color"] for probe in CASES["A04"][3]["checks"]]
+    end = capture("A04-gray", lambda im: colors(im) == expected_gray)
     tap("toggle-faded")
     points = [at(i, 5, 5) for i in ("first-ink", "second-ink")]
     fade = capture("A04-faded", lambda im: [rgb(im, p) for p in points] == ["305070"] * 2)
@@ -434,7 +431,7 @@ def transition_checks(tap, rect, point, capture, rgb, scale):
     return [first, delay, middle, reversed_, end]
 
 
-def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, keys):
+def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, hold_right):
     tap("open-I06")
     events = []
     for index, step in enumerate(CASES["I06"]):
@@ -453,11 +450,7 @@ def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, keys):
             time.sleep(step["wait_ms"] / 1000)
         elif "key" in step:
             if index == 10:
-                held_key = keys.submit(
-                    adb, "shell", "input", "keyevent", "--duration", 1800, "KEYCODE_DPAD_RIGHT"
-                )
-            elif not step["key"][1]:
-                held_key.result()
+                key_frames = hold_right()
         elif "click" in step:
             tap(step["click"])
         if not step["checks"]:
@@ -489,7 +482,10 @@ def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, keys):
                     return union and sum(bool(x and y) for x, y in zip(actual, expected)) / union >= 0.98
 
                 measures.append(matches)
-        capture(f"I06-{index}", lambda f: all(test(f) for test in measures))
+        if "key" in step:
+            assert all(test(key_frames[index - 10]) for test in measures), ("I06 key frame", index)
+        else:
+            capture(f"I06-{index}", lambda f: all(test(f) for test in measures))
         events.append({"step": index, "checks": step["checks"]})
     tap("open-home")
     return events

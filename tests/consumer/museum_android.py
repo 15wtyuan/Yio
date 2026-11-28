@@ -1,6 +1,7 @@
 """Install the museum APK and compare its touch interactions and rendered frames."""
 
 import argparse
+import base64
 import hashlib
 import io
 import json
@@ -11,7 +12,6 @@ import subprocess
 import tempfile
 import time
 import zipfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -329,10 +329,26 @@ def main():
                 if args.pinyin:
                     extra["I02"] = pinyin_checks(adb, tap, rect, point, capture, home.size)
                 if args.gesture_frames:
-                    with ThreadPoolExecutor(max_workers=1) as keys:
-                        extra["I06"] = gesture_checks(
-                            tap, rect, point, capture, rgb, adb, scale, args.gesture_frames, keys
+
+                    def hold_right():
+                        shot = "screencap -p | base64 -w 0; echo"
+                        action = (
+                            "input keyevent --duration 1800 KEYCODE_DPAD_RIGHT >/dev/null & "
+                            f"sleep 0.18; {shot}; sleep 0.55; {shot}; wait; {shot}"
                         )
+                        encoded = device_command(["exec-out", action]).splitlines()
+                        assert len(encoded) == 3, "Expected held, repeated, and released Android frames"
+                        frames = [
+                            Image.open(io.BytesIO(base64.b64decode(data, validate=True))).convert("RGB")
+                            for data in encoded
+                        ]
+                        for i, frame in enumerate(frames, 10):
+                            frame.save(args.evidence / f"I06-{i}.png")
+                        return frames
+
+                    extra["I06"] = gesture_checks(
+                        tap, rect, point, capture, rgb, adb, scale, args.gesture_frames, hold_right
+                    )
                 if args.catalog:
                     extra["catalog"] = catalog_checks(tap, point, capture, page, scale, args.project)
                 if args.dialogs:
