@@ -13,6 +13,8 @@ namespace Yio
         void PushClipEntries(uint clipContext, List<ClipEntryView> entries);
 
         void SweepPages();
+        object UpdateCompositeGroup(FrameBlob blob, int row, object parent, ulong frame);
+        void SweepCompositeGroups(ulong frame);
     }
 
     public interface IMirrorObject

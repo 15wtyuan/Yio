@@ -109,7 +109,8 @@ pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRul
                     for declaration in &fence_stop.declarations {
                         match declaration.prop.as_str() {
                             "opacity" => {
-                                props.opacity = declaration.value.parse::<f32>().ok();
+                                props.opacity =
+                                    yio_core::style::mapping::parse_opacity(&declaration.value);
                             }
                             "transform" => {
                                 props.transform = TransformList::parse(&declaration.value);

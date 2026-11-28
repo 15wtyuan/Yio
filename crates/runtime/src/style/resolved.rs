@@ -798,8 +798,7 @@ pub struct ResolvedStyle {
     pub touchable: bool,
     pub transform: crate::style::transform_list::TransformList,
     pub transform_origin: TransformOrigin,
-    /// 行主序 RGBA 仿射矩阵，四行各有一个偏移项。
-    pub color_filter: Option<[f32; 20]>,
+    pub color_filter: Option<crate::style::color_filter::FilterList>,
     pub border_image_source: Option<String>,
     pub border_image_slice: BorderImageSlice,
     /// 按 CSS 声明顺序保存，首项最靠近观察者。
@@ -1224,10 +1223,7 @@ mod tests {
     #[test]
     fn color_filter_bincode_roundtrip() {
         let mut s = ResolvedStyle::default();
-        s.color_filter = Some([
-            0.299, 0.587, 0.114, 0.0, 0.0, 0.299, 0.587, 0.114, 0.0, 0.0, 0.299, 0.587, 0.114, 0.0,
-            0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
-        ]);
+        s.color_filter = crate::style::color_filter::FilterList::parse("grayscale(.7) invert(.3)");
         let bytes = bincode::serialize(&s).expect("serialize");
         let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
         assert_eq!(back.color_filter, s.color_filter, "color_filter round-trip");

@@ -7,7 +7,7 @@ use yio_core::transform;
 
 /// 小端序的四字节标识 YIO1。
 const MAGIC: u32 = 0x314F4959;
-pub(crate) const VERSION: u32 = 15;
+pub(crate) const VERSION: u32 = 16;
 
 /// 列顺序与帧头的偏移表一一对应，每项宽度以字节计。
 const LEAN_COLUMNS: &[(&str, usize)] = &[
@@ -208,6 +208,47 @@ pub fn build_blob(frame: &FrameData, scene: &Scene) -> Vec<u8> {
     out.extend_from_slice(&path_table_buf);
     out.extend_from_slice(&fat_arena);
     out.extend_from_slice(&skip_buf);
+    if !frame.composite.groups.is_empty() {
+        out.extend_from_slice(&(frame.composite.groups.len() as u32).to_le_bytes());
+        let actual_groups: std::collections::HashSet<_> =
+            frame.composite.groups.iter().map(|g| g.id).collect();
+        let assignments: Vec<_> = nodes
+            .iter()
+            .filter(|r| r.change_level != ChangeLevel::Skip)
+            .filter_map(|r| {
+                frame
+                    .composite
+                    .owners
+                    .get(&r.node_id)
+                    .filter(|g| actual_groups.contains(g))
+                    .map(|g| (r.node_id, *g))
+            })
+            .collect();
+        out.extend_from_slice(&(assignments.len() as u32).to_le_bytes());
+        let mut matrix_offset = 0u32;
+        for g in &frame.composite.groups {
+            out.extend_from_slice(&g.id.to_le_bytes());
+            out.extend_from_slice(&g.parent.unwrap_or(u64::MAX).to_le_bytes());
+            out.extend_from_slice(&g.mount.to_le_bytes());
+            out.extend_from_slice(&g.sort.to_le_bytes());
+            out.extend_from_slice(&g.opacity.to_le_bytes());
+            for v in g.bounds {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+            out.extend_from_slice(&(g.matrices.len() as u32).to_le_bytes());
+            out.extend_from_slice(&matrix_offset.to_le_bytes());
+            matrix_offset += g.matrices.len() as u32;
+        }
+        for (node, group) in assignments {
+            out.extend_from_slice(&node.to_le_bytes());
+            out.extend_from_slice(&group.to_le_bytes());
+        }
+        for matrix in frame.composite.groups.iter().flat_map(|g| &g.matrices) {
+            for v in matrix {
+                out.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+    }
     out
 }
 

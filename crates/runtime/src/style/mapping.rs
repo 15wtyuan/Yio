@@ -1,4 +1,4 @@
-use crate::style::color_filter::{self, IDENTITY};
+use crate::style::color_filter::FilterList;
 use crate::style::resolved::{
     BackgroundSize, BorderImageSlice, BorderRadius, BorderStyle, BoxShadow, ClipPathDecl,
     CornerRadius, CursorStyle, DeferredLength, DisplayMode, GradCoord, Gradient, GradientStop,
@@ -290,62 +290,6 @@ fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<Defe
     })
 }
 
-/// 按 CSS 书写顺序合成矩阵，先应用排在前面的滤镜。
-fn parse_filter(value: &str) -> Option<[f32; 20]> {
-    let v = value.trim();
-    if v == "none" || v.is_empty() {
-        return None;
-    }
-    let mut acc = IDENTITY;
-    let mut any = false;
-    for func in v.split_whitespace() {
-        let (name, arg) = match func.split_once('(') {
-            Some((n, rest)) => {
-                let arg = rest.trim_end_matches(')');
-                (n.trim(), arg.trim())
-            }
-            None => continue,
-        };
-        let m = match name {
-            "grayscale" => {
-                let x = parse_number(arg).unwrap_or(1.0);
-                color_filter::saturate(1.0 - x)
-            }
-            "brightness" => color_filter::brightness(parse_number(arg).unwrap_or(1.0)),
-            "contrast" => color_filter::contrast(parse_number(arg).unwrap_or(1.0)),
-            "saturate" => color_filter::saturate(parse_number(arg).unwrap_or(1.0)),
-            "hue-rotate" => {
-                let deg = arg
-                    .trim_end_matches("deg")
-                    .trim()
-                    .parse::<f32>()
-                    .unwrap_or(0.0);
-                color_filter::hue_rotate(deg)
-            }
-            "invert" => {
-                let x = parse_number(arg).unwrap_or(1.0).clamp(0.0, 1.0);
-                let mut m = IDENTITY;
-                m[0] = 1.0 - 2.0 * x;
-                m[6] = 1.0 - 2.0 * x;
-                m[12] = 1.0 - 2.0 * x;
-                m[4] = x;
-                m[9] = x;
-                m[14] = x;
-                m
-            }
-            "sepia" => color_filter::sepia(),
-            _ => continue,
-        };
-        acc = color_filter::concat(&m, &acc);
-        any = true;
-    }
-    if any {
-        Some(acc)
-    } else {
-        None
-    }
-}
-
 fn parse_number(s: &str) -> Option<f32> {
     let s = s.trim();
     if let Some(p) = s.strip_suffix('%') {
@@ -353,6 +297,13 @@ fn parse_number(s: &str) -> Option<f32> {
     } else {
         s.parse::<f32>().ok()
     }
+}
+
+pub fn parse_opacity(value: &str) -> Option<f32> {
+    let value = value.trim();
+    let (number, factor) = value.strip_suffix('%').map_or((value, 1.0), |n| (n, 0.01));
+    let v = number.parse::<f32>().ok()? * factor;
+    v.is_finite().then(|| v.clamp(0.0, 1.0))
 }
 
 fn parse_flex_basis(tok: &str) -> Option<Dimension> {
@@ -1359,7 +1310,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "filter" => {
-            style.color_filter = parse_filter(value);
+            let Some(filters) = FilterList::parse(value) else {
+                return false;
+            };
+            style.color_filter = (!filters.is_empty()).then_some(filters);
             true
         }
         "border-image-source" => match parse_url(value) {
@@ -1482,12 +1436,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "opacity" => {
-            style.opacity = value
-                .trim()
-                .trim_end_matches('%')
-                .parse::<f32>()
-                .unwrap_or(1.0)
-                .min(1.0);
+            let Some(n) = parse_opacity(value) else {
+                return false;
+            };
+            style.opacity = n;
             true
         }
         "overflow" => {
@@ -2065,6 +2017,7 @@ pub const TRANSITION_CHANNELS: &[(&str, crate::tween::TweenProp)] = &[
     ("height", crate::tween::TweenProp::Height),
     ("flex-grow", crate::tween::TweenProp::FlexGrow),
     ("box-shadow", crate::tween::TweenProp::BoxShadow),
+    ("filter", crate::tween::TweenProp::Filter),
 ];
 
 #[derive(Debug)]

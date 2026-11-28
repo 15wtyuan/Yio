@@ -8,6 +8,7 @@ namespace Yio
         internal readonly GodotMaterialCache Materials;
         internal readonly GodotSpriteResolver Sprites;
         internal readonly Rid WhiteTex;
+        internal readonly GodotCompositeGroups Groups = new();
         // 纹理 RID 不持有资源引用，镜像宿主须保留并释放 ImageTexture。
         readonly ImageTexture _whiteTexOwner;
 
@@ -34,10 +35,14 @@ namespace Yio
             Materials.SetClipEntries(clipContext, entries);
 
         public void SweepPages() => Sprites?.Sweep();
+        public object UpdateCompositeGroup(FrameBlob blob,int row,object parent,ulong frame) =>
+            Groups.Update(blob,row,(Rid)parent,frame);
+        public void SweepCompositeGroups(ulong frame) => Groups.Sweep(frame);
 
         internal void Dispose()
         {
             _whiteTexOwner?.Dispose();
+            Groups.Dispose();
         }
     }
 

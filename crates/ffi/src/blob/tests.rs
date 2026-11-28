@@ -12,6 +12,7 @@ fn frame(nodes: &[RenderNode]) -> FrameData {
         nodes: nodes.to_vec(),
         clips: Vec::new(),
         warnings: Vec::new(),
+        composite: Default::default(),
     }
 }
 
@@ -307,7 +308,7 @@ fn build_blob_has_magic_and_count() {
     assert_eq!(&blob[0..4], &MAGIC.to_le_bytes());
     let v = u32::from_le_bytes(blob[4..8].try_into().unwrap());
     assert_eq!(v, VERSION);
-    assert_eq!(v, 15, "blob 版本应为 15（v15：列级增量）");
+    assert_eq!(v, 16);
     let n = u32::from_le_bytes(blob[8..12].try_into().unwrap());
     assert_eq!(n, 1);
 }
@@ -369,7 +370,7 @@ fn program_column_round_trips() {
         mesh_node_with_program(2, 0),
     ]));
     let view = TestView::parse(&blob);
-    assert_eq!(view.version(), 15, "VERSION=15（v15：列级增量）");
+    assert_eq!(view.version(), 16, "VERSION=16（列级增量）");
     assert_eq!(view.program(0), 2, "Mesh program=2 round-trip");
     assert_eq!(view.program(1), 0, "Mesh program=0 占位");
     assert_eq!(view.program(2), 0, "Mesh program=0 round-trip");
@@ -382,7 +383,7 @@ fn blob_header_has_text_and_clip_arena_fields() {
     assert_eq!(u32::from_le_bytes(blob[0..4].try_into().unwrap()), MAGIC);
     assert_eq!(
         u32::from_le_bytes(blob[4..8].try_into().unwrap()),
-        15,
+        16,
         "version=15"
     );
     assert_eq!(
@@ -461,7 +462,7 @@ fn test_view_parses_layout_and_text_placeholders() {
     let view = TestView::parse(&blob);
     assert_eq!(view.clip_count(), 0, "clip_count=0");
     assert_eq!(view.payload_kind(0), 1, "Mesh payload_kind=1");
-    assert_eq!(view.version(), 15, "VERSION=15");
+    assert_eq!(view.version(), 16, "VERSION=16");
 }
 
 #[test]
@@ -901,6 +902,7 @@ fn clip_table_round_trip_with_entries() {
             },
         ],
         warnings: Vec::new(),
+        composite: Default::default(),
     };
     let blob = build_blob(&frame);
     let view = TestView::parse(&blob);
@@ -955,6 +957,7 @@ fn clip_table_polygon_round_trip() {
             },
         ],
         warnings: Vec::new(),
+        composite: Default::default(),
     };
     let blob = build_blob(&frame);
     let view = TestView::parse(&blob);
@@ -1009,6 +1012,7 @@ fn clip_table_radii_round_trip() {
             shape: yio_core::style::resolved::ClipShape::None,
         }],
         warnings: Vec::new(),
+        composite: Default::default(),
     };
     let blob = build_blob(&frame);
     let view = TestView::parse(&blob);
@@ -1080,6 +1084,7 @@ fn merged_mesh_blob_keeps_absolute_verts_and_no_double_alpha() {
         nodes: vec![merged],
         clips: vec![],
         warnings: vec![],
+        composite: Default::default(),
     };
     let buf = build_blob(&frame);
     let view = TestView::parse(&buf);
@@ -1132,11 +1137,12 @@ fn blob_world_matrix_roundtrip() {
         nodes: vec![pure, skew],
         clips: vec![],
         warnings: vec![],
+        composite: Default::default(),
     });
     assert_eq!(
         u32::from_le_bytes(blob[4..8].try_into().unwrap()),
-        15,
-        "VERSION=15"
+        16,
+        "VERSION=16"
     );
     assert!(blob.len() > 100);
 }
@@ -1148,6 +1154,7 @@ fn blob_pure_mesh_kind_is_one() {
         nodes: vec![rn],
         clips: vec![],
         warnings: vec![],
+        composite: Default::default(),
     };
     let blob = build_blob(&frame);
     assert!(!blob.is_empty(), "纯色 mesh 节点 blob 非空");
@@ -1158,8 +1165,8 @@ fn blob_pure_mesh_kind_is_one() {
     assert_eq!(view.program(0), 0, "纯色 mesh program=0");
     assert_eq!(
         u32::from_le_bytes(blob[4..8].try_into().unwrap()),
-        15,
-        "VERSION=15"
+        16,
+        "VERSION=16"
     );
 }
 
@@ -1199,9 +1206,10 @@ fn blob_color_matrix_column_round_trips() {
         nodes,
         clips: vec![],
         warnings: vec![],
+        composite: Default::default(),
     });
     let view = TestView::parse(&blob);
-    assert_eq!(view.version(), 15, "VERSION=15（v15：列级增量）");
+    assert_eq!(view.version(), 16, "VERSION=16（列级增量）");
     assert_eq!(view.program(0), 3, "program=3 round-trip");
     let m = view.color_matrix(0);
     for i in 0..20 {
@@ -1223,7 +1231,7 @@ fn change_level_column_round_trips() {
     full.change_level = ChangeLevel::Full;
     let blob = build_blob(&frame(&[skip, header, full]));
     let view = TestView::parse(&blob);
-    assert_eq!(view.version(), 15, "VERSION=15");
+    assert_eq!(view.version(), 16, "VERSION=16");
     assert_eq!(view.node_count(), 3, "总条目数 = lean 2 + skip 1");
     assert_eq!(view.lean_count(), 2, "Skip 行出 SOA");
     assert_eq!(view.skip_entry_count(), 1, "Skip 行进 skip 段");
@@ -1264,7 +1272,7 @@ fn blob_v9_round_trips_reuse_key() {
     };
     let blob = build_blob(&frame(&[rn]));
     let view = TestView::parse(&blob);
-    assert_eq!(view.version(), 15, "blob VERSION=15");
+    assert_eq!(view.version(), 16, "blob VERSION=16");
     assert_eq!(view.reuse_key(0), 42, "reuse_key round-trip");
 }
 
@@ -1346,8 +1354,8 @@ fn blob_column_count_is_21() {
     let blob = build_blob(&frame(&[mesh_node(0, None, 0.0, 0.0, 1.0, 1.0)]));
     assert_eq!(
         u32::from_le_bytes(blob[4..8].try_into().unwrap()),
-        15,
-        "VERSION=15（v15：列级增量；21 lean 列）"
+        16,
+        "VERSION=16（列级增量；21 lean 列）"
     );
     let mesh_arena_off_field_at = 16 + 21 * 4;
     assert_eq!(

@@ -104,6 +104,74 @@ pub struct FrameData {
     pub nodes: Vec<RenderNode>,
     pub clips: Vec<ClipEntry>,
     pub warnings: Vec<String>,
+    pub composite: CompositeFrame,
+}
+
+#[derive(Debug, Clone)]
+pub struct CompositeGroup {
+    pub id: u64,
+    pub parent: Option<u64>,
+    pub mount: u32,
+    pub sort: u32,
+    pub opacity: f32,
+    pub matrices: Vec<[f32; 20]>,
+    /// min-x, min-y, max-x, max-y in this mount's design coordinates.
+    pub bounds: [f32; 4],
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct CompositeFrame {
+    pub groups: Vec<CompositeGroup>,
+    pub owners: std::collections::HashMap<u64, u64>,
+}
+
+impl CompositeFrame {
+    fn finish(&mut self, rows: &[RenderNode]) {
+        if self.groups.is_empty() {
+            return;
+        }
+        let indices: std::collections::HashMap<_, _> = self
+            .groups
+            .iter()
+            .enumerate()
+            .map(|(i, g)| (g.id, i))
+            .collect();
+        for row in rows.iter().filter(|r| r.visible) {
+            let Some(id) = self.owners.get(&row.node_id) else {
+                continue;
+            };
+            let group = &mut self.groups[indices[id]];
+            group.sort = group.sort.min(row.sort_key);
+            let NodePayload::Mesh { verts, .. } = &row.payload;
+            let translated = crate::transform::is_pure_translation(&row.world_matrix);
+            for &[x, y] in verts {
+                let (x, y) = if translated {
+                    (x, y)
+                } else {
+                    crate::transform::apply_point(&row.world_matrix, x, y)
+                };
+                group.bounds[0] = group.bounds[0].min(x);
+                group.bounds[1] = group.bounds[1].min(y);
+                group.bounds[2] = group.bounds[2].max(x);
+                group.bounds[3] = group.bounds[3].max(y);
+            }
+        }
+        for i in (0..self.groups.len()).rev() {
+            let group = &self.groups[i];
+            let Some(parent) = group.parent else {
+                continue;
+            };
+            let (sort, bounds) = (group.sort, group.bounds);
+            let parent = &mut self.groups[indices[&parent]];
+            parent.sort = parent.sort.min(sort);
+            parent.bounds[0] = parent.bounds[0].min(bounds[0]);
+            parent.bounds[1] = parent.bounds[1].min(bounds[1]);
+            parent.bounds[2] = parent.bounds[2].max(bounds[2]);
+            parent.bounds[3] = parent.bounds[3].max(bounds[3]);
+        }
+        self.groups
+            .retain(|g| g.bounds[0] <= g.bounds[2] && g.bounds[1] <= g.bounds[3]);
+    }
 }
 
 fn thumb_render_node(node_id: u64, rect: Rect, sort_key: u32) -> RenderNode {
@@ -148,8 +216,6 @@ fn build_container_mesh(
     wm: [f32; 6],
     alpha: f32,
     color_tint: [f32; 4],
-    has_filter: bool,
-    color_matrix: [f32; 20],
     anim: Option<&crate::scene::node::NodeAnim>,
     image_sizes: &ImageSizeTable,
 ) -> RenderNode {
@@ -192,7 +258,6 @@ fn build_container_mesh(
     };
     let analytic_fill = !has_image
         && !use_gradient
-        && !has_filter
         && !all_zero
         && draw_rect.w > 0.0
         && draw_rect.h > 0.0
@@ -250,17 +315,7 @@ fn build_container_mesh(
     let program = if analytic_fill {
         ROUND_FILL_PROGRAM
     } else if use_gradient {
-        if has_filter {
-            7u32
-        } else {
-            6u32
-        }
-    } else if has_filter {
-        if has_image {
-            4u32
-        } else {
-            3u32
-        }
+        6u32
     } else if has_image {
         2u32
     } else {
@@ -289,7 +344,7 @@ fn build_container_mesh(
             indices: idx,
             image_path,
             program,
-            color_matrix,
+            color_matrix: [0.0; 20],
         },
     }
 }
@@ -339,7 +394,7 @@ pub fn build_render_nodes_cached(
     std::collections::HashMap<u64, (u64, u64)>,
     Vec<u32>,
 ) {
-    let plan = plan::PaintPlan::from_scene(scene);
+    let mut plan = plan::PaintPlan::from_scene(scene);
     let mut nodes = Vec::with_capacity(plan.main.len());
     let mut id_to_pos = std::collections::HashMap::with_capacity(plan.main.len());
     let mut ph_reuse = std::collections::HashMap::with_capacity(nodes.capacity());
@@ -369,6 +424,9 @@ pub fn build_render_nodes_cached(
                 let base = nodes.len();
                 for (i, rn) in entry.nodes.iter().enumerate() {
                     nodes.push(rn.clone());
+                    if let Some(group) = item.group {
+                        plan.composite.owners.insert(rn.node_id, group.0);
+                    }
                     if let Some(&ph) = entry.phs.get(i) {
                         ph_reuse.insert(rn.node_id, ph);
                     }
@@ -400,6 +458,11 @@ pub fn build_render_nodes_cached(
             }
         }
         let emitted = nodes[before..].to_vec();
+        if let Some(group) = item.group {
+            for row in &emitted {
+                plan.composite.owners.insert(row.node_id, group.0);
+            }
+        }
         let primary_idx = id_to_pos[&id] - before;
         let phs: Vec<u64> = emitted.iter().map(dirty::payload_hash).collect();
         for (rn, &ph) in emitted.iter().zip(phs.iter()) {
@@ -428,7 +491,7 @@ pub fn build_render_nodes_cached(
             first..first + entry.nodes.len()
         },
     );
-    batch::reorder_for_batching(scene, &mut nodes);
+    batch::reorder_for_groups(scene, &mut nodes, &plan.composite.owners);
     // A control's draw row is also its stable host handle.
     let control_ids = plan
         .main
@@ -436,10 +499,15 @@ pub fn build_render_nodes_cached(
         .filter(|&&id| dirty::control_row(scene.get(id).unwrap().kind))
         .map(|id| id.0)
         .collect();
-    let mut nodes = merge::merge_adjacent(&control_ids, nodes, |anchor, _, _| {
-        // Cached hashes describe individual rows, before their vertices were joined.
-        ph_reuse.remove(&anchor);
-    });
+    let mut nodes = merge::merge_in_groups(
+        &control_ids,
+        nodes,
+        &plan.composite.owners,
+        |anchor, _, _| {
+            // Cached hashes describe individual rows, before their vertices were joined.
+            ph_reuse.remove(&anchor);
+        },
+    );
     // 屏幕空间的裁剪平面无法随 3D 挂载容器移动，因此挂载行清除裁剪上下文。
     for rn in &mut nodes {
         if rn.mount_root_id != 0 {
@@ -475,6 +543,9 @@ pub fn build_render_nodes_cached(
         ] {
             if let Some(rect) = rect.filter(|_| crate::scroll::effective(mode, content, viewport)) {
                 let mut thumb = thumb_render_node(id.0 | flag, rect, next_key);
+                if let Some(group) = plan.item(id).unwrap().group {
+                    plan.composite.owners.insert(thumb.node_id, group.0);
+                }
                 thumb.visible = plan.item(id).unwrap().visible;
                 nodes.push(thumb);
                 next_key += 1;
@@ -507,6 +578,9 @@ pub fn build_render_nodes_cached(
             let span = start..nodes.len();
             sort_keys[id.index()] = next_key;
             for row in &mut nodes[span.clone()] {
+                if let Some(group) = item.group {
+                    plan.composite.owners.insert(row.node_id, group.0);
+                }
                 row.sort_key = next_key;
                 next_key += 1;
             }
@@ -530,9 +604,15 @@ pub fn build_render_nodes_cached(
             }
         }
     }
+    plan.composite.finish(&nodes);
     let mut new_hashes = std::collections::HashMap::with_capacity(nodes.len());
     for rn in &mut nodes {
-        let hh = crate::render::dirty::header_hash(rn);
+        let hh = crate::render::dirty::header_hash(rn)
+            ^ plan
+                .composite
+                .owners
+                .get(&rn.node_id)
+                .map_or(0, |id| id.wrapping_add(1).rotate_left(23));
         let ph = ph_reuse
             .get(&rn.node_id)
             .copied()
@@ -556,6 +636,7 @@ pub fn build_render_nodes_cached(
             nodes,
             clips,
             warnings: clip_warns,
+            composite: plan.composite,
         },
         new_hashes,
         sort_keys,
@@ -1175,8 +1256,6 @@ fn render_one_node(
         }
     };
     let rect = &rect;
-    let has_filter = n.style.color_filter.is_some();
-    let color_matrix = n.style.color_filter.unwrap_or([0.0; 20]);
     let node_id = n.id.0;
     let parent_id = n.parent.map(|p| p.0);
     let color_tint = anim.and_then(|a| a.text_color).unwrap_or(n.style.color);
@@ -1274,8 +1353,8 @@ fn render_one_node(
                     colors,
                     indices,
                     image_path: Some(source.clone()),
-                    program: if has_filter { 3 } else { 0 },
-                    color_matrix,
+                    program: 0,
+                    color_matrix: [0.0; 20],
                 },
             });
         }
@@ -1304,8 +1383,6 @@ fn render_one_node(
                     wm,
                     alpha,
                     color_tint,
-                    has_filter,
-                    color_matrix,
                     anim,
                     image_sizes,
                 );
@@ -1399,8 +1476,6 @@ fn render_one_node(
                 wm,
                 alpha,
                 color_tint,
-                has_filter,
-                color_matrix,
                 anim,
                 image_sizes,
             )
@@ -1431,25 +1506,13 @@ fn render_one_node(
                     wm,
                     alpha,
                     color_tint,
-                    has_filter,
-                    color_matrix,
                     anim,
                     image_sizes,
                 ));
             }
             let has_bg = !separate && bg_opt.is_some_and(|c| c[3] > 0.0);
             let vertex_color = if has_bg { bg_opt.unwrap() } else { [1.0; 4] };
-            let program = if has_filter {
-                if has_bg {
-                    4u32
-                } else {
-                    3u32
-                }
-            } else if has_bg {
-                2u32
-            } else {
-                0u32
-            };
+            let program = if has_bg { 2u32 } else { 0u32 };
             let (v, uvc, col, idx) = bitmap::fit(
                 &content,
                 src_size(image_sizes, &src),
@@ -1479,7 +1542,7 @@ fn render_one_node(
                     indices: idx,
                     image_path,
                     program,
-                    color_matrix,
+                    color_matrix: [0.0; 20],
                 },
             }
         }
@@ -1556,8 +1619,6 @@ fn render_one_node(
                 wm,
                 alpha,
                 color_tint,
-                has_filter,
-                color_matrix,
                 anim,
                 image_sizes,
             );
@@ -1837,7 +1898,7 @@ fn render_one_node(
                 indices: vec![],
                 image_path: None,
                 program: 0,
-                color_matrix,
+                color_matrix: [0.0; 20],
             },
         },
     };

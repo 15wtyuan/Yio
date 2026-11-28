@@ -152,6 +152,7 @@ pub const INLINE_BOX_SIZING: u64 = 1 << 38;
 pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 pub const INLINE_TRANSFORM: u64 = 1 << 46;
 pub const INLINE_TRANSITION: u64 = 1 << 47;
+pub const INLINE_FILTER: u64 = 1 << 48;
 
 const BORDER_SIDE_WIDTH: u64 = 1 << 49;
 const BORDER_SIDE_COLOR: u64 = 1 << 53;
@@ -168,6 +169,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "box-sizing" => Some(INLINE_BOX_SIZING),
         "transform" => Some(INLINE_TRANSFORM),
         "transition" => Some(INLINE_TRANSITION),
+        "filter" => Some(INLINE_FILTER),
         "width" => Some(INLINE_WIDTH),
         "height" => Some(INLINE_HEIGHT),
         "min-width" => Some(INLINE_MIN_WIDTH),
@@ -638,6 +640,7 @@ pub(super) fn apply_inline_override(
     cpy!(taffy_style.box_sizing, INLINE_BOX_SIZING);
     cpy!(transform, INLINE_TRANSFORM);
     cpy!(transition, INLINE_TRANSITION);
+    cpy!(color_filter, INLINE_FILTER);
     cpy_slot!(taffy_style.size.width, width, INLINE_WIDTH);
     cpy_slot!(taffy_style.size.height, height, INLINE_HEIGHT);
     cpy_slot!(taffy_style.min_size.width, min_width, INLINE_MIN_WIDTH);
@@ -895,6 +898,29 @@ pub(super) fn emit_transition_requests(
         });
     }
     let anim_width = anim.and_then(|x| x.width);
+    if wants(TweenProp::Filter) && old.color_filter != new.color_filter {
+        let start = anim
+            .and_then(|x| x.filter.as_ref())
+            .or(old.color_filter.as_ref())
+            .cloned()
+            .unwrap_or_default();
+        let end = new.color_filter.clone().unwrap_or_default();
+        let (duration, delay) = if start.compatible(&end) {
+            (ts.duration, ts.delay)
+        } else {
+            (0.0, 0.0)
+        };
+        scene.pending_transitions.push(TransitionRequest {
+            node,
+            prop: TweenProp::Filter,
+            start: [0.0; 5],
+            end: [0.0; 5],
+            ease: ts.ease,
+            duration,
+            delay,
+            data: Some(Box::new(crate::tween::TweenData::Filter { start, end })),
+        });
+    }
     let anim_height = anim.and_then(|x| x.height);
     let anim_flex = anim.and_then(|x| x.flex_grow);
     let anim_shadow = anim.and_then(|x| x.box_shadow.clone());

@@ -6,6 +6,7 @@ namespace Yio
     {
         readonly Dictionary<(bool Reused, ulong Id), Mirror> objects = new();
         readonly Dictionary<ulong, object> mounts = new();
+        readonly Dictionary<ulong, object> groups = new();
         readonly List<(bool Reused, ulong Id)> expired = new();
         ulong frame;
 
@@ -41,6 +42,13 @@ namespace Yio
                 if (mirror.Object.VisuallyActive) mirror.Object.StampPage();
             host.SweepPages();
             blob.PushClipEntries(host);
+            groups.Clear();
+            for (int i = 0; i < blob.GroupCount; i++)
+            {
+                var parent = groups.TryGetValue(blob.GroupParent(i), out var containing) ? containing :
+                    mounts.TryGetValue(blob.GroupMount(i), out var mounted) && host.IsContainerAlive(mounted) ? mounted : root;
+                groups.Add(blob.GroupId(i), host.UpdateCompositeGroup(blob, i, parent, frame));
+            }
 
             for (int i = 0; i < blob.SkipCount; i++)
             {
@@ -62,6 +70,7 @@ namespace Yio
                 var slot = blob.MountId(i);
                 var parent = slot != 0 && mounts.TryGetValue(slot, out var mount) && host.IsContainerAlive(mount)
                     ? mount : root;
+                if (groups.TryGetValue(blob.GroupFor(blob.NodeId(i)),out var group)) parent = group;
                 if (mirror == null)
                 {
                     mirror = new Mirror { Object = host.CreateObject(parent) };
@@ -82,6 +91,7 @@ namespace Yio
                 mirror.Object.Destroy();
             }
             expired.Clear();
+            host.SweepCompositeGroups(frame);
         }
 
         public void Clear()

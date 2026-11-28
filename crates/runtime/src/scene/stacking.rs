@@ -36,7 +36,14 @@ fn context_layer(scene: &Scene, node: &Node) -> Option<Layer> {
     match style.z_index {
         z if z < 0 => Some(Layer::Negative(z)),
         z if z > 0 => Some(Layer::Positive(z)),
-        _ if style.z_declared || opacity < 1.0 || transformed || style.color_filter.is_some() => {
+        _ if style.z_declared
+            || opacity < 1.0
+            || transformed
+            || animation
+                .and_then(|a| a.filter.as_ref())
+                .or(style.color_filter.as_ref())
+                .is_some_and(|f| !f.is_empty()) =>
+        {
             Some(Layer::Zero)
         }
         _ => None,
@@ -350,7 +357,7 @@ mod tests {
         let mut scaled = Node::default();
         scaled.style.transform = [2.0, 0.0, 0.0, 2.0, 0.0, 0.0].into();
         let mut filtered = Node::default();
-        filtered.style.color_filter = Some([1.0; 20]);
+        filtered.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
         let scene = Scene::from_nodes(
             vec![root, underlay, wrapper, scaled, filtered],
             vec![(0, 1), (0, 2), (2, 3), (2, 4)],

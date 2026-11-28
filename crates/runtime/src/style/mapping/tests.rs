@@ -1,4 +1,5 @@
 use super::*;
+use crate::style::color_filter;
 use taffy::style::LengthPercentage;
 #[test]
 fn parse_length_px_pct_auto() {
@@ -632,16 +633,16 @@ fn apply_border_radius_invalid_returns_false() {
 fn apply_decl_filter_grayscale_sets_matrix() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "grayscale(1)"));
-    let m = s.color_filter.expect("filter 设了 color_filter");
-    assert!((m[0] - 0.299).abs() < 1e-4);
-    assert!((m[1] - 0.587).abs() < 1e-4);
-    assert!((m[2] - 0.114).abs() < 1e-4);
+    let m = s.color_filter.expect("filter 设了 color_filter").matrix();
+    assert!((m[0] - 0.2126).abs() < 1e-4);
+    assert!((m[1] - 0.7152).abs() < 1e-4);
+    assert!((m[2] - 0.0722).abs() < 1e-4);
 }
 
 #[test]
 fn apply_decl_filter_none_clears() {
     let mut s = ResolvedStyle::default();
-    s.color_filter = Some(crate::style::color_filter::IDENTITY);
+    s.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     assert!(apply_decl(&mut s, "filter", "none"));
     assert!(s.color_filter.is_none(), "filter:none 清除 color_filter");
 }
@@ -650,11 +651,11 @@ fn apply_decl_filter_none_clears() {
 fn apply_decl_filter_multi_function_concat() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "grayscale(1) brightness(1.2)"));
-    let m = s.color_filter.expect("multi filter");
+    let m = s.color_filter.expect("multi filter").matrix();
     assert!(m[4].abs() < 1e-4, "brightness 乘法无 offset → m[4]=0");
     assert!(
-        (m[0] - 0.3588).abs() < 1e-4,
-        "m[0] = grayscale luma × brightness = 0.299×1.2"
+        (m[0] - 0.25512).abs() < 1e-4,
+        "m[0] = grayscale luma × brightness = 0.2126×1.2"
     );
 }
 
@@ -667,7 +668,7 @@ fn apply_decl_filter_multi_function_concat_order_matches_css() {
         "filter",
         "saturate(0.5) hue-rotate(90deg)"
     ));
-    let got = s.color_filter.expect("multi filter");
+    let got = s.color_filter.expect("multi filter").matrix();
 
     let sat = color_filter::saturate(0.5);
     let hue = color_filter::hue_rotate(90.0);
@@ -1474,7 +1475,10 @@ fn font_effect_bare_number_no_px() {
 fn filter_invert_partial_produces_non_identity_matrix() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "invert(0.3)"));
-    let m = s.color_filter.expect("invert(0.3) 设了 color_filter");
+    let m = s
+        .color_filter
+        .expect("invert(0.3) 设了 color_filter")
+        .matrix();
 
     let x = 0.3;
     let expected_diag = 1.0 - 2.0 * x;
@@ -1492,7 +1496,10 @@ fn filter_invert_partial_produces_non_identity_matrix() {
 fn filter_invert_full_produces_full_invert() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "invert(1)"));
-    let m = s.color_filter.expect("invert(1) 设了 color_filter");
+    let m = s
+        .color_filter
+        .expect("invert(1) 设了 color_filter")
+        .matrix();
 
     assert_eq!(m[0], -1.0, "全反相 diag r = -1");
     assert_eq!(m[6], -1.0, "全反相 diag g = -1");
@@ -1504,7 +1511,10 @@ fn filter_invert_full_produces_full_invert() {
 fn filter_invert_zero_is_identity() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "invert(0)"));
-    let m = s.color_filter.expect("invert(0) 设了 color_filter");
+    let m = s
+        .color_filter
+        .expect("invert(0) 设了 color_filter")
+        .matrix();
 
     assert_eq!(m[0], 1.0, "diag = 1");
     assert_eq!(m[4], 0.0, "offset = 0");

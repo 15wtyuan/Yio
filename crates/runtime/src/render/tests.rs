@@ -2097,7 +2097,7 @@ fn build_image_node_keeps_program_0() {
 }
 
 #[test]
-fn build_container_with_filter_sets_program_3() {
+fn solid_filter_is_applied_to_the_composite() {
     let mut n = container_node(
         0,
         None,
@@ -2109,7 +2109,7 @@ fn build_container_with_filter_sets_program_3() {
         },
         Some([1.0, 0.0, 0.0, 1.0]),
     );
-    n.style.color_filter = Some(crate::style::color_filter::grayscale());
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
     let fonts = test_font_table();
@@ -2120,24 +2120,14 @@ fn build_container_with_filter_sets_program_3() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh {
-            program,
-            color_matrix,
-            ..
-        } => {
-            assert_eq!(*program, 3, "filter → program=3");
-            assert!(
-                (color_matrix[0] - 0.299).abs() < 1e-4,
-                "color_matrix 含灰化矩阵"
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::grayscale()
+    );
 }
 
 #[test]
-fn build_container_with_bg_image_and_filter_sets_program_4() {
+fn background_image_is_drawn_before_the_filter() {
     let mut n = container_node(
         0,
         None,
@@ -2151,7 +2141,7 @@ fn build_container_with_bg_image_and_filter_sets_program_4() {
     );
     n.style.background_image = Some("a.png".into());
     n.style.background_size = BackgroundSize::Stretch;
-    n.style.color_filter = Some(crate::style::color_filter::grayscale());
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
     let fonts = test_font_table();
@@ -2163,29 +2153,17 @@ fn build_container_with_bg_image_and_filter_sets_program_4() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh {
-            program,
-            image_path,
-            color_matrix,
-            ..
-        } => {
-            assert_eq!(
-                *image_path,
-                Some("a.png".to_string()),
-                "bg-image → image_path=Some"
-            );
-            assert_eq!(
-                *program, 4,
-                "bg-image+filter → program=4（BG_COMPOSITE+COLOR_FILTER 双 keyword，spec §3.2）"
-            );
-            assert!(
-                (color_matrix[0] - 0.299).abs() < 1e-4,
-                "color_matrix 含灰化矩阵"
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
+    let NodePayload::Mesh {
+        image_path,
+        program,
+        ..
+    } = &frame.nodes[0].payload;
+    assert_eq!(image_path.as_deref(), Some("a.png"));
+    assert_eq!(*program, 2);
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::grayscale()
+    );
 }
 
 #[test]
@@ -2803,7 +2781,7 @@ fn build_image_with_bg_color_uses_bg_composite() {
 }
 
 #[test]
-fn build_image_with_bg_color_and_filter_uses_program_4() {
+fn image_and_background_share_the_filter() {
     let mut n = container_node(
         0,
         None,
@@ -2816,7 +2794,7 @@ fn build_image_with_bg_color_and_filter_uses_program_4() {
         Some([0.5, 0.0, 0.5, 1.0]),
     );
     n.kind = NodeKind::Image;
-    n.style.color_filter = Some([0.0; 20]);
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("brightness(0)");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     scene.image_srcs.insert(scene.roots[0], "icon.png".into());
 
@@ -2829,12 +2807,14 @@ fn build_image_with_bg_color_and_filter_uses_program_4() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { program, .. } => {
-            assert_eq!(*program, 4, "Image+bg-color+filter → program 4");
-        }
-        _ => panic!("expected Mesh"),
-    }
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::brightness(0.0)
+    );
+    assert!(frame
+        .nodes
+        .iter()
+        .all(|r| frame.composite.owners.get(&r.node_id) == Some(&frame.composite.groups[0].id)));
 }
 
 #[test]
@@ -3458,7 +3438,7 @@ fn background_gradient_emits_program6_local_uv_and_params() {
 }
 
 #[test]
-fn background_gradient_with_filter_emits_program7() {
+fn gradient_is_filtered_after_drawing() {
     use crate::render::node::NodePayload;
     use crate::style::resolved::{Gradient, GradientStop};
     let mut n = Node::default();
@@ -3476,7 +3456,7 @@ fn background_gradient_with_filter_emits_program7() {
             },
         ],
     });
-    n.style.color_filter = Some(crate::style::color_filter::grayscale());
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     n.layout_rect = Rect {
         x: 0.0,
         y: 0.0,
@@ -3492,11 +3472,15 @@ fn background_gradient_with_filter_emits_program7() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    let has7 = frame
+    let gradient = frame
         .nodes
         .iter()
-        .any(|rn| matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 7));
-    assert!(has7, "渐变 + filter → program=7");
+        .any(|rn| matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 6));
+    assert!(gradient);
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::grayscale()
+    );
 }
 
 #[test]

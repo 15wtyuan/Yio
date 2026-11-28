@@ -296,6 +296,7 @@ impl Default for Node {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct NodeAnim {
     pub opacity: Option<f32>,
+    pub filter: Option<crate::style::color_filter::FilterList>,
     pub transform: Option<crate::style::LocalTransform>,
     pub bg_color: Option<[f32; 4]>,
     pub text_color: Option<[f32; 4]>,
@@ -308,6 +309,7 @@ pub struct NodeAnim {
 impl NodeAnim {
     pub fn is_empty(&self) -> bool {
         self.opacity.is_none()
+            && self.filter.is_none()
             && self.transform.is_none()
             && self.bg_color.is_none()
             && self.text_color.is_none()
@@ -343,6 +345,7 @@ impl AnimTable {
         use crate::tween::TweenProp;
         match prop {
             TweenProp::Opacity => a.opacity = None,
+            TweenProp::Filter => a.filter = None,
             TweenProp::Translate
             | TweenProp::Scale
             | TweenProp::Rotation

@@ -20,6 +20,7 @@ namespace Yio
         uint _modeU32;
         float _keyboardPan;
         Transform2D _baseTransform = Transform2D.Identity;
+        Vector2I _compositeTargetSize;
 
         public YioHost Host => _host;
         public GodotYioBackend Backend => _host != null ? _backend : null;
@@ -204,6 +205,7 @@ namespace Yio
             _baseTransform = new Transform2D(
                 new Vector2(r.scale, 0f), new Vector2(0f, r.scale), new Vector2(r.offset_x, r.offset_y));
             LayoutSize = new Vector2(r.root_w,r.root_h);
+            _compositeTargetSize = (Vector2I)vpSize.Ceil();
             ApplyCanvasTransform();
             if (!_host.SetRootSize(r.root_w, r.root_h) || !_host.SetSafeArea(r.scale, r.offset_x, r.offset_y, safeX, safeY, safeW, safeH))
                 GD.PrintErr($"[GodotStageDriver] set_root_size({r.root_w},{r.root_h}) rejected");
@@ -236,7 +238,7 @@ namespace Yio
             _input.MapOffX = transform.Origin.X;
             _input.MapOffY = transform.Origin.Y;
             RenderingServer.ViewportSetCanvasTransform(GetViewport().GetViewportRid(), _canvas, transform);
-            _materials.SetAdaptation(transform.Origin, transform.X.X);
+            _backend.SetCompositeTarget(_canvas, GetViewport().GetViewportRid(), transform.Origin, transform.X.X, _compositeTargetSize);
         }
 
         public override void _ExitTree()

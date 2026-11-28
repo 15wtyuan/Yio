@@ -68,7 +68,16 @@ pub fn merge_meshes_tracked(
 
 pub(super) fn merge_adjacent(
     controls: &HashSet<u64>,
+    nodes: Vec<RenderNode>,
+    on_merge: impl FnMut(u64, &RenderNode, &[RenderNode]),
+) -> Vec<RenderNode> {
+    merge_in_groups(controls, nodes, &Default::default(), on_merge)
+}
+
+pub(super) fn merge_in_groups(
+    controls: &HashSet<u64>,
     mut nodes: Vec<RenderNode>,
+    groups: &HashMap<u64, u64>,
     mut on_merge: impl FnMut(u64, &RenderNode, &[RenderNode]),
 ) -> Vec<RenderNode> {
     nodes.sort_by_key(|row| row.sort_key);
@@ -79,7 +88,10 @@ pub(super) fn merge_adjacent(
             let remaining = rows.as_slice();
             let count = remaining
                 .iter()
-                .take_while(|n| draw_state(n, controls).as_ref() == Some(&state))
+                .take_while(|n| {
+                    groups.get(&n.node_id) == groups.get(&first.node_id)
+                        && draw_state(n, controls).as_ref() == Some(&state)
+                })
                 .count();
             if count > 0 {
                 let rest = &remaining[..count];

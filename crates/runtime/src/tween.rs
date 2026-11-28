@@ -21,6 +21,7 @@ pub enum TweenProp {
     FlexGrow = 9,
     /// 阴影列表独立保存，可变长度的载荷不占用定长数值缓冲区。
     BoxShadow = 10,
+    Filter = 11,
 }
 
 impl TweenProp {
@@ -37,6 +38,7 @@ impl TweenProp {
             8 => Some(Self::Height),
             9 => Some(Self::FlexGrow),
             10 => Some(Self::BoxShadow),
+            11 => Some(Self::Filter),
             _ => None,
         }
     }
@@ -48,7 +50,7 @@ pub fn prop_value_size(prop: TweenProp) -> u8 {
         TweenProp::Translate | TweenProp::Scale | TweenProp::Width | TweenProp::Height => 2,
         TweenProp::BgColor | TweenProp::TextColor => 4,
         TweenProp::Transform => 5,
-        TweenProp::BoxShadow => 0,
+        TweenProp::BoxShadow | TweenProp::Filter => 0,
     }
 }
 
@@ -389,6 +391,10 @@ impl TweenSpec {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TweenData {
+    Filter {
+        start: crate::style::color_filter::FilterList,
+        end: crate::style::color_filter::FilterList,
+    },
     BoxShadow {
         start: Vec<crate::style::resolved::BoxShadow>,
         end: Vec<crate::style::resolved::BoxShadow>,
@@ -426,6 +432,7 @@ pub(crate) struct Tween {
 
 #[derive(Debug, Clone, PartialEq)]
 enum TransitionValue {
+    Filter(crate::style::color_filter::FilterList),
     Numbers(TweenValue),
     Shadows(Vec<crate::style::resolved::BoxShadow>),
     Transform(crate::style::transform_list::TransformList),
@@ -434,6 +441,9 @@ enum TransitionValue {
 impl TweenSpec {
     fn endpoint(&self, at_end: bool) -> TransitionValue {
         match self.data.as_deref() {
+            Some(TweenData::Filter { start, end }) => {
+                TransitionValue::Filter(if at_end { end } else { start }.clone())
+            }
             Some(TweenData::BoxShadow { start, end }) => {
                 TransitionValue::Shadows(if at_end { end } else { start }.clone())
             }
@@ -493,6 +503,8 @@ impl TweenManager {
             || !spec.delay.is_finite()
             || (spec.prop == TweenProp::BoxShadow
                 && !matches!(spec.data.as_deref(), Some(TweenData::BoxShadow { .. })))
+            || (spec.prop == TweenProp::Filter
+                && !matches!(spec.data.as_deref(),Some(TweenData::Filter { start, end }) if start.compatible(end)))
         {
             return;
         }
@@ -635,6 +647,11 @@ pub(crate) fn apply(
     let v = lerp_n(start, end, n, prop_value_size(prop) as usize);
     match prop {
         TweenProp::Opacity => a.opacity = Some(v[0]),
+        TweenProp::Filter => {
+            if let Some(TweenData::Filter { start, end }) = data {
+                a.filter = Some(start.interpolate(end, n));
+            }
+        }
         TweenProp::Translate => a.transform = Some(transform::from_translate(v[0], v[1]).into()),
         TweenProp::Scale => a.transform = Some(transform::from_scale(v[0], v[1]).into()),
         TweenProp::Rotation => a.transform = Some(transform::from_rotate(v[0]).into()),

@@ -8,7 +8,7 @@ namespace Yio
     public readonly struct FrameBlob
     {
         public const uint Magic = 0x314F4959;
-        public const uint ExpectedVersion = 15;
+        public const uint ExpectedVersion = 16;
 
         const int ColCount = 21;
         const int SkipEntrySize = 16;
@@ -18,6 +18,9 @@ namespace Yio
         const int HeaderLength = 16 + ColCount * 4 + 32;
         static readonly int[] ColumnWidths = {8,8,1,4,4,4,4,4,4,4,4,4,1,4,4,4,1,1,4,8,4};
         readonly string[] paths;
+        const int GroupStride = 52;
+        readonly int groupTable, groupCount, matrixTable;
+        readonly Dictionary<ulong,ulong> groupOwners;
         public bool IsValid { get; }
 
         public FrameBlob(byte[] buf) : this(buf, buf?.Length ?? 0) { }
@@ -27,6 +30,8 @@ namespace Yio
         {
             _buf = buf;
             paths = Array.Empty<string>();
+            groupTable = groupCount = matrixTable = 0;
+            groupOwners = null;
             IsValid = false;
             if (buf == null || length < HeaderLength || length > buf.Length ||
                 ReadU32(0) != Magic || Version != ExpectedVersion ||
@@ -54,6 +59,31 @@ namespace Yio
                     offset += size;
                 }
             }
+            long trailer = (long)FatArenaOff + FatArenaLen + (long)SkipCount * SkipEntrySize;
+            if (trailer < length)
+            {
+                if (!Fits(trailer, 8, length)) return;
+                groupCount = (int)ReadU32((int)trailer);
+                int owners = (int)ReadU32((int)trailer + 4);
+                groupTable = (int)trailer + 8;
+                if (groupCount <= 0 || owners < 0 || owners > LeanCount ||
+                    groupTable + (long)GroupStride * groupCount + 16L * owners > length) return;
+                matrixTable = groupTable + GroupStride * groupCount + 16 * owners;
+                var groups = new HashSet<ulong>();
+                for (int i = 0; i < groupCount; i++)
+                {
+                    ulong parent = GroupParent(i);
+                    if ((parent != ulong.MaxValue && !groups.Contains(parent)) || !groups.Add(GroupId(i))) return;
+                    if (GroupMatrixCount(i)<0 || (ReadU32(groupTable+i*GroupStride+48)+(long)GroupMatrixCount(i))*80 > length-matrixTable) return;
+                }
+                groupOwners = new Dictionary<ulong,ulong>(owners);
+                int offset = groupTable + GroupStride * groupCount;
+                for (int i = 0; i < owners; i++, offset += 16)
+                {
+                    ulong owner = ReadU64(offset + 8);
+                    if (!groups.Contains(owner) || !groupOwners.TryAdd(ReadU64(offset), owner)) return;
+                }
+            }
             IsValid = true;
         }
 
@@ -64,6 +94,17 @@ namespace Yio
         public int NodeCount => (int)ReadU32(8);
         public int SkipCount => (int)ReadU32(12);
         public int LeanCount => NodeCount - SkipCount;
+        public int GroupCount => groupCount;
+        public ulong GroupId(int i) => ReadU64(groupTable + i * GroupStride);
+        public ulong GroupParent(int i) => ReadU64(groupTable + i * GroupStride + 8);
+        public uint GroupMount(int i) => ReadU32(groupTable + i * GroupStride + 16);
+        public uint GroupSort(int i) => ReadU32(groupTable + i * GroupStride + 20);
+        public float GroupOpacity(int i) => ReadF32(groupTable + i * GroupStride + 24);
+        public float GroupBound(int i,int index) => ReadF32(groupTable + i * GroupStride + 28 + 4 * index);
+        public int GroupMatrixCount(int i) => (int)ReadU32(groupTable+i*GroupStride+44);
+        public float GroupMatrix(int i,int operation,int index) => ReadF32(matrixTable +
+            80*((int)ReadU32(groupTable+i*GroupStride+48)+operation)+4*index);
+        public ulong GroupFor(ulong node) => groupOwners != null && groupOwners.TryGetValue(node, out ulong group) ? group : ulong.MaxValue;
 
         int ColOff(int idx) => (int)ReadU32(16 + idx * 4);
 

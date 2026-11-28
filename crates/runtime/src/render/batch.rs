@@ -267,6 +267,14 @@ pub(super) fn assign_group_layers(rows: &mut [RenderNode], primary: usize, next:
 
 /// 在同一裁剪上下文内调整绘制顺序。文字、阴影和需要独立变换的行会截断重排范围。
 pub fn reorder_for_batching(scene: &Scene, nodes: &mut [RenderNode]) {
+    reorder_for_groups(scene, nodes, &Default::default());
+}
+
+pub(super) fn reorder_for_groups(
+    scene: &Scene,
+    nodes: &mut [RenderNode],
+    groups: &std::collections::HashMap<u64, u64>,
+) {
     let mut order: Vec<usize> = (0..nodes.len()).collect();
     order.sort_by_key(|&i| nodes[i].sort_key);
 
@@ -276,11 +284,13 @@ pub fn reorder_for_batching(scene: &Scene, nodes: &mut [RenderNode]) {
         let idx = order[i];
         if is_mergeable_mesh(&nodes[idx]) {
             let ctx = nodes[idx].mask_context;
+            let group = groups.get(&nodes[idx].node_id);
             let mut unit: Vec<usize> = vec![idx];
             let mut j = i + 1;
             while j < order.len()
                 && is_mergeable_mesh(&nodes[order[j]])
                 && nodes[order[j]].mask_context == ctx
+                && groups.get(&nodes[order[j]].node_id) == group
             {
                 unit.push(order[j]);
                 j += 1;

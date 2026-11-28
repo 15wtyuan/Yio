@@ -127,6 +127,7 @@ A03	keep	ease	linear ease ease-in ease-out ease-in-out step-start step-end ease-
 A03	keep	event	AnimationStart AnimationIteration AnimationEnd AnimationKey AnimationHook
 A03	keep	api-type	AnimationHandle
 A04	keep	css	opacity filter
+A04	keep	transition	filter
 A04	keep	filter	grayscale brightness contrast saturate hue-rotate invert sepia
 C01	keep	tag	template slot
 C01	keep	global	slot part

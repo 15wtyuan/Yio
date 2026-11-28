@@ -38,6 +38,11 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
     })?;
     let value = value.trim();
     match prop {
+        "opacity" => {
+            return yio_core::style::mapping::parse_opacity(value)
+                .is_none()
+                .then(|| format!("invalid opacity: {value}; use a number or percentage"))
+        }
         "border-image-source"
             if value != "none" && yio_core::style::mapping::parse_url(value).is_none() =>
         {
@@ -146,22 +151,7 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
                 )
             })
         }
-        CssValueParser::Filter => {
-            if value.is_empty() || value.eq_ignore_ascii_case("none") {
-                return None;
-            }
-            let bad = value.split_whitespace().find(|tok| {
-                let (name, _) = tok.split_once('(').unwrap_or((tok, ""));
-                !FILTER_FNS.contains(&name.trim())
-            });
-            bad.map(|tok| {
-                format!(
-                    "value \"{tok}\" is not valid for CSS property \"{prop}\" \
-                     (supported functions: {})",
-                    FILTER_FNS.join(", ")
-                )
-            })
-        }
+        CssValueParser::Filter => yio_core::style::color_filter::FilterList::parse(value).is_none().then(|| format!("invalid {prop}: {value} (supported functions: {})",FILTER_FNS.join(", "))),
         CssValueParser::Transform => {
             yio_core::style::transform_list::TransformList::parse(value).is_none().then(|| {
                 format!("value \"{value}\" is not valid for transform (supported functions: {}; translate accepts px, % or 0)", TRANSFORM_FNS.join(", "))
