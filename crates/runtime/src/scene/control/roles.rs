@@ -33,9 +33,11 @@ pub const SLOT_VALUE: &str = "value";
 /// 需要递归定位的场景（popup 的 listbox 可能被作者裹在一层 wrapper 里）用
 /// [`find_child_by_role_recursive`]。
 pub fn find_child_by_role(scene: &Scene, parent: NodeId, role: &str) -> Option<NodeId> {
-    let children = scene.get(parent)?.children.clone();
-    children
-        .into_iter()
+    scene
+        .get(parent)?
+        .children
+        .iter()
+        .copied()
         .find(|&cid| scene.roles.role_of(cid) == Some(role))
 }
 
@@ -45,13 +47,7 @@ pub fn find_child_by_role(scene: &Scene, parent: NodeId, role: &str) -> Option<N
 /// listbox`），直接子查找会漏，需递归兜底。pre-order 保证优先取最近层匹配。
 pub fn find_child_by_role_recursive(scene: &Scene, root: NodeId, role: &str) -> Option<NodeId> {
     // 显式栈 DFS（pre-order）：先把根的直接子节点按声明逆序压栈，pop 时取声明首者先出。
-    let mut stack: Vec<NodeId> = scene
-        .get(root)?
-        .children
-        .clone()
-        .into_iter()
-        .rev()
-        .collect();
+    let mut stack: Vec<NodeId> = scene.get(root)?.children.iter().copied().rev().collect();
     while let Some(id) = stack.pop() {
         if scene.roles.role_of(id) == Some(role) {
             return Some(id);
@@ -70,8 +66,10 @@ pub fn find_child_by_role_recursive(scene: &Scene, root: NodeId, role: &str) -> 
 /// data-slot 映射成 RoleInfo.slots 的 key（值空串占位，见 stage instantiate），故只判 key 是否
 /// 存在。无匹配 / parent 不 live → None。同 [`find_child_by_role`]，只查直接子节点不递归。
 pub fn find_child_by_slot(scene: &Scene, parent: NodeId, slot: &str) -> Option<NodeId> {
-    let children = scene.get(parent)?.children.clone();
-    children
-        .into_iter()
+    scene
+        .get(parent)?
+        .children
+        .iter()
+        .copied()
         .find(|&cid| scene.roles.slot_of(cid, slot).is_some())
 }
