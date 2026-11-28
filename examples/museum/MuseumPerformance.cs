@@ -81,6 +81,9 @@ public partial class Museum
             using var file = Godot.FileAccess.Open("user://m2-profile.json", Godot.FileAccess.ModeFlags.Write);
             if (file == null) throw new InvalidOperationException("m2-profile.json: "+Godot.FileAccess.GetOpenError());
             file.StoreString(JsonSerializer.Serialize(lastProfile));
+            if (OS.GetName() == "Android")
+                foreach (var row in rows)
+                    GD.Print("MUSEUM_PROFILE_SAMPLES "+JsonSerializer.Serialize(row));
             GD.Print("MUSEUM_PROFILE "+JsonSerializer.Serialize(new {
                 before=before.Nodes,after=lastProfile.After.Nodes,remaining=lastProfile.After.WorldBindings,
                 workloads=rows.Select(t=>new {t.Workload,t.P50,t.P95,t.P99,nodes=t.Active.Nodes,world=t.Active.WorldBindings,frames=t.FramesMs.Length}),
