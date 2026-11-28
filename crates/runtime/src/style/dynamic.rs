@@ -168,6 +168,7 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "justify-content" => Some(INLINE_JUSTIFY_CONTENT),
         "align-items" => Some(INLINE_ALIGN_ITEMS),
         "display" => Some(INLINE_DISPLAY),
+        "overflow" => Some(INLINE_OVERFLOW_X | INLINE_OVERFLOW_Y),
         "overflow-x" => Some(INLINE_OVERFLOW_X),
         "overflow-y" => Some(INLINE_OVERFLOW_Y),
         "position" => Some(INLINE_POSITION),

@@ -115,13 +115,19 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
             })
         }
         CssValueParser::Overflow => {
-            let bad = value
-                .split_whitespace()
-                .find(|t| !matches!(*t, "visible" | "hidden" | "scroll" | "auto"));
-            bad.map(|t| {
+            use yio_core::style::mapping::{parse_overflow_axes, parse_overflow_axis};
+            let (valid, expected) = if prop == "overflow" {
+                (
+                    parse_overflow_axes(value).is_some(),
+                    "one keyword for both axes or two in x y order",
+                )
+            } else {
+                (parse_overflow_axis(value).is_some(), "one keyword")
+            };
+            (!valid).then(|| {
                 format!(
-                    "value \"{t}\" is not valid for CSS property \"{prop}\" \
-                     (allowed: visible | hidden | scroll | auto)"
+                    "value \"{value}\" is not valid for CSS property \"{prop}\" \
+                     (expected {expected} from visible | hidden | scroll | auto)"
                 )
             })
         }

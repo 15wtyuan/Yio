@@ -390,7 +390,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 | `padding` | padding-top/right/bottom/left | Box（四边） |
 | `margin` | margin-top/right/bottom/left | Box（四边） |
 | `inset` | top/right/bottom/left | Box（四边，#110 进围栏；值域同 longhand） |
-| `overflow` | overflow-x, overflow-y | Replicate（双轴同设） |
+| `overflow` | overflow-x, overflow-y | 一个值同时设置两轴；两个值依次设置横轴、纵轴 |
 | `border` | border-color | BorderShorthand |
 | `border-width` | — | Box |
 | `border-top/right/bottom/left` | — | FallThrough（单边） |
@@ -623,8 +623,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 - **颜色**：命名色（`red`/`blue`/...）在所有颜色属性上无效；`transparent` 仅 `color`
   接受（core 拦截），其余颜色属性显式清色用 `rgba(0,0,0,0)` / `#00000000`。合法格式：
   `#rgb` / `#rrggbb` / `#rrggbbaa` / `rgb()` / `rgba()`。
-- **overflow**（简写与 `-x`/`-y`）：仅 `visible` / `hidden` / `scroll` / `auto`；
-  `clip` 等浏览器值运行时静默忽略（等同 visible，无裁剪）。
+- **overflow** 支持 `visible`、`hidden`、`scroll`、`auto`。`overflow: hidden auto` 横向裁剪、纵向按需滚动。`overflow-x` 和 `overflow-y` 各接受一个值。未知关键字、空值及多余的值均会阻止构建。
 - **filter**：仅 `grayscale` / `brightness` / `contrast` / `saturate` / `hue-rotate` /
   `invert` / `sepia`；`blur` / `drop-shadow` 等被静默跳过。
 - **transform**：仅 `translate(X/Y)` / `rotate` / `scale(X/Y)`；`skew` / `matrix` 等

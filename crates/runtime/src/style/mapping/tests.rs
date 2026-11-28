@@ -389,15 +389,24 @@ fn overflow_xy_longhand_y_axis() {
 }
 
 #[test]
-fn overflow_unknown_value_silently_ignored() {
+fn invalid_overflow_preserves_both_axes() {
     let mut s = ResolvedStyle::default();
     s.overflow_x = OverflowMode::Scroll;
     s.overflow_y = OverflowMode::Auto;
-    assert!(apply_decl(&mut s, "overflow", "bogus"));
-    assert_eq!(s.overflow_x, OverflowMode::Scroll, "未知 overflow 不动 x");
-    assert_eq!(s.overflow_y, OverflowMode::Auto, "未知 overflow 不动 y");
-    assert!(apply_decl(&mut s, "overflow-x", "nonsense"));
-    assert_eq!(s.overflow_x, OverflowMode::Scroll, "未知 overflow-x 不动 x");
+    for (prop, value) in [
+        ("overflow", "bogus"),
+        ("overflow", "hidden bogus"),
+        ("overflow", "visible hidden auto"),
+        ("overflow", ""),
+        ("overflow-x", "hidden auto"),
+        ("overflow-y", "hidden auto"),
+    ] {
+        assert!(!apply_decl(&mut s, prop, value));
+        assert_eq!(
+            (s.overflow_x, s.overflow_y),
+            (OverflowMode::Scroll, OverflowMode::Auto)
+        );
+    }
 }
 
 use super::parse_transform;

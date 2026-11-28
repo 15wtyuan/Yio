@@ -151,8 +151,15 @@ fn compute(
         ))
     };
     for decl in matched {
-        if inline_bit(&decl.prop).unwrap_or(0) & base.inline_declared == 0 {
-            computed.declaration(decl, &variables);
+        let bits = inline_bit(&decl.prop).unwrap_or(0);
+        let protected = bits & base.inline_declared;
+        if bits != 0 && protected == bits {
+            continue;
+        }
+        computed.declaration(decl, &variables);
+        if protected != 0 {
+            // 行内长写只覆盖简写中的对应分量。
+            apply_inline_override(&mut computed.style, base, InlineSet(protected));
         }
     }
     for decl in &base.deferred_inline {

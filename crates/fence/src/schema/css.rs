@@ -46,7 +46,7 @@ pub struct ShorthandSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShorthandKind {
     Box,
-    Replicate,
+    Axes,
     FallThrough,
     BorderShorthand,
     BackgroundShorthand,
@@ -638,7 +638,7 @@ pub static CSS_SHORTHANDS: &[ShorthandSpec] = &[
     ShorthandSpec {
         name: "overflow",
         expands_to: &["overflow-x", "overflow-y"],
-        kind: ShorthandKind::Replicate,
+        kind: ShorthandKind::Axes,
     },
     ShorthandSpec {
         name: "border",
@@ -825,9 +825,9 @@ mod tests {
     }
 
     #[test]
-    fn overflow_is_replicate() {
+    fn overflow_expands_in_axis_order() {
         let sh = find_shorthand("overflow").unwrap();
-        assert_eq!(sh.kind, ShorthandKind::Replicate);
+        assert_eq!(sh.kind, ShorthandKind::Axes);
         assert_eq!(sh.expands_to, &["overflow-x", "overflow-y"]);
     }
 

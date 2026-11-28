@@ -81,9 +81,11 @@ pub fn resolve_inline_styles_with_diags(
 
         if let Some(style_attr) = el.attributes.iter().find(|a| a.name == "style") {
             let mut el_customs: Vec<(String, String)> = Vec::new();
+            let mut deferred_overflow = false;
             for decl in DeclarationList::new(&style_attr.value).iter() {
                 let Some(value) = decl.value else { continue };
                 let prop = decl.name;
+                let is_overflow = matches!(prop, "overflow" | "overflow-x" | "overflow-y");
 
                 // 自定义属性由运行时按继承关系求值，打包时保留原声明。
                 if crate::var_check::is_custom_prop(prop) {
@@ -136,6 +138,7 @@ pub fn resolve_inline_styles_with_diags(
                     if let Some(bit) = yio_core::style::dynamic::inline_bit(prop) {
                         styles[idx].inline_declared |= bit;
                     }
+                    deferred_overflow |= is_overflow;
                     continue;
                 }
 
@@ -225,6 +228,15 @@ pub fn resolve_inline_styles_with_diags(
                         line_map.source_location(node.span.start, file.to_string()),
                     ));
                 } else {
+                    // 含变量的简写在运行时展开，后续轴声明须按原顺序重放。
+                    if deferred_overflow && is_overflow {
+                        styles[idx]
+                            .deferred_inline
+                            .push(yio_core::style::dynamic::Declaration {
+                                prop: prop.to_string(),
+                                value: value.to_string(),
+                            });
+                    }
                     // 记录行内声明的来源，供运行时重算层叠时保持优先级。
                     if let Some(bit) = yio_core::style::dynamic::inline_bit(prop) {
                         styles[idx].inline_declared |= bit;

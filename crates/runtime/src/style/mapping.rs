@@ -1012,7 +1012,7 @@ fn func_to_matrix(name: &str, args: &str) -> Option<Affine2> {
     }
 }
 
-fn parse_overflow(value: &str) -> Option<OverflowMode> {
+pub fn parse_overflow_axis(value: &str) -> Option<OverflowMode> {
     match value.trim() {
         "visible" => Some(OverflowMode::Visible),
         "hidden" => Some(OverflowMode::Hidden),
@@ -1020,6 +1020,16 @@ fn parse_overflow(value: &str) -> Option<OverflowMode> {
         "auto" => Some(OverflowMode::Auto),
         _ => None,
     }
+}
+
+pub fn parse_overflow_axes(value: &str) -> Option<(OverflowMode, OverflowMode)> {
+    let mut tokens = value.split_ascii_whitespace();
+    let x = parse_overflow_axis(tokens.next()?)?;
+    let y = match tokens.next() {
+        Some(token) => parse_overflow_axis(token)?,
+        None => x,
+    };
+    tokens.next().is_none().then_some((x, y))
 }
 
 /// 支持 `none` 以及沿单轴的 `mandatory` 吸附。
@@ -1609,10 +1619,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "overflow" => {
-            if let Some(m) = parse_overflow(value) {
-                style.overflow_x = m;
-                style.overflow_y = m;
-            }
+            let Some((x, y)) = parse_overflow_axes(value) else {
+                return false;
+            };
+            (style.overflow_x, style.overflow_y) = (x, y);
             true
         }
         "clip-path" => {
@@ -1630,15 +1640,17 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             }
         }
         "overflow-x" => {
-            if let Some(m) = parse_overflow(value) {
-                style.overflow_x = m;
-            }
+            let Some(x) = parse_overflow_axis(value) else {
+                return false;
+            };
+            style.overflow_x = x;
             true
         }
         "overflow-y" => {
-            if let Some(m) = parse_overflow(value) {
-                style.overflow_y = m;
-            }
+            let Some(y) = parse_overflow_axis(value) else {
+                return false;
+            };
+            style.overflow_y = y;
             true
         }
         "scroll-snap-type" => match parse_scroll_snap_type(value) {

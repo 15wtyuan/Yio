@@ -435,6 +435,24 @@ pub fn effective(ovf: OverflowMode, content: f32, viewport: f32) -> bool {
     capable(ovf) && (ovf == OverflowMode::Scroll || content > viewport)
 }
 
+pub(crate) fn effective_axes(scene: &Scene, id: NodeId) -> (bool, bool) {
+    let (Some(node), Some(state)) = (scene.get(id), scene.scroll.get(id)) else {
+        return (false, false);
+    };
+    (
+        effective(
+            node.style.overflow_x,
+            state.content_size.0,
+            state.viewport_size.0,
+        ),
+        effective(
+            node.style.overflow_y,
+            state.content_size.1,
+            state.viewport_size.1,
+        ),
+    )
+}
+
 /// 合成滚动条独立绘制，其位置需要扣除祖先滚动量。容器自身的滚动量只影响内容。
 fn ancestor_scroll_offset(scene: &Scene, id: NodeId) -> (f32, f32) {
     let mut off = (0.0f32, 0.0f32);
@@ -748,24 +766,17 @@ pub fn apply_wheel_to_hit(scene: &mut Scene, w: WheelEvent) {
             id
         };
         if let Some(n) = scene.get(id) {
-            let eff_y = effective(
-                n.style.overflow_y,
-                scene.scroll.get(id).map_or(0.0, |s| s.content_size.1),
-                scene.scroll.get(id).map_or(0.0, |s| s.viewport_size.1),
-            );
-            let eff_x = effective(
-                n.style.overflow_x,
-                scene.scroll.get(id).map_or(0.0, |s| s.content_size.0),
-                scene.scroll.get(id).map_or(0.0, |s| s.viewport_size.0),
-            );
-            if eff_y || eff_x {
+            let (eff_x, eff_y) = effective_axes(scene, id);
+            let dx = if eff_x { w.delta_x } else { 0.0 };
+            let dy = if eff_y { w.delta_y } else { 0.0 };
+            if dx != 0.0 || dy != 0.0 {
                 if let Some(s) = scene.scroll.get_mut(id) {
-                    s.apply_wheel((w.delta_x, w.delta_y));
+                    s.apply_wheel((dx, dy));
                 }
                 return;
             }
             let declared = capable(n.style.overflow_x) || capable(n.style.overflow_y);
-            if declared && dead_pane.is_none() {
+            if !eff_x && !eff_y && declared && dead_pane.is_none() {
                 dead_pane = Some(id);
             }
         } else {
