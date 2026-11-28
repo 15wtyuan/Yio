@@ -1,5 +1,6 @@
 use crate::event::{Signal, UiEvent};
-use crate::input::{focus_node, KEY_DOWN, KEY_LEFT, KEY_RETURN, KEY_RIGHT, KEY_SPACE, KEY_UP};
+use crate::input::{activation_disabled, focus_node, KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT,
+    KEY_RETURN, KEY_RIGHT, KEY_SPACE, KEY_UP};
 use crate::scene::node::{ControlState, NodeId, Scene};
 
 use super::roles::ROLE_TAB;
@@ -77,6 +78,7 @@ pub(crate) fn on_tablist_key(
     };
     let flex_dir = node.style.taffy_style.flex_direction;
     let delta: isize = match (flex_dir, key_code) {
+        (.., KEY_HOME | KEY_END) => 0,
         (taffy::FlexDirection::Row, KEY_LEFT) => -1,
         (taffy::FlexDirection::Row, KEY_RIGHT) => 1,
         (taffy::FlexDirection::RowReverse, KEY_LEFT) => 1,
@@ -97,14 +99,19 @@ pub(crate) fn on_tablist_key(
         _ => return false,
     };
     let seed = focused_tab_index(scene, tablist).unwrap_or(current);
-    let index = seed.saturating_add_signed(delta);
-    let Some((target_idx, target)) = tabs(scene, tablist)
+    let enabled: Vec<_> = tabs(scene, tablist)
         .enumerate()
-        .take(index.saturating_add(1))
-        .last()
-    else {
-        return false;
+        .filter(|(_, id)| !activation_disabled(scene, *id)
+            && scene.get(*id).is_some_and(|n| crate::scene::stacking::screen_node(scene, n)))
+        .collect();
+    let mut enabled = enabled.into_iter();
+    let next = match key_code {
+        KEY_HOME => enabled.next(),
+        KEY_END => enabled.last(),
+        _ if delta < 0 => enabled.take_while(|(idx, _)| *idx < seed).last(),
+        _ => enabled.find(|(idx, _)| *idx > seed),
     };
+    let Some((target_idx, target)) = next else { return true };
     if !manual {
         set_tablist_selected_index(scene, tablist, target_idx, out);
     }

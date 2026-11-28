@@ -201,12 +201,17 @@ function wireTabs() {
     for (const tab of tabs) {
       tab.addEventListener('click', () => select(tab));
       tab.addEventListener('keydown', e => {
-        const direction = {ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
-        if (!direction) return;
-        const enabled = tabs.filter(t => !t.matches('[disabled],[aria-disabled=true]'));
-        const next = enabled[(enabled.indexOf(tab)+direction+enabled.length)%enabled.length];
-        if (!next) return;
+        const flex = getComputedStyle(list).flexDirection;
+        const [previous, following] = flex.startsWith('column')
+          ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
+        const sign = flex.endsWith('reverse') ? -1 : 1;
+        const enabled = tabs.filter(t => t.getClientRects().length && !t.matches('[disabled],[aria-disabled=true]'));
+        const index = enabled.indexOf(tab);
+        if (!['Home','End',previous,following].includes(e.key) || index < 0) return;
+        const next = e.key === 'Home' ? enabled[0] : e.key === 'End' ? enabled.at(-1)
+          : enabled[index + (e.key === following ? sign : -sign)];
         e.preventDefault();
+        if (!next) return;
         next.focus();
         if (list.dataset.activation !== 'manual') select(next);
       });
@@ -238,8 +243,10 @@ function wireTrees() {
   const select = (item) => {
     const tree = item.closest('[role="tree"]');
     if (!tree) return;
+    const changed = item.getAttribute('aria-selected') !== 'true';
     itemsInOrder(tree).forEach((i) => i.setAttribute('aria-selected', 'false'));
     item.setAttribute('aria-selected', 'true');
+    if (changed) tree.dispatchEvent(new Event('change', { bubbles:true }));
   };
   document.querySelectorAll('[role="tree"]').forEach((tree) => {
     const items = itemsInOrder(tree);
@@ -254,11 +261,38 @@ function wireTrees() {
     if (initial) select(initial);
   });
   document.querySelectorAll('[role="treeitem"]').forEach((item) => {
+    if (!item.hasAttribute('tabindex')) item.tabIndex = 0;
     if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') === 'true');
     item.addEventListener('click', (e) => {
       e.stopPropagation();
       select(item);
       if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') !== 'true');
+    });
+    item.addEventListener('keydown', (e) => {
+      if (e.target !== item) return;
+      const items = itemsInOrder(item.closest('[role="tree"]')).filter(i => i.getClientRects().length);
+      const index = items.indexOf(item);
+      const expanded = item.getAttribute('aria-expanded') === 'true';
+      let next;
+      switch (e.key) {
+        case 'ArrowUp': next = items[index - 1]; break;
+        case 'ArrowDown': next = items[index + 1]; break;
+        case 'Home': next = items[0]; break;
+        case 'End': next = items.at(-1); break;
+        case 'ArrowRight':
+          if (expanded) next = directItems(item)[0];
+          else if (branchOf(item)) setExpanded(item, true);
+          break;
+        case 'ArrowLeft':
+          if (expanded) setExpanded(item, false);
+          else next = item.parentElement.closest('[role="treeitem"]');
+          break;
+        case 'Enter': case ' ': item.click(); break;
+        default: return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (next) { next.focus(); select(next); }
     });
   });
 }

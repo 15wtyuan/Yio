@@ -33,6 +33,12 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "I05")
+        {
+            int selections = 0;
+            page.Get<Yio.Tree>("tree").SelectionChanged += _ =>
+                page.Get<TextElement>("selections").TextContent = (++selections).ToString();
+        }
         if (name == "E05") BindPerformanceSpecimen();
         if (name == "T03")
         {
