@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>I03 · 数值与进度</title><link rel="stylesheet" href="museum.css"><style>
+  .row { display:flex; flex-direction:row; align-items:center; gap:20px; height:40px; }
+  .name { width:100px; color:#d9ecbf; }
+  .track { width:240px; height:20px; position:relative; background-color:#364b59; }
+  .fill { position:absolute; left:0; top:0; height:100%; background-color:#80b6a0; }
+  .thumb { position:absolute; width:16px; height:28px; background-color:#f4bd54; }
+  .number { width:60px; height:32px; color:#18382b; background-color:#edf2e7; font-size:20px; }
+  .meter { width:240px; height:12px; overflow:hidden; background-color:#364b59; }
+  .meter-fill { height:12px; width:60px; background-color:#80b6a0; }
+  .pending .meter-fill { animation:travel 1.6s linear infinite alternate; }
+  @keyframes travel { from { transform:translateX(0px); } to { transform:translateX(180px); } }
+</style></head><body><div class="sheet"><div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I03</span></div>
+<div class="intro"><div class="heading">数值与进度</div><div class="caption">滑块每格十分，数值框每格两点。拖动后释放，再用方向键步进。</div></div>
+<div class="work" id="sample"><div class="row"><span class="name">滑块</span><div role="slider" class="track" id="slider" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" data-step="10" tabindex="0"><div class="fill" data-slot="fill" id="slider-fill"></div><div class="thumb" data-slot="thumb" id="thumb"></div></div><span id="slide-reading">20 / 变化 0 / 提交 0</span></div>
+<div class="row"><span class="name">数值框</span><div class="number" role="spinbutton" id="number" aria-valuenow="2" aria-valuemin="0" aria-valuemax="6" data-step="2"></div><span id="number-reading">2 / 变化 0</span></div>
+<div class="row"><span class="name">进度</span><div class="meter" role="progressbar" id="progress" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"><div class="meter-fill" id="meter-fill" data-slot="fill"></div></div><span id="meter-reading">40 / 100</span></div></div>
+<div class="controls"><button class="action" id="above-max">写入 130</button><button class="link" id="below-min">写入 −30</button><button class="link" id="pending">切换不定态</button><button class="link" id="reset">复位</button></div>
+<div class="notes"><div>拖动中的变化和释放后的提交分别计数。确定进度钳制在 0–100 之间。不定态使用一段往返移动的色条。</div><div class="source">ui/museum/I03.html</div></div></div></body></html>

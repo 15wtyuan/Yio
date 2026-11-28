@@ -3,6 +3,12 @@ function wireProgressbars() {
     const fill = bar.querySelector('[data-slot="fill"]');
     if (!fill) continue;
     const update = () => {
+      if (!bar.hasAttribute('aria-valuenow')) {
+        fill.style.removeProperty('width');
+        bar.setAttribute('aria-indeterminate', 'true');
+        return;
+      }
+      bar.setAttribute('aria-indeterminate', 'false');
       const min = Number(bar.getAttribute('aria-valuemin') ?? 0);
       const max = Number(bar.getAttribute('aria-valuemax') ?? 100);
       const value = Number(bar.getAttribute('aria-valuenow') ?? 0);

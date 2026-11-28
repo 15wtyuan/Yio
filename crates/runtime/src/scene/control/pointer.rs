@@ -310,6 +310,25 @@ fn slider_pos_to_value(scene: &Scene, slider: NodeId, pos: [f32; 2]) -> Option<f
     Some(v.clamp(min, max))
 }
 
+pub(crate) fn on_slider_key(scene: &mut Scene, id: NodeId, key: u32, out: &mut Vec<UiEvent>) -> bool {
+    use crate::input::{KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT, KEY_RIGHT, KEY_UP};
+    let Some(ControlState::Slider { value, min, max, step, .. }) = scene.controls.get(id) else {return false};
+    let increment = if *step > 0.0 { *step } else { 1.0 };
+    let next = match key {
+        KEY_LEFT | KEY_DOWN => *value - increment,
+        KEY_RIGHT | KEY_UP => *value + increment,
+        KEY_HOME => *min,
+        KEY_END => *max,
+        _ => return false,
+    };
+    let next = next.clamp(min.min(*max), min.max(*max));
+    if next != *value {
+        set_slider_value(scene, id, next, out);
+        out.push(UiEvent::new(id, Signal::ValueCommitted(next)));
+    }
+    true
+}
+
 fn set_slider_value(scene: &mut Scene, id: NodeId, value: f32, out: &mut Vec<UiEvent>) {
     if let Some(ControlState::Slider {
         value: v, min, max, ..

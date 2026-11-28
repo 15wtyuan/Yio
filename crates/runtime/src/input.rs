@@ -282,6 +282,7 @@ pub(crate) fn process_keys_with_clipboard(
         if ke.is_down {
             if let Some(fid) = focused {
                 let kind = scene.get(fid).map(|n| n.kind);
+                if kind == Some(NodeKind::Slider) && crate::scene::control::on_slider_key(scene, fid, ke.key_code, out) { continue; }
                 if matches!(ke.key_code, KEY_UP | KEY_DOWN) {
                     if let Some(state @ ControlState::NumberField { .. }) =
                         scene.controls.get_mut(fid)

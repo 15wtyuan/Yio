@@ -4,11 +4,10 @@ function wireSliders() {
     const thumb = slider.querySelector('[data-slot="thumb"]');
     if (!fill && !thumb) return;
 
+    const number = (name, fallback) => Number(slider.getAttribute(name) ?? fallback);
     const read = () => ({
-      min: parseFloat(slider.getAttribute('aria-valuemin')) || 0,
-      max: parseFloat(slider.getAttribute('aria-valuemax')) || 100,
-      step: parseFloat(slider.getAttribute('data-step')) || 0,
-      val: parseFloat(slider.getAttribute('aria-valuenow')) || 0,
+      min: number('aria-valuemin', 0), max: number('aria-valuemax', 100),
+      step: number('data-step', 0), val: number('aria-valuenow', 0),
     });
     const render = () => {
       const s = read();
@@ -23,22 +22,40 @@ function wireSliders() {
         thumb.style.left = Math.max(sw - tw, 0) * pct + 'px';
       }
     };
-    const setValueFromX = (clientX) => {
-      const rect = slider.getBoundingClientRect();
-      let ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
-      ratio = Math.max(0, Math.min(1, ratio));
+    const setValue = val => {
       const s = read();
-      let val = s.min + ratio * (s.max - s.min);
-      if (s.step > 0) val = s.min + Math.round((val - s.min) / s.step) * s.step;
       val = Math.max(s.min, Math.min(s.max, val));
+      if (val === s.val) return false;
       slider.setAttribute('aria-valuenow', String(val));
       render();
-      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      slider.dispatchEvent(new Event('input', { bubbles:true }));
+      return true;
     };
+    const setValueFromX = clientX => {
+      const rect = slider.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / (rect.width || 1)));
+      const s = read();
+      const raw = s.min + ratio * (s.max - s.min);
+      setValue(s.step > 0 ? s.min + Math.round((raw - s.min) / s.step) * s.step : raw);
+    };
+    slider.style.touchAction = 'none';
+    if (!slider.hasAttribute('tabindex')) slider.tabIndex = 0;
+    slider.addEventListener('keydown', event => {
+      const s = read(), amount = s.step > 0 ? s.step : 1;
+      const values = {ArrowRight:s.val+amount, ArrowUp:s.val+amount, ArrowLeft:s.val-amount,
+        ArrowDown:s.val-amount, Home:s.min, End:s.max};
+      if (!(event.key in values)) return;
+      event.preventDefault();
+      if (setValue(values[event.key])) slider.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    new ResizeObserver(render).observe(slider);
+    new MutationObserver(render).observe(slider,
+      {attributes:true,attributeFilter:['aria-valuemin','aria-valuemax','aria-valuenow','data-step']});
 
     let dragging = false;
     slider.addEventListener('pointerdown', (e) => {
       dragging = true;
+      slider.focus();
       slider.setPointerCapture(e.pointerId);
       setValueFromX(e.clientX);
       e.preventDefault();
@@ -46,8 +63,11 @@ function wireSliders() {
     slider.addEventListener('pointermove', (e) => {
       if (dragging) setValueFromX(e.clientX);
     });
+    slider.addEventListener('pointercancel', () => { dragging = false; });
     slider.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
       dragging = false;
+      slider.dispatchEvent(new Event('change', {bubbles:true}));
       try {
         slider.releasePointerCapture(e.pointerId);
       } catch (_) { /* Pointer capture may have ended before pointerup. */ }
@@ -146,7 +166,7 @@ function wireSpinbuttons() {
       nv = Math.max(s.min, Math.min(s.max, nv));
       sb.setAttribute('aria-valuenow', String(nv));
       render();
-      sb.dispatchEvent(new Event('input', { bubbles: true }));
+      if (s.val !== nv) sb.dispatchEvent(new Event('input', { bubbles: true }));
     };
     render();
     sb.addEventListener(
