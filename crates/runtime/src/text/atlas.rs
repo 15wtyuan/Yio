@@ -16,7 +16,7 @@ pub const SPREAD: i32 = 12;
 /// 轮廓外保留一个完整的距离范围，供描边和阴影采样。
 pub const GLYPH_PAD: i32 = SPREAD;
 
-const OVERSAMPLE: u32 = 4;
+const OVERSAMPLE: usize = 4;
 
 /// 字号和材质效果都可以共用同一份字形距离场。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -48,6 +48,7 @@ struct AtlasPage {
     width: u32,
     height: u32,
     pixels: Vec<u8>,
+    upload_pending: bool,
 }
 
 impl AtlasPage {
@@ -57,6 +58,7 @@ impl AtlasPage {
             width,
             height,
             pixels: vec![0u8; (width as usize) * (height as usize)],
+            upload_pending: false,
         }
     }
 }
@@ -87,9 +89,9 @@ impl GlyphAtlas {
         if let Some(r) = self.cache.get(&key) {
             return *r;
         }
-        let (pixels, gw, gh) = rasterize_glyph(face, key.glyph_id);
-        if gw == 0 || gh == 0 {
-            let empty = GlyphRect {
+        let (pixels, width, height) = rasterize_glyph(face, key.glyph_id);
+        let rect = if pixels.is_empty() {
+            GlyphRect {
                 page: 0,
                 u0: 0.0,
                 v0: 0.0,
@@ -97,41 +99,12 @@ impl GlyphAtlas {
                 v1: 0.0,
                 px_w: 0,
                 px_h: 0,
-            };
-            self.cache.insert(key, empty);
-            return empty;
-        }
-        let alloc = self.allocate(gw, gh);
-
-        let page = &mut self.pages[alloc.page as usize];
-        let stride = page.width as usize;
-        let px_x = alloc.px_x as usize;
-        let px_y = alloc.px_y as usize;
-        for y in 0..gh as usize {
-            for x in 0..gw as usize {
-                let dst = (px_y + y) * stride + (px_x + x);
-                let src = y * gw as usize + x;
-                page.pixels[dst] = pixels[src];
             }
-        }
-
-        if !self.dirty.contains(&alloc.page) {
-            self.dirty.push(alloc.page);
-        }
-
-        let width_f = page.width as f32;
-        let height_f = page.height as f32;
-        let uv = GlyphRect {
-            page: alloc.page,
-            u0: px_x as f32 / width_f,
-            v0: px_y as f32 / height_f,
-            u1: (px_x + gw as usize) as f32 / width_f,
-            v1: (px_y + gh as usize) as f32 / height_f,
-            px_w: gw,
-            px_h: gh,
+        } else {
+            self.write_bitmap(&pixels, width, height, 0)
         };
-        self.cache.insert(key, uv);
-        uv
+        self.cache.insert(key, rect);
+        rect
     }
 
     /// 返回自上次确认上传以来有改动的页。
@@ -141,7 +114,9 @@ impl GlyphAtlas {
 
     /// 宿主成功上传全部脏页后才可调用。
     pub fn clear_dirty(&mut self) {
-        self.dirty.clear();
+        for id in self.dirty.drain(..) {
+            self.pages[id as usize].upload_pending = false;
+        }
     }
 
     /// 返回 R8 像素和页宽高。页号无效时返回空切片和两个零。
@@ -161,30 +136,41 @@ impl GlyphAtlas {
         if let Some(r) = self.cache.get(&key) {
             return *r;
         }
-        let alloc = self.allocate(3, 3);
+        let rect = self.write_bitmap(&[255; 9], 3, 3, 1);
+        self.cache.insert(key, rect);
+        rect
+    }
+
+    fn write_bitmap(
+        &mut self,
+        pixels: &[u8],
+        width: u32,
+        height: u32,
+        sample_inset: u32,
+    ) -> GlyphRect {
+        debug_assert_eq!(pixels.len(), width as usize * height as usize);
+        let alloc = self.allocate(width, height);
         let page = &mut self.pages[alloc.page as usize];
-        let pw = page.width as usize;
-        for dy in 0..3 {
-            for dx in 0..3 {
-                page.pixels[(alloc.px_y as usize + dy) * pw + alloc.px_x as usize + dx] = 255;
-            }
+        let x = alloc.px_x as u32;
+        let y = alloc.px_y as u32;
+        for (dy, row) in pixels.chunks_exact(width as usize).enumerate() {
+            let start = (y as usize + dy) * page.width as usize + x as usize;
+            page.pixels[start..start + row.len()].copy_from_slice(row);
         }
-        if !self.dirty.contains(&alloc.page) {
+        if !page.upload_pending {
+            page.upload_pending = true;
             self.dirty.push(alloc.page);
         }
-        let cx = alloc.px_x + 1;
-        let cy = alloc.px_y + 1;
-        let uv = GlyphRect {
+
+        GlyphRect {
             page: alloc.page,
-            u0: cx as f32 / page.width as f32,
-            v0: cy as f32 / page.height as f32,
-            u1: (cx + 1) as f32 / page.width as f32,
-            v1: (cy + 1) as f32 / page.height as f32,
-            px_w: 1,
-            px_h: 1,
-        };
-        self.cache.insert(key, uv);
-        uv
+            u0: (x + sample_inset) as f32 / page.width as f32,
+            v0: (y + sample_inset) as f32 / page.height as f32,
+            u1: (x + width - sample_inset) as f32 / page.width as f32,
+            v1: (y + height - sample_inset) as f32 / page.height as f32,
+            px_w: width - 2 * sample_inset,
+            px_h: height - 2 * sample_inset,
+        }
     }
 
     fn allocate(&mut self, gw: u32, gh: u32) -> AllocRect {
@@ -214,6 +200,18 @@ impl GlyphAtlas {
     }
 }
 
+fn padded_glyph_size(bounds: ttf_parser::Rect, scale: f32) -> Option<(usize, usize)> {
+    let dimension = |min: i16, max: i16| {
+        let units = i32::from(max) - i32::from(min);
+        let pixels = (units as f32 * scale).ceil() as i32 + 2 * GLYPH_PAD;
+        (1..=PAGE_SIZE).contains(&pixels).then_some(pixels as usize)
+    };
+    Some((
+        dimension(bounds.x_min, bounds.x_max)?,
+        dimension(bounds.y_min, bounds.y_max)?,
+    ))
+}
+
 /// 在高分辨率掩码上求欧氏距离，再以图集像素为单位编码成 R8。
 fn rasterize_glyph(face: &Face<'_>, gid: u16) -> (Vec<u8>, u32, u32) {
     let size_px = SOURCE_SIZE;
@@ -226,24 +224,13 @@ fn rasterize_glyph(face: &Face<'_>, gid: u16) -> (Vec<u8>, u32, u32) {
         Some(b) => b,
         None => return empty_or_tofu(gid, size_px),
     };
-    let gw = ((bbox.x_max - bbox.x_min) as f32 * scale).ceil() as i32 + 2 * GLYPH_PAD;
-    let gh = ((bbox.y_max - bbox.y_min) as f32 * scale).ceil() as i32 + 2 * GLYPH_PAD;
-    if gw <= 0 || gh <= 0 || gw > PAGE_SIZE || gh > PAGE_SIZE {
+    let Some((gw, gh)) = padded_glyph_size(bbox, scale) else {
         return empty_or_tofu(gid, size_px);
-    }
-
-    let n = {
-        let base = OVERSAMPLE.max(1) as usize;
-        // 限制单个字形所需的临时图像大小。
-        const CAP_EDGE: usize = 2048;
-        if (gw as usize) * base <= CAP_EDGE && (gh as usize) * base <= CAP_EDGE {
-            base
-        } else {
-            (CAP_EDGE / gw.max(gh) as usize).max(1).min(base)
-        }
     };
-    let hi_gw = gw as usize * n;
-    let hi_gh = gh as usize * n;
+    // 临时掩码最多按 2048 像素的长边超采样，更大的字形使用原图尺寸。
+    let n = (2048 / gw.max(gh)).clamp(1, OVERSAMPLE);
+    let hi_gw = gw * n;
+    let hi_gh = gh * n;
 
     let mut raster = Rasterizer::new(hi_gw, hi_gh);
     let mut builder = OutlineToRaster {
@@ -271,18 +258,16 @@ fn rasterize_glyph(face: &Face<'_>, gid: u16) -> (Vec<u8>, u32, u32) {
     let hi_sdf = crate::text::sdf::signed_distance_field(&hi_mask, hi_gw as u32, hi_gh as u32);
 
     // 先平均高分辨率的距离，再除以采样倍率，换回图集像素单位。
-    let gw_us = gw as usize;
-    let gh_us = gh as usize;
-    let mut sdf = vec![0.0f32; gw_us * gh_us];
-    for y in 0..gh_us {
-        for x in 0..gw_us {
+    let mut sdf = vec![0.0f32; gw * gh];
+    for y in 0..gh {
+        for x in 0..gw {
             let mut sum = 0.0f32;
             for sy in 0..n {
                 for sx in 0..n {
                     sum += hi_sdf[(y * n + sy) * hi_gw + (x * n + sx)];
                 }
             }
-            sdf[y * gw_us + x] = sum / (n * n) as f32 / n as f32;
+            sdf[y * gw + x] = sum / (n * n) as f32 / n as f32;
         }
     }
 
@@ -397,6 +382,36 @@ mod tests {
     }
 
     #[test]
+    fn glyph_bounds_are_scaled_before_enforcing_the_page_limit() {
+        let wide = ttf_parser::Rect {
+            x_min: i16::MIN,
+            x_max: i16::MAX,
+            y_min: -32_000,
+            y_max: 32_000,
+        };
+        assert_eq!(padded_glyph_size(wide, 1.0 / 32.0), Some((2072, 2024)));
+        assert_eq!(padded_glyph_size(wide, 1.0), None);
+
+        let edge = ttf_parser::Rect {
+            x_min: 0,
+            x_max: (PAGE_SIZE - 2 * GLYPH_PAD) as i16,
+            y_min: 0,
+            y_max: 1,
+        };
+        assert_eq!(padded_glyph_size(edge, 1.0), Some((4096, 25)));
+        assert_eq!(
+            padded_glyph_size(
+                ttf_parser::Rect {
+                    x_max: edge.x_max + 1,
+                    ..edge
+                },
+                1.0
+            ),
+            None
+        );
+    }
+
+    #[test]
     fn glyph_key_no_size_no_effect() {
         let mut a = GlyphAtlas::new();
         let f = dejavu_face();
@@ -438,24 +453,47 @@ mod tests {
     }
 
     #[test]
-    fn rasterize_glyph_outputs_sdf_distance() {
-        let mut a = GlyphAtlas::new();
-        let f = dejavu_face();
-        let gid = f.glyph_index('A').unwrap();
-        let r = a.ensure(
-            &f,
+    fn glyph_and_solid_pixels_match_their_atlas_rectangles() {
+        let mut atlas = GlyphAtlas::new();
+        atlas.pages.push(AtlasPage::new(128, 128));
+        let solid = atlas.ensure_solid();
+        let face = dejavu_face();
+        let gid = face.glyph_index('A').unwrap().0;
+        let glyph = atlas.ensure(
+            &face,
             GlyphKey {
                 font_id: 0,
-                glyph_id: gid.0,
+                glyph_id: gid,
             },
         );
-        assert!(r.px_w > 0 && r.px_h > 0, "字形有轮廓");
-        let (bytes, w, h) = a.page_bytes(0);
-        let has_inside = bytes.iter().any(|&b| b > 140);
-        let has_outside = bytes.iter().any(|&b| b < 100);
-        assert!(has_inside, "SDF 应有 inside 像素（>140）");
-        assert!(has_outside, "SDF 应有 outside 像素（<100）");
-        let _ = (w, h);
+        let (pixels, w, h) = rasterize_glyph(&face, gid);
+        assert!(pixels.iter().any(|&p| p > 140) && pixels.iter().any(|&p| p < 100));
+        assert_eq!((glyph.page, glyph.px_w, glyph.px_h), (0, w, h));
+        assert_eq!((solid.page, solid.px_w, solid.px_h), (0, 1, 1));
+
+        let (page, width, height) = atlas.page_bytes(0);
+        let mut expected = vec![0; page.len()];
+        let x = (glyph.u0 * width as f32) as usize;
+        let y = (glyph.v0 * height as f32) as usize;
+        assert_eq!(
+            (glyph.u1 * width as f32, glyph.v1 * height as f32),
+            ((x + w as usize) as f32, (y + h as usize) as f32)
+        );
+        for (i, value) in pixels.into_iter().enumerate() {
+            expected[(y + i / w as usize) * width as usize + x + i % w as usize] = value;
+        }
+        let cx = (solid.u0 * width as f32) as usize;
+        let cy = (solid.v0 * height as f32) as usize;
+        assert_eq!(
+            (solid.u1 * width as f32, solid.v1 * height as f32),
+            ((cx + 1) as f32, (cy + 1) as f32)
+        );
+        for y in cy - 1..=cy + 1 {
+            for x in cx - 1..=cx + 1 {
+                expected[y * width as usize + x] = 255;
+            }
+        }
+        assert_eq!(page, expected);
     }
 
     #[test]
@@ -481,6 +519,48 @@ mod tests {
             },
         );
         assert!(a.dirty_pages().is_empty(), "命中不标脏");
+    }
+
+    #[test]
+    fn host_uploads_pages_in_first_write_order_after_each_clear() {
+        let mut stage = crate::stage::Stage::new((64.0, 64.0)).unwrap();
+        let small = {
+            let mut host = stage.host.borrow_mut();
+            let atlas = &mut host.glyph_atlas;
+            atlas
+                .pages
+                .extend([AtlasPage::new(16, 16), AtlasPage::new(64, 32)]);
+            atlas.write_bitmap(&[3; 17], 17, 1, 0);
+            let small = atlas.write_bitmap(&[1, 2, 3, 4, 5, 6], 3, 2, 0);
+            atlas.write_bitmap(&[4; 17], 17, 1, 0);
+            small
+        };
+        let mut ids = [u32::MAX; 3];
+        let count = stage.font_atlas_dirty_pages(&mut ids);
+        assert_eq!(&ids[..count], &[1, 0]);
+
+        let mut page = [0; 256];
+        let (mut width, mut height) = (0, 0);
+        assert_eq!(
+            stage.font_atlas_page(0, &mut width, &mut height, &mut page),
+            page.len()
+        );
+        assert_eq!((width, height), (16, 16));
+        let start = (small.v0 * height as f32) as usize * width as usize
+            + (small.u0 * width as f32) as usize;
+        assert_eq!(&page[start..start + 3], &[1, 2, 3]);
+        assert_eq!(&page[start + 16..start + 19], &[4, 5, 6]);
+        assert_eq!(stage.font_atlas_dirty_pages(&mut ids), 2);
+
+        stage.font_atlas_clear_dirty();
+        assert_eq!(stage.font_atlas_dirty_pages(&mut ids), 0);
+        {
+            let mut host = stage.host.borrow_mut();
+            host.glyph_atlas.write_bitmap(&[1], 1, 1, 0);
+            host.glyph_atlas.write_bitmap(&[5; 17], 17, 1, 0);
+        }
+        let count = stage.font_atlas_dirty_pages(&mut ids);
+        assert_eq!(&ids[..count], &[0, 1]);
     }
 
     #[test]
