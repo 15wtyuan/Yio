@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="Yio 标本馆"
+config/version="0.2.0"
 config/icon="res://icon.png"
 run/main_scene="res://Museum.tscn"
 config/features=PackedStringArray("4.7", "C#")

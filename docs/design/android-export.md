@@ -18,10 +18,10 @@ $templates = ./tools/install-export-templates.ps1 -Android -TemplateDirectory .t
 ## 构建
 
 ```powershell
-python tools/export-android.py examples/museum target/m2-android/museum.apk --godot $godot --templates $templates --abi arm64-v8a --abi x86_64
+python tools/export-android.py examples/museum target/m2-android/museum.apk --godot $godot --templates $templates --abi arm64-v8a --abi x86_64 --version-code 2
 ```
 
-脚本先从当前源码构建本机工具和 Android 原生库，确保资源编译器与手机运行时使用同一版包格式。它在独立的游戏副本内初始化 .NET 宿主，执行围栏检查和资源构建，再让 Godot 导出 APK。发布产物前会校验签名、16 KiB 对齐、ABI、托管程序集清单、原生库与当前资源清单。构建日志保存在 APK 旁边。
+脚本先从当前源码构建本机工具和 Android 原生库，确保资源编译器与手机运行时使用同一版包格式。它在独立的游戏副本内初始化 .NET 宿主，执行围栏检查和资源构建，再让 Godot 导出 APK。输出前会校验签名、APK 的 16 KiB 对齐、每个原生库的 ELF 架构和加载段对齐、托管程序集清单与当前资源清单。构建日志保存在 APK 旁边。Android 展示版本沿用游戏项目的 `application/config/version`，发布新包时递增 `--version-code`。
 
 默认 APK 用本地调试密钥签名，适合安装验收。调试密钥位于忽略提交的 `target/android-build/debug.keystore`，保留该文件可在同一设备覆盖安装下一版。发行签名可用 `--release`，签名材料通过 Godot 的 `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`、`GODOT_ANDROID_KEYSTORE_RELEASE_USER`、`GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD` 环境变量传入。[Godot 导出设置](https://docs.godotengine.org/en/4.7/classes/class_editorexportplatformandroid.html)
 

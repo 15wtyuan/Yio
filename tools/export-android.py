@@ -63,6 +63,22 @@ def settings(scratch, sdk, java, key, version, env):
         encoding="utf-8")
 
 
+def verify_native(entry, abi):
+    header = entry.read(64)
+    if header[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", header, 18)[0] != ABIS[abi][1]:
+        raise ValueError(f"Wrong ELF architecture: {entry.name}")
+    offset = struct.unpack_from("<Q", header, 32)[0]
+    size, count = struct.unpack_from("<HH", header, 54)
+    entry.seek(offset)
+    loads = []
+    for _ in range(count):
+        segment = entry.read(size)
+        if struct.unpack_from("<I", segment)[0] == 1:
+            loads.append(struct.unpack_from("<Q", segment, 48)[0])
+    if not loads or min(loads) < 16384:
+        raise ValueError(f"ELF load segments require 16 KiB alignment: {entry.name}")
+
+
 def verify(apk, java, sdk, abis, expected_format, env):
     signer = sdk / "build-tools/36.1.0/lib/apksigner.jar"
     run([java / "bin/java", "-jar", signer, "verify", "--verbose", apk], apk.parent, env)
@@ -77,10 +93,10 @@ def verify(apk, java, sdk, abis, expected_format, env):
                 path = f"lib/{abi}/{library}"
                 if names.count(path) != 1:
                     raise ValueError(f"Expected exactly one {path}")
-                with archive.open(path) as entry:
-                    elf = entry.read(20)
-                if elf[:6] != b"\x7fELF\x02\x01" or struct.unpack_from("<H", elf, 18)[0] != ABIS[abi][1]:
-                    raise ValueError(f"Wrong ELF architecture: {path}")
+            for path in names:
+                if path.startswith(f"lib/{abi}/") and path.endswith(".so"):
+                    with archive.open(path) as entry:
+                        verify_native(entry, abi)
             arch = "arm64" if abi == "arm64-v8a" else "x86_64"
             if f"assets/.godot/mono/publish/{arch}/.dotnet-publish-manifest" not in names:
                 raise ValueError(f"APK is missing the managed publish output for {abi}")
@@ -100,6 +116,8 @@ def export(args):
         raise FileNotFoundError(source / "project.godot")
     if args.output.suffix.lower() != ".apk":
         raise ValueError("Output must end in .apk")
+    if not 1 <= args.version_code <= 2_100_000_000:
+        raise ValueError("Android version code must be between 1 and 2100000000")
     if not sdk or not java:
         raise ValueError("Set ANDROID_HOME and JAVA_HOME or pass --sdk and --java")
     abis = args.abi or ["arm64-v8a"]
@@ -146,6 +164,7 @@ def export(args):
             + f'gradle_build/android_source_template={json.dumps(template.as_posix(), ensure_ascii=False)}\n'
             + 'gradle_build/use_gradle_build=true\npackage/signed=true\n'
             + 'package/unique_name="org.yio.museum"\n'
+            + f'version/code={args.version_code}\n'
             + "".join(f"architectures/{name}={str(name in abis).lower()}\n"
                       for name in ("armeabi-v7a", "arm64-v8a", "x86", "x86_64")),
             encoding="utf-8")
@@ -181,5 +200,6 @@ if __name__ == "__main__":
     parser.add_argument("--sdk", default=os.getenv("ANDROID_HOME"), type=absolute)
     parser.add_argument("--java", default=os.getenv("JAVA_HOME"), type=absolute)
     parser.add_argument("--abi", choices=ABIS, action="append")
+    parser.add_argument("--version-code", type=int, default=1, help="Android versionCode for installation upgrades.")
     parser.add_argument("--release", action="store_true", help="Use the Godot release signing environment variables.")
     export(parser.parse_args())
