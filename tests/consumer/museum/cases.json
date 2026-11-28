@@ -42,6 +42,14 @@
     {"checks":[{"id":"inherited","at":[4,4],"color":"80b6a0"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]},
     {"click":"variant","checks":[{"id":"inherited","at":[4,4],"color":"f0b43c"},{"id":"local","at":[4,4],"color":"b6a6c9"},{"id":"fallback","at":[4,4],"color":"ef896b"}]}
   ],
+  "T01": [
+    {"checks":[{"id":"mixed","ink":{}},{"id":"weight","ink":{}},{"id":"fallback-symbol","ink":{"same":"direct-symbol"}},{"id":"direct-symbol","ink":{}},{"id":"left","ink":{"left":[0,4]}},{"id":"center","ink":{"left":[56,60]}},{"id":"right","ink":{"left":[112,116]}},{"id":"relative-height","size":[148,24]},{"id":"absolute-height","size":[148,30]}]},
+    {"click":"toggle-larger","checks":[{"id":"mixed","ink":{"grow":[0,13]}},{"id":"relative-height","size":[148,36]},{"id":"absolute-height","size":[148,30]}]},
+    {"click":"toggle-heavier","checks":[{"id":"mixed","ink":{"grow":[1,10]}},{"id":"weight","ink":{"bolder":0}}]},
+    {"click":"variant","checks":[{"id":"mixed","ink":{"different":2}},{"id":"fallback-symbol","ink":{"same":"direct-symbol"}},{"id":"direct-symbol","ink":{}}]},
+    {"click":"measure-type","checks":[{"id":"font-reading","text":"山川 / 48 px / 1 行"}]},
+    {"click":"reset","checks":[{"id":"relative-height","size":[148,24]}]}
+  ],
   "T03": [
     {"checks":[{"id":"passage","size":[100,96]},{"id":"link-reading","text":"0 / 尚未选择"}]},
     {"tap":["passage",10,16],"checks":[{"id":"link-reading","text":"0 / 尚未选择"}]},

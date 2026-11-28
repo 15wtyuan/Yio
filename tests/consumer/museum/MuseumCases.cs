@@ -46,6 +46,12 @@ public partial class Museum
                         var origin = page.Get<Yio.Node>(relative.GetString()).Geometry.WorldRect;
                         reading["pos"] = new[]{rect.X-origin.X, rect.Y-origin.Y};
                     }
+                    if (probe.TryGetProperty("ink", out _))
+                    {
+                        var origin = stage.ToViewport(new Vector2(rect.X, rect.Y));
+                        var end = stage.ToViewport(new Vector2(rect.X + rect.Width, rect.Y + rect.Height));
+                        reading["inkRect"] = new[] { origin.X, origin.Y, end.X, end.Y };
+                    }
                     if (probe.TryGetProperty("ellipsis", out _))
                     {
                         var mark = page.Get<Yio.Node>("ellipsis-reference").Geometry.WorldRect;

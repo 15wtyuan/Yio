@@ -44,6 +44,8 @@ def browser_cases(page, home, cases, evidence):
                 if "relative" in probe:
                     root = page.locator("#" + probe["relative"]).bounding_box()
                     reading["pos"] = [rect["x"] - root["x"], rect["y"] - root["y"]]
+                if "ink" in probe:
+                    reading["inkRect"] = [rect["x"], rect["y"], rect["x"] + rect["width"], rect["y"] + rect["height"]]
                 if "ellipsis" in probe:
                     reference = page.locator("#ellipsis-reference").bounding_box()
                     reading["glyphBoxes"] = [[b[k] for k in ("x", "y", "width", "height")] for b in (rect, reference)]
@@ -88,6 +90,9 @@ def verify_cases(cases, results, platform, frames):
     for id_, steps in cases.items():
         for index, (step, observations) in enumerate(zip(steps, results[id_], strict=True)):
             for probe, result in zip(step["checks"], observations, strict=True):
+                if "ink" in probe:
+                    from museum_type import verify_ink
+                    verify_ink(frames, id_, index, probe, result, results, cases)
                 if "ellipsis" in probe:
                     with Image.open(frames / f"{id_}-{index}.png") as image:
                         found = ends_with_ellipsis(image, result["glyphBoxes"])

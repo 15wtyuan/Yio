@@ -59,6 +59,11 @@ public partial class Museum : Godot.Node
             else if (id == "read-name")
                 button.Clicked += () => page.Get<TextElement>("detail").TextContent =
                     page.Get<Yio.Container>("long-cn").TextContent + " / " + page.Get<Yio.Container>("long-en").TextContent;
+            else if (id == "measure-type")
+                button.Clicked += () => {
+                    var metrics = page.Context.MeasureText("山川", "Museum Sans", 24);
+                    page.Get<TextElement>("font-reading").TextContent = $"山川 / {Math.Round(metrics.W)} px / {metrics.LineCount} 行";
+                };
             else if (id == "inspect-input")
                 button.Clicked += () => {
                     int length = page.Get<TextField>("limited").Value.Length;
