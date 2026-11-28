@@ -2,7 +2,7 @@
 
 Yio 是为 AI 创作流程设计的跨引擎游戏 UI 框架，首个目标引擎是 Godot。设计师在游戏项目的工作区与 AI 对话，用浏览器确认界面与交互。AI 使用约定范围内的 HTML/CSS 描述界面，再把确认过的交互接到游戏数据和事件上。
 
-M2 将通过新 showcase 对照浏览器和 Godot 的游戏 UI 行为，最终交付 Android 安装包。已确定的作者写法、待修能力及逐项验收条件见 [M2 游戏 UI 围栏清单](docs/design/m2-fence.md)。
+M2 将通过新标本馆对照浏览器和 Godot 的游戏 UI 行为，最终交付 Android 安装包。[M2 游戏 UI 围栏清单](docs/design/m2-fence.md) · [八类标本与工程验收设计清单](docs/design/m2-showcase.md) · [GitHub 里程碑](https://github.com/15wtyuan/Yio/milestone/2)
 
 ## M1 · 0.1.0
 
