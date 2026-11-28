@@ -8,6 +8,8 @@ Yio 是为 AI 创作流程设计的跨引擎游戏 UI 框架，首个目标引�
 
 [展示游戏运行方法](examples/showcase/README.md) · [M1 逐页操作、画面对照和性能记录](docs/evidence/M1.md) · [随包使用说明](crates/cli/templates/使用说明.md)
 
+`v0.1.0` 保存首次移植版本。后续的[共享核心重构记录](docs/design/core-rewrite.md)列出了重新实现的调用链、沿用的代码和用独立游戏验证的结果。
+
 ## 运行背包
 
 在已按[贡献指南](CONTRIBUTING.md)配置的开发环境中，从仓库根目录执行以下 PowerShell 命令。`$game` 取一个新的游戏目录。
