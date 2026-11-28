@@ -437,107 +437,53 @@ fn parse_radius_group(s: &str) -> Option<([LengthPercentage; 4], [Option<Deferre
     })
 }
 
-pub fn parse_color(s: &str) -> Option<[f32; 4]> {
-    let s = s.trim();
-    let lower = s.to_ascii_lowercase();
-    if let Some(rest) = lower
-        .strip_prefix("rgba(")
-        .or_else(|| lower.strip_prefix("rgb("))
-        .and_then(|r| r.strip_suffix(')'))
-    {
-        return parse_rgb_inner(rest);
+pub fn parse_color(value: &str) -> Option<[f32; 4]> {
+    let value = value.trim();
+    if let Some((name, args)) = value.split_once('(') {
+        if name.eq_ignore_ascii_case("rgb") || name.eq_ignore_ascii_case("rgba") {
+            return parse_rgb_channels(args.strip_suffix(')')?);
+        }
+        return None;
     }
-    let s = s.strip_prefix('#').unwrap_or(s);
-    if s.len() == 6 {
-        let r = u8::from_str_radix(&s[0..2], 16).ok()?;
-        let g = u8::from_str_radix(&s[2..4], 16).ok()?;
-        let b = u8::from_str_radix(&s[4..6], 16).ok()?;
-        Some([r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, 1.0])
-    } else if s.len() == 8 {
-        let r = u8::from_str_radix(&s[0..2], 16).ok()?;
-        let g = u8::from_str_radix(&s[2..4], 16).ok()?;
-        let b = u8::from_str_radix(&s[4..6], 16).ok()?;
-        let a = u8::from_str_radix(&s[6..8], 16).ok()?;
-        Some([
-            r as f32 / 255.0,
-            g as f32 / 255.0,
-            b as f32 / 255.0,
-            a as f32 / 255.0,
-        ])
-    } else if s.len() == 4 {
-        let r = u8::from_str_radix(&s[0..1], 16).ok()?;
-        let g = u8::from_str_radix(&s[1..2], 16).ok()?;
-        let b = u8::from_str_radix(&s[2..3], 16).ok()?;
-        let a = u8::from_str_radix(&s[3..4], 16).ok()?;
-        Some([
-            (r * 17) as f32 / 255.0,
-            (g * 17) as f32 / 255.0,
-            (b * 17) as f32 / 255.0,
-            (a * 17) as f32 / 255.0,
-        ])
-    } else if s.len() == 3 {
-        let r = u8::from_str_radix(&s[0..1], 16).ok()?;
-        let g = u8::from_str_radix(&s[1..2], 16).ok()?;
-        let b = u8::from_str_radix(&s[2..3], 16).ok()?;
-        Some([
-            (r * 17) as f32 / 255.0,
-            (g * 17) as f32 / 255.0,
-            (b * 17) as f32 / 255.0,
-            1.0,
-        ])
-    } else {
-        None
-    }
-}
 
-fn parse_rgb_inner(inner: &str) -> Option<[f32; 4]> {
-    let (color_part, alpha_part) = if let Some((c, a)) = inner.split_once('/') {
-        (c, Some(a.trim()))
-    } else {
-        (inner, None)
-    };
-    let comps: Vec<&str> = color_part
-        .split(|ch: char| ch == ',' || ch.is_whitespace())
-        .filter(|p| !p.trim().is_empty())
-        .collect();
-    let (rgb, legacy_alpha) = match comps.len() {
-        3 => (comps.as_slice(), None),
-        4 if alpha_part.is_none() => (&comps[0..3], Some(comps[3])),
+    let hex = value.strip_prefix('#').unwrap_or(value);
+    let digits = match hex.len() {
+        3 | 4 => 1,
+        6 | 8 => 2,
         _ => return None,
     };
-    let r = parse_component(rgb[0])?;
-    let g = parse_component(rgb[1])?;
-    let b = parse_component(rgb[2])?;
-    let a = match alpha_part {
-        Some(a) => parse_alpha(a)?,
-        None => match legacy_alpha {
-            Some(a) => parse_alpha(a)?,
-            None => 1.0,
-        },
+    let mut rgba = [255u8; 4];
+    for (component, offset) in rgba.iter_mut().zip((0..hex.len()).step_by(digits)) {
+        let channel = u8::from_str_radix(hex.get(offset..offset + digits)?, 16).ok()?;
+        *component = if digits == 1 { channel * 17 } else { channel };
+    }
+    Some(rgba.map(|byte| f32::from(byte) / 255.0))
+}
+
+fn parse_rgb_channels(args: &str) -> Option<[f32; 4]> {
+    let (rgb, alpha) = args
+        .split_once('/')
+        .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
+    let mut fields = rgb
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|s| !s.is_empty());
+    let r = parse_color_channel(fields.next()?, 255.0)?;
+    let g = parse_color_channel(fields.next()?, 255.0)?;
+    let b = parse_color_channel(fields.next()?, 255.0)?;
+    let a = match (fields.next(), alpha) {
+        (Some(_), Some(_)) => return None,
+        (Some(value), None) | (None, Some(value)) => parse_color_channel(value, 1.0)?,
+        (None, None) => 1.0,
     };
-    Some([r, g, b, a])
+    fields.next().is_none().then_some([r, g, b, a])
 }
 
-fn parse_component(p: &str) -> Option<f32> {
-    let p = p.trim();
-    if let Some(pct) = p.strip_suffix('%') {
-        let v: f32 = pct.trim().parse().ok()?;
-        Some((v / 100.0).clamp(0.0, 1.0))
-    } else {
-        let v: f32 = p.parse().ok()?;
-        Some((v / 255.0).clamp(0.0, 1.0))
-    }
-}
-
-fn parse_alpha(p: &str) -> Option<f32> {
-    let p = p.trim();
-    if let Some(pct) = p.strip_suffix('%') {
-        let v: f32 = pct.trim().parse().ok()?;
-        Some((v / 100.0).clamp(0.0, 1.0))
-    } else {
-        let v: f32 = p.parse().ok()?;
-        Some(v.clamp(0.0, 1.0))
-    }
+fn parse_color_channel(value: &str, scale: f32) -> Option<f32> {
+    let value = value.trim();
+    let (number, scale) = value
+        .strip_suffix('%')
+        .map_or((value, scale), |v| (v.trim(), 100.0));
+    Some((number.parse::<f32>().ok()? / scale).clamp(0.0, 1.0))
 }
 
 /// 返回去除 `url()` 包装和可选引号后的图片路径。

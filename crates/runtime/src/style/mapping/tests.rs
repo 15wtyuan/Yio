@@ -162,6 +162,23 @@ fn apply_decl_margin_side_per_side() {
     assert!(s3.taffy_style.margin.left.is_auto(), "单边 auto");
 }
 #[test]
+fn color_functions_check_alpha_arity() {
+    let red = Some([1.0, 0.0, 0.0, 0.25]);
+    assert_eq!(parse_color("RgBa(100%,0%,0%,25%)"), red);
+    assert_eq!(parse_color("RGB(255 0 0 / .25)"), red);
+    assert_eq!(parse_color("rgb(255 0 0 .5 / .25)"), None);
+    assert_eq!(parse_color("rgb(1 2 3 4 5)"), None);
+}
+
+#[test]
+fn color_hex_rejects_invalid_unicode_boundaries() {
+    assert_eq!(parse_color("AbC8"), parse_color("#aabbcc88"));
+    for name in ["灰色", "紫", "海蓝色", "#红", "t色"] {
+        assert_eq!(parse_color(name), None, "{name}");
+    }
+}
+
+#[test]
 fn color_hex() {
     let c = parse_color("#ff0000").unwrap();
     assert_eq!(c, [1.0, 0.0, 0.0, 1.0]);
