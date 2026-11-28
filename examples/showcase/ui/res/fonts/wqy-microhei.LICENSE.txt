@@ -31,15 +31,7 @@ In summary:
 
 Copyright (c) the WenQuanYi project contributors.
 
-Why it is here
---------------
-This file is checked into the repo so that CJK text layout tests
-(line breaking, per-char advance, glyph coverage for Chinese) run with a
-fixed font across all platforms (Windows/Linux/macOS CI) instead of
-depending on a system-installed CJK font (absent on most CI runners).
-DejaVu Sans — the existing test font in FONT_LICENSE.txt — does NOT
-cover CJK ideographs; this file fills that gap for the v1b.5 CJK text
-work.  The helper test_font_cjk() in src/text/layout.rs loads it with a
-skip-if-missing guard, so CI environments without the font skip rather
-than fail (but a real CJK font is required for meaningful CJK
-line-break validation).
+Use in Yio
+----------
+The showcase bundles this font for Chinese glyph coverage. Rust tests load
+the same file to check glyph advances, fallback and line breaking.
