@@ -67,6 +67,36 @@ fn exported_missing_glyph_report_outlives_its_stage() {
 }
 
 #[test]
+fn shared_package_generation_changes_once_per_successful_load() {
+    let host = yio_host_new();
+    let stage = yio_stage_new_bound(host, 200.0, 200.0);
+    let resources = unsafe { &*stage }.stage.host.clone();
+    let initial = resources.borrow().generation;
+    let name = b"inventory";
+    let load = |bytes: &[u8]| {
+        yio_host_load_package(host, name.as_ptr(), name.len(), bytes.as_ptr(), bytes.len())
+    };
+
+    let mut bytes = make_test_pkg_bytes("item");
+    assert_eq!(load(&bytes), 0);
+    let loaded = resources.borrow().generation;
+    let future_version = yio_pkg_format_version() + 1;
+    bytes[4..8].copy_from_slice(&future_version.to_le_bytes());
+    assert_eq!(load(&bytes), 2);
+    assert_eq!(yio_stage_last_pkg_load_version(stage), future_version);
+    assert_eq!(load(b"malformed"), -1);
+    assert!(resources.borrow().packages["inventory"]
+        .components
+        .contains_key("item"));
+    assert_eq!(
+        (loaded, resources.borrow().generation),
+        (initial + 1, initial + 1)
+    );
+    yio_stage_free(stage);
+    yio_host_free(host);
+}
+
+#[test]
 fn load_package_ffi_takes_name() {
     let h = stage_new_with_dejavu(200.0, 100.0);
     assert!(!h.is_null());

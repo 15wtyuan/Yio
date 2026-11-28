@@ -142,7 +142,6 @@ pub extern "C" fn yio_host_load_package(
         };
         let bytes = unsafe { std::slice::from_raw_parts(bytes, bytes_len) };
         let mut host = host.borrow_mut();
-        host.bump_generation();
         match yio_core::host::load_package_into(&mut host, name, bytes) {
             Ok(()) => 0,
             Err(LoadPkgError::TooOld { .. }) => 1,
