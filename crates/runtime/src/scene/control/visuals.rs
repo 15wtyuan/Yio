@@ -3,11 +3,11 @@ use crate::scene::node::{ControlState, NodeId, NodeKind, Scene};
 use crate::transform::NodeTransform;
 
 use super::dropdown::nth_option_text;
-use super::edit::{display_value_masked, mask_char};
 use super::roles::{
     find_child_by_role_recursive, find_child_by_slot, ROLE_LISTBOX, ROLE_TAB, SLOT_FILL,
     SLOT_THUMB, SLOT_VALUE,
 };
+use super::text_buffer::{display_value_masked, mask_char};
 
 /// Dropdown popup 展开位置（视口感知）→ 返回 user_transform 的 ty。
 ///

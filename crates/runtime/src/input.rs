@@ -308,31 +308,31 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                     let shift = ke.modifiers & MOD_SHIFT != 0;
                     let mut routed = false;
                     let mut changed = false;
-                    // TextArea 键盘导航上下文（Up/Down 跨行 + 行级 Home/End 需 layout）。
-                    // 克隆解借用（同 on_text_pointer_down 模式）；无缓存 layout（首帧未
-                    // measure）→ None，导航键退化文档级/no-op。TextField/NumberField 单行
-                    // 无行概念 → 恒 None。
-                    let nav_ctx = if kind == Some(NodeKind::TextArea) {
-                        crate::scene::control::text_nav_context(scene, fid)
-                    } else {
-                        None
-                    };
-                    // 单次 controls 可变借跑除 Escape 外的全部路由（这些只动 EditState / 推 out，
-                    // 不碰 scene）。Escape 单独处理——它调 focus_node(scene,None) 要 &mut scene，
-                    // 与此处 controls 借冲突。
-                    // 三控件共享同一 &mut EditState（NumberField 是 struct 变体，解出 edit 字段）。
-                    if let Some(
-                        ControlState::TextField(e)
-                        | ControlState::TextArea(e)
-                        | ControlState::NumberField { edit: e, .. },
-                    ) = scene.controls.get_mut(fid)
+                    let mask = scene
+                        .get(fid)
+                        .and_then(|node| node.style.text_security)
+                        .map(crate::scene::control::mask_char);
+                    let layout = scene.text_layouts.get(fid.index()).and_then(Option::as_ref);
+                    if let Some((editor_kind, e)) = scene
+                        .controls
+                        .get_mut(fid)
+                        .and_then(ControlState::editor_mut)
                     {
+                        let nav_ctx = if editor_kind == NodeKind::TextArea
+                            && matches!(ke.key_code, KEY_UP | KEY_DOWN | KEY_HOME | KEY_END)
+                        {
+                            layout.and_then(|layout| {
+                                crate::scene::control::TextNavCtx::new(layout, e, mask)
+                            })
+                        } else {
+                            None
+                        };
                         match ke.key_code {
                             KEY_BACKSPACE => {
                                 let deleted = if ctrl {
                                     crate::scene::control::delete_word(e, true)
                                 } else {
-                                    crate::scene::control::delete_char(e, kind.unwrap(), true)
+                                    crate::scene::control::delete_char(e, editor_kind, true)
                                 };
                                 if deleted {
                                     changed = true;
@@ -343,7 +343,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                                 let deleted = if ctrl {
                                     crate::scene::control::delete_word(e, false)
                                 } else {
-                                    crate::scene::control::delete_char(e, kind.unwrap(), false)
+                                    crate::scene::control::delete_char(e, editor_kind, false)
                                 };
                                 if deleted {
                                     changed = true;
@@ -357,7 +357,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                                 } else {
                                     crate::scene::control::move_cursor(
                                         e,
-                                        kind.unwrap(),
+                                        editor_kind,
                                         false,
                                         shift,
                                     );
@@ -368,12 +368,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                                 if ctrl {
                                     crate::scene::control::move_word(e, true, shift);
                                 } else {
-                                    crate::scene::control::move_cursor(
-                                        e,
-                                        kind.unwrap(),
-                                        true,
-                                        shift,
-                                    );
+                                    crate::scene::control::move_cursor(e, editor_kind, true, shift);
                                 }
                                 routed = true;
                             }
@@ -436,7 +431,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                             // Enter：line_break 只用 e/kind/out/fid（不碰 scene），
                             // 可在此 controls 借内调用。
                             KEY_RETURN => {
-                                crate::scene::control::line_break(e, kind.unwrap(), out, fid);
+                                crate::scene::control::line_break(e, editor_kind, out, fid);
                                 routed = true;
                             }
                             // ctrl+C：复制选区到剪贴板。不改 value（非破坏性），不发 ValueChanged。
@@ -449,7 +444,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                             // （同其余编辑原语的 change 模式）。readonly 时 delete
                             // 自身 no-op（返 false→不发事件），但复制仍发生（readonly 不阻 copy）。
                             KEY_X if ctrl => {
-                                if crate::scene::control::cut_selection(e, kind.unwrap()) {
+                                if crate::scene::control::cut_selection(e, editor_kind) {
                                     changed = true;
                                 }
                                 routed = true;
@@ -458,7 +453,7 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
                             // + sanitize + max_length 校验，返 true 才发 ValueChanged。
                             // 未注册 host 读回调 / 剪贴板空 / readonly → no-op，不发事件。
                             KEY_V if ctrl => {
-                                if crate::scene::control::paste(e, kind.unwrap()) {
+                                if crate::scene::control::paste(e, editor_kind) {
                                     changed = true;
                                 }
                                 routed = true;
@@ -541,72 +536,28 @@ pub(crate) fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<U
     }
 }
 
-// IME：「composition 预编辑期不过滤，commit 时过滤」。composition 走独立渠（set_composition /
-// commit_composition，Stage 层）：set_composition 是 control 层纯函数（不区分控件语义），
-// 不过滤 provisional 串；commit 路径（Stage.commit_composition 的 NumberField 臂）调
-// [`filter_number_field_text`] 把 composition.text 滤成数字再落定。
+pub use crate::scene::control::{filter_number_field_text, is_number_input_char};
 
-/// NumberField 输入 guard 谓词：字符是否属于合法数字语法。
-/// 允许 0-9、'-'（负号）、'.'（小数点）、'e'/'E'（科学记数法指数）。其余字符被拒。
-/// 注意：这是**输入过滤器**，不是完整浮点语法校验——它拒明显非数字字符（'a'/'x'/'@'），
-/// 不拒 "1.2.3" 这种语法上非法的串（那是读值时 parse 的职责，不在输入期拦）。
-pub fn is_number_input_char(c: char) -> bool {
-    c.is_ascii_digit() || matches!(c, '-' | '.' | 'e' | 'E')
-}
-
-/// 把字符串滤成只含 NumberField 合法字符。逐字符调 [`is_number_input_char`]。
-/// 用于 textinput 提交（process_text_input）与 IME commit（Stage.commit_composition
-/// 的 NumberField 臂）——两路径共享同一过滤语义，避免漂移。
-pub fn filter_number_field_text(s: &str) -> String {
-    s.chars().filter(|c| is_number_input_char(*c)).collect()
-}
-
-/// 处理字符输入（textinput 通道）——把本帧 UTF-32 codepoints 提交进聚焦的文本控件。
-///
-/// 与 [`process_keys`]（keydown 物理键通道）互补：keydown 走物理键（控制键路由 + Tab 导航），
-/// textinput 走已映射的可打印字符。仅作用于聚焦的 TextField/TextArea/NumberField；
-/// 非聚焦 / 非文本控件 → 静默丢弃（无副作用）。readonly 控件 insert_text 自身返 false
-/// （不改值）。非法 codepoint（代理项/越界）被 `char::from_u32` 滤掉。
-///
-/// NumberField guard：提交前用 [`filter_number_field_text`] 过滤，仅留数字语法字符；
-/// 全部被滤掉 → 不改值（不发 ValueChanged）。TextField/TextArea 不过滤（接受任意字符）。
 pub(crate) fn process_text_input(scene: &mut Scene, codepoints: &[u32], out: &mut Vec<UiEvent>) {
+    let Some(node) = scene.focused_node else {
+        return;
+    };
+    let Some((kind, edit)) = scene
+        .controls
+        .get_mut(node)
+        .and_then(ControlState::editor_mut)
+    else {
+        return;
+    };
     if codepoints.is_empty() {
         return;
     }
-    let Some(fid) = scene.focused_node else {
-        return;
-    };
-    // kind 须在 controls.get_mut 之前读——避免与 mutable 借冲突（同 on_text_pointer_down 克隆模式）。
-    let kind = scene
-        .get(fid)
-        .map(|n| n.kind)
-        .unwrap_or(NodeKind::TextField);
-    let changed = match scene.controls.get_mut(fid) {
-        Some(ControlState::TextField(e) | ControlState::TextArea(e)) => {
-            // TextField/TextArea：接受任意字符（sanitize 滤换行/制表等由 insert_text 内部处理）。
-            let s: String = codepoints
-                .iter()
-                .filter_map(|&cp| char::from_u32(cp))
-                .collect();
-            crate::scene::control::insert_text(e, kind, &s)
-        }
-        Some(ControlState::NumberField { edit, .. }) => {
-            // NumberField：先滤成数字语法字符，再插。全部被滤掉 → 空串 → insert_text no-op。
-            let raw: String = codepoints
-                .iter()
-                .filter_map(|&cp| char::from_u32(cp))
-                .collect();
-            let s = filter_number_field_text(&raw);
-            if s.is_empty() {
-                false
-            } else {
-                crate::scene::control::insert_text(edit, NodeKind::NumberField, &s)
-            }
-        }
-        _ => false,
-    };
-    if changed {
-        crate::scene::control::emit_value_changed(out, fid);
+    let text: String = codepoints
+        .iter()
+        .copied()
+        .filter_map(char::from_u32)
+        .collect();
+    if crate::scene::control::insert_text(edit, kind, &text) {
+        crate::scene::control::emit_value_changed(out, node);
     }
 }

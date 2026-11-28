@@ -1704,7 +1704,8 @@ fn make_scene_with_textarea(text: &str) -> (Scene, NodeId) {
 fn move_word_browser_semantics() {
     // forward 跳词尾后、backward 跳词首前（浏览器惯例）；标点是词间分隔。
     let mut e = EditState::from_init("hello world, again".into(), String::new(), 0, false);
-    e.cursor = 0; // from_init 光标在串尾，词移动从首起测
+    e.cursor = 0;
+    e.anchor = 0;
     move_word(&mut e, true, false);
     assert_eq!(e.cursor, 5, "词尾后");
     move_word(&mut e, true, false);
@@ -1729,6 +1730,7 @@ fn move_word_browser_semantics() {
     // CJK 连续段 = 一词（Chrome 同款：跳整段）。
     let mut c = EditState::from_init("你好 abc".into(), String::new(), 0, false);
     c.cursor = 0;
+    c.anchor = 0;
     move_word(&mut c, true, false);
     assert_eq!(c.cursor, 6, "「你好」整段 6 字节");
     move_word(&mut c, true, false);
@@ -2578,7 +2580,9 @@ fn cut_selection_noop_without_selection() {
     let _g = clip_test_setup();
     let mut e = EditState::from_init("abc".into(), "".into(), 0, false);
     // 无选区 → delete_selection 返 false（cut 返 false），value 不变。
+    *TEST_CLIP.lock().unwrap() = "already copied".into();
     assert!(!cut_selection(&mut e, NodeKind::TextField));
+    assert_eq!(*TEST_CLIP.lock().unwrap(), "already copied");
     assert_eq!(e.value, "abc");
 }
 
@@ -2675,4 +2679,40 @@ fn write_clipboard_noop_when_unregistered() {
         "unregistered write is no-op"
     );
     register_clipboard(Some(test_set), Some(test_get));
+}
+
+#[test]
+fn preedit_and_commit_replace_the_same_unicode_selection() {
+    let mut edit = EditState::from_init("a你好b".into(), String::new(), 4, false);
+    edit.cursor = 1;
+    edit.anchor = 7;
+    set_composition(&mut edit, "ni", 1);
+    assert_eq!(edit.value, "a你好b");
+    assert_eq!(display_value(&edit), ("anib".into(), Some((1, 3))));
+    set_composition(&mut edit, "你", 1);
+    assert!(commit_composition(&mut edit, NodeKind::TextField));
+    assert_eq!((&*edit.value, edit.cursor, edit.anchor), ("a你b", 4, 4));
+}
+
+#[test]
+fn rejected_preedit_leaves_selection_available_for_correction() {
+    let mut edit = EditState::from_init("1好".into(), String::new(), 2, false);
+    edit.cursor = 1;
+    edit.anchor = 4;
+    set_composition(&mut edit, "你好", 1);
+    assert!(!commit_composition(&mut edit, NodeKind::TextField));
+    assert_eq!((&*edit.value, edit.cursor, edit.anchor), ("1好", 1, 4));
+    assert!(edit.composition.is_none());
+    edit.readonly = true;
+    assert!(!delete_selection(&mut edit));
+    assert_eq!(edit.value, "1好");
+}
+
+#[test]
+fn left_collapses_a_forward_selection_at_its_first_character() {
+    let mut edit = EditState::from_init("a你好b".into(), String::new(), 0, false);
+    edit.anchor = 1;
+    edit.cursor = 7;
+    move_cursor(&mut edit, NodeKind::TextField, false, false);
+    assert_eq!((edit.cursor, edit.anchor), (1, 1));
 }

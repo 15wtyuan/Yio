@@ -228,10 +228,14 @@ mod tests {
     #[test]
     fn animation_dispatch_preserves_full_handle_and_symbol_widths() {
         let bits = 0x7123_4567_89ab_cdef;
-        let event = UiEvent::new(NodeId(7), Signal::Animation {
-            player: player_key_from_u64(bits), name: EventName(0x1234_5678),
-            phase: AnimationPhase::Hook(EventName(0xfedc_ba98)),
-        });
+        let event = UiEvent::new(
+            NodeId(7),
+            Signal::Animation {
+                player: player_key_from_u64(bits),
+                name: EventName(0x1234_5678),
+                phase: AnimationPhase::Hook(EventName(0xfedc_ba98)),
+            },
+        );
         let packet = EventPacket::from(&event);
         assert_eq!((packet.target, packet.kind), (7, 28));
         let hook = unsafe { packet.payload.animation };

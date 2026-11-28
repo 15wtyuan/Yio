@@ -1,6 +1,6 @@
 use crate::scene::node::{EditState, NodeKind};
 
-use super::edit::{delete_selection, insert_text};
+use super::text_buffer::{delete_selection, insert_text};
 
 // core 是 cdylib，不能 extern 调宿主剪贴板（Unity GUIUtility.systemCopyBuffer / Win32
 // clipboard）——宿主符号在 core 链接期不可解析，且 C# 宿主无法提供 linkable C 符号。
@@ -83,12 +83,7 @@ pub fn copy_selection(e: &EditState) -> String {
 /// copy 也是 no-op（见 [`copy_selection`]）。
 /// `kind` 未使用（delete_selection 只动选区），保留参数为与 [`paste`] API 对称。
 pub fn cut_selection(e: &mut EditState, _kind: NodeKind) -> bool {
-    let s = selected_text(e);
-    write_clipboard(&s); // 复制永远发生（readonly 允许 copy）
-    if e.readonly {
-        return false; // readonly 禁止删除
-    }
-    delete_selection(e)
+    !copy_selection(e).is_empty() && delete_selection(e)
 }
 
 /// 粘贴：读剪贴板后 [`insert_text`]（自带选区替换 + sanitize + max_length 校验）。
@@ -98,10 +93,5 @@ pub fn cut_selection(e: &mut EditState, _kind: NodeKind) -> bool {
 /// 字符（[`filter_number_field_text`]）再插——三渠（textinput / IME commit / keydown-paste）
 /// 共享同一过滤语义，避免漂移。
 pub fn paste(e: &mut EditState, kind: NodeKind) -> bool {
-    let raw = read_clipboard();
-    let text = match kind {
-        NodeKind::NumberField => crate::input::filter_number_field_text(&raw),
-        _ => raw,
-    };
-    insert_text(e, kind, &text)
+    insert_text(e, kind, &read_clipboard())
 }

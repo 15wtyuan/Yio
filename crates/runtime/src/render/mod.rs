@@ -2168,23 +2168,9 @@ fn render_one_node(
             if off_left != 0.0 || off_top != 0.0 {
                 bake_content_offset(&mut layout, off_left, off_top);
             }
-            // 几何用上面烤过 content offset 的 `layout`；坐标与世界文字字形同系
-            // （rect.xy + 局部）。各 mesh 用独立合成 node_id，避免与背景/文字 mesh 在
-            // dirty hash 表碰撞。
-            //
-            // push 顺序 = 绘制层序（sort_key 升序，后绘者在上层）：选区 → 文字 →
-            // composition → 光标。选区先于文字 push = 落在文字之下（标准编辑器行为：
-            // 选区高亮作背景，选中文字保持清晰可读）。光标最后 push = 最上层
-            // （caret 压在 composition 下划线与文字之上）。
-            //
-            // 缺省色：caret = caret-color style（缺省回退文字色），selection-bg =
-            // selection-background style（缺省蓝半透），composition-underline = 文字色。
-            // selection-color style 字段已解析存储，但选中文字的 per-run 着色需 text run
-            // 拆分（独立于本臂的 quad 绘制），留待后续文本渲染细化。
-            // 选区背景：sel_begin<sel_end 时逐行画覆盖选中文本的 quad。先于文字 push，
-            // 使选区落在文字之下（文字清晰，选区作半透背景）。
+            // The preedit run occupies the selected text until commit or cancellation.
             let (sel_b, sel_e) = e.selection_range();
-            if sel_b < sel_e {
+            if e.composition.is_none() && sel_b < sel_e {
                 let ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);
                 // sel_b/sel_e 是 value 字节偏移；掩码下显示串字节空间 ≠ value（1 char:1 char
                 // 但字节宽变），按字符数换算后取像素几何（无掩码时换算恒等）。
@@ -2279,10 +2265,6 @@ fn render_one_node(
                 wm,
                 false, // 背景已注册 n.id → id_to_pos，文字不重复注册
             );
-            // composition 下划线：有 composition 时在 composition 段下方画 2px 横线。
-            // 区间取 display_value 返回的 comp_range（display 坐标里 composition 的真实字节
-            // 区间），而非 raw comp.pos——后者可能落在多字节字符中间，导致下划线错位。
-            // comp_range 由 char 计数对齐生成，精确覆盖预提交文本。
             if let Some((comp_start, comp_end)) = comp_range {
                 if comp_end > comp_start {
                     let ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);

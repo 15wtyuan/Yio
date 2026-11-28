@@ -28,6 +28,7 @@ mod pointer;
 mod roles;
 mod roving;
 mod tablist;
+mod text_buffer;
 mod tree;
 mod visuals;
 
@@ -40,6 +41,7 @@ pub use pointer::*;
 pub use roles::*;
 pub(crate) use roving::*;
 pub use tablist::*;
+pub use text_buffer::*;
 pub use tree::*;
 pub use visuals::*;
 

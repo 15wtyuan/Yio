@@ -4915,10 +4915,7 @@ fn textfield_with_composition_renders_underline() {
     let (mut scene, id) = make_focused_textfield("a");
     // 插入 composition：pos=1（value="a" 末尾），text="b"
     if let Some(ControlState::TextField(e)) = scene.controls.get_mut(id) {
-        e.composition = Some(Composition {
-            text: "b".into(),
-            pos: 1,
-        });
+        crate::scene::control::set_composition(e, "b", 1);
     }
     let fonts = test_font_table().expect("need test font");
     crate::scene::transform::compute_world_transforms(&mut scene);

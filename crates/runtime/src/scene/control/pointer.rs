@@ -7,9 +7,9 @@ use super::dropdown::{
     close_dropdown, commit_dropdown_selection, dropdown_option_at_pos, open_dropdown, pos_in_popup,
     world_rect_contains,
 };
-use super::edit::{clamp_boundary, display_to_value_byte, display_value_masked, mask_char};
 use super::roles::ROLE_TAB;
 use super::tablist::set_tablist_selected_index;
+use super::text_buffer::{display_to_value_byte, display_value_masked, mask_char};
 
 // Toggle/Radio 在 pointer-down 翻转/互斥选中；Slider 在 down→move→up 期间拖拽改 value。
 // 这些函数是纯逻辑（读 ControlState + track 几何，写 side table），由 PointerState::process
@@ -313,7 +313,7 @@ fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) ->
     let display_off = hit_byte_offset(&layout, &ranges, local_x, local_y);
     // 无掩码/无 composition 时 display == value，换算即恒等。
     let offset = display_to_value_byte(&display, &value, display_off);
-    Some(clamp_boundary(&value, offset))
+    Some(value.floor_char_boundary(offset))
 }
 
 /// 选 Radio：同名组互斥。全树找同 name 的其它 radio 置 checked=false，本 radio 置 true。

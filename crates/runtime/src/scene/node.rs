@@ -463,7 +463,7 @@ impl AnimTable {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Composition {
     pub text: String,
-    pub pos: usize,
+    pub(crate) replace: std::ops::Range<usize>,
 }
 
 /// 文本输入控件运行时状态（TextField / TextArea 共享）。cursor/ anchor 以字节偏移
@@ -608,6 +608,17 @@ pub enum ControlState {
     TreeItem {
         expanded: bool,
     },
+}
+
+impl ControlState {
+    pub(crate) fn editor_mut(&mut self) -> Option<(NodeKind, &mut EditState)> {
+        match self {
+            Self::TextField(edit) => Some((NodeKind::TextField, edit)),
+            Self::TextArea(edit) => Some((NodeKind::TextArea, edit)),
+            Self::NumberField { edit, .. } => Some((NodeKind::NumberField, edit)),
+            _ => None,
+        }
+    }
 }
 
 /// 每节点控件状态表（`HashMap<NodeId, ControlState>`）。结构与访问约定同 `AnimTable`/

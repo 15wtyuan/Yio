@@ -448,61 +448,32 @@ impl Stage {
         true
     }
 
-    /// 设文本控件的 IME composition（后端读 Input.compositionString 回灌）。pos 是 composition
-    /// 在 value 中的字节偏移。非文本控件 / 越界 node → no-op（不 panic）。下一帧 measure/render
-    /// 会把 composition 拼进显示文本（[`yio_core::scene::control::display_value`]）。
-    ///
-    /// NumberField 也接受 composition（预编辑期**不**过滤——composition 是 provisional，
-    /// 用户可能还在组字；过滤发生在 [`commit_composition`] 落定时）。
-    pub fn set_composition(&mut self, node: NodeId, text: &str, _pos: usize) {
-        use crate::scene::node::ControlState;
-        let Some(scene) = self.scene.as_mut() else {
-            return;
-        };
-        // TextField/TextArea/NumberField 有 EditState；ControlState match 过滤非文本控件。
-        // set_composition 原语不收 kind（与 insert_text 不同）——预编辑串原样存，不过滤
-        // （「filter only at commit」约定）。
-        if let Some(
-            ControlState::TextField(e)
-            | ControlState::TextArea(e)
-            | ControlState::NumberField { edit: e, .. },
-        ) = scene.controls.get_mut(node)
+    // The platform position is relative to its preedit string. The active field owns the document caret.
+    pub fn set_composition(&mut self, node: NodeId, text: &str, _platform_pos: usize) {
+        if let Some((_, edit)) = self
+            .scene
+            .as_mut()
+            .and_then(|s| s.controls.get_mut(node))
+            .and_then(crate::scene::node::ControlState::editor_mut)
         {
-            // composition 插入点 = 当前光标（IME 组字在光标处）。FFI 的 pos 参数由 C# 后端
-            // 传 0 忽略——后端不知道 cursor byte offset，core 用 e.cursor 最准。
-            crate::scene::control::set_composition(e, text, e.cursor);
+            crate::scene::control::set_composition(edit, text, edit.cursor);
         }
     }
 
-    /// 提交文本控件的 composition（落定进 value）。返 true = 有 composition 且 value 改变；
-    /// false = 无 composition（或插入被 readonly/max_length 拒）。非文本控件 / 越界 node → false。
-    ///
-    /// NumberField：提交时把 composition.text 用 [`filter_number_field_text`] 滤成数字语法
-    /// 字符再落定（照「filter only at commit」约定——预编辑期不过滤，落定时滤）。
     pub fn commit_composition(&mut self, node: NodeId) -> bool {
-        use crate::scene::node::ControlState;
-        use crate::scene::node::NodeKind;
-        let Some(scene) = self.scene.as_mut() else {
+        let Some((kind, edit)) = self
+            .scene
+            .as_mut()
+            .and_then(|s| s.controls.get_mut(node))
+            .and_then(crate::scene::node::ControlState::editor_mut)
+        else {
             return false;
         };
-        let kind = scene.get(node).map(|n| n.kind);
-        let Some(kind) = kind else {
-            return false;
-        };
-        if let Some(ControlState::TextField(e) | ControlState::TextArea(e)) =
-            scene.controls.get_mut(node)
-        {
-            return crate::scene::control::commit_composition(e, kind);
+        let changed = crate::scene::control::commit_composition(edit, kind);
+        if changed {
+            crate::scene::control::emit_value_changed(&mut self.input.events, node);
         }
-        if let Some(ControlState::NumberField { edit, .. }) = scene.controls.get_mut(node) {
-            // 先把 provisional composition.text 滤成数字语法字符，再走原 commit 路径。
-            // 全被滤掉 → 空串 → commit_composition 原语 insert_text no-op → 返 false（不改值）。
-            if let Some(comp) = edit.composition.as_mut() {
-                comp.text = crate::input::filter_number_field_text(&comp.text);
-            }
-            return crate::scene::control::commit_composition(edit, NodeKind::NumberField);
-        }
-        false
+        changed
     }
 
     /// 缓存本帧滚轮输入（tick 前调；**累积式** extend——多组滚轮合并）。

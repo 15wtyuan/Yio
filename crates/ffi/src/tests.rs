@@ -2199,3 +2199,50 @@ fn stage_tween_spec_end_to_end_with_repeat_and_bezier() {
 
     yio_stage_free(h);
 }
+
+#[test]
+fn ime_replacement_is_published_once_to_both_event_readers() {
+    let (stage, field) = make_stage_with_focused_textfield_selection("a你好b", Some((1, 7)));
+    let commit = "好";
+    assert_eq!(
+        yio_stage_set_composition(stage, field, commit.as_ptr(), commit.len(), 0),
+        0
+    );
+    assert_eq!(yio_stage_commit_composition(stage, field), 1);
+    assert_eq!(textfield_value(stage, field), "a好b");
+    yio_stage_tick(stage, 0.0);
+    let mut count = 0;
+    let first = yio_stage_borrow_ui_events(stage, &mut count);
+    assert!(!first.is_null());
+    let typed = unsafe { std::slice::from_raw_parts(first, count) };
+    assert_eq!(
+        typed
+            .iter()
+            .filter(|e| e.target == field && e.kind == u32::from(EVT_VALUE_CHANGED))
+            .count(),
+        1
+    );
+    assert_eq!(
+        drain_events(stage)
+            .iter()
+            .filter(|e| e.node_id == field && e.event_type == EVT_VALUE_CHANGED)
+            .count(),
+        1
+    );
+    assert_eq!(yio_stage_borrow_ui_events(stage, &mut count), first);
+    yio_stage_tick(stage, 0.0);
+    let legacy = drain_events(stage);
+    let next = yio_stage_borrow_ui_events(stage, &mut count);
+    assert_eq!(count, legacy.len());
+    assert!(legacy.iter().all(|e| e.event_type != EVT_VALUE_CHANGED));
+    if count != 0 {
+        let typed = unsafe { std::slice::from_raw_parts(next, count) };
+        assert!(typed
+            .iter()
+            .zip(legacy)
+            .all(|(a, b)| a.kind == u32::from(b.event_type) && a.target == b.node_id));
+    } else {
+        assert!(next.is_null());
+    }
+    yio_stage_free(stage);
+}
