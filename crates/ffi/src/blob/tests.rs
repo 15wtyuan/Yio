@@ -1,4 +1,5 @@
 use super::*;
+use yio_core::render::node::{BlendMode, EffectBlock, MaskContext};
 use yio_core::render::ClipEntry;
 use yio_core::transform::Affine2Ext;
 
@@ -1621,4 +1622,31 @@ fn v15_mount_id_column_carries_row_slot() {
     };
     assert_eq!(read_mount(0), 7, "挂载行写槽位");
     assert_eq!(read_mount(1), 0, "屏幕空间行恒 0（同帧混排）");
+}
+
+#[test]
+fn setting_visibility_publishes_the_changed_node_to_the_host() {
+    use crate::{
+        test_helpers::stage_new_with_dejavu, yio_stage_append_child, yio_stage_borrow_frame,
+        yio_stage_create_node, yio_stage_create_root, yio_stage_free, yio_stage_set_node_visible,
+        yio_stage_tick,
+    };
+    let stage = stage_new_with_dejavu(100.0, 50.0);
+    let css = b"width:30px;height:20px;background-color:#123456;opacity:0.5";
+    let root = yio_stage_create_root(stage, b"div".as_ptr(), 3, std::ptr::null(), 0);
+    let button = yio_stage_create_node(stage, b"button".as_ptr(), 6, css.as_ptr(), css.len());
+    assert_eq!(yio_stage_append_child(stage, root, button), 0);
+    for visible in [true, false, true] {
+        assert_eq!(yio_stage_set_node_visible(stage, button, visible as u8), 0);
+        yio_stage_tick(stage, 0.0);
+        let mut len = 0;
+        let bytes = yio_stage_borrow_frame(stage, &mut len);
+        assert!(!bytes.is_null());
+        let frame = TestView::parse(unsafe { std::slice::from_raw_parts(bytes, len) });
+        let row = (0..frame.lean_count() as usize)
+            .find(|&i| frame.node_id(i) == button)
+            .unwrap();
+        assert_eq!(frame.visible(row), visible);
+    }
+    yio_stage_free(stage);
 }

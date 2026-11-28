@@ -1,26 +1,7 @@
-//! 帧 blob 构建器：FrameData → 拍平 blob（v15 列级增量布局）。
-//! mesh 顶点 re-base 到节点本地空间（render 侧是父坐标系，减 transform.x/y）。
-//!
-//! v15 布局（列级增量——稳态帧带宽从每行固定 512B 降到 Skip 16B / Header 84B）：
-//! - **Skip 行出 SOA**：change_level==Skip 的行只进段末 skip 段（node_id+reuse_key+
-//!   flags，16B/行）——它们对后端只意味着「对象还在，清 stale」。v14 里这些行仍全量
-//!   写 23 列（其中 440B 是多数节点恒零的胖参数列）。
-//! - **胖参数列挪 arena**：color_matrix(80B)/effect_block(128B)/shadow_params(24B)/
-//!   grad_params(208B) 不再是每行定宽列，全零 = 不写；非零块进 fat arena，行内
-//!   fat_off(u32) 引用（1-based，0=无）。块的取舍是「字节全零」——与 C# 侧按 program
-//!   门控读取的语义一致（无该 program 的行本就不读）。
-//! - **mount_id 列（u64，0=screen）**：world-space 子树锚的行标记（子树整批挂外部
-//!   世界变换），C# MirrorPool 按 mount_id 路由 SetParent。
-//! - lean 列（Skip 之外的全部行）保持 SOA 随机访问：21 列定宽，84B/行。
-//!
-//! parked keepalive（虚拟列表休眠 slot）条目进 skip 段，flags bit1 标记——后端
-//! 保留 GO 不渲染。条目集是超集（slot 根 + 后代都发），lookup miss 即 no-op。
+//! Encodes frame deltas. Changed rows use column offsets; unchanged rows only publish identity.
+//! Mesh vertices are stored relative to the row translation. Optional shader parameters live in a separate arena.
 
-#[allow(unused_imports)]
-// BlendMode/MaskContext/NodePayload/EffectBlock 仅测试 helper 经 super::* 用。
-use yio_core::render::node::{
-    BlendMode, ChangeLevel, EffectBlock, MaskContext, NodePayload, RenderNode,
-};
+use yio_core::render::node::{ChangeLevel, NodePayload, RenderNode};
 use yio_core::render::FrameData;
 use yio_core::scene::node::Scene;
 use yio_core::transform;
