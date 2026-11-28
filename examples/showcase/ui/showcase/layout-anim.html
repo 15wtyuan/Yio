@@ -14,28 +14,23 @@
   .stage {display:flex; flex-direction:row; gap:28px; align-items:center; flex-wrap:wrap; background-color:#0e1620; border-radius:8px; padding:18px 22px; min-height:92px; }
   .label { color:#6c7080; font-size:12px; }
 
-  /* ── #1 折叠面板：height 0↔200px（transition）——按钮 add_class 切换 ── */
   .panel-body { width:320px; height:0px; background-color:#1a2f45; border-radius:6px; transition:height .4s; overflow:hidden; }
   .panel-body.open { height:200px; }
 
-  /* ── #2 充能进度条：width keyframes 0→360px 循环 ── */
   .bar-track { width:360px; height:22px; background-color:#0a141f; border-radius:11px; overflow:hidden; }
   .bar-fill { width:0px; height:22px; border-radius:11px; background-color:#5fb4d4; }
   .filling { animation:charge 2.4s linear infinite; }
   @keyframes charge { from { width:0px; } to { width:360px; } }
 
-  /* ── #3 侧栏 flex-grow 0↔1：份额平滑换手 ── */
   .sidebar-pair { width:480px; height:56px; display:flex; flex-direction:row; gap:8px; }
   .sidebar { width:120px; height:56px; background-color:#7d5fbd; border-radius:6px; transition:flex-grow .5s; }
   .sidebar.main { flex-grow:1; background-color:#2a5a75; }
   .collapsed .sidebar.side { flex-grow:0.0001; }
   .sidebar.side { flex-grow:1; }
 
-  /* ── #4 响应式面板：width 50vw↔80vw（transition + 视口域）── */
   .vw-panel { width:50vw; height:64px; background-color:#3f7d5a; border-radius:8px; transition:width .6s; }
   .vw-panel.wide { width:80vw; }
 
-  /* ── #5 box-shadow hover：单层→双层（新增层透明淡入）；inset 不配对对照（离散）── */
   .sh-card { width:192px; height:60px; background-color:#1a2f45; border-radius:10px; padding:14px; color:#9aa0b4; font-size:13px; display:flex; flex-direction:column; gap:4px; }
   .sh-fade { box-shadow:0 2px 6px rgba(0,0,0,0.4); transition:box-shadow .5s; }
   .sh-fade:hover { box-shadow:0 2px 6px rgba(0,0,0,0.4), 0 14px 32px rgba(95,180,212,0.55); }

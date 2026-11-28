@@ -1,6 +1,5 @@
 <style>
-  /* 属性条组件：label / bar / val 三 slot。投影进来的 progressbar 也归本组件域——
-     scoped 规则直接样式化投影内容（硬墙模型的补偿语义）。 */
+  /* 投影到 bar 插槽里的进度条也能匹配本组件的样式。 */
   .sb-root { display:flex; flex-direction:row; align-items:center; gap:12px; }
   .sb-root [role="progressbar"] { background-color:rgba(26,47,69,0.85); border-radius:3px; overflow:hidden; }
   .sb-root [data-slot="fill"] { background-color:#5fb4d4; height:100%; }

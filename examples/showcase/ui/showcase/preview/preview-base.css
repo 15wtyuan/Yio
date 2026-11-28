@@ -1,8 +1,4 @@
-/* showcase 预览主题面（消费侧 B 层资产——#92 分层后结构性 polyfill 在
-   /yio-preview/lib/base.css 由 boot.js 注入；@font-face 由 preview server
-   按工作区 fonts 段自动注入（#104），本文件只剩配色。family 名须与
-   yio.workspace.json 注册名一致：'LXGWWenKai'，不是展示用的 'LXGW WenKai'）。
-   preview-only：打包器只消费 body，head 不进 pkg.bin。 */
+/* 字体族名须与 yio.workspace.json 中的注册名一致。 */
 body {
   color: #e0e6ec;
   font-family: 'LXGWWenKai', sans-serif;
@@ -17,7 +13,6 @@ body {
 .page-title, .section-title, .panel-title, .group-title, .dialog-title, .read-title, .col-title, .side-title, .stage-name { letter-spacing: -0.01em; }
 select option { color: #e0e6ec; background-color: #152433; }
 
-/* 「重播动画」按钮（showcase main.js 注入，preview-only） */
 #yio-anim-replay {
   position: fixed; right: 18px; bottom: 16px; z-index: 9999;
   padding: 8px 14px; border: none; border-radius: 8px; cursor: pointer;

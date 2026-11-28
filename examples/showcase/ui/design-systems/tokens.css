@@ -1,18 +1,14 @@
-/* Deep Ocean - refined dark game-UI tokens.
-   Accent hierarchy: --accent (cyan) is the SINGLE primary interaction color
-   (CTA, focus, active state). --gold is a SEMANTIC color reserved for
-   rarity / currency / level - it must not compete with the primary CTA.
-   Fence does not enforce var(); designers may write hex directly. */
+/* Cyan marks primary actions, focus and active states. Gold is reserved for rarity, currency and level. */
 :root {
   --bg: #0e1620;
   --surface: #152433;
   --surface-2: #1a2f45;
-  --surface-glass: rgba(21, 36, 51, 0.6);     /* translucent panels */
+  --surface-glass: rgba(21, 36, 51, 0.6);
   --border: #2a5a75;
-  --border-soft: rgba(95, 180, 212, 0.14);    /* hairline / inner-glow edges */
-  --accent: #5fb4d4;        /* primary interaction */
+  --border-soft: rgba(95, 180, 212, 0.14);
+  --accent: #5fb4d4;
   --accent-soft: #8ec5d8;
-  --gold: #d4a44e;          /* rarity / currency / level only */
+  --gold: #d4a44e;
   --fg: #e0e6ec;
   --muted: #9aa0b4;
   --dim: #6c7080;
@@ -32,7 +28,7 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --radius: 10px;           /* one corner-radius system, applied everywhere */
+  --radius: 10px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 10px;

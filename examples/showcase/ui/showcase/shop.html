@@ -24,13 +24,11 @@
   .dialog-title { color:#e0e6ec; font-size:22px; font-weight:700; }
   .dialog-row {display:flex; flex-direction:row; align-items:center; justify-content:space-between; }
   .dialog-label { color:#9aa0b4; font-size:15px; }
-  /* NumberField（spinbutton · qty）：无 UA 样式表，CSS 须提供 background/border + caret-color */
   .qty { background-color:rgba(26,47,69,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:18px; padding:8px 12px; border-radius:6px; width:64px; text-align:center; caret-color:#5fb4d4; }
   .balance-row {display:flex; flex-direction:row; align-items:center; gap:10px; }
   .dialog-actions {display:flex; flex-direction:row; gap:12px; justify-content:flex-end; }
   .btn-confirm { background-color:#5fb4d4; color:#0e1620; font-size:15px; font-weight:700; padding:10px 24px; border-radius:10px; }
   .btn-cancel { background-color:rgba(26,47,69,0.85); color:#9aa0b4; font-size:15px; padding:10px 24px; border-radius:10px; }
-  /* ProgressBar：控件本身是轨道（spec §2.2），作者写 data-slot=fill 子节点（width:% 由 value 驱动） */
   [role="progressbar"] { background-color:rgba(26,47,69,0.85); border-radius:4px; overflow:hidden; height:8px; }
   [role="progressbar"] [data-slot="fill"] { background-color:#5fb4d4; height:100%; }
   </style>

@@ -20,15 +20,7 @@
   .field-hint { color:#6c7080; font-size:13px; margin-top:3px; }
   .field-control {display:flex; flex-direction:row; align-items:center; gap:12px; }
   .val { color:#8ec5d8; font-size:14px; min-width:48px; text-align:right; }
-  /* 文本控件无 UA 样式表：必须由 CSS 提供 background/border（围栏 CSS 契约校验）。
-     caret-color = 光标色；selection-background = 选区高亮（私有属性平铺）。
-     role 驱动：[role=textbox] 单/多行、[role=spinbutton] 数值、[role=combobox] 下拉。 */
   [role="textbox"], [role="spinbutton"], [role="combobox"] { background-color:rgba(21,36,51,0.72); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:8px 12px; border-radius:4px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); width:214px; }
-  /* Dropdown (combobox)：作者写 data-slot=value（显示选中项）+ role=listbox（弹出）> role=option。
-     Yio 下拉无内建箭头——如需箭头作者自绘。core sync 切 listbox display + 写 value slot 文本。
-     #116 content-box 适配：host 的 200×36 外框 = 26 行 padding(24/16)+border(2) 内含，
-     content 声明 = 174×20；value 插槽由 left:0+width:100%+自身padding 改双锚
-     left/right:12px（box 无背景，文本落点逐像素不变）。 */
   [role="combobox"] { position:relative; display:block; width:174px; height:20px; }
   [role="combobox"] [data-slot="value"] { position:absolute; left:12px; right:12px; top:0; height:100%; display:flex; align-items:center; color:#e0e6ec; font-size:15px; }
   [role="combobox"] [role="listbox"] { display:none; position:absolute; left:0; top:100%; width:198px; background-color:rgba(15,24,36,0.96); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; border-radius:4px; padding:4px 0; }
@@ -36,12 +28,9 @@
   .checkbox-row {display:flex; flex-direction:row; align-items:center; gap:10px; color:#9aa0b4; }
   .radio-group {display:flex; flex-direction:row; gap:20px; }
   .radio-opt {display:flex; flex-direction:row; align-items:center; gap:6px; color:#9aa0b4; font-size:15px; }
-  /* Toggle/Switch + Radio：控件本身是框，选中态用 [aria-checked="true"]（运行时由 ControlState 合成） */
   [role="switch"], [role="radio"] { width:18px; height:18px; background-color:rgba(26,47,69,0.85); border-width:2px; border-style:solid; border-color:#2a5a75; border-radius:4px; justify-content:center; align-items:center; }
   [role="radio"] { border-radius:9px; }
   [role="switch"][aria-checked="true"], [role="radio"][aria-checked="true"] { background-color:#5fb4d4; border-color:#5fb4d4; }
-  /* Slider：控件本身是轨道（spec §2.2 无 track 中间层）；fill/thumb 是 data-slot 子节点，
-     绝对定位锚到 slider 左上，core sync 按 value 驱动 fill 宽度（%）与 thumb 位移。 */
   [role="slider"] { position:relative; width:280px; height:6px; background-color:rgba(26,47,69,0.85); border-radius:3px; border-width:0; padding:0; }
   [role="slider"] [data-slot="fill"] { position:absolute; left:0; top:0; height:100%; background-color:#5fb4d4; border-radius:3px; }
   [role="slider"] [data-slot="thumb"] { position:absolute; left:0; top:0; width:16px; height:16px; background-color:#d4a44e; border-radius:8px; }

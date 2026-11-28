@@ -12,33 +12,22 @@
   .group-title { color:#8ec5d8; font-size:18px; font-weight:700; }
   .field {display:flex; flex-direction:column; gap:8px; }
   .field-label { color:#9aa0b4; font-size:14px; }
-  /* 文本控件无 UA 样式表：必须由 CSS 提供 background/border，否则渲染空白（围栏 CSS 契约校验）。
-     caret-color = 光标色；selection-background = 选区高亮（围栏无 ::selection 伪元素，用私有属性平铺）。
-     role 驱动：[role=textbox] 覆盖单行/多行文本输入，[role=combobox] 覆盖下拉。 */
   [role="textbox"], [role="combobox"] { background-color:rgba(26,47,69,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:10px 14px; border-radius:6px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); transition:border-color .15s; }
   [role="textbox"]:focus, [role="combobox"]:focus { border-color:#5fb4d4; }
-  /* readonly 态：灰底暗字（CSS 用 class 表达静态区分；aria-readonly 运行时尚未合成，class 最稳） */
   [role="textbox"].is-readonly { background-color:rgba(40,52,68,0.6); color:#6a7280; border-color:#3a4252; }
-  /* textarea（多行 textbox）：用 aria-multiline 区分 */
   [role="textbox"][aria-multiline="true"] { width:100%; height:100px; resize:none; font-family:inherit; }
-  /* password 掩码：-webkit-text-security（Chrome 同名属性，浏览器 preview 同步掩码）；
-     core 显示层逐字符替换（disc ●），value 原文不变——C# ValueChanged 拿到的是明文。 */
+  /* 密码掩码只影响显示，ValueChanged 仍返回原文。 */
   #char-pass { -webkit-text-security:disc; }
   .radio-group {display:flex; flex-direction:row; gap:24px; }
   .radio-opt {display:flex; flex-direction:row; align-items:center; gap:8px; color:#9aa0b4; font-size:15px; }
-  /* Toggle/Switch + Radio：控件本身是框，选中态用 [aria-checked="true"] 属性选择器（运行时由 ControlState 合成） */
   [role="switch"], [role="radio"] { width:18px; height:18px; background-color:rgba(26,47,69,0.85); border-width:2px; border-style:solid; border-color:#2a5a75; border-radius:4px; justify-content:center; align-items:center; }
   [role="radio"] { border-radius:9px; }
   [role="switch"][aria-checked="true"], [role="radio"][aria-checked="true"] { background-color:#5fb4d4; border-color:#5fb4d4; }
-  /* Slider：控件本身是轨道（spec §2.2 无 track 中间层）；fill/thumb 是作者写的 data-slot 子节点，
-     均绝对定位锚到 slider 左上，core sync 按 value 驱动 fill 宽度（%）与 thumb 位移。 */
   [role="slider"] { position:relative; flex-grow:1; height:6px; background-color:rgba(26,47,69,0.85); border-radius:3px; border-width:0; padding:0; }
   [role="slider"] [data-slot="fill"] { position:absolute; left:0; top:0; height:100%; background-color:#5fb4d4; border-radius:3px; }
   [role="slider"] [data-slot="thumb"] { position:absolute; left:0; top:0; width:16px; height:16px; background-color:#d4a44e; border-radius:8px; }
   .slider-field {display:flex; flex-direction:row; align-items:center; gap:16px; }
   .slider-val { color:#d4a44e; font-size:16px; font-weight:700; min-width:40px; }
-  /* Dropdown (combobox)：作者写 data-slot=value（显示选中项文本）+ role=listbox（弹出列表）> role=option。
-     core sync 切换 listbox display + 往 value slot 内 TextNode 写选中项文本。 */
   [role="combobox"] { position:relative; }
   [role="combobox"] [data-slot="value"] { color:#e0e6ec; font-size:15px; }
   [role="combobox"] [role="listbox"] { display:none; position:absolute; left:0; top:100%; right:0; background-color:rgba(15,24,36,0.96); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; border-radius:4px; padding:4px 0; }
