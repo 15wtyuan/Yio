@@ -1145,6 +1145,7 @@ mod tests {
         style.taffy_style.padding.top = taffy::prelude::length(8.0);
         style.taffy_style.padding.left = taffy::prelude::length(12.0);
         style.taffy_style.border.top = taffy::prelude::length(2.0);
+        style.border_style[0] = crate::style::resolved::BorderStyle::Solid;
         style.text_security = Some(crate::style::resolved::TextSecurity::Disc);
         style.caret_color = Some(caret_color);
         let field = crate::scene::dynamic::create_node_from_template(

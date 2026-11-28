@@ -522,12 +522,7 @@ fn apply_background_size_invalid_ignored() {
             "{} 围栏外 → false",
             val
         );
-        assert_eq!(
-            s.background_size,
-            BackgroundSize::Auto,
-            "{} 不改默认",
-            val
-        );
+        assert_eq!(s.background_size, BackgroundSize::Auto, "{} 不改默认", val);
     }
 }
 
@@ -725,7 +720,7 @@ fn apply_decl_border_image_slice_four_values() {
 fn apply_border_shorthand_sets_width_and_color() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border", "1px solid #3a3f55"));
-    let c = s.border_color.expect("border 简写须解析 color");
+    let c = s.border_color[0].expect("border 简写须解析 color");
     assert_eq!(c[0], 0x3a as f32 / 255.0);
     assert_eq!(c[1], 0x3f as f32 / 255.0);
     assert_eq!(c[2], 0x55 as f32 / 255.0);
@@ -747,7 +742,7 @@ fn apply_border_shorthand_token_order_and_optional_color() {
         "border 简写四边同宽"
     );
     assert!(
-        s.border_color.is_none(),
+        s.border_color[0].is_none(),
         "无 color token → 不设 border_color"
     );
 
@@ -758,14 +753,14 @@ fn apply_border_shorthand_token_order_and_optional_color() {
         LengthPercentage::length(3.0),
         "color 在前时 width 仍解析"
     );
-    let c = s2.border_color.expect("color 在前也解析");
+    let c = s2.border_color[0].expect("color 在前也解析");
     assert_eq!(c, [1.0, 0.0, 0.0, 1.0]);
 }
 
 #[test]
 fn apply_border_longhand_width_leaves_color_untouched() {
     let mut s = ResolvedStyle::default();
-    s.border_color = Some([0.5; 4]);
+    s.border_color = [Some([0.5; 4]); 4];
     assert!(apply_decl(&mut s, "border-width", "4px"));
     assert_eq!(
         s.taffy_style.border.top,
@@ -773,7 +768,7 @@ fn apply_border_longhand_width_leaves_color_untouched() {
         "border-width 设四边"
     );
     assert_eq!(
-        s.border_color,
+        s.border_color[0],
         Some([0.5; 4]),
         "border-width 不覆盖 border_color"
     );
@@ -789,7 +784,7 @@ fn apply_border_width_four_values_sets_all_four_sides() {
     assert_eq!(ts.bottom, LengthPercentage::length(3.0), "bottom=3");
     assert_eq!(ts.left, LengthPercentage::length(4.0), "left=4");
     assert!(
-        s.border_color.is_none(),
+        s.border_color[0].is_none(),
         "border-width 只设 width，不碰 border_color"
     );
 }
@@ -1559,7 +1554,7 @@ fn apply_border_side_longhands_set_one_side_only() {
     assert_eq!(ts.top, LengthPercentage::length(0.0), "top 不动（默认 0）");
     assert_eq!(ts.left, LengthPercentage::length(0.0));
     assert_eq!(ts.right, LengthPercentage::length(0.0));
-    let c = s.border_color.expect("单边 color 解析");
+    let c = s.border_color[2].expect("单边 color 解析");
     assert_eq!(c[0], 0x3a as f32 / 255.0);
 
     assert!(apply_decl(&mut s, "border-top", "4px solid #e0e0e0"));
@@ -1580,16 +1575,16 @@ fn apply_border_side_longhand_rejects_non_px() {
         LengthPercentage::length(0.0),
         "失败不设值"
     );
-    assert!(s.border_color.is_none(), "失败不设 color");
+    assert!(s.border_color[0].is_none(), "失败不设 color");
 }
 
 #[test]
 fn apply_border_side_longhand_optional_color() {
     let mut s = ResolvedStyle::default();
-    s.border_color = Some([0.5; 4]);
+    s.border_color = [Some([0.5; 4]); 4];
     assert!(apply_decl(&mut s, "border-bottom", "1px"));
     assert_eq!(s.taffy_style.border.bottom, LengthPercentage::length(1.0));
-    assert_eq!(s.border_color, Some([0.5; 4]), "无 color token 不覆盖");
+    assert_eq!(s.border_color[0], Some([0.5; 4]), "无 color token 不覆盖");
 }
 
 #[test]
@@ -1597,7 +1592,7 @@ fn apply_border_style_longhand() {
     use crate::style::resolved::BorderStyle;
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border-style", "solid"));
-    assert_eq!(s.border_style, BorderStyle::Solid);
+    assert_eq!(s.border_style[0], BorderStyle::Solid);
 }
 
 #[test]
@@ -1605,8 +1600,8 @@ fn apply_border_shorthand_captures_style() {
     use crate::style::resolved::BorderStyle;
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border", "2px solid #ff0000"));
-    assert_eq!(s.border_style, BorderStyle::Solid);
-    assert_eq!(s.border_color, Some([1.0, 0.0, 0.0, 1.0]));
+    assert_eq!(s.border_style[0], BorderStyle::Solid);
+    assert_eq!(s.border_color[0], Some([1.0, 0.0, 0.0, 1.0]));
     let bw = &s.taffy_style.border;
     assert!((resolve_lp_for_test(bw.left) - 2.0).abs() < 0.01);
 }
@@ -1616,7 +1611,7 @@ fn apply_border_no_style_keeps_none() {
     use crate::style::resolved::BorderStyle;
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border", "2px #ff0000"));
-    assert_eq!(s.border_style, BorderStyle::None);
+    assert_eq!(s.border_style[0], BorderStyle::None);
 }
 
 #[test]

@@ -5,7 +5,6 @@ use std::path::Path;
 use yio_core::asset::{try_write_package, ComponentScopeInput, PackageInput, TemplateNode};
 use yio_core::scene::KeyframesRule;
 use yio_core::style::dynamic::DynamicRuleTable;
-use yio_core::style::resolved::BorderStyle;
 
 pub struct Component {
     pub name: String,
@@ -112,41 +111,6 @@ fn pack_components_inner(
                         kf.name
                     ),
                 )),
-            }
-        }
-        for tn in &out.nodes {
-            let s = &tn.style;
-            let border_renderable = s.border_style != BorderStyle::None
-                && s.border_color.is_some()
-                && [
-                    &s.taffy_style.border.top,
-                    &s.taffy_style.border.right,
-                    &s.taffy_style.border.bottom,
-                    &s.taffy_style.border.left,
-                ]
-                .iter()
-                .any(|e| {
-                    let cl = e.into_raw();
-                    cl.tag() == taffy::style::CompactLength::LENGTH_TAG && cl.value() > 0.0
-                });
-            let has_image = s.background_image.is_some();
-            let use_gradient =
-                !has_image && !s.background_clip_text && s.background_gradient.is_some();
-            if border_renderable && s.border_image_source.is_none() && (has_image || use_gradient) {
-                let where_ = match &tn.id_attr {
-                    Some(id) => format!("#{id}"),
-                    None => format!("{:?}", tn.kind),
-                };
-                diagnostics.push(PackDiagnostic::synthetic_warning(
-                    code::BORDER_BG_EXCLUSIVE,
-                    name,
-                    html_rel,
-                    format!(
-                        "节点 {where_} 的彩色边框与 background-{} 共存——互斥渲染，边框不会画出\
-                         （改纯色背景或去掉边框）",
-                        if has_image { "image" } else { "gradient" },
-                    ),
-                ));
             }
         }
         let mut dynamic_rules = DynamicRuleTable {

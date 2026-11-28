@@ -36,14 +36,10 @@ pub fn check_consistency(
             continue;
         };
 
-        if has_border_width(s) && s.border_style == BorderStyle::None {
+        if has_border_width(s) && s.border_style == [BorderStyle::None; 4] {
             diags.push(Diagnostic::warning(
                 DiagnosticCode::FenceBorderWithoutStyle,
-                "border-width declared without border-style — the CSS initial value \
-                 `border-style:none` means browsers render NO border, but Yio \
-                 draws one, so the browser preview will not match the runtime. \
-                 Add `border-style:solid` (or use the `border:2px solid <color>` \
-                 shorthand) so both render the border consistently."
+                "border-width has no visible effect while border-style is none. Add border-style:solid or dashed to show the stroke."
                     .to_string(),
                 line_map.source_location(node.span.start, file.to_string()),
             ));

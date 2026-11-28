@@ -153,6 +153,12 @@ pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
 pub const INLINE_TRANSFORM: u64 = 1 << 46;
 pub const INLINE_TRANSITION: u64 = 1 << 47;
 
+const BORDER_SIDE_WIDTH: u64 = 1 << 49;
+const BORDER_SIDE_COLOR: u64 = 1 << 53;
+const BORDER_SIDE_STYLE: u64 = 1 << 57;
+const BORDER_COLORS: u64 = 15 * BORDER_SIDE_COLOR;
+const BORDER_STYLES: u64 = 15 * BORDER_SIDE_STYLE;
+
 /// 返回可单独写入或撤销的行内属性位。
 pub fn inline_bit(prop: &str) -> Option<u64> {
     if let Some(b) = inherited_bit(prop) {
@@ -173,16 +179,23 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "margin" => Some(INLINE_MARGIN),
         "margin-top" | "margin-right" | "margin-bottom" | "margin-left" => Some(INLINE_MARGIN),
         "border-width" => Some(INLINE_BORDER_WIDTH),
-        "border" => {
-            Some(INLINE_BORDER_WIDTH | INLINE_BORDER_IMAGE_SOURCE | INLINE_BORDER_IMAGE_SLICE)
-        }
+        "border" => Some(
+            INLINE_BORDER_WIDTH
+                | BORDER_COLORS
+                | BORDER_STYLES
+                | INLINE_BORDER_IMAGE_SOURCE
+                | INLINE_BORDER_IMAGE_SLICE,
+        ),
+        "border-color" => Some(BORDER_COLORS),
+        "border-style" => Some(BORDER_STYLES),
+        "border-top" => Some(BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE),
+        "border-right" => Some((BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE) << 1),
+        "border-bottom" => Some((BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE) << 2),
+        "border-left" => Some((BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE) << 3),
         "border-image-source" => Some(INLINE_BORDER_IMAGE_SOURCE),
         "border-image-slice" => Some(INLINE_BORDER_IMAGE_SLICE),
         "text-overflow" => Some(INLINE_TEXT_OVERFLOW),
         "object-fit" => Some(INLINE_OBJECT_FIT),
-        "border-top" | "border-right" | "border-bottom" | "border-left" => {
-            Some(INLINE_BORDER_WIDTH)
-        }
         "gap" => Some(INLINE_GAP),
         "flex-direction" => Some(INLINE_FLEX_DIRECTION),
         "flex-wrap" => Some(INLINE_FLEX_WRAP),
@@ -634,6 +647,18 @@ pub(super) fn apply_inline_override(
     cpy_slot!(taffy_style.padding, padding, INLINE_PADDING);
     cpy_slot!(taffy_style.margin, margin, INLINE_MARGIN);
     cpy!(taffy_style.border, INLINE_BORDER_WIDTH);
+    for side in 0..4 {
+        if s & (BORDER_SIDE_COLOR << side) != 0 {
+            style.border_color[side] = inline.border_color[side];
+        }
+        if s & (BORDER_SIDE_STYLE << side) != 0 {
+            style.border_style[side] = inline.border_style[side];
+        }
+    }
+    cpy!(taffy_style.border.top, BORDER_SIDE_WIDTH);
+    cpy!(taffy_style.border.right, BORDER_SIDE_WIDTH << 1);
+    cpy!(taffy_style.border.bottom, BORDER_SIDE_WIDTH << 2);
+    cpy!(taffy_style.border.left, BORDER_SIDE_WIDTH << 3);
     cpy!(border_image_source, INLINE_BORDER_IMAGE_SOURCE);
     cpy!(border_image_slice, INLINE_BORDER_IMAGE_SLICE);
     cpy!(text_overflow_ellipsis, INLINE_TEXT_OVERFLOW);
@@ -2735,42 +2760,29 @@ mod tests {
     }
 
     #[test]
-    fn set_inline_override_no_ghost_when_shorthand_then_longhand() {
+    fn inline_border_longhand_changes_only_its_own_dimension() {
         let (mut scene, root) = build_simple_tree();
-        crate::scene::dynamic::set_inline_override(&mut scene, root, "border:1px solid red")
-            .unwrap();
+        crate::scene::dynamic::set_inline_override(
+            &mut scene,
+            root,
+            "border:1px solid #ff0000;border-width:2px;border-left:3px dashed #00ff00",
+        )
+        .unwrap();
+        rematch_pseudo_classes(&mut scene, (1080., 1920.), [0.; 4]);
+        let style = &scene.get(root).unwrap().style;
         assert_eq!(
-            scene.get(root).unwrap().inline_set.0,
-            0,
-            "border shorthand 不置 bit"
+            style.taffy_style.border.top,
+            taffy::style::LengthPercentage::length(2.)
         );
         assert_eq!(
-            scene.get(root).unwrap().inline_override.border_color,
-            None,
-            "border shorthand 不写 border_color 字段（无 ghost）"
+            style.taffy_style.border.left,
+            taffy::style::LengthPercentage::length(3.)
         );
-        crate::scene::dynamic::set_inline_override(&mut scene, root, "border-width:2px").unwrap();
-        let n = scene.get(root).unwrap();
-        assert_ne!(
-            n.inline_set.0 & INLINE_BORDER_WIDTH,
-            0,
-            "border-width 置 bit"
-        );
+        assert_eq!(style.border_color[0], Some([1., 0., 0., 1.]));
+        assert_eq!(style.border_color[3], Some([0., 1., 0., 1.]));
         assert_eq!(
-            n.inline_override.border_color, None,
-            "border_color 无 ghost red 残留"
-        );
-        rematch_pseudo_classes(&mut scene, (1080.0, 1920.0), [0.0; 4]);
-        use taffy::style::LengthPercentage;
-        let s = &scene.get(root).unwrap().style;
-        assert_eq!(
-            s.taffy_style.border.top,
-            LengthPercentage::length(2.0),
-            "border-width 2px inline 生效"
-        );
-        assert_eq!(
-            s.border_color, None,
-            "border_color 用 base 值（无 ghost red）"
+            style.border_style[3],
+            crate::style::resolved::BorderStyle::Dashed
         );
     }
 

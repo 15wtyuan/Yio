@@ -277,7 +277,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 九宫格用 `border-image-source` 指定皮肤位图，用 `border-width` 设置布局中的显示边宽。`border-image-slice` 接受一至四个非负数或百分比，按上、右、下、左展开。无单位数表示源像素，百分比相对源图在该轴的尺寸。加 `fill` 会绘制中心，省略则露出底图。独立背景和子控件可以保留。完整写法和两种尺寸的操作见 [P04 标本](../../examples/museum/ui/museum/P04.html) 与 [CSS 边框图规范](https://www.w3.org/TR/css-backgrounds-3/#border-image-slice)。
 
-> **border 两条运行时限制**：① `border-color` 四边共享单色——同元素四边异色时后写者覆盖、四边全变（静默错渲染，非报错）；② 彩色边框环与 background-image/gradient 互斥——有图/渐变时边框不画（静默）。
+各边可以分别声明宽度、线型与颜色。边框覆盖在纯色、渐变或位图背景上。
 
 **背景**
 
@@ -608,7 +608,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 | `FenceLinkHrefRequired` | `<a>` 缺 `href` 或值为空白（#74）。href 是链接身份标识（opaque，无 URI 解析语义），空链接是不可交互的死元素。详见 §2.2 `<a>` 规则 |
 | `FenceLinkOutsideRich` | `<a>` 出现在 rich-text-block 上下文之外（flex 容器 / 裸 block 容器 / `slot` / `template`）（#74）。a 的折叠渲染模型只在 rich inline flow 成立。详见 §2.2 `<a>` 规则 |
 | `FenceLinkInvalidChild` | `<a>` 的子元素不是文本/嵌 `span`（`img-in-a`、`a-in-a` 等）（#74）。详见 §2.2 `<a>` 规则 |
-| `FenceBorderWithoutStyle` | **warning**：`border-width` 已声明但 `border-style` 缺省（CSS initial=none，浏览器不画边框，Yio 会画）；预览 ≠ 运行时 |
+| `FenceBorderWithoutStyle` | **warning**：`border-width` 已声明但 `border-style` 缺省（默认 none，边宽按零参与布局）；添加 solid 或 dashed 后可见 |
 | `FenceControlWithoutCss` | role 驱动控件（`progressbar`/`slider`/`switch`/`radio`/`spinbutton`/`combobox`）无任何 `<style>` 规则命中。控件不带 UA 默认样式，无 CSS = 运行时空白；须为控件及其 `data-slot` 子节点提供 CSS（详见阶段 6.7） |
 | `FenceControlChildWithoutCss` | 控件的必需子节点（`data-slot=fill`/`thumb`/`value`、`role=listbox`/`option`/`listitem`/`tab`）无任何规则命中——本体命中不证明子部件被样式（隐形滑块头/隐形列表行）。每个实例都查（详见阶段 6.7） |
 | `FenceControlStructureCss` | 控件结构 CSS 契约缺失（当前契约：`combobox` 本体缺 `position:relative`，或其子树内 `role=listbox` 弹层缺 `position:absolute`）。视觉规则命中 ≠ 结构声明齐全，缺锚点/脱流到 PlayMode 才显形；详见阶段 6.7b |

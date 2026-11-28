@@ -726,8 +726,6 @@ pub enum BorderStyle {
     None,
     Solid,
     Dashed,
-    Dotted,
-    Double,
 }
 
 /// 百分比变换原点保留到布局后，按节点的实际尺寸换算。
@@ -761,8 +759,8 @@ pub struct ResolvedStyle {
     /// 启用时由字形承载背景渐变。
     pub background_clip_text: bool,
     pub border_radius: BorderRadius,
-    pub border_color: Option<[f32; 4]>,
-    pub border_style: BorderStyle,
+    pub border_color: [Option<[f32; 4]>; 4],
+    pub border_style: [BorderStyle; 4],
     pub opacity: f32,
     pub overflow_x: OverflowMode,
     pub overflow_y: OverflowMode,
@@ -873,8 +871,8 @@ impl Default for ResolvedStyle {
             background_gradient: None,
             background_clip_text: false,
             border_radius: BorderRadius::default(),
-            border_color: None,
-            border_style: BorderStyle::None,
+            border_color: [None; 4],
+            border_style: [BorderStyle::None; 4],
             opacity: 1.0,
             overflow_x: OverflowMode::Visible,
             overflow_y: OverflowMode::Visible,
@@ -975,23 +973,17 @@ mod tests {
     #[test]
     fn border_style_defaults_to_none() {
         let s = ResolvedStyle::default();
-        assert_eq!(s.border_style, BorderStyle::None);
+        assert_eq!(s.border_style, [BorderStyle::None; 4]);
     }
 
     #[test]
     fn border_style_bincode_roundtrip() {
-        for style in [
-            BorderStyle::None,
-            BorderStyle::Solid,
-            BorderStyle::Dashed,
-            BorderStyle::Dotted,
-            BorderStyle::Double,
-        ] {
+        for style in [BorderStyle::None, BorderStyle::Solid, BorderStyle::Dashed] {
             let mut s = ResolvedStyle::default();
-            s.border_style = style;
+            s.border_style = [style; 4];
             let bytes = bincode::serialize(&s).expect("serialize");
             let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
-            assert_eq!(back.border_style, style, "{style:?} round-trip");
+            assert_eq!(back.border_style, [style; 4], "{style:?} round-trip");
             assert_eq!(back, s, "全字段 round-trip 仍相等 ({style:?})");
         }
     }
@@ -1025,7 +1017,7 @@ mod tests {
         s.taffy_style.flex_direction = taffy::FlexDirection::Row;
         s.taffy_style.padding = taffy::geometry::Rect::length(7.0_f32);
         s.background_color = Some([0.1, 0.2, 0.3, 0.4]);
-        s.border_color = Some([0.5, 0.6, 0.7, 0.8]);
+        s.border_color = [Some([0.5, 0.6, 0.7, 0.8]); 4];
         s.opacity = 0.5;
         s.overflow_x = OverflowMode::Hidden;
         s.overflow_y = OverflowMode::Hidden;
@@ -1107,11 +1099,7 @@ mod tests {
     fn background_image_size_default() {
         let s = ResolvedStyle::default();
         assert_eq!(s.background_image, None, "默认无背景图");
-        assert_eq!(
-            s.background_size,
-            BackgroundSize::Auto,
-            "使用图像原始尺寸"
-        );
+        assert_eq!(s.background_size, BackgroundSize::Auto, "使用图像原始尺寸");
     }
 
     #[test]

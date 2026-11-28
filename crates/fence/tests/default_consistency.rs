@@ -24,11 +24,7 @@ const REPRESENTATION_DIFF_PROPS: &[&str] = &[
 ];
 
 /// 这些初始值表示没有效果，对应解析器会保留空的效果字段。
-const UNCONSUMED_DEFAULT_PROPS: &[&str] = &[
-    "text-shadow",
-    "-webkit-text-stroke",
-    "font-effect",
-];
+const UNCONSUMED_DEFAULT_PROPS: &[&str] = &["text-shadow", "-webkit-text-stroke", "font-effect"];
 
 #[test]
 fn schema_default_applied_matches_resolved_default() {
@@ -87,13 +83,13 @@ fn key_prop_defaults_resolve_to_expected_fields() {
 
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border-color", "transparent"));
-    assert_eq!(s.border_color, None, "border-color transparent → None");
+    assert_eq!(s.border_color, [None; 4], "border-color transparent → None");
 
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border-style", "none"));
     assert_eq!(
         s.border_style,
-        BorderStyle::None,
+        [BorderStyle::None; 4],
         "border-style none → None"
     );
 

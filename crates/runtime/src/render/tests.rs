@@ -103,9 +103,9 @@ fn build_container_with_border_emits_border_node() {
         },
         Some([0.0, 0.0, 1.0, 1.0]),
     );
-    n.style.border_color = Some([1.0, 0.0, 0.0, 1.0]);
+    n.style.border_color = [Some([1.0, 0.0, 0.0, 1.0]); 4];
     n.style.taffy_style.border = taffy::geometry::Rect::length(4.0_f32);
-    n.style.border_style = crate::style::resolved::BorderStyle::Solid;
+    n.style.border_style = [crate::style::resolved::BorderStyle::Solid; 4];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
@@ -163,7 +163,7 @@ fn border_shorthand_renders_border_ring() {
         Some([0.0, 0.0, 0.0, 1.0]),
     );
     assert!(apply_decl(&mut n.style, "border", "2px solid #5fb2c4"));
-    let expected = n.style.border_color.expect("简写解析 color");
+    let expected = n.style.border_color[0].expect("简写解析 color");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
@@ -232,7 +232,13 @@ fn border_bottom_longhand_renders_single_edge() {
     else {
         unreachable!()
     };
-    assert_eq!(verts.len(), 12, "背景4 + 边框8 = 12 顶点");
+    let red_positions: Vec<_> = verts
+        .iter()
+        .zip(colors)
+        .filter_map(|(v, c)| (*c == [1., 0., 0., 1.]).then_some(v))
+        .collect();
+    assert!(!red_positions.is_empty());
+    assert!(red_positions.iter().all(|p| (49.0..=50.0).contains(&p[1])));
     assert_eq!(
         indices.len(),
         12,
@@ -3768,8 +3774,8 @@ fn border_style_none_renders_no_border_even_with_width_and_color() {
         Some([0.0, 0.0, 1.0, 1.0]),
     );
     n.style.taffy_style.border = taffy::geometry::Rect::length(2.0_f32);
-    n.style.border_color = Some([1.0, 0.0, 0.0, 1.0]);
-    n.style.border_style = crate::style::resolved::BorderStyle::None;
+    n.style.border_color = [Some([1.0, 0.0, 0.0, 1.0]); 4];
+    n.style.border_style = [crate::style::resolved::BorderStyle::None; 4];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);

@@ -239,33 +239,13 @@ fn build_container_mesh(
     }
     let (mut v, mut uvc, mut col, mut idx) = background;
     // 纯色边框可以追加到背景网格。图片或渐变使用不同的着色方式，需要独立的绘制行。
-    if !has_image
-        && !use_gradient
-        && n.style.border_image_source.is_none()
-        && n.style.border_style != crate::style::resolved::BorderStyle::None
-    {
-        if let Some(border_col) = n.style.border_color {
-            let bw = &n.style.taffy_style.border;
-            let widths = crate::render::border::BorderWidths {
-                top: resolve_lp(bw.top),
-                right: resolve_lp(bw.right),
-                bottom: resolve_lp(bw.bottom),
-                left: resolve_lp(bw.left),
-            };
-            if widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0 || widths.left > 0.0 {
-                let mut br = crate::render::border::border_ring(rect, &radii, widths, border_col);
-                if !all_zero {
-                    border::soften_rounded_border(&mut br);
-                }
-                if !br.3.is_empty() {
-                    let base = v.len() as u32;
-                    v.extend_from_slice(&br.0);
-                    uvc.extend_from_slice(&br.1);
-                    col.extend_from_slice(&br.2);
-                    idx.extend(br.3.iter().map(|i| i + base));
-                }
-            }
-        }
+    if !has_image && !use_gradient && n.style.border_image_source.is_none() {
+        let ring = border::paint_border(rect, &n.style);
+        let base = v.len() as u32;
+        v.extend(ring.0);
+        uvc.extend(ring.1);
+        col.extend(ring.2);
+        idx.extend(ring.3.into_iter().map(|i| i + base));
     }
     let program = if analytic_fill {
         ROUND_FILL_PROGRAM
@@ -1227,13 +1207,40 @@ fn render_one_node(
             }
         }
     }
+    if n.style.border_image_source.is_none()
+        && (n.style.background_image.is_some()
+            || (!n.style.background_clip_text && n.style.background_gradient.is_some()))
+    {
+        let (verts, uvs, colors, indices) = border::paint_border(rect, &n.style);
+        if !indices.is_empty() {
+            let layer = if n.kind == NodeKind::Image {
+                REPLACED_BORDER
+            } else {
+                BORDER_IMAGE_SYNTH_BYTE
+            };
+            push_solid_mesh(
+                visible,
+                nodes,
+                tf_synth_id(node_id, layer),
+                parent_id,
+                wm,
+                alpha,
+                n.reuse_key,
+                verts,
+                uvs,
+                colors,
+                indices,
+            );
+        }
+    }
     if let Some(source) = &n.style.border_image_source {
         let bw = n.style.taffy_style.border;
-        let widths = if n.style.border_style == crate::style::resolved::BorderStyle::None {
-            [0.0; 4]
-        } else {
-            [bw.top, bw.right, bw.bottom, bw.left].map(resolve_lp)
-        };
+        let mut widths = [bw.top, bw.right, bw.bottom, bw.left].map(resolve_lp);
+        for (width, kind) in widths.iter_mut().zip(n.style.border_style) {
+            if kind == crate::style::resolved::BorderStyle::None {
+                *width = 0.;
+            }
+        }
         let (w, h) = src_size(image_sizes, source);
         let (verts, uvs, colors, indices) =
             mesh::border_image(rect, widths, &n.style.border_image_slice, w, h);
@@ -1378,7 +1385,7 @@ fn render_one_node(
                         alpha,
                         color_tint,
                         shadows,
-                        &n.style.border_radius,
+                        &n.style,
                     );
                 }
                 return;
@@ -1408,7 +1415,7 @@ fn render_one_node(
             let bg_opt = anim.and_then(|a| a.bg_color).or(n.style.background_color);
             let decorated = n.style.background_image.is_some()
                 || n.style.background_gradient.is_some()
-                || n.style.border_style != crate::style::resolved::BorderStyle::None;
+                || n.style.border_style != [crate::style::resolved::BorderStyle::None; 4];
             let separate = decorated
                 || (bg_opt.is_some()
                     && (n.style.object_fit == crate::style::resolved::ObjectFit::Contain
@@ -1849,7 +1856,7 @@ fn render_one_node(
             alpha,
             color_tint,
             shadows,
-            &n.style.border_radius,
+            &n.style,
         );
     }
     if register_id_map {
@@ -1870,9 +1877,9 @@ fn push_container_shadows(
     alpha: f32,
     color_tint: [f32; 4],
     shadows: &[crate::style::resolved::BoxShadow],
-    border_radius: &crate::style::resolved::BorderRadius,
+    style: &crate::style::resolved::ResolvedStyle,
 ) {
-    let radii = border_radius.as_corners(rect.w, rect.h);
+    let radii = style.border_radius.as_corners(rect.w, rect.h);
     // 行内样式可以直接来自运行时 API，这里也要限制合成 ID 能表示的层数。
     for (i, sh) in shadows
         .iter()
@@ -1921,12 +1928,31 @@ fn push_container_shadows(
         .filter(|(_, s)| s.inset)
         .take(crate::style::resolved::MAX_INSET_SHADOW_LAYERS)
         .collect();
+    if inset_layers.is_empty() {
+        return;
+    }
+    let b = style.taffy_style.border;
+    let [top, right, bottom, left] = [b.top, b.right, b.bottom, b.left].map(resolve_lp);
+    let padding_box = Rect {
+        x: rect.x + left,
+        y: rect.y + top,
+        w: (rect.w - left - right).max(0.),
+        h: (rect.h - top - bottom).max(0.),
+    };
+    let mut inner_radii = radii;
+    for (radius, (dx, dy)) in
+        inner_radii
+            .iter_mut()
+            .zip([(left, top), (right, top), (right, bottom), (left, bottom)])
+    {
+        *radius = ((radius.0 - dx).max(0.), (radius.1 - dy).max(0.));
+    }
     for &(css_idx, sh) in inset_layers.iter().rev() {
         let sigma = shadow_sigma(sh.blur);
         let inset_idx = shadows.iter().take(css_idx).filter(|s| s.inset).count() as u32;
         let sid = front_shadow_id(node_id, inset_idx);
         let (v, uvc, col, idx, params) =
-            crate::render::border::shadow_quad(rect, &radii, sh, sigma);
+            crate::render::border::shadow_quad(&padding_box, &inner_radii, sh, sigma);
         if v.is_empty() {
             continue;
         }

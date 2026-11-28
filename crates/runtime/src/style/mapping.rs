@@ -938,6 +938,7 @@ fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>
     Some((w?, style, color))
 }
 
+#[derive(Clone, Copy)]
 enum Side {
     Top,
     Right,
@@ -957,10 +958,8 @@ fn apply_border_side(style: &mut ResolvedStyle, side: Side, value: &str) -> bool
         Side::Bottom => ts.border.bottom = lp,
         Side::Left => ts.border.left = lp,
     }
-    if let Some(c) = color {
-        style.border_color = Some(c);
-    }
-    style.border_style = bstyle;
+    style.border_color[side as usize] = color;
+    style.border_style[side as usize] = bstyle;
     true
 }
 
@@ -1131,10 +1130,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 top: lp,
                 bottom: lp,
             };
-            if let Some(c) = color {
-                style.border_color = Some(c);
-            }
-            style.border_style = bstyle;
+            style.border_color = [color; 4];
+            style.border_style = [bstyle; 4];
             true
         }
         "border-top" => apply_border_side(style, Side::Top, value),
@@ -1456,16 +1453,16 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "border-color" => {
-            style.border_color = parse_color(value);
+            style.border_color = [parse_color(value); 4];
             true
         }
         "border-style" => {
-            style.border_style = match value.trim() {
+            style.border_style = [match value.trim() {
                 "solid" => BorderStyle::Solid,
                 "dashed" => BorderStyle::Dashed,
                 "none" => BorderStyle::None,
                 _ => return false,
-            };
+            }; 4];
             true
         }
         "text-decoration" => {
