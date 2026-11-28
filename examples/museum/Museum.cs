@@ -33,6 +33,7 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "I06") BindGestures();
         if (name == "I05")
         {
             int selections = 0;

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>I06 · 手势、捕获与取消</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.track { display:flex; flex-direction:row; align-items:center; gap:12px; }
+.pad,.outside { width:124px; height:78px; display:flex; align-items:center; justify-content:center; }
+.pad { background-color:#80b6a0; color:#21342a; } .pad.tapped { background-color:#f4bd54; }
+.pad.dragged { background-color:#70aed4; } .pad.held { background-color:#ef896b; }
+.outside { background-color:#40574e; color:#ffffff; }
+.signal { color:#f3eee3; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I06</span></div>
+    <div class="intro"><div class="heading">手势、捕获与取消</div><div class="caption">短点、长按和拖出同一对象，检查释放与激活次数</div></div>
+    <div class="work">
+      <div class="work-label">在左格短点，或按住约两秒。把手指拖到右格后松开，再比较两次读数。</div>
+      <div class="track"><div draggable="true" tabindex="0" class="pad" id="pad">按住或拖动</div><div class="outside" id="outside">移出区</div></div><span class="signal" id="events">按下 0　释放 0　点击 0</span><span class="signal" id="motion">长按 0　开始 0　结束 0</span><span class="signal" id="keys">按键 0　松键 0</span>
+    </div>
+    <div class="controls"><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>短点变金，长按变珊瑚色，拖出松开变蓝。拖动或系统取消都能释放捕获，点击数保持原值。聚焦左格并按住方向键，按下次数随系统重复增加，松键只记一次。</div><div class="source">ui/museum/I06.html</div></div>
+  </div>
+</body></html>

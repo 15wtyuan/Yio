@@ -20,6 +20,18 @@ public partial class Museum
             var states = new List<object>();
             foreach (var step in specimen.Value.EnumerateArray())
             {
+                if (step.TryGetProperty("touch", out var touch))
+                {
+                    string action = touch[0].GetString();
+                    var box = page.Get<Yio.Node>(touch[1].GetString()).Geometry.WorldRect;
+                    var point = stage.ToViewport(new Vector2(box.X + touch[2].GetSingle(), box.Y + touch[3].GetSingle()));
+                    if (action == "move")
+                        Input.ParseInputEvent(new InputEventScreenDrag { Index = 1, Position = point });
+                    else
+                        Input.ParseInputEvent(new InputEventScreenTouch { Index = 1, Position = point,
+                            Pressed = action == "start", Canceled = action == "cancel" });
+                    await Frames();
+                }
                 if (step.TryGetProperty("click", out var click))
                     await ClickNode(click.GetString());
                 if (step.TryGetProperty("key", out var keyboard))

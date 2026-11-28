@@ -9,8 +9,18 @@ def browser_cases(page, home, cases, evidence):
         page.locator("#group-" + specimen[0]).click()
         page.locator("#open-" + specimen).click()
         page.wait_for_load_state("networkidle")
+        touch = None
         states = []
         for step in steps:
+            if "touch" in step:
+                if touch is None:
+                    touch = page.context.new_cdp_session(page)
+                    touch.send("Emulation.setTouchEmulationEnabled", {"enabled":True})
+                action, id_, x, y = step["touch"]
+                box = page.locator("#"+id_).bounding_box()
+                points = [] if action in ("end","cancel") else [
+                    {"x":box["x"]+x, "y":box["y"]+y, "id":1}]
+                touch.send("Input.dispatchTouchEvent", {"type":"touch"+action.title(), "touchPoints":points})
             if "click" in step:
                 page.locator("#" + step["click"]).click()
                 if step["click"] == "reset":
@@ -72,6 +82,9 @@ def browser_cases(page, home, cases, evidence):
                 observations.append(reading)
             states.append(observations)
         results[specimen] = states
+        if touch is not None:
+            touch.send("Emulation.setTouchEmulationEnabled", {"enabled":False})
+            touch.detach()
     return results
 
 
