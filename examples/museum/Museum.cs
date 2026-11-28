@@ -105,6 +105,8 @@ public partial class Museum : Godot.Node
             }
             else if (id.StartsWith("toggle-", StringComparison.Ordinal))
                 button.Clicked += () => page.Get<Yio.Node>("sample").Classes.Toggle(id.Substring(7));
+            else if (id == "local-override")
+                button.Clicked += () => page.Get<Yio.Node>("local").Classes.Toggle("local");
             else if (id == "read-tree")
                 button.Clicked += () => {
                     var sample = page.Get<Yio.Container>("sample");
