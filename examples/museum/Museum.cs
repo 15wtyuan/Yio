@@ -33,6 +33,8 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "home") BindCatalog();
+        else { lastSpecimen = name; refreshCatalog = null; }
         if (name == "I06") BindGestures();
         if (name == "I05")
         {
@@ -103,15 +105,4 @@ public partial class Museum : Godot.Node
         }
     }
 
-    void SelectGroup(string code)
-    {
-        foreach (var family in page.Query(".family"))
-            family.Style.Display = code == "all" || family.Id == "family-" + code
-                ? DisplayMode.Flex : DisplayMode.None;
-        foreach (var tab in page.Query(".filter"))
-        {
-            if (tab.Id == "group-" + code) tab.Classes.Add("chosen");
-            else tab.Classes.Remove("chosen");
-        }
-    }
 }

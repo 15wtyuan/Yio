@@ -15,6 +15,11 @@
 .filters { display:flex; flex-direction:row; flex-wrap:wrap; gap:6px; padding:0 28px 6px; flex-shrink:0; }
 .filter { display:flex; align-items:center; justify-content:center; padding:0 14px; min-height:38px; background-color:#dfe4d8; color:#324e40; font-size:16px; }
 .filter.chosen { background-color:#285840; color:#ffffff; }
+.lookup,.review-bar { display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:7px; padding:0 28px 8px; flex-shrink:0; }
+.lookup input { width:340px; max-width:100%; height:38px; padding:0 12px; color:#20342f; background-color:#ffffff; border:1px solid #8a9d8c; font-size:16px; }
+.review-bar { font-size:14px; color:#495f56; }
+.review { display:flex; align-items:center; justify-content:center; min-height:34px; padding:0 9px; border:1px solid #b0bbae; color:#324e40; font-size:14px; }
+.review.chosen { border-color:#376653; background-color:#dfe4d8; }
 .family { display:flex; flex-direction:column; flex-shrink:0; }
 .group { font-size: 17px; font-weight: 700; color: #376653; padding: 16px 0 6px; }
 .entry {

@@ -118,7 +118,6 @@ A01	keep	transform	translate translateX translateY rotate scale scaleX scaleY
 A01	keep	api-type	NodeTransform
 A02	keep	css	transition
 A02	keep	transition	background-color color opacity transform width height flex-grow box-shadow
-A02	add	transition	filter
 A02	keep	event	TransitionEnd TransitionSnap TweenComplete
 A02	keep	api-type	TweenBuilder
 A02	keep	ease	quad-in quad-out quad-in-out cubic-in cubic-out cubic-in-out

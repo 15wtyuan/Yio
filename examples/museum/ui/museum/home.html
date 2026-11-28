@@ -5,6 +5,7 @@
   <div class="sheet">
     <div class="mast"><span class="brand">Yio 标本馆</span><span class="folio">游戏 UI  /  M2</span></div>
     <div class="intro"><div class="heading">能力目录</div><div class="caption">选择标本，在浏览器与游戏中重复同一组操作。</div></div>
+    <div class="lookup"><input type="text" id="search" placeholder="搜索编号、能力或 CSS 属性"></div>
     <div class="filters">
       <button id="group-all" class="filter chosen">全部</button>
       <button id="group-S" class="filter">结构</button>
@@ -17,66 +18,72 @@
       <button id="group-H" class="filter">宿主</button>
       <button id="group-E" class="filter">工程</button>
     </div>
+    <div class="review-bar"><span>本轮人工验收</span><button class="review chosen" id="status-all">全部记录</button><button class="review" id="status-pending">待验</button><button class="review" id="status-difference">有差异</button><button class="review" id="status-pass">通过</button><span id="matches"></span></div>
+    <div id="last-review" class="review-bar"><span id="last-name"></span><button class="review" id="mark-pass">标为通过</button><button class="review" id="mark-difference">标记差异</button><button class="review" id="mark-pending">清除标记</button></div>
     <div class="catalog">
       <div id="family-S" class="family">
         <div class="group">结构与样式</div>
-        <button class="entry" id="open-S01"><span class="number">S01</span><span class="entry-name">文档外壳与节点</span><span>打开</span></button>
-        <button class="entry" id="open-S02"><span class="number">S02</span><span class="entry-name">选择器与层叠</span><span>打开</span></button>
-        <button class="entry" id="open-S03"><span class="number">S03</span><span class="entry-name">变量与局部覆盖</span><span>打开</span></button>
+        <button class="entry" id="open-S01"><span class="number">S01</span><span class="entry-name">文档外壳与节点</span><span id="mark-S01">待验</span><span id="terms-S01" hidden>S01 文档外壳与节点 home html head body title meta style link script div span id role data-* aria-*</span></button>
+        <button class="entry" id="open-S02"><span class="number">S02</span><span class="entry-name">选择器与层叠</span><span id="mark-S02">待验</span><span id="terms-S02" hidden>S02 选择器与层叠 选择器、状态与层叠 runtime-css class style hover active disabled focus nth-child checked NodeComputedStyle NodeStyle ClassList StyleSheet</span></button>
+        <button class="entry" id="open-S03"><span class="number">S03</span><span class="entry-name">变量与局部覆盖</span><span id="mark-S03">待验</span><span id="terms-S03" hidden>S03 变量与局部覆盖 自定义属性与回退 runtime-css --*</span></button>
       </div>
       <div id="family-L" class="family">
         <div class="group">布局与适配</div>
-        <button class="entry" id="open-L01"><span class="number">L01</span><span class="entry-name">尺寸与盒模型</span><span>打开</span></button>
-        <button class="entry" id="open-L02"><span class="number">L02</span><span class="entry-name">Flex 对齐与排列</span><span>打开</span></button>
-        <button class="entry" id="open-L03"><span class="number">L03</span><span class="entry-name">定位与层叠</span><span>打开</span></button>
-        <button class="entry" id="open-L04"><span class="number">L04</span><span class="entry-name">视口与安全区</span><span>打开</span></button>
-        <button class="entry" id="open-L05"><span class="number">L05</span><span class="entry-name">分轴滚动</span><span>打开</span></button>
+        <button class="entry" id="open-L01"><span class="number">L01</span><span class="entry-name">尺寸与盒模型</span><span id="mark-L01">待验</span><span id="terms-L01" hidden>L01 尺寸与盒模型 lab#2 lab#3 width height min-width max-width min-height max-height aspect-ratio padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left padding margin box-sizing content-box border-box</span></button>
+        <button class="entry" id="open-L02"><span class="number">L02</span><span class="entry-name">Flex 对齐与排列</span><span id="mark-L02">待验</span><span id="terms-L02" hidden>L02 Flex 对齐与排列 Flex 排列 lab#1 display flex-direction flex-wrap justify-content align-items align-content align-self flex-grow flex-shrink flex-basis gap row-gap column-gap order flex block none inline row row-reverse column column-reverse nowrap wrap flex-start center flex-end space-between space-around space-evenly stretch baseline auto</span></button>
+        <button class="entry" id="open-L03"><span class="number">L03</span><span class="entry-name">定位与层叠</span><span id="mark-L03">待验</span><span id="terms-L03" hidden>L03 定位与层叠 定位与叠放 lab#14 mini-hud position top right bottom left z-index inset absolute relative static AbsolutePanel NodeGeometry</span></button>
+        <button class="entry" id="open-L04"><span class="number">L04</span><span class="entry-name">视口与安全区</span><span id="mark-L04">待验</span><span id="terms-L04" hidden>L04 视口与安全区 分辨率、舞台与安全区 adapt LayoutSize LayoutTransform SafeViewportRect ToDesign ToViewport SetSafeInsets UseDisplaySafeArea SetAdaptMode</span></button>
+        <button class="entry" id="open-L05"><span class="number">L05</span><span class="entry-name">分轴滚动</span><span id="mark-L05">待验</span><span id="terms-L05" hidden>L05 分轴滚动 逐轴裁剪、滚动与分页 lab#9 swipe overflow-x overflow-y scroll-snap-type scroll-snap-align overflow none start center end ScrollChanged PageChanged</span></button>
       </div>
       <div id="family-P" class="family">
         <div class="group">图像与绘制</div>
-        <button class="entry" id="open-P01"><span class="number">P01</span><span class="entry-name">颜色与渐变</span><span>打开</span></button>
-        <button class="entry" id="open-P02"><span class="number">P02</span><span class="entry-name">位图适配</span><span>打开</span></button>
-        <button class="entry" id="open-P03"><span class="number">P03</span><span class="entry-name">四边描边与阴影</span><span>打开</span></button>
-        <button class="entry" id="open-P04"><span class="number">P04</span><span class="entry-name">九宫格皮肤</span><span>打开</span></button>
-        <button class="entry" id="open-P05"><span class="number">P05</span><span class="entry-name">形状裁剪与命中</span><span>打开</span></button>
+        <button class="entry" id="open-P01"><span class="number">P01</span><span class="entry-name">颜色与渐变</span><span id="mark-P01">待验</span><span id="terms-P01" hidden>P01 颜色与渐变 色值与渐变 lab#12 background-color background-image background</span></button>
+        <button class="entry" id="open-P02"><span class="number">P02</span><span class="entry-name">位图适配</span><span id="mark-P02">待验</span><span id="terms-P02" hidden>P02 位图适配 前景位图、背景与平铺 lab#5 texture-lab img img:src img:alt img:width img:height background-size background-repeat 100% cover contain auto 100% 100% stretch repeat no-repeat repeat-x repeat-y Image object-fit fill</span></button>
+        <button class="entry" id="open-P03"><span class="number">P03</span><span class="entry-name">四边描边与阴影</span><span id="mark-P03">待验</span><span id="terms-P03" hidden>P03 四边描边与阴影 四边线型、圆角与阴影 lab#4 lab#11 border-style border-color border-radius box-shadow border border-width border-top border-right border-bottom border-left none solid dashed dotted double</span></button>
+        <button class="entry" id="open-P04"><span class="number">P04</span><span class="entry-name">九宫格皮肤</span><span id="mark-P04">待验</span><span id="terms-P04" hidden>P04 九宫格皮肤 — border-image-slice border-image-source</span></button>
+        <button class="entry" id="open-P05"><span class="number">P05</span><span class="entry-name">形状裁剪与命中</span><span id="mark-P05">待验</span><span id="terms-P05" hidden>P05 形状裁剪与命中 shape-mask clip-path</span></button>
       </div>
       <div id="family-T" class="family">
         <div class="group">文字与字体</div>
-        <button class="entry" id="open-T01"><span class="number">T01</span><span class="entry-name">字体与度量</span><span>打开</span></button>
-        <button class="entry" id="open-T02"><span class="number">T02</span><span class="entry-name">断行与省略</span><span>打开</span></button>
-        <button class="entry" id="open-T03"><span class="number">T03</span><span class="entry-name">行内链接</span><span>打开</span></button>
+        <button class="entry" id="open-T01"><span class="number">T01</span><span class="entry-name">字体与度量</span><span id="mark-T01">待验</span><span id="terms-T01" hidden>T01 字体与度量 字体、回退与度量 lab#6 color font-family font-size font-weight line-height letter-spacing text-align left center right TextMetrics TextNode TextElement</span></button>
+        <button class="entry" id="open-T02"><span class="number">T02</span><span class="entry-name">断行与省略</span><span id="mark-T02">待验</span><span id="terms-T02" hidden>T02 断行与省略 硬换行、软折行与省略 lab#18 white-space overflow-wrap word-break text-wrap normal nowrap pre pre-wrap pre-line break-word break-all keep-all wrap FenceBreakOutsideRich br text-overflow clip ellipsis</span></button>
+        <button class="entry" id="open-T03"><span class="number">T03</span><span class="entry-name">行内链接</span><span id="mark-T03">待验</span><span id="terms-T03" hidden>T03 行内链接 富文本与行内链接 lab#19 mail a a:href Link</span></button>
+        <button class="entry" id="open-T04"><span class="number">T04</span><span class="entry-name">字形与着色</span><span id="mark-T04">待验</span><span id="terms-T04" hidden>T04 字形与着色 字形着色与文字特效 lab#7 text-decoration text-shadow -webkit-text-stroke font-effect background-clip -webkit-background-clip none underline border-box text padding-box content-box</span></button>
       </div>
       <div id="family-I" class="family">
         <div class="group">输入与控件</div>
-        <button class="entry" id="open-I01"><span class="number">I01</span><span class="entry-name">点击穿透与键盘焦点</span><span>打开</span></button>
-        <button class="entry" id="open-I02"><span class="number">I02</span><span class="entry-name">单行与多行输入</span><span>打开</span></button>
-        <button class="entry" id="open-I05"><span class="number">I05</span><span class="entry-name">页签与树形选择</span><span>打开</span></button>
-        <button class="entry" id="open-I06"><span class="number">I06</span><span class="entry-name">手势、捕获与取消</span><span>打开</span></button>
+        <button class="entry" id="open-I01"><span class="number">I01</span><span class="entry-name">点击穿透与键盘焦点</span><span id="mark-I01">待验</span><span id="terms-I01" hidden>I01 点击穿透与键盘焦点 按钮、焦点、禁用与穿透 lab#20 lab#23 button button:disabled hidden tabindex pointer-events cursor aria-disabled aria-pressed auto none default pointer Click FocusIn FocusOut KeyDown KeyUp RollOver RollOut Button</span></button>
+        <button class="entry" id="open-I02"><span class="number">I02</span><span class="entry-name">单行与多行输入</span><span id="mark-I02">待验</span><span id="terms-I02" hidden>I02 单行与多行输入 form settings input textarea textbox input:type input:value input:placeholder input:readonly input:maxlength input:disabled textarea:placeholder textarea:readonly textarea:maxlength textarea:disabled input:type=text aria-placeholder aria-readonly data-maxlength type caret-color selection-background selection-color placeholder-color -webkit-text-security resize none both horizontal vertical disc circle square TextField TextArea Submitted ChangeCommitted SetImePreedit</span></button>
+        <button class="entry" id="open-I03"><span class="number">I03</span><span class="entry-name">数值与进度</span><span id="mark-I03">待验</span><span id="terms-I03" hidden>I03 数值与进度 数值、滑块与进度 character lab#15 components/stat-bar slider spinbutton progressbar aria-valuenow aria-valuemax aria-valuemin data-step data-slot slider:data-slot=thumb progressbar:data-slot=fill Slider NumberField ProgressBar ValueChanged</span></button>
+        <button class="entry" id="open-I05"><span class="number">I05</span><span class="entry-name">页签与树形选择</span><span id="mark-I05">待验</span><span id="terms-I05" hidden>I05 页签与树形选择 页签与树 lab#22 tree tablist tab tabpanel tree treeitem aria-selected aria-expanded aria-controls aria-labelledby data-activation tablist:role=tab tree:role=treeitem TabList Tab Tree TreeItem TreeSelectionChangedEvent ExpandChangedEvent ExpandChanged SelectionChanged</span></button>
+        <button class="entry" id="open-I06"><span class="number">I06</span><span class="entry-name">手势、捕获与取消</span><span id="mark-I06">待验</span><span id="terms-I06" hidden>I06 手势、捕获与取消 长按、捕获与拖放 lab#15 lab#21 draggable draggable=true draggable=false Down Up Move DragStart DragMove DragEnd LongPress</span></button>
       </div>
       <div id="family-A" class="family">
         <div class="group">动画与合成</div>
-        <button class="entry" id="open-A01"><span class="number">A01</span><span class="entry-name">变换与原点</span><span>打开</span></button>
-        <button class="entry" id="open-A02"><span class="number">A02</span><span class="entry-name">过渡时序</span><span>打开</span></button>
-        <button class="entry" id="open-A04"><span class="number">A04</span><span class="entry-name">整组滤镜与透明度</span><span>打开</span></button>
+        <button class="entry" id="open-A01"><span class="number">A01</span><span class="entry-name">变换与原点</span><span id="mark-A01">待验</span><span id="terms-A01" hidden>A01 变换与原点 lab#8 lab#16 transform transform-origin translate translateX translateY rotate scale scaleX scaleY NodeTransform</span></button>
+        <button class="entry" id="open-A02"><span class="number">A02</span><span class="entry-name">过渡时序</span><span id="mark-A02">待验</span><span id="terms-A02" hidden>A02 过渡时序 过渡、补间与中断 layout-anim transition background-color color opacity transform width height flex-grow box-shadow TransitionEnd TransitionSnap TweenComplete TweenBuilder quad-in quad-out quad-in-out cubic-in cubic-out cubic-in-out</span></button>
+        <button class="entry" id="open-A03"><span class="number">A03</span><span class="entry-name">关键帧与缓动</span><span id="mark-A03">待验</span><span id="terms-A03" hidden>A03 关键帧与缓动 关键帧、缓动与播放控制 lab#16 m2-animation animation animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state linear ease ease-in ease-out ease-in-out step-start step-end ease-in-back ease-out-back ease-in-out-back ease-in-elastic ease-out-elastic ease-in-out-elastic ease-in-bounce ease-out-bounce ease-in-out-bounce AnimationStart AnimationIteration AnimationEnd AnimationKey AnimationHook AnimationHandle</span></button>
+        <button class="entry" id="open-A04"><span class="number">A04</span><span class="entry-name">整组滤镜与透明度</span><span id="mark-A04">待验</span><span id="terms-A04" hidden>A04 整组滤镜与透明度 lab#8 effects opacity filter grayscale brightness contrast saturate hue-rotate invert sepia</span></button>
       </div>
       <div id="family-C" class="family">
         <div class="group">组件与动态数据</div>
-        <button class="entry" id="open-C01"><span class="number">C01</span><span class="entry-name">组件实例与插槽</span><span>打开</span></button>
-        <button class="entry" id="open-C02"><span class="number">C02</span><span class="entry-name">模板克隆与节点生命周期</span><span>打开</span></button>
-        <button class="entry" id="open-C03"><span class="number">C03</span><span class="entry-name">虚拟列表</span><span>打开</span></button>
+        <button class="entry" id="open-C01"><span class="number">C01</span><span class="entry-name">组件实例与插槽</span><span id="mark-C01">待验</span><span id="terms-C01" hidden>C01 组件实例与插槽 组件、作用域与槽 lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder template slot part slot:name UITemplate CustomElement Slot</span></button>
+        <button class="entry" id="open-C02"><span class="number">C02</span><span class="entry-name">模板克隆与节点生命周期</span><span id="mark-C02">待验</span><span id="terms-C02" hidden>C02 模板克隆与节点生命周期 查询、运行时修改与销毁 lab#17 api-infra components/lifecycle-widget Node Container</span></button>
+        <button class="entry" id="open-C03"><span class="number">C03</span><span class="entry-name">虚拟列表</span><span id="mark-C03">待验</span><span id="terms-C03" hidden>C03 虚拟列表 动态与虚拟列表 inventory list listitem list:role=listitem ListView ListItem</span></button>
       </div>
       <div id="family-H" class="family">
         <div class="group">宿主与世界 UI</div>
-        <button class="entry" id="open-H01"><span class="number">H01</span><span class="entry-name">舞台与原生场景</span><span>打开</span></button>
-        <button class="entry" id="open-H02"><span class="number">H02</span><span class="entry-name">世界投影</span><span>打开</span></button>
-        <button class="entry" id="open-H03"><span class="number">H03</span><span class="entry-name">作者着色器</span><span>打开</span></button>
+        <button class="entry" id="open-H01"><span class="number">H01</span><span class="entry-name">舞台与原生场景</span><span id="mark-H01">待验</span><span id="terms-H01" hidden>H01 舞台与原生场景 舞台、宿主加载与重开 api-infra home Host Backend BundlesRoot DiagnosticReadouts _Ready _Process _Input _Notification _ExitTree Instantiate StageOrder AcceptsInput UIContext UIPackage</span></button>
+        <button class="entry" id="open-H02"><span class="number">H02</span><span class="entry-name">世界投影</span><span id="mark-H02">待验</span><span id="terms-H02" hidden>H02 世界投影 世界 UI 与原生场景 world mini-hud WorldBindingCount BindNativeScene MountInWorld FollowWorld</span></button>
+        <button class="entry" id="open-H03"><span class="number">H03</span><span class="entry-name">作者着色器</span><span id="mark-H03">待验</span><span id="terms-H03" hidden>H03 作者着色器 使用者自定义 shader —</span></button>
       </div>
       <div id="family-E" class="family">
         <div class="group">工程验收</div>
-        <button class="entry" id="open-E01"><span class="number">E01</span><span class="entry-name">构建诊断与成品保护</span><span>打开</span></button>
-        <button class="entry" id="open-E02"><span class="number">E02</span><span class="entry-name">图集、字体与热载</span><span>打开</span></button>
-        <button class="entry" id="open-E04"><span class="number">E04</span><span class="entry-name">Android 安装与恢复</span><span>打开</span></button>
-        <button class="entry" id="open-E05"><span class="number">E05</span><span class="entry-name">压力与性能</span><span>打开</span></button>
+        <button class="entry" id="open-E01"><span class="number">E01</span><span class="entry-name">构建诊断与成品保护</span><span id="mark-E01">待验</span><span id="terms-E01" hidden>E01 构建诊断与成品保护 围栏诊断与构建原子性 — FenceUnknownTag FenceUnknownAttr FenceUnknownCssProp FenceBadCssValue FenceBadAttrValue DuplicateId UnclosedTag InvalidContentModel UnregisteredCustomElement InvalidAriaRelation TokenizerError FenceInlineElementInBlockContext FenceMixedInlineBlock FenceSlotInInlineContext FenceBorderWithoutStyle FenceCustomPropCycle FenceControlWithoutCss FenceControlChildWithoutCss FenceControlStructureCss FenceMissingControlChild FenceUnknownRole FenceStylesheetNotFound FenceDisplayInline FenceLayoutTransitionEndpoint FenceTransitionUnsupportedProp FenceInlineSizing FencePageRuleProjectedOnly FenceSliderThumbPositioned FenceComponentRuleOutOfScope FenceTabpanelHiddenByAuthor FenceLinkHrefRequired FenceLinkOutsideRich FenceLinkInvalidChild FenceZIndexOnStatic FenceMixedPaintOrder FenceClipPathScrollCombo FenceClipChainTooDeep FenceSnapNoEffect DuplicateComponentName ComponentNameRequiresHyphen ComponentMultipleRoots ComponentKeyframesNameCollision FontFileMissing SpriteMissingFromAtlas SpriteAtlasConflict AtlasImageOverflow PackError ConfigInvalid PreviewDataFillWithoutSim</span></button>
+        <button class="entry" id="open-E02"><span class="number">E02</span><span class="entry-name">图集、字体与热载</span><span id="mark-E02">待验</span><span id="terms-E02" hidden>E02 图集、字体与热载 资源编译、缓存与逐出 texture-lab ReadTextFile ReadBytesFile atlas atlas/list atlas/set atlas/remove font font/list font/set font/remove</span></button>
+        <button class="entry" id="open-E03"><span class="number">E03</span><span class="entry-name">工作区、打包器与升级</span><span id="mark-E03">待验</span><span id="terms-E03" hidden>E03 工作区、打包器与升级 工作区、预览与桌面工具 — help verify version init package package/set package/remove scaffold upgrade new list show design check build preview</span></button>
+        <button class="entry" id="open-E04"><span class="number">E04</span><span class="entry-name">Android 安装与恢复</span><span id="mark-E04">待验</span><span id="terms-E04" hidden>E04 Android 安装与恢复 Android 导出与设备验收 —</span></button>
+        <button class="entry" id="open-E05"><span class="number">E05</span><span class="entry-name">压力与性能</span><span id="mark-E05">待验</span><span id="terms-E05" hidden>E05 压力与性能 性能与长期稳定性 stress</span></button>
       </div>
     </div>
   </div>

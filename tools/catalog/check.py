@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+from html.parser import HTMLParser
 import re
 import shlex
 import subprocess
@@ -103,12 +104,45 @@ def check_legacy(directory, legacy):
             for item in sorted(legacy ^ pages)]
 
 
+class CatalogLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.targets = []
+
+    def handle_starttag(self, tag, attrs):
+        ident = dict(attrs).get("id", "")
+        if tag == "button" and re.fullmatch(r"open-[A-Z]\d\d", ident):
+            self.targets.append(ident[5:])
+
+
+def check_museum(specimens, require_all):
+    directory = ROOT / "examples/museum/ui/museum"
+    pages = {path.stem for path in directory.glob("[A-Z][0-9][0-9].html")}
+    links = CatalogLinks()
+    links.feed((directory / "home.html").read_text(encoding="utf-8-sig"))
+    navigation = Counter(links.targets)
+    errors = [f"{key}: unknown museum specimen" for key in sorted(pages - specimens.keys())]
+    from home import render
+    if (directory / "home.html").read_text(encoding="utf-8") != render():
+        errors.append("museum directory or search terms are stale; run python tools/catalog/home.py")
+    for key in sorted(pages | navigation.keys()):
+        if key not in pages or navigation[key] != 1:
+            errors.append(f"{key}: page present={key in pages}, catalog links={navigation[key]}")
+    missing = sorted(specimens.keys() - pages)
+    if require_all:
+        errors.extend(f"{key}: missing museum page" for key in missing)
+    print(f"{len(pages)} authored pages; {len(missing)} planned pages still missing.")
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", action="store_true",
                         help="also fail until every M2 registry addition/removal has landed")
     parser.add_argument("--legacy", type=Path, metavar="PAGE_DIRECTORY",
                         help="compare with pages and chapters of the original showcase checkout")
+    parser.add_argument("--museum", action="store_true",
+                        help="require a real navigable museum page for every planned specimen, including engineering")
     args = parser.parse_args()
 
     errors = []
@@ -148,6 +182,7 @@ def main():
 
     if args.legacy:
         errors.extend(check_legacy(args.legacy, legacy))
+    errors.extend(check_museum(specimens, args.museum))
     if args.target:
         errors.extend(pending)
     for error in errors:

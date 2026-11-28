@@ -57,6 +57,7 @@ public partial class Museum
         try
         {
             await Frames(12);
+            await AuditCatalog(directory);
             await ClickNode("group-S");
             await ClickNode("open-S02");
             var checks = new Dictionary<string, string[]>();
@@ -93,6 +94,31 @@ public partial class Museum
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
+    }
+
+    async Task AuditCatalog(string directory)
+    {
+        var observed = new List<string>();
+        void Count() => observed.Add(page.Get<Yio.TextElement>("matches").TextContent);
+        await ClickNode("search");
+        foreach (char ch in "border-image-slice") await InputKey(Key.None, ch);
+        Count();
+        using (var searchFrame = GetViewport().GetTexture().GetImage())
+            if (searchFrame.SavePng(Path.Combine(directory, "catalog-search.png")) != Error.Ok)
+                throw new IOException("Unable to save catalog search");
+        await ClickNode("group-L"); Count();
+        await ClickNode("group-P"); Count();
+        await ClickNode("open-P04");
+        await ClickNode("open-home");
+        await ClickNode("mark-difference");
+        await ClickNode("status-difference"); Count();
+        observed.Add(page.Get<Yio.TextElement>("mark-P04").TextContent);
+        await ClickNode("mark-pass"); Count();
+        await ClickNode("status-pass"); Count();
+        await ClickNode("mark-pending"); Count();
+        File.WriteAllText(Path.Combine(directory, "catalog.json"), JsonSerializer.Serialize(observed));
+        Open("home");
+        await Frames();
     }
 
     async Task AuditBorderImage(string directory)
