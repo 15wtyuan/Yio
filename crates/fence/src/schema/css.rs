@@ -454,12 +454,11 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         inherited: false,
         parser: CssValueParser::Keyword(&["auto", "default", "none", "pointer"]),
     },
-    // 浏览器预览用 resize 关闭拖动手柄，游戏运行时直接忽略。
     CssPropSpec {
         name: "resize",
         default: "none",
         inherited: false,
-        parser: CssValueParser::Keyword(&["none", "both", "horizontal", "vertical"]),
+        parser: CssValueParser::Keyword(&["none"]),
     },
     CssPropSpec {
         name: "transform",
@@ -884,11 +883,18 @@ mod tests {
     }
 
     #[test]
-    fn resize_prop_accepted_as_noop() {
-        assert!(find_css_prop("resize").is_some());
-        let (_, _, diags) = parse_style_block("textarea { resize: none }");
-        let resize_diag = diags.iter().find(|d| d.message.contains("resize"));
-        assert!(resize_diag.is_none(), "resize 不该报 prop 名错：{diags:?}");
+    fn text_area_has_fixed_geometry() {
+        for value in ["none", "both", "horizontal", "vertical"] {
+            for html in [
+                format!("<style>textarea {{resize:{value};width:100px}}</style><textarea></textarea>"),
+                format!("<style>textarea {{width:100px}}</style><textarea style='resize:{value}'></textarea>"),
+            ] {
+                let parsed = crate::parse_template(&html, "field.html");
+                let rejected = parsed.diagnostics.iter().any(|d|
+                    d.severity == crate::diagnostic::Severity::Error && d.message.contains("resize"));
+                assert_eq!(rejected, value != "none", "{value}: {:?}", parsed.diagnostics);
+            }
+        }
     }
 
     #[test]

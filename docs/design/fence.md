@@ -268,7 +268,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `padding-top/right/bottom/left`（px/视口单位/env()）, `margin-top/right/bottom/left`
 
-> **UA 默认 / noop**：`button` UA 默认 `text-align:center` + `justify-content:center` + `align-items:center`（内容居中，`css_resolve.rs`）；`resize`（`none`/`both`/`horizontal`/`vertical`）fence 接受但 core 不消费（noop，避免 textarea 报 prop 名错）。
+按钮默认居中文本，并在两个 Flex 轴上居中对齐内容。输入框尺寸由布局决定。可声明 `resize: none` 关闭浏览器原生调整手柄；其余值在构建时报告错误。
 
 **边框**
 
