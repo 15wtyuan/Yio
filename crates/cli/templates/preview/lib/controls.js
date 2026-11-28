@@ -79,6 +79,15 @@ function wireSliders() {
 function wireSwitchesAndRadios() {
   const radios = [...document.querySelectorAll('[role="radio"]')];
   const group = radio => radios.filter(other => (other.dataset.name || '') === (radio.dataset.name || ''));
+  const groupChanges = new MutationObserver(records => {
+    for (const { target } of records.reverse()) {
+      if (target.getAttribute('aria-checked') !== 'true') continue;
+      for (const other of group(target)) {
+        if (other !== target && other.getAttribute('aria-checked') === 'true') other.setAttribute('aria-checked', 'false');
+      }
+    }
+  });
+  for (const radio of radios) groupChanges.observe(radio, {attributes:true, attributeFilter:['aria-checked']});
   for (const control of document.querySelectorAll('[role="switch"],[role="radio"]')) {
     const isRadio = control.getAttribute('role') === 'radio';
     if (!control.hasAttribute('tabindex')) control.tabIndex = 0;

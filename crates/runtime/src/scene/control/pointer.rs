@@ -55,15 +55,7 @@ pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<UiEv
         return out;
     };
     match state {
-        ControlState::Toggle { checked } => {
-            scene
-                .controls
-                .ensure(id, ControlState::Toggle { checked: !checked });
-            out.push(UiEvent::new(id, Signal::Checked(!checked)));
-        }
-        ControlState::Radio { name, .. } => {
-            select_radio(scene, id, name, &mut out);
-        }
+        ControlState::Toggle { .. } | ControlState::Radio { .. } => activate_checked(scene, id, &mut out),
         ControlState::Slider { .. } => {
             if let Some(ControlState::Slider { dragging, .. }) = scene.controls.get_mut(id) {
                 *dragging = true;
@@ -254,28 +246,38 @@ fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) ->
     Some(value.floor_char_boundary(offset))
 }
 
-/// 同名单选按钮跨父节点互斥，只有刚选中的按钮发送状态变化事件。
-fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<UiEvent>) {
-    if matches!(scene.controls.get(id), Some(ControlState::Radio { checked: true, .. })) {
-        return;
-    }
-    let others: Vec<NodeId> = scene
-        .controls
-        .iter()
-        .filter_map(|(nid, s)| match s {
-            ControlState::Radio { name: n, .. } if nid != id && n == &name => Some(nid),
-            _ => None,
-        })
-        .collect();
-    for oid in others {
-        if let Some(ControlState::Radio { checked, .. }) = scene.controls.get_mut(oid) {
-            *checked = false;
+/// 同名单选的互斥对用户操作和宿主写入都生效。
+pub fn set_checked(scene: &mut Scene, id: NodeId, value: bool) -> Option<bool> {
+    let (previous, group) = match scene.controls.get(id)? {
+        ControlState::Toggle { checked } => (*checked, None),
+        ControlState::Radio { checked, name } => (*checked, value.then(|| name.clone())),
+        _ => return None,
+    };
+    if let Some(group) = group {
+        for (other, state) in scene.controls.0.iter_mut() {
+            if *other != id {
+                if let ControlState::Radio { name, checked } = state {
+                    if *name == group { *checked = false; }
+                }
+            }
         }
     }
-    if let Some(ControlState::Radio { checked, .. }) = scene.controls.get_mut(id) {
-        *checked = true;
+    match scene.controls.get_mut(id)? {
+        ControlState::Toggle { checked } | ControlState::Radio { checked, .. } => *checked = value,
+        _ => return None,
     }
-    out.push(UiEvent::new(id, Signal::Checked(true)));
+    Some(previous != value)
+}
+
+fn activate_checked(scene: &mut Scene, id: NodeId, out: &mut Vec<UiEvent>) {
+    let value = match scene.controls.get(id) {
+        Some(ControlState::Toggle { checked }) => !checked,
+        Some(ControlState::Radio { .. }) => true,
+        _ => return,
+    };
+    if set_checked(scene, id, value) == Some(true) {
+        out.push(UiEvent::new(id, Signal::Checked(value)));
+    }
 }
 
 pub(crate) fn on_choice_key(
@@ -293,7 +295,7 @@ pub(crate) fn on_choice_key(
         if down {
             scene.space_pressed_button = Some(id);
         } else if scene.space_pressed_button.take() == Some(id) {
-            out.extend(on_pointer_down(scene, id, [0.0, 0.0]));
+            activate_checked(scene, id, out);
         }
         return true;
     }
@@ -317,9 +319,8 @@ pub(crate) fn on_choice_key(
         let len = radios.len();
         let offset = if matches!(key, KEY_UP | KEY_LEFT) { len - 1 } else { 1 };
         let next = radios[(index + offset) % len];
-        let group = name.clone();
         focus_node(scene, Some(next), out);
-        select_radio(scene, next, group, out);
+        activate_checked(scene, next, out);
     }
     true
 }

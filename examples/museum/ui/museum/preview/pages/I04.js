@@ -11,3 +11,8 @@ id('color').addEventListener('change', () => {
   const options = [...id('options').children], selected = options.find(option => option.getAttribute('aria-selected') === 'true');
   id('choice-reading').textContent = [options.indexOf(selected), selected.getAttribute('value'), ++choices].join(' / ');
 });
+id('select-east').addEventListener('click', () => {
+  const east = id('east');
+  east.setAttribute('aria-checked', 'true');
+  id('radio-reading').textContent = [east.dataset.name, east.id, radios].join(' / ');
+});

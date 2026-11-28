@@ -111,17 +111,7 @@ pub extern "C" fn yio_stage_set_control_checked(
             Some(s) => s,
             None => return -1,
         };
-        let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
-            return -1;
-        };
-        let new_state = match state {
-            ControlState::Toggle { .. } => ControlState::Toggle { checked },
-            ControlState::Radio { name, .. } => ControlState::Radio { checked, name },
-            _ => return -1,
-        };
-        scene.controls.ensure(id, new_state);
-        0
+        if yio_core::scene::control::set_checked(scene, NodeId(node_id), checked).is_some() { 0 } else { -1 }
     })
 }
 

@@ -59,6 +59,7 @@
     {"click":"color","checks":[{"id":"color","at":[3,3],"color":"ef896b"}]},
     {"tap":["sealed",5,5],"checks":[{"id":"label","text":"珊瑚"},{"id":"choice-reading","text":"2 / coral-red / 1"},{"id":"color","at":[3,3],"color":"ef896b"}]},
     {"tap":["mint",5,5],"checks":[{"id":"label","text":"薄荷"},{"id":"choice-reading","text":"0 / mint-green / 2"},{"id":"color","at":[3,3],"color":"364b59"}]},
+    {"click":"select-east","checks":[{"id":"east","at":[3,3],"color":"80b6a0"},{"id":"west","at":[3,3],"color":"364b59"},{"id":"radio-reading","text":"route / east / 3"}]},
     {"click":"reset","checks":[{"id":"switch-reading","text":"关 / 0"},{"id":"radio-reading","text":"route / east / 0"},{"id":"choice-reading","text":"0 / mint-green / 0"}]}
   ],
   "I03": [
