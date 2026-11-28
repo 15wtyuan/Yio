@@ -111,7 +111,7 @@ mod tests;
 #[cfg(test)]
 mod abi_tests;
 #[cfg(test)]
-mod golden_tests;
+mod frame_determinism_tests;
 #[cfg(test)]
 mod test_helpers;
 
