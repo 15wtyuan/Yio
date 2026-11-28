@@ -45,3 +45,18 @@ fn invalid_break_context_and_nonstandard_wrap_block_packaging() {
     }
     pack_components(&[paragraph("<div style='text-wrap:wrap'>A<br>B</div>")]).unwrap();
 }
+
+#[test]
+fn background_clip_requires_a_supported_painting_area_before_packaging() {
+    for property in ["background-clip", "-webkit-background-clip"] {
+        for value in ["border-box", "text"] {
+            let html = format!("<div style='{property}:{value}'>Ink</div>");
+            pack_components(&[paragraph(&html)]).unwrap();
+        }
+        for value in ["padding-box", "content-box"] {
+            let html = format!("<style>.ink{{{property}:{value}}}</style>\n<div class='ink'>Ink</div>");
+            let errors = pack_components(&[paragraph(&html)]).unwrap_err();
+            assert!(errors.diagnostics.iter().any(|d| d.file == "paragraph.html"));
+        }
+    }
+}

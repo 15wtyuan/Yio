@@ -361,13 +361,13 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         name: "background-clip",
         default: "border-box",
         inherited: false,
-        parser: CssValueParser::Keyword(&["border-box", "padding-box", "content-box", "text"]),
+        parser: CssValueParser::Keyword(&["border-box", "text"]),
     },
     CssPropSpec {
         name: "-webkit-background-clip",
         default: "border-box",
         inherited: false,
-        parser: CssValueParser::Keyword(&["border-box", "padding-box", "content-box", "text"]),
+        parser: CssValueParser::Keyword(&["border-box", "text"]),
     },
     CssPropSpec {
         name: "opacity",

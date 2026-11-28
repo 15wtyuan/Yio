@@ -281,7 +281,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 **背景**
 
-`background-color`, `background-image`, `background-size`（`auto` 原图尺寸、`cover` 等比铺满、`contain` 等比完整显示、`100%` 等比按宽、`100% 100%` 双轴拉伸）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`
+`background-color`, `background-image`, `background-size`（`auto` 原图尺寸、`cover` 等比铺满、`contain` 等比完整显示、`100%` 等比按宽、`100% 100%` 双轴拉伸）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`（`border-box` / `text`）
 
 `<img>` 使用 `object-fit: fill`（默认）、`contain` 或 `cover`。图像在内容区居中，等比留白和裁切均保留元素的完整命中框。
 

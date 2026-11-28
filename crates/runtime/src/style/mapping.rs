@@ -1832,7 +1832,11 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "-webkit-background-clip" | "background-clip" => {
-            style.background_clip_text = value.trim() == "text";
+            style.background_clip_text = match value.trim() {
+                "text" => true,
+                "border-box" => false,
+                _ => return false,
+            };
             true
         }
         "-webkit-text-stroke" => {
