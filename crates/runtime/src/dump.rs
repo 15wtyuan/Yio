@@ -451,6 +451,7 @@ mod tests {
                 text_height: 832.0,
                 lines: vec![
                     crate::text::layout::Line {
+                        x: 0.0,
                         y: 0.0,
                         height: 416.0,
                         baseline: 400.0,
@@ -458,6 +459,7 @@ mod tests {
                         runs: vec![],
                     },
                     crate::text::layout::Line {
+                        x: 0.0,
                         y: 416.0,
                         height: 416.0,
                         baseline: 800.0,

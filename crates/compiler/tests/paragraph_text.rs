@@ -240,6 +240,54 @@ fn explicit_zero_line_height_overlaps_lines_and_leaves_normal_available() {
 }
 
 #[test]
+fn centered_spaced_input_picks_and_draws_the_caret_at_the_painted_character() {
+    use yio_core::input::{PointerEvent, PointerKind};
+    use yio_core::scene::node::ControlState;
+
+    let (mut stage, page) = render_paragraph(
+        "<style>input{width:200px;height:30px;padding:0 4px;background-color:#333;
+          text-align:center;letter-spacing:3px;caret-color:#fff}</style>
+          <div style='display:flex'><input id='entry' type='text' value='AVBCDX'></div>",
+    );
+    let scene = stage.scene.as_ref().unwrap();
+    let entry = scene.find_node_by_id_in_subtree(page, "entry").unwrap();
+    let bounds = scene.get(entry).unwrap().layout_rect;
+    let line = &scene.text_layouts[entry.index()].as_ref().unwrap().lines[0];
+    let glyphs = &line.runs[0].glyphs;
+    let stops = [
+        glyphs[0].x,
+        glyphs[2].x,
+        glyphs[5].x,
+        glyphs[0].x + line.width,
+    ];
+    for (offset, stop) in [0, 2, 5, 6].into_iter().zip(stops) {
+        let expected_x = bounds.x + 4. + stop;
+        for kind in [PointerKind::Move, PointerKind::Down, PointerKind::Up] {
+            stage.set_input(&[PointerEvent {
+                x: expected_x + 0.1,
+                y: bounds.y + 15.,
+                kind,
+                touch_id: -1,
+                button: 0,
+                pad: [0; 2],
+            }]);
+            stage.tick_and_render();
+        }
+        let Some(ControlState::TextField(edit)) = stage.scene.as_ref().unwrap().controls.get(entry)
+        else {
+            panic!()
+        };
+        assert_eq!(edit.cursor, offset);
+        let caret = stage.cursor_rect(entry).unwrap();
+        assert!(
+            (caret.x - expected_x).abs() < 0.1,
+            "{} != {expected_x}",
+            caret.x
+        );
+    }
+}
+
+#[test]
 fn packed_paragraph_preserves_breaks_text_and_overflow_style() {
     let component = paragraph(
         "<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>",

@@ -121,6 +121,7 @@ pub struct GlyphRun {
 
 #[derive(Debug, Clone)]
 pub struct Line {
+    pub x: f32,
     /// 相对布局原点的行顶坐标。
     pub y: f32,
     /// 包含行距的最终行高。
@@ -644,11 +645,7 @@ pub fn measure_text(
     for (li, (text, lw)) in lines.iter().enumerate() {
         let line_y = li as f32 * line_h;
         let container_w = max_width.unwrap_or(text_width);
-        let x_offset = match align {
-            crate::style::resolved::TextAlign::Center => ((container_w - lw) / 2.0).max(0.0),
-            crate::style::resolved::TextAlign::Right => (container_w - lw).max(0.0),
-            crate::style::resolved::TextAlign::Left => 0.0,
-        };
+        let x_offset = horizontal_alignment(align, container_w, *lw);
         let mut pen_x = x_offset;
         let mut glyphs = Vec::with_capacity(text.chars().count());
         walk_glyphs(
@@ -663,6 +660,7 @@ pub fn measure_text(
             },
         );
         out_lines.push(Line {
+            x: x_offset,
             y: line_y,
             height: line_h,
             baseline: line_y + baseline,
@@ -1054,6 +1052,7 @@ pub fn measure_rich_text(
 
         if line_toks.is_empty() {
             out_lines.push(Line {
+                x: horizontal_alignment(align, max_width.unwrap_or(0.), 0.),
                 y,
                 height: h,
                 baseline: y + baseline,
@@ -1157,15 +1156,7 @@ pub fn measure_rich_text(
         }
         let width = pen_x;
         // 整行只应用一次对齐偏移，字形、图片和命中区域保持同一坐标系。
-        let dx = match align {
-            crate::style::resolved::TextAlign::Left => 0.0,
-            crate::style::resolved::TextAlign::Center => {
-                max_width.map_or(0.0, |mw| ((mw - width) / 2.0).max(0.0))
-            }
-            crate::style::resolved::TextAlign::Right => {
-                max_width.map_or(0.0, |mw| (mw - width).max(0.0))
-            }
-        };
+        let dx = horizontal_alignment(align, max_width.unwrap_or(width), width);
         if dx != 0.0 {
             for run in &mut runs_out {
                 for g in &mut run.glyphs {
@@ -1195,6 +1186,7 @@ pub fn measure_rich_text(
             });
         }
         out_lines.push(Line {
+            x: dx,
             y,
             height: h,
             baseline: y + baseline,
@@ -1212,6 +1204,20 @@ pub fn measure_rich_text(
         lines: out_lines,
         images: out_images,
         run_rects,
+    }
+}
+
+fn horizontal_alignment(
+    align: crate::style::resolved::TextAlign,
+    container: f32,
+    text: f32,
+) -> f32 {
+    use crate::style::resolved::TextAlign;
+    let remaining = (container - text).max(0.);
+    match align {
+        TextAlign::Left => 0.,
+        TextAlign::Center => remaining * 0.5,
+        TextAlign::Right => remaining,
     }
 }
 

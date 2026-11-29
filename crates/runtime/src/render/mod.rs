@@ -711,6 +711,7 @@ pub(crate) fn bake_content_offset(
         image.y += off_y;
     }
     for line in &mut layout.lines {
+        line.x += off_x;
         line.y += off_y;
         line.baseline += off_y;
         for run in &mut line.runs {
@@ -1762,14 +1763,8 @@ fn render_one_node(
                     let Some(line) = layout.lines.get(li) else {
                         break;
                     };
-                    let origin = line
-                        .runs
-                        .iter()
-                        .flat_map(|r| &r.glyphs)
-                        .next()
-                        .map_or(off_left, |g| g.x);
-                    let line_x0 = origin + if li == lib { xb } else { 0.0 };
-                    let line_x1 = origin + if li == lie { xe } else { line.width };
+                    let line_x0 = if li == lib { xb } else { line.x };
+                    let line_x1 = if li == lie { xe } else { line.x + line.width };
                     if line_x1 <= line_x0 {
                         continue;
                     }
@@ -1835,12 +1830,8 @@ fn render_one_node(
                         let Some(line) = layout.lines.get(li) else {
                             break;
                         };
-                        let line_x0 = if li == lis { off_left + xs } else { off_left };
-                        let line_x1 = if li == lie {
-                            off_left + xe
-                        } else {
-                            off_left + line.width
-                        };
+                        let line_x0 = if li == lis { xs } else { line.x };
+                        let line_x1 = if li == lie { xe } else { line.x + line.width };
                         if line_x1 <= line_x0 {
                             continue;
                         }
