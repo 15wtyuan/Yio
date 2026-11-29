@@ -13,6 +13,10 @@ def fixtures():
     yield "structure", "duplicate id", '<div id="sample"></div><div id="sample"></div>', 'ID "sample"'
     yield "structure", "phrasing child", "<span><div></div></span>", "cannot appear inside"
     yield "layout", "button without flex parent", "<div><button>OK</button></div>", "directly inside a block"
+    yield "keyframe", "legacy moving gradient", (
+        "<style>@keyframes shine { from { background-position:0px 0px; } "
+        "to { background-position:80px 0px; } }</style><div></div>"
+    ), "background-position"
     properties = [
         ("background-size", "stretch", "100% 100%"),
         ("object-fit", "scale-down", "object-fit"),
