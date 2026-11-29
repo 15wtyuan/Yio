@@ -1,0 +1,8 @@
+[
+  {"checks":[
+    {"id":"dim-first","at":[70,10],"color":["debe9e","e0c0a0"]},
+    {"id":"invert-first","at":[70,10],"color":["5e3e1e","604020"]},
+    {"id":"cleared","at":[70,10],"color":"4080c0"},
+    {"id":"cleared","at":[12,10],"color":"f4bd54"}
+  ]}
+]

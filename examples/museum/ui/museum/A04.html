@@ -15,6 +15,9 @@
 .hue { filter:hue-rotate(90deg); }
 .invert { filter:invert(1); }
 .sepia { filter:sepia(1); }
+.dim-first { filter:brightness(.5) invert(1); }
+.invert-first { filter:invert(1) brightness(.5); }
+.cleared { filter:none; }
 .plate { position:relative; width:180px; height:68px; background-color:#e04040; filter:grayscale(0); transition:filter 2400ms linear; }
 .variant .plate { filter:grayscale(100%); }
 .chained .plate { filter:brightness(2) brightness(.5); }
@@ -53,6 +56,11 @@
         <div class="swatch"><div class="chip hue" id="chip-hue"><span></span></div><span>hue-rotate(90deg)</span></div>
         <div class="swatch"><div class="chip invert" id="chip-invert"><span></span></div><span>invert(1)</span></div>
         <div class="swatch"><div class="chip sepia" id="chip-sepia"><span></span></div><span>sepia(1)</span></div>
+      </div>
+      <div class="palette-row">
+        <div class="swatch"><div class="chip dim-first" id="dim-first"><span></span></div><span>先减亮再反色</span></div>
+        <div class="swatch"><div class="chip invert-first" id="invert-first"><span></span></div><span>先反色再减亮</span></div>
+        <div class="swatch"><div class="chip invert-first cleared" id="cleared"><span></span></div><span>清除滤镜</span></div>
       </div>
     </div></div></div>
     <div class="controls"><button class="action" id="variant">灰化 / 恢复</button><button class="link" id="toggle-chained">先提亮再减半</button></div>
