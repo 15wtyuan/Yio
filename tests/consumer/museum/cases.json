@@ -159,7 +159,7 @@
     {"touch":["cancel","pad",8,8],"checks":[{"id":"events","text":"按下 3　释放 3　点击 1"}]},
     {"touch":["start","pad",8,8],"checks":[]},
     {"wait_ms":1700,"checks":[{"id":"motion","text":"长按 1　开始 1　结束 1"},{"id":"pad","at":[3,3],"color":"ef896b"}]},
-    {"touch":["end","pad",8,8],"checks":[{"id":"events","text":"按下 4　释放 4　点击 2"},{"id":"motion","text":"长按 1　开始 1　结束 1"},{"id":"pad","at":[3,3],"color":"ef896b"}]},
+    {"touch":["end","pad",8,8],"checks":[{"id":"events","text":"按下 4　释放 4　点击 1"},{"id":"motion","text":"长按 1　开始 1　结束 1"},{"id":"pad","at":[3,3],"color":"ef896b"}]},
     {"key":["ArrowRight",true],"checks":[{"id":"keys","text":"按键 1　松键 0"}]},
     {"key":["ArrowRight",true],"checks":[{"id":"keys","text":"按键 2　松键 0"}]},
     {"key":["ArrowRight",false],"checks":[{"id":"keys","text":"按键 2　松键 1"}]},

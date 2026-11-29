@@ -35,7 +35,7 @@ function finish(e) {
   clearTimeout(press.timer);
   totals.up++;
   if (press.dragged) { totals.ends++; paint('dragged'); }
-  else if (e.type === 'pointerup') { totals.clicks++; if (!press.held) paint('tapped'); }
+  else if (e.type === 'pointerup' && !press.held) { totals.clicks++; paint('tapped'); }
   press = null;
   render();
 }
