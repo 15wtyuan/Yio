@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>A01 · 旋转轴心</title><link rel="stylesheet" href="museum.css"><style>
+  .rack { display:flex; flex-direction:column; gap:5px; }
+  .line { display:flex; align-items:center; gap:12px; }
+  .label { width:100px; }
+  .rail { display:flex; position:relative; width:284px; height:40px; background-color:#364b59; }
+  .bar { position:absolute; left:120px; top:10px; width:80px; height:20px; background-color:#80b6a0; transform:rotate(180deg); }
+  .pin { position:absolute; top:17px; width:6px; height:6px; background-color:#f4bd54; pointer-events:none; }
+  .edge { transform-origin:left; } .pin-edge { left:117px; }
+  .ratio { transform-origin:25% 50%; } .pin-ratio { left:137px; }
+  .offset { transform-origin:20px 10px; } .pin-offset { left:137px; }
+  .variant .bar { width:120px; } .variant .pin-ratio { left:147px; }
+  .axis { transform-origin:left top; transform:scaleX(.5) scaleY(1.5); }
+  .cleared .bar { transform:none; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-A01">返回变换与原点</button><span class="folio">动效 / A01</span></div>
+  <div class="intro"><div class="heading">旋转轴心</div><div class="caption">色条绕金点转半圈。加宽以后，百分比轴心随色条移动，像素轴心保持原位。</div></div>
+  <div class="work rack" id="sample">
+    <div class="line"><span class="label">left</span><div class="rail" id="rail-edge"><button class="bar edge" id="count"></button><div class="pin pin-edge"></div></div></div>
+    <div class="line"><span class="label">25% 50%</span><div class="rail" id="rail-ratio"><div class="bar ratio" id="ratio"></div><div class="pin pin-ratio"></div></div></div>
+    <div class="line"><span class="label">20px 10px</span><div class="rail" id="rail-offset"><div class="bar offset" id="offset"></div><div class="pin pin-offset"></div></div></div>
+    <div class="line"><span class="label">双轴缩放</span><div class="rail" id="rail-axis"><div class="bar axis" id="axis"></div></div></div>
+  </div>
+  <div class="controls"><button class="action" id="variant">80 / 120 px</button><button class="link" id="toggle-cleared">清除变换</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>第一条可点击。转动或变宽后点色条，核对命中区域。</div><div>命中次数</div><span id="readout">0</span><div class="source">ui/museum/A01_pivots.html</div></div>
+</div></body></html>
