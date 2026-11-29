@@ -773,6 +773,7 @@ fn preview_paint_properties(css: &str) -> String {
         "placeholder-color",
         "selection-background",
         "selection-color",
+        "cursor",
     ]
     .iter()
     .any(|name| css.contains(name))
@@ -800,6 +801,11 @@ fn preview_paint_properties(css: &str) -> String {
     for field in DeclarationList::new(css).iter() {
         let Some(value) = field.value else { continue };
         match field.name {
+            "cursor" if value == "auto" => {
+                out.push_str(&css[end..field.offset]);
+                out.push_str("cursor:revert-layer");
+                end = field.offset + field.raw.len();
+            }
             "font-effect" | "placeholder-color" | "selection-background" | "selection-color" => {
                 out.push_str(&css[end..field.offset]);
                 out.push_str("--yio-");

@@ -1,0 +1,9 @@
+[
+  {"mouse":["move","automatic-label",10,8],"checks":[{"id":"cursor-reading","text":"手形"}]},
+  {"mouse":["move","locked-cursor",32,15],"checks":[{"id":"cursor-reading","text":"箭头"}]},
+  {"mouse":["move","force-hand",32,15],"checks":[{"id":"cursor-reading","text":"手形"}]},
+  {"mouse":["move","force-arrow",32,15],"checks":[{"id":"cursor-reading","text":"箭头"}]},
+  {"mouse":["move","custom-zone",22,18],"checks":[{"id":"cursor-reading","text":"自绘"},{"id":"cursor-mark","relative":"custom-zone","pos":[18,14],"at":[4,4],"color":"f4bd54"}]},
+  {"mouse":["move","custom-zone",74,40],"checks":[{"id":"cursor-mark","relative":"custom-zone","pos":[70,36]}]},
+  {"mouse":["move","plain-zone",32,15],"checks":[{"id":"cursor-reading","text":"箭头"}]}
+]

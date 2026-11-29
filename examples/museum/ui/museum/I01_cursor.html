@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>I01 · 桌面指针</title><link rel="stylesheet" href="museum.css"><style>
+  .row { display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; }
+  .zone { position:relative; width:112px; height:62px; display:flex; align-items:center; justify-content:center; background-color:#d3e0ca; color:#20342f; }
+  .auto { cursor:auto; } .arrow { cursor:default; } .hand { cursor:pointer; }
+  .custom { cursor:none; background-color:#344f47; color:#ffffff; overflow:hidden; }
+  .zone:disabled { background-color:#aeb8af; }
+  .mark { display:none; pointer-events:none; position:absolute; top:0; left:0; width:8px; height:8px; background-color:#f4bd54; }
+  .mark.shown { display:block; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button id="open-I01" class="link">返回点击穿透与键盘焦点</button><span class="folio">输入与控件  /  I01</span></div>
+  <div class="intro"><div class="heading">桌面指针</div><div class="caption">把鼠标依次移到每格中央，比较指针形状，再移入绘制区。</div></div>
+  <div class="work">
+    <div class="row"><button class="zone auto" id="automatic"><span id="automatic-label">普通按钮</span></button><button class="zone" disabled id="locked-cursor">禁用按钮</button><div class="zone auto" id="plain-zone">普通区域</div><button class="zone arrow" id="force-arrow">强制箭头</button><div class="zone hand" id="force-hand">强制手形</div><div class="zone custom" id="custom-zone"><span>自绘光标</span><div class="mark" id="cursor-mark"></div></div></div>
+    <span id="cursor-reading">箭头</span>
+  </div>
+  <div class="notes"><div>在绘制区内，金色方点跟随鼠标。离开后恢复系统光标。此页在有鼠标的设备上验收。</div></div>
+</div></body></html>

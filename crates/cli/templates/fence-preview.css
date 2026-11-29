@@ -1,4 +1,10 @@
 body { margin: 0; }
+@layer yio-cursors {
+  body, input, textarea { cursor: default; }
+  :where(button, a[href], [role="tab"], [role="treeitem"], [role="switch"], [role="radio"],
+         [role="slider"], [role="combobox"], [role="option"]) { cursor: pointer; }
+  :where(:disabled, [aria-disabled="true"]) { cursor: default; }
+}
 /* 页面根的百分比高度以 iframe 视口为基准。 */
 html, body { height: 100%; }
 /* 浏览器给按钮预设了边框、内边距和 border-box，运行时由游戏样式决定这些值。 */
@@ -9,7 +15,6 @@ button {
   font: inherit;
   padding: 0;
   box-sizing: content-box;
-  cursor: pointer;
   text-decoration: none;
 }
 :where(input, textarea, [role="spinbutton"]) {
