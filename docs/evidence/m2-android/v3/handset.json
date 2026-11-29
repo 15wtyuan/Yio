@@ -1,0 +1,26 @@
+{
+  "device": {"manufacturer":"OPPO","model":"PKJ110","api":36,"abi":"arm64-v8a","gpu":"Adreno 830","viewport":[3168,1440]},
+  "apkSha256": "dec14f28618fd23b68c71362c32421ee82e1b724ecb98f8a807264bc4083bd0c",
+  "input": {
+    "keyboard": "微信输入法九键",
+    "action": "页面滚动到底，点 textarea 第二行末尾的空白，再选中 ni 的候选「你」。",
+    "version2": {"text":"一行较长的文字，缩窄你后会自然折行。\n第二行保留。","frame":"../final/I02-handset-version2.png"},
+    "version3": {"text":"一行较长的文字，缩窄后会自然折行。\n第二行保留。你","singleLine":"你","singleLineUtf16":1,"manualBreaks":1,"frame":"I02-handset.png"}
+  },
+  "layout": {
+    "result":"failed",
+    "frame":"L04-handset.png",
+    "designToScreenScale":3.3,
+    "systemSafeRectXYWH":[160,0,3008,1440],
+    "e04SafeRectXYWH":[160,0,3008,1440],
+    "sampleRowDeviceY":705,
+    "coralXHalfOpen":[165,323],
+    "expectedLeftInsetDevicePx":160,
+    "paintedLeftInsetDevicePx":158,
+    "units":["25vw","25vh","25vmin","25vmax"],
+    "expectedWidthsDevicePx":[792,360,360,792],
+    "paintedWidthsDevicePx":[792,363,363,792],
+    "cause":"盒布局先在 960 宽的设计坐标取整，累计边缘再放大 3.3 倍。",
+    "fixCommit":"b721afb80cad00d75094400ed79ae691151f1aba"
+  }
+}
