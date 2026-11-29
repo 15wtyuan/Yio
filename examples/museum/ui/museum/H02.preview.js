@@ -1,4 +1,5 @@
 const pin = document.getElementById("world-pin"), plate = document.getElementById("world-plate");
+document.documentElement.style.backgroundColor = "#f0eee6";
 const target = document.getElementById("reference-target"), readout = document.getElementById("world-reading");
 let state = "初始", shifted = false;
 function draw() {

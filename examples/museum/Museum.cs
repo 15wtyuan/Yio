@@ -74,6 +74,7 @@ public partial class Museum : Godot.Node
         if (name == "C02_clock") BindSchedule();
         if (name == "H01") BindStageSpecimen();
         if (name == "H02") BindProjectionSpecimen();
+        if (name == "H02_depth") BindDepthProjection();
         if (name == "H03") BindShaderSpecimen();
         if (name == "A03") BindAnimationSpecimen();
         if (name == "A03_playback") BindPlayback();

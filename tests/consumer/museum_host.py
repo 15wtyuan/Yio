@@ -56,6 +56,8 @@ def browser_stage(game, cli, executable, out, specimen):
                     if box:
                         assert abs(box["x"]-row["x"]) < 1 and abs(box["y"]-row["y"]) < 1, (box,row)
                     assert page.locator("#world-reading").inner_text().split() == row["reading"].split(), row
+                from museum_world import verify_depth
+                verify_depth(page, out)
             elif specimen == "C03":
                 for state in data:
                     action = state["action"]
