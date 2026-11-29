@@ -1,0 +1,114 @@
+{
+  "serial": "emulator-5562",
+  "model": "Android SDK built for x86_64",
+  "api": "36",
+  "viewport": [
+    960,
+    540
+  ],
+  "apkSha256": "14f606854b6302feb49cf58dd5110af415015b305b64632d33f13e0d9f35e608",
+  "installedApkSha256": "14f606854b6302feb49cf58dd5110af415015b305b64632d33f13e0d9f35e608",
+  "I03": {
+    "readonlyUnchanged": true,
+    "editableChanged": true,
+    "thirdDigitIgnored": true,
+    "matchedReadouts": [
+      "1 / 变化 1",
+      "1 / 变化 1",
+      "12 / 变化 2",
+      "12 / 变化 2",
+      "1 / 变化 3",
+      "空或未完成 / 变化 4"
+    ],
+    "keyboard": {
+      "readonly": {
+        "service": "com.android.inputmethod.latin/.LatinIME",
+        "shown": false,
+        "viewShown": false,
+        "windowVisible": false,
+        "windowFrame": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "package": "org.yio.museum",
+        "inputType": "0x0",
+        "initialSelection": [
+          -1,
+          -1
+        ],
+        "currentSelection": [
+          0,
+          0
+        ]
+      },
+      "open": {
+        "service": "com.android.inputmethod.latin/.LatinIME",
+        "shown": true,
+        "viewShown": true,
+        "windowVisible": true,
+        "windowFrame": [
+          0,
+          165,
+          960,
+          540
+        ],
+        "package": "org.yio.museum",
+        "inputType": "0x3002",
+        "initialSelection": [
+          0,
+          0
+        ],
+        "currentSelection": [
+          0,
+          0
+        ]
+      },
+      "afterFirstDigit": {
+        "service": "com.android.inputmethod.latin/.LatinIME",
+        "shown": true,
+        "viewShown": true,
+        "windowVisible": true,
+        "windowFrame": [
+          0,
+          165,
+          960,
+          540
+        ],
+        "package": "org.yio.museum",
+        "inputType": "0x3002",
+        "initialSelection": [
+          0,
+          0
+        ],
+        "currentSelection": [
+          1,
+          1
+        ]
+      },
+      "closed": {
+        "service": "com.android.inputmethod.latin/.LatinIME",
+        "shown": false,
+        "viewShown": true,
+        "windowVisible": false,
+        "windowFrame": [
+          0,
+          165,
+          960,
+          540
+        ],
+        "package": "org.yio.museum",
+        "inputType": "0x3002",
+        "initialSelection": [
+          0,
+          0
+        ],
+        "currentSelection": [
+          1,
+          1
+        ]
+      }
+    }
+  }
+}
