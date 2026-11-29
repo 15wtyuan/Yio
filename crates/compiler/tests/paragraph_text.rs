@@ -217,6 +217,29 @@ fn fractional_font_sizes_survive_rich_text_compilation_and_relayout() {
 }
 
 #[test]
+fn explicit_zero_line_height_overlaps_lines_and_leaves_normal_available() {
+    for value in ["0", "0px"] {
+        let html = format!(
+            "<style>.zero{{line-height:{value}}}.normal{{line-height:normal}}</style>
+            <div><div id='parent' class='zero'><div id='sample'>A<br>B</div></div></div>"
+        );
+        let (mut stage, page) = render_paragraph(&html);
+        let scene = stage.scene.as_ref().unwrap();
+        let parent = scene.find_node_by_id_in_subtree(page, "parent").unwrap();
+        let sample = scene.find_node_by_id_in_subtree(page, "sample").unwrap();
+        let layout = scene.text_layouts[sample.index()].as_ref().unwrap();
+        assert_eq!(layout.lines.len(), 2);
+        assert_eq!(layout.lines[0].y, layout.lines[1].y, "{value}");
+        assert_eq!(scene.get(sample).unwrap().layout_rect.h, 0.);
+        stage.add_class(parent, "normal").unwrap();
+        stage.tick_and_render();
+        let scene = stage.scene.as_ref().unwrap();
+        let layout = scene.text_layouts[sample.index()].as_ref().unwrap();
+        assert!(layout.lines[1].y > 15., "{value}");
+    }
+}
+
+#[test]
 fn packed_paragraph_preserves_breaks_text_and_overflow_style() {
     let component = paragraph(
         "<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>",

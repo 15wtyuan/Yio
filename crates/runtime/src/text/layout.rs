@@ -5,6 +5,7 @@ pub use super::fonts::{Font, FontStack, FontTable, MissingGlyphLog};
 use ttf_parser::Face;
 
 use crate::scene::node::NodeId;
+use crate::style::resolved::LineHeight;
 
 /// 换行判断和字形定位的浮点累加顺序不同。保留少量设计像素容差，防止刚好放下的字形掉到下一行。
 const WRAP_FIT_EPS: f32 = 0.05;
@@ -363,7 +364,7 @@ pub struct TextMeasureCache {
 pub fn text_fingerprint(
     content: &str,
     font_size: f32,
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -377,7 +378,7 @@ pub fn text_fingerprint(
     let mut h = std::collections::hash_map::DefaultHasher::new();
     content.hash(&mut h);
     font_size.to_bits().hash(&mut h);
-    line_height.to_bits().hash(&mut h);
+    hash_line_height(line_height.into(), &mut h);
     letter_spacing.to_bits().hash(&mut h);
     align.hash(&mut h);
     wrap.hash(&mut h);
@@ -400,7 +401,7 @@ pub fn text_fingerprint(
 /// 来源节点也参与哈希，即使文字和样式相同，命中结果仍可能属于不同节点。
 pub fn rich_text_fingerprint(
     runs: &[crate::text::rich::RichRun],
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -461,7 +462,7 @@ pub fn rich_text_fingerprint(
         r.link_id.hash(&mut h);
         r.source.hash(&mut h);
     }
-    line_height.to_bits().hash(&mut h);
+    hash_line_height(line_height.into(), &mut h);
     align.hash(&mut h);
     family.hash(&mut h);
     match mw {
@@ -479,7 +480,7 @@ pub fn rich_text_fingerprint(
 pub fn measure_text(
     content: &str,
     font_size: f32,
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -494,7 +495,7 @@ pub fn measure_text(
     let descent = font.descent(font_size);
 
     let line_h = strut_height(
-        line_height,
+        line_height.into(),
         font_size,
         ascent,
         descent,
@@ -693,13 +694,14 @@ pub fn measure_text(
 pub fn measure_rich_text(
     runs: &[crate::text::rich::RichRun],
     max_width: Option<f32>,
-    base_line_height: f32,
+    base_line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
     stack: &FontStack<'_>,
 ) -> TextLayout {
     use crate::style::resolved::{OverflowWrap, WordBreak};
+    let base_line_height = base_line_height.into();
     let font = stack.primary;
 
     let stack_str_advance = |s: &str, size: f32| width(stack, s, size, letter_spacing, &mut None);
@@ -1221,12 +1223,26 @@ fn is_cjk(ch: char) -> bool {
         || (0x3040..=0x30FF).contains(&c) // 假名
 }
 
-fn strut_height(line_height: f32, size: f32, ascent: f32, descent: f32, line_gap: f32) -> f32 {
-    if line_height > 0.0 {
-        size * line_height
-    } else {
+fn hash_line_height(line_height: LineHeight, state: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    std::mem::discriminant(&line_height).hash(state);
+    if let LineHeight::Multiple(value) | LineHeight::Pixels(value) = line_height {
+        value.to_bits().hash(state);
+    }
+}
+
+fn strut_height(
+    line_height: LineHeight,
+    size: f32,
+    ascent: f32,
+    descent: f32,
+    line_gap: f32,
+) -> f32 {
+    match line_height {
+        LineHeight::Pixels(px) => px,
+        LineHeight::Multiple(scale) => size * scale,
         // Chromium snaps normal line metrics individually before placing the next line.
-        (ascent.round() - descent.round() + line_gap.round()).max(1.0)
+        LineHeight::Normal => (ascent.round() - descent.round() + line_gap.round()).max(1.0),
     }
 }
 

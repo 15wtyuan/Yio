@@ -24,7 +24,7 @@ enum Content {
 pub(super) struct Paragraph {
     content: Content,
     family: Option<String>,
-    line_height: f32,
+    line_height: resolved::LineHeight,
     spacing: f32,
     align: TextAlign,
     wrap: WrapControl,
@@ -221,7 +221,7 @@ pub(super) fn content(
         center_vertically: node.kind == NodeKind::TextField,
         family: style.font_family.clone(),
         ellipsis: layout::Ellipsis::from_style(style),
-        line_height: style.effective_line_height(),
+        line_height: style.text_line_height(),
         spacing: style.letter_spacing,
         align: style.text_align,
     }))

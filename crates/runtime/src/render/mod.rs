@@ -1439,7 +1439,7 @@ fn render_one_node(
                         crate::text::layout::measure_rich_text(
                             &runs,
                             Some(content_w),
-                            s.effective_line_height(),
+                            s.text_line_height(),
                             s.letter_spacing,
                             s.text_align,
                             s.wrap_control(),
@@ -1617,7 +1617,7 @@ fn render_one_node(
                     measure_text(
                         &content,
                         s.font_size,
-                        s.effective_line_height(),
+                        s.text_line_height(),
                         s.letter_spacing,
                         s.text_align,
                         s.wrap_control(),
@@ -1715,7 +1715,7 @@ fn render_one_node(
                 measure_text(
                     &display,
                     s.font_size,
-                    s.effective_line_height(),
+                    s.text_line_height(),
                     s.letter_spacing,
                     s.text_align,
                     crate::style::resolved::control_wrap_control(s),

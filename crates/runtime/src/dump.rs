@@ -104,7 +104,7 @@ pub fn dump_scene_json(scene: &Scene) -> String {
             .and_then(|o| o.as_ref())
             .map(|tl| {
                 let eff = n.style.effective_line_height();
-                let lh = if eff > 0.0 {
+                let lh = if n.style.text_line_height() != crate::style::resolved::LineHeight::Normal {
                     format!("{eff:.2}x")
                 } else {
                     "normal".into()
@@ -261,7 +261,7 @@ fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut
         .and_then(|o| o.as_ref())
     {
         let eff = n.style.effective_line_height();
-        let lh = if eff > 0.0 {
+        let lh = if n.style.text_line_height() != crate::style::resolved::LineHeight::Normal {
             format!("{eff:.2}x")
         } else {
             "normal".into()

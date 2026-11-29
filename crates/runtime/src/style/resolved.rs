@@ -918,7 +918,29 @@ impl Default for ResolvedStyle {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LineHeight {
+    Normal,
+    Multiple(f32),
+    Pixels(f32),
+}
+
+impl From<f32> for LineHeight {
+    fn from(multiplier: f32) -> Self {
+        if multiplier > 0.0 {
+            Self::Multiple(multiplier)
+        } else {
+            Self::Normal
+        }
+    }
+}
+
 impl ResolvedStyle {
+    pub fn text_line_height(&self) -> LineHeight {
+        self.line_height_px
+            .map_or_else(|| self.line_height.into(), LineHeight::Pixels)
+    }
+
     /// 把像素行高换算为相对当前字号的倍数。
     pub fn effective_line_height(&self) -> f32 {
         match self.line_height_px {

@@ -1597,7 +1597,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 match v.parse::<f32>() {
                     Ok(n) if n.is_finite() && n >= 0.0 => {
                         style.line_height = n;
-                        style.line_height_px = None;
+                        // Zero has the same inherited length for every font size; None + 0 denotes normal.
+                        style.line_height_px = (n == 0.0).then_some(0.0);
                         true
                     }
                     _ => false,

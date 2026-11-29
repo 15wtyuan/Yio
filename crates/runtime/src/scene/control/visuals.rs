@@ -93,7 +93,7 @@ pub fn measure_text_controls(scene: &mut Scene, fonts: &crate::text::layout::Fon
         let layout = crate::text::layout::measure_text(
             &display,
             s.font_size,
-            s.effective_line_height(),
+            s.text_line_height(),
             s.letter_spacing,
             s.text_align,
             crate::style::resolved::control_wrap_control(s),
