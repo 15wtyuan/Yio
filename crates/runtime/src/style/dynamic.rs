@@ -270,35 +270,13 @@ use crate::scene::node::{ControlState, NodeKind};
 pub fn compound_matches_node(c: &Compound, node_id: NodeId, scene: &Scene) -> bool {
     let node = scene.get_live(node_id, "dynamic/compound_matches_node");
     if let Some(t) = &c.tag {
-        // 优先使用保留的自定义标签名，其余节点按宿主 HTML 元素匹配。
-        let kind_tag = match node.custom_tag.as_deref() {
-            Some(tag) => tag,
-            None => match node.kind {
-                NodeKind::Container => "div",
-                NodeKind::Button => "button",
-                NodeKind::Image => "img",
-                NodeKind::LineBreak => "br",
-                NodeKind::TextNode | NodeKind::TextElement => "span",
-                NodeKind::TextArea => "textarea",
-                NodeKind::Dropdown => "select",
-                NodeKind::OptionItem => "option",
-                NodeKind::ListItem => "li",
-                NodeKind::ListView => "ul",
-                NodeKind::Slot => "slot",
-                NodeKind::Template => "template",
-                NodeKind::TabList => "div",
-                NodeKind::Tab => "button",
-                NodeKind::Tree | NodeKind::TreeItem => "div",
-                NodeKind::Link => "a",
-                NodeKind::TextField
-                | NodeKind::NumberField
-                | NodeKind::Slider
-                | NodeKind::Toggle
-                | NodeKind::RadioButton => "input",
-                NodeKind::ProgressBar => "progress",
+        let kind_tag = node
+            .custom_tag
+            .as_deref()
+            .unwrap_or_else(|| match node.kind {
                 NodeKind::CustomElement => "div",
-            },
-        };
+                kind => crate::scene::node::kind_to_html_tag(kind),
+            });
         if kind_tag != t.as_str() {
             return false;
         }

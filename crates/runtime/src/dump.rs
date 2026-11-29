@@ -1,4 +1,5 @@
 //! 整树 JSON dump（调试用）。
+pub use crate::scene::node::kind_to_html_tag;
 use crate::scene::node::{Node, NodeId, NodeKind, Scene};
 
 pub fn json_escape(s: &str) -> String {
@@ -15,36 +16,6 @@ pub fn json_escape(s: &str) -> String {
         }
     }
     out
-}
-
-/// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
-pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
-    match k {
-        NodeKind::LineBreak => "br",
-        NodeKind::Container => "div",
-        NodeKind::TextNode => "#text",
-        NodeKind::TextElement => "span",
-        NodeKind::Button => "button",
-        NodeKind::Image => "img",
-        NodeKind::TextField
-        | NodeKind::NumberField
-        | NodeKind::Slider
-        | NodeKind::Toggle
-        | NodeKind::RadioButton => "input",
-        NodeKind::TextArea => "textarea",
-        NodeKind::Dropdown => "select",
-        NodeKind::OptionItem => "option",
-        NodeKind::ProgressBar => "progress",
-        NodeKind::ListView => "ul",
-        NodeKind::ListItem => "li",
-        NodeKind::Slot => "slot",
-        NodeKind::CustomElement => "custom",
-        NodeKind::Template => "template",
-        NodeKind::TabList => "div",
-        NodeKind::Tab => "button",
-        NodeKind::Tree | NodeKind::TreeItem => "div",
-        NodeKind::Link => "a",
-    }
 }
 
 pub const ALL_NODE_KINDS: &[NodeKind] = &[

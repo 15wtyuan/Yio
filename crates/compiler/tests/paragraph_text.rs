@@ -141,6 +141,52 @@ fn aligned_glyphs_and_link_hits_follow_the_final_content_box() {
 }
 
 #[test]
+fn tag_selectors_style_elements_and_bare_text_inherits_its_parent() {
+    let html = "<style>.copy{color:#0000ff}.changed{color:#00ffff}
+        span{color:#ff0000}span span{color:#00ff00}a{color:#ffff00}
+        div[role=switch]{color:#ff00ff}</style><div>
+        <div id='line' class='copy'>Bare <span>Span <span>Nested</span></span> Tail <a href='look'>Link</a></div>
+        <div id='choice' role='switch' aria-checked='false'>Choice</div></div>";
+    let (mut stage, page) = render_paragraph(html);
+    let line = stage
+        .scene
+        .as_ref()
+        .unwrap()
+        .find_node_by_id_in_subtree(page, "line")
+        .unwrap();
+    for parent_color in [[0., 0., 1., 1.], [0., 1., 1., 1.]] {
+        let scene = stage.scene.as_ref().unwrap();
+        let layout = scene.text_layouts[line.index()].as_ref().unwrap();
+        let glyph_runs: Vec<_> = layout.lines[0]
+            .runs
+            .iter()
+            .map(|run| {
+                let label: String = run
+                    .glyphs
+                    .iter()
+                    .map(|g| char::from_u32(g.codepoint).unwrap())
+                    .collect();
+                (label.trim().to_owned(), run.color)
+            })
+            .collect();
+        assert_eq!(
+            glyph_runs,
+            [
+                ("Bare".to_owned(), parent_color),
+                ("Span".to_owned(), [1., 0., 0., 1.]),
+                ("Nested".to_owned(), [0., 1., 0., 1.]),
+                ("Tail".to_owned(), parent_color),
+                ("Link".to_owned(), [1., 1., 0., 1.]),
+            ]
+        );
+        let choice = scene.find_node_by_id_in_subtree(page, "choice").unwrap();
+        assert_eq!(scene.get(choice).unwrap().style.color, [1., 0., 1., 1.]);
+        stage.add_class(line, "changed").unwrap();
+        stage.tick_and_render();
+    }
+}
+
+#[test]
 fn packed_paragraph_preserves_breaks_text_and_overflow_style() {
     let component = paragraph(
         "<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>",

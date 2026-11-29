@@ -107,6 +107,36 @@ pub enum NodeKind {
     LineBreak,
 }
 
+/// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
+pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
+    match k {
+        NodeKind::LineBreak => "br",
+        NodeKind::Container => "div",
+        NodeKind::TextNode => "#text",
+        NodeKind::TextElement => "span",
+        NodeKind::Button => "button",
+        NodeKind::Image => "img",
+        NodeKind::TextField
+        | NodeKind::NumberField
+        | NodeKind::Slider
+        | NodeKind::Toggle
+        | NodeKind::RadioButton => "input",
+        NodeKind::TextArea => "textarea",
+        NodeKind::Dropdown => "select",
+        NodeKind::OptionItem => "option",
+        NodeKind::ProgressBar => "progress",
+        NodeKind::ListView => "ul",
+        NodeKind::ListItem => "li",
+        NodeKind::Slot => "slot",
+        NodeKind::CustomElement => "custom",
+        NodeKind::Template => "template",
+        NodeKind::TabList => "div",
+        NodeKind::Tab => "button",
+        NodeKind::Tree | NodeKind::TreeItem => "div",
+        NodeKind::Link => "a",
+    }
+}
+
 impl NodeKind {
     /// 输入包保存枚举编号，新增类型必须追加到末尾。
     pub fn from_u8(b: u8) -> Option<NodeKind> {
