@@ -175,11 +175,11 @@ pub fn parse_four(s: &str) -> Option<[f32; 4]> {
         .split_ascii_whitespace()
         .map(parse_border_width)
         .collect::<Option<_>>()?;
-    match widths.as_slice() {
-        &[a] => Some([a; 4]),
-        &[a, b] => Some([a, b, a, b]),
-        &[a, b, c] => Some([a, b, c, b]),
-        &[a, b, c, d] => Some([a, b, c, d]),
+    match *widths.as_slice() {
+        [a] => Some([a; 4]),
+        [a, b] => Some([a, b, a, b]),
+        [a, b, c] => Some([a, b, c, b]),
+        [a, b, c, d] => Some([a, b, c, d]),
         _ => None,
     }
 }
