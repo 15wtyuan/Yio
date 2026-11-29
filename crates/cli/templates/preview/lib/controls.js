@@ -4,13 +4,18 @@ function wireSliders() {
     const thumb = slider.querySelector('[data-slot="thumb"]');
     if (!fill && !thumb) return;
 
-    const number = (name, fallback) => Number(slider.getAttribute(name) ?? fallback);
-    const read = () => ({
-      min: number('aria-valuemin', 0), max: number('aria-valuemax', 100),
-      step: number('data-step', 0), val: number('aria-valuenow', 0),
-    });
+    const number = (name, fallback) => {
+      const raw = slider.getAttribute(name);
+      return raw?.trim() && Number.isFinite(Number(raw)) ? Number(raw) : fallback;
+    };
+    const read = () => {
+      const min = number('aria-valuemin', 0), max = Math.max(min, number('aria-valuemax', 100));
+      const val = Math.max(min, Math.min(max, number('aria-valuenow', 0)));
+      return {min, max, val, step: number('data-step', 1)};
+    };
     const render = () => {
       const s = read();
+      if (slider.getAttribute('aria-valuenow') !== String(s.val)) slider.setAttribute('aria-valuenow', String(s.val));
       const pct = s.max > s.min ? (s.val - s.min) / (s.max - s.min) : 0;
       if (fill) fill.style.width = pct * 100 + '%';
       if (thumb) {

@@ -305,25 +305,12 @@ pub(crate) fn extract_control_init(
                 indeterminate,
             })
         }
-        NodeKind::Slider => attr(el, "aria-valuenow")
-            .and_then(|v| v.parse::<f32>().ok())
-            .map(|value| {
-                let min = attr(el, "aria-valuemin")
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(0.0);
-                let max = attr(el, "aria-valuemax")
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(100.0);
-                let step = attr(el, "data-step")
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(1.0);
-                ControlInit::Slider {
-                    value,
-                    min,
-                    max,
-                    step,
-                }
-            }),
+        NodeKind::Slider => Some(ControlInit::slider_from_attrs(|name| {
+            el.attributes
+                .iter()
+                .find(|attr| attr.name == name)
+                .map(|attr| attr.value.as_str())
+        })),
         NodeKind::Toggle => Some(ControlInit::Toggle {
             checked: bool_attr(el, "aria-checked"),
         }),

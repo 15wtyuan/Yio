@@ -90,6 +90,23 @@ pub enum ControlInit {
     },
 }
 
+impl ControlInit {
+    pub fn slider_from_attrs<'a>(attr: impl Fn(&str) -> Option<&'a str>) -> Self {
+        let number = |name, default| {
+            attr(name)
+                .and_then(|v| v.parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(default)
+        };
+        Self::Slider {
+            value: number("aria-valuenow", 0.0),
+            min: number("aria-valuemin", 0.0),
+            max: number("aria-valuemax", 100.0),
+            step: number("data-step", 1.0),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct TemplateNode {
     pub kind: NodeKind,

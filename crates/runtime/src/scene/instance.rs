@@ -63,7 +63,18 @@ impl Scene {
             root || source.component_scope || source.kind == NodeKind::Template,
         );
         flags.set(NodeFlags::HOST_IN_PARENT_SCOPE, source.component_scope);
-        let id = self.spawn(node, source.control_init.as_ref());
+        // Older packages omitted Slider state when aria-valuenow was absent, but kept its attributes.
+        let slider =
+            (source.kind == NodeKind::Slider && source.control_init.is_none()).then(|| {
+                ControlInit::slider_from_attrs(|name| {
+                    source
+                        .attrs
+                        .iter()
+                        .find(|(key, _)| key == name)
+                        .map(|(_, value)| value.as_str())
+                })
+            });
+        let id = self.spawn(node, source.control_init.as_ref().or(slider.as_ref()));
         if let Some(text) = &source.content {
             self.text_contents.insert(id, text.clone());
         }

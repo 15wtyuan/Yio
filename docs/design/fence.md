@@ -122,6 +122,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 
 - **progressbar**：`aria-valuenow`/`aria-valuemin`/`aria-valuemax`（缺省 min=0/max=100）。填充比例按 ARIA 语义 `(value-min)/(max-min)`（min=0 时与 value/max 等价）；运行时合成 `aria-valuemin` 镜像（改 min 后属性选择器同拍生效）。
 - **spinbutton**（NumberField）：`aria-valuenow`/`aria-valuemin`/`aria-valuemax` + `data-step`。
+- 滑块的默认范围为 0 到 100，初值为范围内最接近 0 的值。缺省步长为 1；`data-step="0"` 允许连续取值。
 - 原生输入框使用 `placeholder`、`maxlength` 和布尔属性 `readonly`。单行框读取 `value`，多行框读取标签内容。最大长度按 UTF-16 码元计算，0 表示不能输入。spinbutton 的编辑设置使用 `aria-placeholder`、`data-maxlength` 和 `aria-readonly`。
 - **radio** 分组用 `data-name`：ARIA 无「radio 组名」属性（标准靠 radiogroup 容器/相邻性表达），用 `data-*` 私有承载；同 `data-name` 自动互斥。
 
