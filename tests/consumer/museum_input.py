@@ -36,6 +36,16 @@ def browser_inputs(page, url, directory):
     page.screenshot(path=directory / "I02.png")
     page.locator("#reset").click()
     record("reset")
+    original_size = page.viewport_size
+    page.set_viewport_size({"width": 960, "height": 436})
+    scroll = page.locator(".sheet").evaluate("e => {e.scrollTop=e.scrollHeight; return e.scrollTop}")
+    assert scroll >= 48, scroll
+    box = memo.bounding_box()
+    page.mouse.click(box["x"] + 200, box["y"] + 44)
+    page.keyboard.insert_text("你")
+    record("scrolled-candidate")
+    page.screenshot(path=directory / "I02-scrolled.png")
+    page.set_viewport_size(original_size)
     (directory / "I02.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -46,6 +56,7 @@ def compare_inputs(directory, common):
         ("initial", "", initial), ("full", "😀", initial), ("replaced", "中", initial),
         ("narrow", "中", initial), ("candidate", "中", initial + "你"),
         ("newline", "中", initial + "你\n"), ("reset", "", initial),
+        ("scrolled-candidate", "", initial + "你"),
     ]:
         length = len(text.encode("utf-16-le")) // 2
         breaks = memo.count("\n")

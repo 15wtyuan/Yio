@@ -60,6 +60,22 @@ public partial class Museum
             throw new IOException("Cannot save the text input specimen");
         await ClickNode("reset");
         await Record("reset");
+        var originalSize = GetWindow().Size;
+        GetWindow().Size = new Vector2I(960, 436);
+        stage.SetAdaptMode("fit-width");
+        await Frames(8);
+        page.ScrollTo(new Yio.YioVector2(0, 1000), Yio.ScrollBehavior.Instant);
+        await Frames();
+        if (page.ScrollPos.Y < 48)
+            throw new System.InvalidOperationException("I02 must be scrolled before tapping its second line");
+        var box = page.Get<Yio.TextArea>("sample").Geometry.WorldRect;
+        await TapAt(stage.ToViewport(new Vector2(box.X + 200, box.Y + 44)));
+        await InputKey(Key.None, '你');
+        await Record("scrolled-candidate");
+        using var scrolled = GetViewport().GetTexture().GetImage();
+        if (scrolled.SavePng(Path.Combine(directory, "I02-scrolled.png")) != Error.Ok)
+            throw new IOException("Cannot save the scrolled textarea");
+        GetWindow().Size = originalSize;
         File.WriteAllText(Path.Combine(directory, "I02.json"), JsonSerializer.Serialize(result));
     }
 }
