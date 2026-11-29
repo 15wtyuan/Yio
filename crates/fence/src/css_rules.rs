@@ -1079,6 +1079,15 @@ mod tests {
                 == DiagnosticCode::FenceBadCssValue
                 && diagnostic.message.contains("missing }")
                 && diagnostic.location.line == 2));
+            let page = crate::parse_template_with_css(
+                r#"<link rel="stylesheet" href="theme.css"><div></div>"#,
+                "ui/screen.html",
+                &|_| Some(format!(".ok {{ opacity:1 }}\n{css}")),
+            );
+            assert!(page.diagnostics.iter().any(|diagnostic| diagnostic.code
+                == DiagnosticCode::FenceBadCssValue
+                && diagnostic.location.file == "ui/theme.css"
+                && diagnostic.location.line == 2));
         }
     }
 
