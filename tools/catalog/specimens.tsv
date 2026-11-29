@@ -2,7 +2,7 @@ id	title	legacy	keywords	action	expected
 S01	文档外壳与节点	home		从独立工作区打开含外链 CSS 与内联样式的页面，读取树并改动节点 ID。	壳标签只负责文档；运行时可找到唯一节点并显示对应规则。重复 ID 和未知标签可定位。
 S02	选择器、状态与层叠	runtime-css		切换父级类，比较直接子级、嵌套节点和行内覆盖，再在按钮上悬停、按下或聚焦。	只有 A 变金。第二项呈紫色，禁用按钮呈灰色，首项能分别显示悬停、按下与焦点状态。
 S03	自定义属性与回退	runtime-css		切换祖先主题变量，在子树覆盖并移除；另构建变量循环。	命中子树使用就近定义，缺失时采用 fallback；兄弟子树不变，静态循环有源码位置。
-S04	属性选择器	runtime-css	[attr] [attr=value] [data-rarity] data-rarity --tone aria-label aria-pressed 属性存在 属性等值	切换父级的类，同一排标尺比较存在、等值和缺省。	起点都是 30 px。切换后，空值与 false 为 60 px，省略属性仍为 30 px，其余填满 100 px。再次切换应全部归位。
+S04	属性选择器	runtime-css	[attr] [attr=value] [data-rarity] data-rarity --tone aria-label aria-pressed [id] [class] [disabled] [tabindex] [draggable] 属性存在 属性等值	切换父级类比较上方标尺，向下核对五种 HTML 属性在省略、存在和等值时的条长。	上方初始 30 px，切换后空值与 false 为 60 px，省略仍为 30 px，其他为 100 px。再次切换全部归位。下方五行依次为 16、44、72 px。
 S05	运行时换肤	runtime-css	运行时样式表 StyleSheet.Add StyleSheet.Clear 局部变量 换肤	在同一份规则上叠加局部变量，逐层撤回。	最后加入的颜色会同时改变两张色票。A 的局部覆盖让它变紫，边宽增至 6 px，白块变为半透明圆。清掉规则后 B 回蓝色，移除局部变量后 A 回薄荷色。
 L01	尺寸与盒模型	lab#2 lab#3		给 240px 盒加两侧 16px 内边距和 2px 边框；切换盒模型、上下限和纵横比。	两种外宽分别为 276px、240px；根外框跟随视口，长短子项受对应上下限约束。
 L02	Flex 排列	lab#1		给有自由空间的两行彩块切换方向、排列、换行、双轴间距和子项 grow/shrink/basis/order。	方块位置和尺寸随设置变化，align-self:auto 跟随父项，显式按钮行仅在声明 wrap 时换行。

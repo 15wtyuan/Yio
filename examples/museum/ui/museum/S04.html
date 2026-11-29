@@ -13,6 +13,19 @@
     .variant .bar[--tone="gold"], .variant .bar[aria-label="seal"] { width:100px; }
     .variant .bar[aria-pressed="true"] { width:100px; }
     .variant .bar[aria-pressed="false"] { width:60px; }
+    .fields { display:flex; flex-direction:column; gap:4px; flex-shrink:0; margin:0 28px; padding:16px 22px; background-color:#e1e6da; }
+    .fields-title { font-size:20px; font-weight:700; }
+    .field-row { display:flex; flex-direction:row; align-items:center; gap:12px; }
+    .field-name { width:190px; }
+    .field-header { color:#48624f; font-size:14px; }
+    .field-column, .field-row > div, .field-row > button { width:118px; }
+    .field-row > div, .field-row > button { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; height:34px; padding:0; background-color:#e1e6da; color:#20342f; font-size:15px; }
+    .meter { width:16px; height:5px; background-color:#3d7657; }
+    .by-id > [id] > .meter, .by-class > [class] > .meter, .by-disabled > [disabled] > .meter,
+    .by-tab > [tabindex] > .meter, .by-drag > [draggable] > .meter { width:44px; }
+    .by-id > [id="seal"] > .meter, .by-class > [class="rare"] > .meter,
+    .by-disabled > [disabled="disabled"] > .meter, .by-tab > [tabindex="-1"] > .meter,
+    .by-drag > [draggable="false"] > .meter { width:72px; }
   </style>
 </head><body><div class="sheet">
   <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">结构与样式 / S04</span></div>
@@ -28,5 +41,21 @@
     <div class="row"><span class="name">省略属性</span><div class="track"><div class="bar" id="absent"></div></div></div>
   </div></div>
   <div class="controls"><button class="action" id="variant">切换父级类</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>起点都是 30 px。切换后，空值与 false 为 60 px，省略属性仍为 30 px，其余填满 100 px。再次切换应全部归位。</div><div class="source">ui/museum/S04.html</div></div>
+  <div class="notes"><div>起点都是 30 px。切换后，空值与 false 为 60 px，省略属性仍为 30 px，其余填满 100 px。再次切换应全部归位。</div></div>
+  <div class="fields" id="field-matrix">
+    <div class="fields-title">五种 HTML 属性的存在与取值</div>
+    <div>每行从左到右的条长应为 16、44、72 px。条上方是元素实际写入的值。</div>
+    <div class="field-row field-header"><span class="field-name">等值选择器</span><span class="field-column">省略属性</span><span class="field-column">仅命中存在</span><span class="field-column">命中等值</span></div>
+    <div class="field-row by-id"><span class="field-name">[id="seal"]</span>
+      <div><span>—</span><span class="meter" id="id-missing"></span></div><div id="coin"><span>coin</span><span class="meter" id="id-present"></span></div><div id="seal"><span>seal</span><span class="meter" id="id-equal"></span></div></div>
+    <div class="field-row by-class"><span class="field-name">[class="rare"]</span>
+      <div><span>—</span><span class="meter" id="class-missing"></span></div><div class="common"><span>common</span><span class="meter" id="class-present"></span></div><div class="rare"><span>rare</span><span class="meter" id="class-equal"></span></div></div>
+    <div class="field-row by-disabled"><span class="field-name">[disabled="disabled"]</span>
+      <button><span>—</span><span class="meter" id="disabled-missing"></span></button><button disabled><span>空字符串</span><span class="meter" id="disabled-present"></span></button><button disabled="disabled"><span>disabled</span><span class="meter" id="disabled-equal"></span></button></div>
+    <div class="field-row by-tab"><span class="field-name">[tabindex="-1"]</span>
+      <div><span>—</span><span class="meter" id="tab-missing"></span></div><div tabindex="0"><span>0</span><span class="meter" id="tab-present"></span></div><div tabindex="-1"><span>-1</span><span class="meter" id="tab-equal"></span></div></div>
+    <div class="field-row by-drag"><span class="field-name">[draggable="false"]</span>
+      <div><span>—</span><span class="meter" id="drag-missing"></span></div><div draggable="true"><span>true</span><span class="meter" id="drag-present"></span></div><div draggable="false"><span>false</span><span class="meter" id="drag-equal"></span></div></div>
+  </div>
+  <div class="notes"><div class="source">ui/museum/S04.html</div></div>
 </div></body></html>
