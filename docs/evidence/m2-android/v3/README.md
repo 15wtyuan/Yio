@@ -22,3 +22,14 @@ Android 16 / API 36，x86_64，960 × 540，使用 Fcitx 5 拼音。覆盖安装
 | I06、I07 手势与对话框 | I06 核对 11 组画面和计数，包含按下、捕获、取消与方向键重复。I07 运行 21 步，检查模态焦点、确认、取消和非模态输入。[I06 键盘读数](emulator-input/I06-12.png) · [I07 确认后焦点](emulator-input/I07-12.png) |
 | A01–A04 动效 | A01 取得 7 组变换和命中结果，A02 取得 5 组过渡结果，A03 取得 10 组关键帧与事件结果。A04 采样三层卡面彩色、过渡、变灰及反向恢复，并检查组透明度。[半程](emulator-input/A04-mid.png) · [灰阶](emulator-input/A04-gray.png) · [恢复](emulator-input/A04-reversed.png) |
 | S02、P04 | S02 检查选择、复位和退后台返回。P04 检查初态、加宽、加高、填心、留空及复位的采样和按钮计数。 |
+
+## 模拟器 5560 · 目录、绘制与工程验收
+
+第二台 Android 16 / API 36 x86_64 模拟器以 960 × 540 运行同一 APK，GPU 为 RTX 5080 的 Android Emulator OpenGL ES 转译器。触摸打开全部 39 个标本，每一页的标题与浏览器逐一对照。[设备与逐项读数](emulator-host/android.json) · [触点](emulator-host/touches.json) · [应用日志](emulator-host/godot.log)
+
+| 标本 | 验收所得 |
+| --- | --- |
+| L04、L05 | 四条视口标尺分别为 240、135、135、240 px。模拟器启用顶端刘海时，系统上边距 72 px，切片上沿实绘 72 px。两扇独立滚动窗口及翻页吸附共核对 18 个吸附操作步骤。[切片](emulator-host/L04-cutout-insets.png) · [翻页](emulator-host/L05-snap-10.png) |
+| P04、H03 | 九宫格六态核对四角、中心和点击计数。H03 的两个 shader 实例检查初态、调色、释放和重绑。圆角内外及读数字形对上桌面 Godot 的参照，四态各卡最大单通道差为 1。[九宫格填心](emulator-host/P04-filled.png) · [调色](emulator-host/H03-tinted.png) · [释放](emulator-host/H03-released.png) |
+| E04 | 退后台再回到应用，后台和恢复次数从 0 分别变成 1，页面标记保持为 1。读出的资源包摘要与构建清单一致。[恢复后画面](emulator-host/E04-resumed.png) |
+| E05 | 每组采样 120 帧，500 个血条、万行列表、分组滤镜的 P95 依次为 20.726、27.711、19.330 ms。离场后节点数回到 41，剩余世界绑定为 0。[360 个原始帧时](emulator-host/E05-raw.json) · [设备结果](emulator-host/E05-profile.png) |
