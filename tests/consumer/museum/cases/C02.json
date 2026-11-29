@@ -1,0 +1,8 @@
+[
+  {"click":"clone-row","checks":[]},
+  {"click":"clone-row","checks":[{"id":"order","text":"1 · 2"},{"id":"rack","at":[2,12],"color":"506b60"},{"id":"rack","at":[2,48],"color":"70aed4"}]},
+  {"mouse":["move","rack",12,47],"checks":[{"id":"rack","at":[12,37],"color":"f4bd54"},{"id":"rack","at":[12,1],"color":"506b60"}]},
+  {"click":"remove-row","checks":[{"id":"order","text":"2"},{"id":"rack","at":[2,12],"color":"506b60"}]},
+  {"mouse":["move","rack",12,12],"checks":[{"id":"rack","at":[12,1],"color":"f4bd54"}]},
+  {"tap":["rack",12,12],"checks":[{"id":"readout","text":"点击 1 · 2"}]}
+]

@@ -7,11 +7,12 @@
   .rack > button:nth-child(odd) { background-color:#80b6a0; }
   .rack > button:nth-child(even) { background-color:#70aed4; }
   .rack > button:nth-child(3n+2) { border-color:#f4bd54; }
+  .rack > button:hover { border-top:4px solid #ef896b; }
 </style></head><body><div class="sheet">
   <div class="mast"><button class="link" id="open-C02">返回模板</button><span class="folio">组件与动态数据 / C02</span></div>
   <div class="intro"><div class="heading">顺序与身份</div><div class="caption">移动同一行节点，观察序号样式与原有点击订阅。</div></div>
   <div class="work"><div class="rack" id="rack"><button id="A">A</button><button id="B">B</button><button id="C">C</button><button id="D">D</button><button id="E">E</button></div>
     <span id="order">A · B · C · D · E</span><span id="clicks">A 点击 0</span></div>
   <div class="controls"><button class="action" id="rotate">末项移到首位</button><button class="link" id="swap">首尾交换</button><button class="link" id="park">摘下 / 插回 A</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>奇数位为薄荷色，偶数位为蓝色。第 2、5 位有金边。再次点击“摘下 / 插回 A”会把 A 插回第 2 位，A 的点击计数继续累加。</div><div class="source">ui/museum/C02_order.html · MuseumClones.cs</div></div>
+  <div class="notes"><div>奇数位为薄荷色，偶数位为蓝色。第 2、5 位有金边。摘下再插回 A，点击计数继续累加。鼠标移到任一位置时，只有该按钮的顶边变珊瑚色。</div><div class="source">ui/museum/C02_order.html · MuseumClones.cs</div></div>
 </div></body></html>

@@ -5,5 +5,7 @@
   {"click":"swap","checks":[{"id":"order","text":"D · A · B · C · E"},{"id":"D","at":[2,12],"color":"506b60"},{"id":"E","at":[2,12],"color":"f4bd54"}]},
   {"click":"park","checks":[{"id":"order","text":"D · B · C · E"},{"id":"B","at":[2,12],"color":"f4bd54"},{"id":"E","at":[8,8],"color":"70aed4"},{"id":"E","at":[2,12],"color":"506b60"}]},
   {"click":"park","checks":[{"id":"order","text":"D · A · B · C · E"},{"id":"A","at":[8,8],"color":"70aed4"},{"id":"A","at":[2,12],"color":"f4bd54"}]},
-  {"click":"A","checks":[{"id":"clicks","text":"A 点击 2"}]}
+  {"click":"A","checks":[{"id":"clicks","text":"A 点击 2"}]},
+  {"mouse":["move","A",12,12],"checks":[{"id":"A","at":[12,1],"color":"ef896b"},{"id":"A","at":[2,12],"color":"f4bd54"}]},
+  {"mouse":["move","D",12,12],"checks":[{"id":"A","at":[12,1],"color":"f4bd54"},{"id":"D","at":[12,1],"color":"ef896b"}]}
 ]
