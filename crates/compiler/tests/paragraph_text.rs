@@ -96,6 +96,51 @@ fn flexible_paragraph_can_only_shrink_past_an_unbroken_word_when_css_allows_it()
 }
 
 #[test]
+fn aligned_glyphs_and_link_hits_follow_the_final_content_box() {
+    let html = "<style>.column{display:flex;flex-direction:column;align-items:center;width:300px}
+        .right{text-align:right}.center{text-align:center}.fixed{width:120px}
+        .padded{box-sizing:border-box;width:180px;padding:0 10px;border:2px solid #000}</style>
+        <div class='column'>
+            <div id='auto-right' class='right'><a href='look'>Right</a></div>
+            <div id='auto-center' class='center'>Tooltip</div>
+            <div id='fixed-right' class='right fixed'>Right</div>
+            <div id='fixed-center' class='center fixed'>Tooltip</div>
+            <div id='inset' class='right padded'>Right</div>
+        </div>";
+    let (mut stage, page) = render_paragraph(html);
+    for parent_width in [300., 240.] {
+        stage
+            .set_inline_override(page, &format!("width:{parent_width}px"))
+            .unwrap();
+        stage.tick_and_render();
+        let scene = stage.scene.as_ref().unwrap();
+        for (name, align) in [
+            ("auto-right", 1.),
+            ("auto-center", 0.5),
+            ("fixed-right", 1.),
+            ("fixed-center", 0.5),
+            ("inset", 1.),
+        ] {
+            let id = scene.find_node_by_id_in_subtree(page, name).unwrap();
+            let width = scene.get(id).unwrap().layout_rect.w;
+            let inset = if name == "inset" { 24. } else { 0. };
+            let layout = scene.text_layouts[id.index()].as_ref().unwrap();
+            let line = &layout.lines[0];
+            if name.starts_with("auto") {
+                assert!((width - line.width).abs() < 0.1, "{name}: {width}");
+            }
+            let expected = (width - inset - line.width) * align;
+            let glyph_x = line.runs[0].glyphs[0].x;
+            assert!(
+                (glyph_x - expected).abs() < 0.1,
+                "{name}: {glyph_x} != {expected}"
+            );
+            assert!((layout.run_rects[0].x - expected).abs() < 0.1, "{name}");
+        }
+    }
+}
+
+#[test]
 fn packed_paragraph_preserves_breaks_text_and_overflow_style() {
     let component = paragraph(
         "<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>",
