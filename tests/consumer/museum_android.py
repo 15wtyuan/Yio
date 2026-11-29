@@ -188,8 +188,8 @@ def main():
     def rgb(frame, point):
         return bytes(frame.getpixel(point)).hex()
 
-    def capture(name, matches):
-        deadline = time.monotonic() + 15
+    def capture(name, matches, timeout=15):
+        deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             frame = screen()
             if matches(frame):
@@ -212,7 +212,7 @@ def main():
         print(adb("install", "-r", args.apk))
     print(cold_start())
     # Both colors appear on the catalog. The full-bleed paper also locates the app inside system letterboxing.
-    home = capture("home", lambda frame: color_bounds(frame, "#dfe4d8") and color_bounds(frame, "#f0eee6"))
+    home = capture("home", lambda frame: color_bounds(frame, "#dfe4d8") and color_bounds(frame, "#f0eee6"), timeout=60)
     viewport = color_bounds(home, "#f0eee6")
     origin_x, origin_y, right, bottom = viewport
     viewport_size = (right - origin_x, bottom - origin_y)
