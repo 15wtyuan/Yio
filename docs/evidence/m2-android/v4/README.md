@@ -33,3 +33,7 @@ Android 16 / API 36，x86_64，960 × 540。版本 4 覆盖安装版本 3 后，
 | P04、A04、H03 | 九宫格六态核对颜色与计数，A04 检查整组变灰与折返。H03 两个 shader 实例分别采样初态、调色、释放和重绑，均与同版桌面帧比较，每张卡最大单通道差为 1。[填心](emulator-host/P04-filled.png) · [调色](emulator-host/H03-tinted.png) · [释放](emulator-host/H03-released.png) |
 | E04 | 应用退后台再返回后，标记仍为 1，后台和恢复计数各增加 1。运行时资源包摘要与 APK 中的字节一致。[恢复后画面](emulator-host/E04-resumed.png) |
 | E05 | 500 个血条、万行列表和分组滤镜各采样 120 帧，P95 依次为 35.113、49.148、31.957 ms。离场后节点回到 41，世界绑定归零。[360 个原始帧时](emulator-host/E05-raw.json) · [设备读数](emulator-host/E05-profile.png) |
+
+### 非整数缩放回归
+
+在同一台 5560 模拟器上将视口设为 2856 × 1303，设计宽度 960 对应 2.975 倍缩放。Android 报告顶端刘海 174 px，Godot 宿主读出的安全矩形为 `(0, 174, 2856, 1129)`，L04 切片上沿实绘 174 px。四条标尺实测 714、325、325、714 px，对应连续坐标中的 714、325.75、325.75、714 px。[Android 窗口读数](emulator-scaled/os-insets.txt) · [宿主日志](emulator-scaled/godot.log) · [几何与颜色读数](emulator-scaled/android.json) · [25vh 标尺](emulator-scaled/L04-vh.png) · [安全区切片](emulator-scaled/L04-device-insets.png)
