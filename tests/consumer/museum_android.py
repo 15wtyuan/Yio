@@ -333,9 +333,15 @@ def main():
                     if state == "selected":
                         original_pid = adb("shell","pidof","org.yio.museum")
                         adb("shell","input","keyevent","KEYCODE_HOME")
-                        background = adb("shell","dumpsys","activity","activities")
-                        assert any("topResumedActivity" in line and "org.yio.museum" not in line
-                                   for line in background.splitlines()), "App did not enter background"
+                        deadline = time.monotonic() + 12
+                        while True:
+                            activities = adb("shell", "dumpsys", "activity", "activities")
+                            foreground = re.findall(r"topResumedActivity=ActivityRecord\{[^\n]*?\bu\d+\s+([\w.]+)/", activities)
+                            if foreground and "org.yio.museum" not in foreground:
+                                break
+                            if time.monotonic() >= deadline:
+                                raise AssertionError(f"App did not enter background; resumed packages: {foreground}")
+                            time.sleep(.15)
                         adb("shell","am","start","-W","-a","android.intent.action.MAIN",
                             "-c","android.intent.category.LAUNCHER","-p","org.yio.museum")
                         assert adb("shell","pidof","org.yio.museum") == original_pid, "App restarted on resume"
