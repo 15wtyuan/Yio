@@ -64,7 +64,16 @@ pub(crate) fn selector_matches_node(
     tree: &IrTree,
     index: usize,
 ) -> bool {
-    fn matches(tree: &IrTree, id: IrNodeId, chain: &[Compound]) -> bool {
+    selector_matches_in_scope(selector, tree, index, None)
+}
+
+pub(crate) fn selector_matches_in_scope(
+    selector: &ParsedSelector,
+    tree: &IrTree,
+    index: usize,
+    scope: Option<usize>,
+) -> bool {
+    fn matches(tree: &IrTree, id: IrNodeId, chain: &[Compound], scope: Option<usize>) -> bool {
         let Some((current, prefix)) = chain.split_last() else {
             return false;
         };
@@ -77,12 +86,12 @@ pub(crate) fn selector_matches_node(
         if prefix.is_empty() {
             return true;
         }
-        let parent = tree.nodes[id.0].parent;
+        let parent = |id: IrNodeId| tree.nodes[id.0].parent.filter(|_| Some(id.0) != scope);
         match current.combinator {
-            Combinator::Child => parent.is_some_and(|p| matches(tree, p, prefix)),
-            Combinator::Descendant => std::iter::successors(parent, |p| tree.nodes[p.0].parent)
-                .any(|p| matches(tree, p, prefix)),
+            Combinator::Child => parent(id).is_some_and(|p| matches(tree, p, prefix, scope)),
+            Combinator::Descendant => std::iter::successors(parent(id), |p| parent(*p))
+                .any(|p| matches(tree, p, prefix, scope)),
         }
     }
-    matches(tree, IrNodeId(index), &selector.compound)
+    matches(tree, IrNodeId(index), &selector.compound, scope)
 }

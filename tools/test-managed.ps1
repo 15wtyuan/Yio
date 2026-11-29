@@ -82,7 +82,10 @@ renderer/rendering_method="gl_compatibility"
     $render=@('--headless','--fixed-fps','60')
     $flags=@()
     $marker='YIO_MANAGED_OK inventory=2 label=Items 2 oldClicks=0 updateStopped=True'
-    if ($Scenario -eq 'components'){ $marker='YIO_COMPONENTS_OK' }
+    if ($Scenario -eq 'components') {
+        $marker='YIO_COMPONENTS_OK'
+        if ($CaptureDirectory) { $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
+    }
     if ($Scenario -eq 'world') { $marker='YIO_WORLD_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
     if ($Scenario -eq 'list') { $marker='YIO_LIST_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
     if ($Scenario -eq 'controls') { $marker='YIO_CONTROLS_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
