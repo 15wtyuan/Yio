@@ -253,15 +253,27 @@ impl TreeBuilder {
             }
             return;
         }
-        if name == "body" {
-            self.in_body = true;
-            self.in_head = false;
+        if matches!(name.as_str(), "html" | "body") {
+            for attr in &attributes {
+                if !matches!(attr.name.as_str(), "lang" | "xmlns") {
+                    self.diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::FenceUnknownAttr,
+                        format!(
+                            "put '{}' on the root UI element; <{name}> is a document wrapper",
+                            attr.name
+                        ),
+                        self.loc(attr.span.start),
+                    ));
+                }
+            }
+            if name == "body" {
+                self.in_body = true;
+                self.in_head = false;
+            }
             return;
         }
-        if name == "html" || name == "head" {
-            if name == "head" {
-                self.in_head = true;
-            }
+        if name == "head" {
+            self.in_head = true;
             return;
         }
         if is_shell_tag(&name) && !self.in_body {

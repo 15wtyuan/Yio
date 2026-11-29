@@ -311,6 +311,11 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
             if name.is_empty() {
                 return Err(format!("invalid token \"{rest}\""));
             }
+            if name.eq_ignore_ascii_case("html") || name.eq_ignore_ascii_case("body") {
+                return Err(format!(
+                    "<{name}> is a document wrapper; select the root UI element"
+                ));
+            }
             c.tag = Some(name.to_string());
             cc += 1;
             consumed_tag = true;
