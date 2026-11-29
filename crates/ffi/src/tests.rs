@@ -690,6 +690,30 @@ fn ffi_ctrl_x_cuts_and_emits_value_changed() {
 }
 
 #[test]
+fn ffi_cut_preserves_the_selection_when_the_host_cannot_write() {
+    unsafe extern "C" fn unavailable(_: *const u8, _: usize) -> i32 {
+        -1
+    }
+    let _guard = ffi_clip_setup();
+    for callback in [
+        Some(unavailable as unsafe extern "C" fn(*const u8, usize) -> i32),
+        None,
+    ] {
+        yio_register_clipboard(callback, Some(ffi_test_get));
+        let (stage, field) = make_stage_with_focused_textfield_selection("A中B", Some((1, 4)));
+        let selection = textfield_selection(stage, field);
+        send_keydown_tick(stage, yio_core::input::KEY_X, MOD_CTRL);
+        assert_eq!(textfield_value(stage, field), "A中B");
+        assert_eq!(textfield_selection(stage, field), selection);
+        assert!(!drain_events(stage)
+            .iter()
+            .any(|e| e.event_type == EVT_VALUE_CHANGED));
+        yio_stage_free(stage);
+    }
+    yio_register_clipboard(Some(ffi_test_set), Some(ffi_test_get));
+}
+
+#[test]
 fn ffi_ctrl_v_pastes_and_emits_value_changed() {
     let _g = ffi_clip_setup();
     *FFI_TEST_CLIP.lock().unwrap() = "hi".into();
