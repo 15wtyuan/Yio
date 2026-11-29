@@ -37,9 +37,37 @@ public partial class Museum
                 } else Check(color.ToHtml(false) == "828889", "Released slot center " + color);
             }
         }
+        var tree = GetTree();
+        var piece = stage.FindChildren("Piece","MeshInstance3D",true,false).OfType<MeshInstance3D>().Single();
+        await Touch("pause-world");
+        Check(tree.Paused, "world is still running");
+        float stopped = piece.Position.X;
+        await WaitFrames(8);
+        Check(Mathf.IsEqualApprox(stopped,piece.Position.X), "paused model advanced");
+        await Touch("stage-hit");
+        await Touch("host-control");
+        Check(Reading().Contains("上层 2"), "upper stage stopped with the world");
+        Check(page.Get<TextElement>("host-reading").TextContent.Contains("原生点击 1"), "native Control did not receive input");
+        await Touch("pause-world");
+        await WaitFrames(8);
+        Check(!tree.Paused && !Mathf.IsEqualApprox(stopped,piece.Position.X), "model failed to resume");
+        var host = page.Get<Yio.Container>("package-host");
+        var packageStates = new List<string>();
+        foreach (bool present in new [] {true,false,true}) {
+            await Touch("switch-package");
+            var children = host.Children.ToArray();
+            Check(children.Length == (present ? 1 : 0), "package instance count");
+            using var image = await HostImage(directory, present ? "H01-loaded" : "H01-unloaded");
+            var box = host.Geometry.WorldRect;
+            string center = image.GetPixel((int)(box.X + box.Width/2),(int)(box.Y + box.Height/2)).ToHtml(false);
+            Check(center == (present ? "eab356" : "364b59"), "package chip " + center);
+            packageStates.Add(page.Get<TextElement>("host-reading").TextContent);
+        }
+        await Touch("pause-world");
         await Touch("open-home");
         await WaitFrames();
         Check(current == "home" && stage.WorldBindingCount == 0 && GetChildren().OfType<GodotStageDriver>().Count() == 1, "overlay or scene survived page closure");
-        File.WriteAllText(Path.Combine(directory, "H01.json"), JsonSerializer.Serialize(new { states, remainingScenes = stage.WorldBindingCount, stages = 1 }));
+        Check(!tree.Paused && GetNodeOrNull<CanvasLayer>("MuseumNativeControl") == null, "native control or pause leaked");
+        File.WriteAllText(Path.Combine(directory, "H01.json"), JsonSerializer.Serialize(new { states, packageStates, topWhilePaused = 2, nativeWhilePaused = 1, remainingScenes = stage.WorldBindingCount, stages = 1 }));
     }
 }

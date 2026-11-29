@@ -33,6 +33,20 @@ def browser_stage(game, cli, executable, out, specimen):
                     assert actual.split() == expected.split(), (actual, expected)
                     source = page.locator("#native-slot").evaluate("(image) => image.decode().then(() => image.src)")
                     assert source.endswith("neutral.png" if expected.endswith("0") else "section.png"), source
+                page.locator("#pause-world").click()
+                assert page.locator("#native-slot").evaluate("e => e.getAnimations()[0].playState") == "paused"
+                page.locator("#stage-hit").click()
+                page.locator("#host-control").click()
+                assert f"上层 {data['topWhilePaused']}" in page.locator("#stage-reading").inner_text()
+                assert f"原生点击 {data['nativeWhilePaused']}" in page.locator("#host-reading").inner_text()
+                page.locator("#pause-world").click()
+                assert page.locator("#native-slot").evaluate("e => e.getAnimations()[0].playState") == "running"
+                for index, expected in enumerate(data["packageStates"]):
+                    page.locator("#switch-package").click()
+                    chip = page.locator("#package-host #chip")
+                    chip.wait_for(state="hidden" if index == 1 else "visible")
+                    assert page.locator("#host-reading").inner_text().split() == expected.split()
+                    if index != 1: assert chip.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(234, 179, 86)"
             elif specimen == "H02":
                 for row in data:
                     if row["id"] != "initial":

@@ -24,11 +24,54 @@ public partial class Museum
         var pack = GD.Load<PackedScene>("res://effects/section.tscn");
         var slot = page.Get<Yio.Image>("native-slot");
         var status = page.Get<TextElement>("stage-reading");
-        int baseHits = 0, topHits = 0;
+        int baseHits = 0, topHits = 0, nativeHits = 0;
+        var tree = GetTree();
+        bool wasPaused = tree.Paused;
+        var previousMode = ProcessMode;
+        ProcessMode = ProcessModeEnum.Always;
         var secondary = new GodotStageDriver { StageOrder = stage.StageOrder + 1 };
         AddChild(secondary);
         var overlay = secondary.Instantiate("museum", "stage-overlay");
-        IDisposable scene = stage.BindNativeScene(slot, pack.Instantiate<Node3D>());
+        IDisposable AttachScene()
+        {
+            var model = pack.Instantiate<Node3D>();
+            model.ProcessMode = ProcessModeEnum.Pausable;
+            var binding = stage.BindNativeScene(slot, model);
+            var piece = model.GetNode<Node3D>("Piece");
+            var motion = piece.CreateTween().SetLoops().SetPauseMode(Godot.Tween.TweenPauseMode.Bound);
+            motion.TweenProperty(piece, "position:x", .14f, .55);
+            motion.TweenProperty(piece, "position:x", -.14f, 1.1);
+            motion.TweenProperty(piece, "position:x", 0f, .55);
+            return binding;
+        }
+        IDisposable scene = AttachScene();
+        var canvas = new CanvasLayer { Name = "MuseumNativeControl", Layer = 16 };
+        AddChild(canvas);
+        var native = new Godot.Button { Text = "Native", Name = "NativeButton" };
+        canvas.AddChild(native);
+        var nativeSlot = page.Get<Yio.Button>("host-control");
+        var hostReading = page.Get<TextElement>("host-reading");
+        var context = page.Context;
+        var packageHost = page.Get<Yio.Container>("package-host");
+        UIPackage loaded = null;
+        Yio.Container chip = null;
+        void ReadHost() => hostReading.TextContent =
+            $"世界{(tree.Paused ? "已暂停" : "运行中")}  ·  原生点击 {nativeHits}  ·  {(loaded == null ? "子包已卸载" : loaded.Name + " 已载入")}";
+        native.Pressed += () => { nativeHits++; ReadHost(); };
+        void PauseWorld() { tree.Paused = !tree.Paused; ReadHost(); }
+        void Unload() {
+            chip.Dispose();
+            context.UnloadPackage(loaded.Name);
+            loaded = null;
+            chip = null;
+        }
+        void SwitchPackage() {
+            if (loaded == null) {
+                loaded = context.LoadPackage("host-swatch", stage.ReadBytesFile("ui/swatch.pkg.bin"));
+                chip = packageHost.AddChild(loaded.Instantiate("chip"));
+            } else Unload();
+            ReadHost();
+        }
 
         void Read() => status.TextContent = $"底层 {baseHits}  /  上层 {topHits}  ·  输入 {(secondary.AcceptsInput ? "上层" : "底层")}  ·  场景 {stage.WorldBindingCount}";
         void SwitchInput()
@@ -39,13 +82,14 @@ public partial class Museum
         }
         void SwitchScene()
         {
-            if (scene == null) scene = stage.BindNativeScene(slot, pack.Instantiate<Node3D>());
+            if (scene == null) scene = AttachScene();
             else { scene.Dispose(); scene = null; }
             Read();
         }
         var targets = new Dictionary<string, Action> {
             ["open-home"] = () => Open("home"), ["reset"] = () => Open("H01"),
             ["switch-stage"] = SwitchInput, ["switch-scene"] = SwitchScene,
+            ["pause-world"] = PauseWorld, ["switch-package"] = SwitchPackage,
             ["stage-hit"] = () => { topHits++; Read(); },
         };
         var mirrors = new List<(Yio.Node source, Yio.Node target)>();
@@ -58,8 +102,13 @@ public partial class Museum
         page.Get<Yio.Button>("stage-hit").Clicked += () => { baseHits++; Read(); };
         page.Get<Yio.Button>("switch-stage").Clicked += SwitchInput;
         page.Get<Yio.Button>("switch-scene").Clicked += SwitchScene;
+        page.Get<Yio.Button>("pause-world").Clicked += PauseWorld;
+        page.Get<Yio.Button>("switch-package").Clicked += SwitchPackage;
         stage.AcceptsInput = false;
         updateSpecimen = _ => {
+            var rect = nativeSlot.Geometry.WorldRect;
+            native.Position = stage.ToViewport(new Vector2(rect.X, rect.Y));
+            native.Size = stage.ToViewport(new Vector2(rect.X+rect.Width, rect.Y+rect.Height)) - native.Position;
             foreach (var (source, target) in mirrors) {
                 var from = source.Geometry.WorldRect;
                 var to = target.Geometry.WorldRect;
@@ -70,6 +119,10 @@ public partial class Museum
             }
         };
         releaseSpecimen = () => {
+            tree.Paused = wasPaused;
+            ProcessMode = previousMode;
+            canvas.QueueFree();
+            if (loaded != null) Unload();
             scene?.Dispose();
             if (GodotObject.IsInstanceValid(secondary)) {
                 secondary.AcceptsInput = false;
@@ -78,5 +131,6 @@ public partial class Museum
             if (GodotObject.IsInstanceValid(stage)) stage.AcceptsInput = true;
         };
         Read();
+        ReadHost();
     }
 }
