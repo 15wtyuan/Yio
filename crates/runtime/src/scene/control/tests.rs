@@ -1014,6 +1014,28 @@ fn dropdown_selected_value_falls_back_to_text_without_values() {
 }
 
 #[test]
+fn fallback_option_values_collapse_only_html_ascii_whitespace() {
+    let mut scene = Scene::default();
+    let select = make_dropdown_with_options(&mut scene, &["\n  Team\t A\u{00a0}B \r\n", "X"], 0);
+    let options = dropdown_option_list(&scene, select);
+    assert_eq!(
+        dropdown_selected_value(&scene, select).as_deref(),
+        Some("Team A\u{00a0}B")
+    );
+    assert_eq!(
+        option_value(&scene, options[0].0).as_deref(),
+        Some("Team A\u{00a0}B")
+    );
+    if let Some(ControlState::Dropdown { option_values, .. }) = scene.controls.get_mut(select) {
+        *option_values = vec![Some("  explicit  ".into())];
+    }
+    assert_eq!(
+        dropdown_selected_value(&scene, select).as_deref(),
+        Some("  explicit  ")
+    );
+}
+
+#[test]
 fn tab_selected_derives_from_parent_tablist() {
     let mut scene = Scene::default();
     let tl = create_node_from_template(

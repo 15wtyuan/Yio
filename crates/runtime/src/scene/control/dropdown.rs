@@ -90,7 +90,7 @@ pub fn dropdown_selected_value(scene: &Scene, select: NodeId) -> Option<String> 
     if let Some(Some(v)) = option_values.get(selected_index) {
         return Some(v.clone());
     }
-    nth_option_text(scene, select, selected_index)
+    nth_option_text(scene, select, selected_index).map(|label| fallback_option_value(&label))
 }
 
 pub fn option_value(scene: &Scene, option: NodeId) -> Option<String> {
@@ -102,7 +102,11 @@ pub fn option_value(scene: &Scene, option: NodeId) -> Option<String> {
     }
     let mut buf = String::new();
     collect_subtree_text(scene, option, &mut buf);
-    Some(buf)
+    Some(fallback_option_value(&buf))
+}
+
+fn fallback_option_value(label: &str) -> String {
+    label.split_ascii_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub fn option_selected(scene: &Scene, option: NodeId) -> Option<bool> {
