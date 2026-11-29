@@ -1,0 +1,2 @@
+div[role="progressbar"] { width:120px; height:10px; background-color:#20342f; }
+div[data-slot="fill"] { height:10px; background-color:#ef896b; }
