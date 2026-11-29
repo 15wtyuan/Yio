@@ -7,13 +7,18 @@
     .map { color:#345a9f; text-decoration:underline; }
     .index { color:#67459b; }
     .stock { color:#006344; text-decoration:none; }
+    .swatches { display:flex; align-items:center; gap:12px; }
+    .swatch { width:92px; height:32px; font-size:20px; line-height:32px; background-color:#edf2e7; }
+    .swatch a:hover { color:#b44032; }
+    .without-line { text-decoration:none; }
     .reading { color:#f4bd54; font-size:20px; }
   </style>
 </head><body><div class="sheet">
   <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">文字与字体  /  T03</span></div>
   <div class="intro"><div class="heading">行内链接</div><div class="caption">两条相邻链接随段落折行。点击文字片段，读出相应的目标。</div></div>
   <div class="work" id="sample"><span class="work-label">行程手册</span><div class="paper" id="passage">先读<a class="map" href="map/index">地图<span class="index">索引</span></a><a class="stock" href="supplies/list">物资</a>再出发</div>
+    <div class="swatches"><span>默认链接</span><div class="swatch" id="default-link"><a href="sample/default">HHHH</a></div><span>取消下划线</span><div class="swatch" id="plain-link"><a class="without-line" href="sample/plain">HHHH</a></div></div>
     <span class="work-label">点击次数 / 最近的 href</span><span class="reading" id="link-reading">0 / 尚未选择</span></div>
   <div class="controls"><button class="action" id="variant">切换段落宽度</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>蓝色和紫色文字通向同一目标。绿色文字通向物资清单。点击两端的普通文字，读数保持原值。</div><div class="source">ui/museum/T03.html</div></div>
+  <div class="notes"><div>段落中蓝字与紫字通向同一目标，普通文字不会触发链接。下方两个 HHHH 的默认蓝色相同。鼠标移入时变红，只有左边保留下划线。</div><div class="source">ui/museum/T03.html</div></div>
 </div></body></html>
