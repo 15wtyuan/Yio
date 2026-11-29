@@ -21,3 +21,13 @@ python tools/catalog/check.py --target --museum
 第二条可选，显式比对旧馆所有独立页面、组件模板和 lab.html 内实际有标题的章节。第三条要求映射中的 add 已进入注册表、remove 已退出，并要求每个计划编号都有正式页面和唯一的目录入口。第一条也检查已有页面和目录相符，并分别列出待实现的注册变更与页面数量。值的解析器从关键字枚举改为复合语法时，同步更新登记与相应标本用例。
 
 新能力先分配主标本，再为每个可枚举项添加 ID、keep/add/remove、family 和 members 四列。同一行以空格分隔成员，含空格的成员加双引号。运行结果、构建版本、设备和证据另行记录，校验索引通过仅表示登记完整。
+
+## E02 资源驻留与热重载
+
+在仓库根目录运行下列命令，把开发包中的 CLI 和本机 Godot 路径传给资源探针。使用新的临时目录作为 `-Scratch`，探针在其中创建一份游戏工作区。
+
+~~~powershell
+pwsh -File tests/consumer/resources.ps1 -Cli <yio.exe> -Godot <godot.exe> -Scratch target/e02-run -CaptureDirectory target/e02-proof
+~~~
+
+E02.json 记录输入图片与活动清单的 SHA-256。两版分别访问 `icons/a.png`、`icons/b.png`、`icons/a.png`，每一步记录实际加载数、逐出数、驻留页数和屏幕像素。最后的 hotReload 数组来自同一进程连续加载两份清单。resources-first.png 与 resources-revised.png 对应两次采样的最后一帧。

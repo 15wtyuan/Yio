@@ -45,7 +45,7 @@ func _ready() -> void:
 			color = frame.get_pixel(24,24).to_html(false)
 			if samples.size() == 2 and frame.save_png(screen[0]) != OK:
 				return fail("could not save image")
-		samples.append({"loads":library.loads,"evictions":library.evictions,"resident":library.resident_pages(),"pixel":color})
+		samples.append({"sprite":key,"loads":library.loads,"evictions":library.evictions,"resident":library.resident_pages(),"pixel":color})
 	print("YIO_ASSETS ",JSON.stringify({"samples":samples,"font":family.get_font_name(),"fallbacks":family.fallbacks.size(),"root":library.root}))
 	get_tree().quit()
 

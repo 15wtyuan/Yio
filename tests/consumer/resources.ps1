@@ -1,6 +1,7 @@
 param([string]$Cli, [string]$Scratch, [string]$Godot, [string]$CaptureDirectory)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+if ($CaptureDirectory) { $CaptureDirectory = [IO.Directory]::CreateDirectory($CaptureDirectory).FullName }
 $game = [IO.Directory]::CreateDirectory((Join-Path $Scratch 'asset-game')).FullName
 $ui = Join-Path $game 'ui'
 $icons = [IO.Directory]::CreateDirectory((Join-Path $ui 'icons')).FullName
@@ -41,6 +42,8 @@ function Test-Frame([string]$Revision,[string]$Color,[string]$ExpectedFont,[int]
     $sample = $Matches[1] | ConvertFrom-Json
     if ($sample.font -notmatch $ExpectedFont -or $sample.fallbacks -ne $Fallbacks) {throw "Unexpected font: $($sample|ConvertTo-Json -Depth 5)"}
     $evidence.frames[$Revision] = $sample
+    $sample | Add-Member -Name active_sha256 -MemberType NoteProperty -Value (Get-FileHash -LiteralPath $active).Hash
+    $sample | Add-Member -Name image_sha256 -MemberType NoteProperty -Value (Get-FileHash -LiteralPath (Join-Path $icons 'a.png')).Hash
     for ($i=0; $i -lt 3; $i++) {
         $s=$sample.samples[$i]
         if ($s.loads -ne $i+1 -or $s.evictions -ne $i -or $s.resident -ne 1) {throw "Texture lifetime: $($sample|ConvertTo-Json -Depth 5)"}
@@ -96,5 +99,6 @@ if (![IO.File]::ReadAllText($preview.path).Contains('@font-face')) {throw 'Previ
 if ($CaptureDirectory) {
     $evidence.revision = (git -C $repo rev-parse HEAD)
     $evidence.godot = (& $Godot --version)
+    $evidence.cli_sha256 = (Get-FileHash -LiteralPath $Cli).Hash
     $evidence | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $CaptureDirectory 'E02.json') -Encoding utf8
 }

@@ -4,59 +4,69 @@
     "first": {
       "fallbacks": 1,
       "font": "DejaVu Sans",
-      "root": "res://yio_resources/generations/build-25CcdH",
+      "root": "res://yio_resources/generations/build-CFcLU3",
       "samples": [
         {
           "evictions": 0,
           "loads": 1,
           "pixel": "38734d",
-          "resident": 1
+          "resident": 1,
+          "sprite": "icons/a.png"
         },
         {
           "evictions": 1,
           "loads": 2,
           "pixel": "ddb05c",
-          "resident": 1
+          "resident": 1,
+          "sprite": "icons/b.png"
         },
         {
           "evictions": 2,
           "loads": 3,
           "pixel": "38734d",
-          "resident": 1
+          "resident": 1,
+          "sprite": "icons/a.png"
         }
-      ]
+      ],
+      "active_sha256": "E05BC257224F819E21A4FED363FA9E6965C78D500E21A5E0131E3F0C1E4AF73D",
+      "image_sha256": "B7EB3E064B523782FC6CB44ECEA9BB7F51FC74BDD346ADB66ECF80057DE3B887"
     },
     "revised": {
       "fallbacks": 0,
       "font": "WenQuanYi Micro Hei",
-      "root": "res://yio_resources/generations/build-gNUs2W",
+      "root": "res://yio_resources/generations/build-Ani6cn",
       "samples": [
         {
           "evictions": 0,
           "loads": 1,
           "pixel": "66b6c9",
-          "resident": 1
+          "resident": 1,
+          "sprite": "icons/a.png"
         },
         {
           "evictions": 1,
           "loads": 2,
           "pixel": "ddb05c",
-          "resident": 1
+          "resident": 1,
+          "sprite": "icons/b.png"
         },
         {
           "evictions": 2,
           "loads": 3,
           "pixel": "66b6c9",
-          "resident": 1
+          "resident": 1,
+          "sprite": "icons/a.png"
         }
-      ]
+      ],
+      "active_sha256": "034FEC07C3401F16470A1A89E4BD43E564E73100180DE53DC3896A573C69CC07",
+      "image_sha256": "772342255929944CBA34DC155754AB80A7361E05771108EA12511752747733A2"
     }
   },
   "rejections": {
-    "AtlasImageOverflow": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C",
-    "SpriteAtlasConflict": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C",
-    "FontFileMissing": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C",
-    "SpriteMissingFromAtlas": "1EF20672AAED020C9D088A9E550B90B2376343B23F6516CD7AFE236D55E64B2C"
+    "AtlasImageOverflow": "E05BC257224F819E21A4FED363FA9E6965C78D500E21A5E0131E3F0C1E4AF73D",
+    "SpriteAtlasConflict": "E05BC257224F819E21A4FED363FA9E6965C78D500E21A5E0131E3F0C1E4AF73D",
+    "FontFileMissing": "E05BC257224F819E21A4FED363FA9E6965C78D500E21A5E0131E3F0C1E4AF73D",
+    "SpriteMissingFromAtlas": "E05BC257224F819E21A4FED363FA9E6965C78D500E21A5E0131E3F0C1E4AF73D"
   },
   "hotReload": [
     {
@@ -72,6 +82,7 @@
       "pixel": "66b6c9"
     }
   ],
-  "revision": "3c9426b30e906544ab89a38d1edc3e035000a7c9",
-  "godot": "4.7.2.stable.mono.official.ed1daf0bf"
+  "revision": "4808d10034fb61e4b8bd7b9c1e25e7a315a94771",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "cli_sha256": "2497B02DDA35DC643CE2F2A5922EF631F0A1C937570FC48E87232FB3D72498E4"
 }
