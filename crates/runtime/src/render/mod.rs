@@ -773,6 +773,12 @@ pub(crate) fn pack_effects(effects: &[crate::text::font_effect::FontEffect]) -> 
     eb
 }
 
+struct SelectedText<'a> {
+    lines: &'a [(usize, usize)],
+    bytes: std::ops::Range<usize>,
+    color: [f32; 4],
+}
+
 /// 按字形图集页生成网格，同一段文字的所有页共享一组材质效果。
 fn build_text_mesh(
     layout: &crate::text::layout::TextLayout,
@@ -780,6 +786,7 @@ fn build_text_mesh(
     fonts: &crate::text::layout::FontTable,
     rect: &crate::scene::node::Rect,
     style: &crate::style::resolved::ResolvedStyle,
+    selection: Option<SelectedText<'_>>,
 ) -> TextMeshes {
     use std::collections::BTreeMap;
     let effect = pack_effects(&style.text_effects);
@@ -787,7 +794,8 @@ fn build_text_mesh(
     let pad = crate::text::atlas::GLYPH_PAD as f32;
     let mut base_pages: BTreeMap<u32, (Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>)> =
         BTreeMap::new();
-    for line in &layout.lines {
+    for (li, line) in layout.lines.iter().enumerate() {
+        let mut byte = selection.as_ref().map_or(0, |ink| ink.lines[li].0);
         for run in &line.runs {
             let italic_skew = if matches!(run.style, crate::text::rich::RichStyle::Italic) {
                 0.3
@@ -803,6 +811,19 @@ fn build_text_mesh(
             let mut run_x_start: Option<f32> = None;
             let mut run_w = 0.0f32;
             for g in &run.glyphs {
+                let color = if let Some(ink) = &selection {
+                    let selected = ink.bytes.contains(&byte);
+                    byte += char::from_u32(g.codepoint)
+                        .unwrap_or(char::REPLACEMENT_CHARACTER)
+                        .len_utf8();
+                    if selected {
+                        ink.color
+                    } else {
+                        run.color
+                    }
+                } else {
+                    run.color
+                };
                 if run_x_start.is_none() {
                     run_x_start = Some(g.x);
                 }
@@ -836,7 +857,7 @@ fn build_text_mesh(
                         p.1.push([r.u1, r.v1]);
                         p.1.push([r.u1, r.v0]);
                         p.1.push([r.u0, r.v0]);
-                        p.2.extend([run.color; 4]);
+                        p.2.extend([color; 4]);
                         p.3.extend_from_slice(&[
                             base,
                             base + 1,
@@ -1464,7 +1485,7 @@ fn render_one_node(
                         visible && !child.render_hidden,
                     );
                 }
-                let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style);
+                let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style, None);
                 push_text_meshes(
                     visible,
                     nodes,
@@ -1616,7 +1637,7 @@ fn render_one_node(
             if off_left != 0.0 || off_top != 0.0 {
                 bake_content_offset(&mut layout, off_left, off_top);
             }
-            let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style);
+            let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style, None);
             push_text_meshes(
                 visible,
                 nodes,
@@ -1718,13 +1739,20 @@ fn render_one_node(
                 bake_content_offset(&mut layout, off_left, text_top);
             }
             let (sel_b, sel_e) = e.selection_range();
+            let ranges;
+            let mut selection = None;
             if e.composition.is_none() && sel_b < sel_e {
-                let ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);
+                ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);
                 // 选区记录原值的 UTF-8 字节偏移。掩码可能改变每个字符的字节数，绘制前须换算。
                 let sel_b_d =
                     crate::scene::control::value_to_display_byte(&value_plain, &display, sel_b);
                 let sel_e_d =
                     crate::scene::control::value_to_display_byte(&value_plain, &display, sel_e);
+                selection = Some(SelectedText {
+                    lines: &ranges,
+                    bytes: sel_b_d..sel_e_d,
+                    color: s.selection_color.unwrap_or([1.0; 4]),
+                });
                 let (xb, lib) =
                     crate::scene::text_cursor::cursor_pixel_x(&layout, &ranges, sel_b_d);
                 let (xe, lie) =
@@ -1738,16 +1766,14 @@ fn render_one_node(
                     let Some(line) = layout.lines.get(li) else {
                         break;
                     };
-                    let line_x0 = if li == lib {
-                        off_left + xb
-                    } else {
-                        off_left // 跨行选区的后续行从行首开始。
-                    };
-                    let line_x1 = if li == lie {
-                        off_left + xe
-                    } else {
-                        off_left + line.width
-                    };
+                    let origin = line
+                        .runs
+                        .iter()
+                        .flat_map(|r| &r.glyphs)
+                        .next()
+                        .map_or(off_left, |g| g.x);
+                    let line_x0 = origin + if li == lib { xb } else { 0.0 };
+                    let line_x1 = origin + if li == lie { xe } else { line.width };
                     if line_x1 <= line_x0 {
                         continue;
                     }
@@ -1784,7 +1810,7 @@ fn render_one_node(
                     );
                 }
             }
-            let meshes = build_text_mesh(&layout, atlas, fonts, &rect, &n.style);
+            let meshes = build_text_mesh(&layout, atlas, fonts, &rect, &n.style, selection);
             push_text_meshes(
                 visible,
                 nodes,

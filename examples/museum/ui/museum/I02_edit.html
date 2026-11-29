@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>I02 · 掩码与编辑事件</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .row { display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:10px; }
+    .editor { box-sizing:border-box; width:166px; height:42px; padding:3px 9px; background-color:#edf2e7; color:#20342f;
+      font-family:Museum Sans, Museum Symbols; font-size:24px; line-height:30px; caret-color:#ad462e;
+      selection-color:#ffec75; selection-background:#803644; }
+    .hint { placeholder-color:#a34329; }
+    .none { -webkit-text-security:none; } .disc { -webkit-text-security:disc; }
+    .circle { -webkit-text-security:circle; } .square { -webkit-text-security:square; }
+    .memo { width:146px; height:70px; font-size:18px; line-height:23px; }
+    .editor:disabled { background-color:#a9b4aa; color:#404c47; }
+    .row button { height:38px; padding:0 13px; color:#20342f; background-color:#dae2d5; }
+  </style></head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-I02">返回单行与多行输入</button><span class="folio">输入与控件  /  I02</span></div>
+    <div class="intro"><div class="heading">掩码与编辑事件</div><div class="caption">在同一个字段切换字形，直接读取原文、变化次数和回车提交值。</div></div>
+    <div class="work">
+      <div class="row"><input id="mask" class="editor none" type="text" value="HHHH"><button id="change-mask">切换掩码</button><button id="select-middle">选择中间两字</button><button id="restore-line">回填 8 字</button></div>
+      <span id="line-reading">none　原文 HHHH　变化 0　提交 0</span>
+      <div class="row hint"><textarea class="editor memo" id="memo" maxlength="3" placeholder="HH 留言"></textarea><textarea class="editor memo" id="readonly-note" readonly>只读</textarea><textarea class="editor memo" id="disabled-note" disabled>禁用</textarea><input class="editor" id="disabled-line" type="text" value="禁用" disabled></div>
+      <span id="memo-reading">多行长度 0　换行 0</span><span id="last-submit">尚未提交</span>
+    </div>
+    <div class="controls"><button id="inspect-editors" class="action">读取锁定字段</button><button id="reset" class="link">复位</button></div>
+    <div class="notes"><span id="locks-reading">只读和禁用多行都保留初值。可编辑多行上限为三个 UTF-16 单元，可容纳一个 😀 加一次换行。</span><div>选区为酒红底、淡黄字，占位字为砖红色。回填后按住退格连续删除，松键后长度保持。</div></div>
+  </div>
+</body></html>

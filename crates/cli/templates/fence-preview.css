@@ -12,9 +12,20 @@ button {
   cursor: pointer;
   text-decoration: none;
 }
-input::placeholder, textarea::placeholder { color: #6c7080; opacity: 1; }
+:where(input, textarea, [role="spinbutton"]) {
+  --yio-selection-color: initial;
+  --yio-selection-background: initial;
+}
+input::selection, textarea::selection, [role="spinbutton"]::selection {
+  color: var(--yio-selection-color, white);
+  background-color: var(--yio-selection-background, rgba(0, 0, 255, 0.5));
+}
+input::placeholder, textarea::placeholder, [role="spinbutton"][aria-placeholder]:empty::before {
+  color: var(--yio-placeholder-color, color-mix(in srgb, currentColor 50%, transparent));
+  opacity: 1;
+}
 [role="spinbutton"][aria-placeholder]:empty::before {
-  content: attr(aria-placeholder); color: color-mix(in srgb, currentColor 50%, transparent); pointer-events: none;
+  content: attr(aria-placeholder); pointer-events: none;
 }
 
 input, textarea { appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }

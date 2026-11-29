@@ -80,7 +80,7 @@ pub fn render(
                     )
                 }
             };
-            css.push_str(&crate::preview_easing::for_browser(&part).replace("/ws/", &prefix));
+            css.push_str(&crate::server::rewrite_preview_css(&part).replace("/ws/", &prefix));
         }
         head.push_str(&format!(
             "<style data-yio-comp-style=\"{tag}\">{css}</style>\n"
@@ -102,9 +102,8 @@ pub fn render(
                 let rel = resolve_ws_rel(&parent(file), &href)
                     .ok_or_else(|| format!("invalid stylesheet {href}"))?;
                 let css = fs::read_to_string(root.join(&rel)).map_err(|e| e.to_string())?;
-                let translated = crate::preview_easing::for_browser(&css);
-                if css.contains("::part(") || translated != css {
-                    let css = absolutize_urls(&rewrite_part_pseudo(&translated), &parent(&rel))
+                if css.contains("::part(") || crate::server::rewrite_preview_css(&css) != css {
+                    let css = absolutize_urls(&rewrite_part_pseudo(&css), &parent(&rel))
                         .replace("/ws/", &prefix);
                     source.replace_range(span.start..span.end, &format!("<style>{css}</style>"));
                 }

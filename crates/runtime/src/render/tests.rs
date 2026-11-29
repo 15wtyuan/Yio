@@ -807,6 +807,7 @@ fn build_text_quad_scales_by_target_over_source() {
         &fonts48,
         &rect48,
         &Default::default(),
+        None,
     );
     let (fonts24, layout24, rect24) = build_text_fixture(24.0);
     let m24 = build_text_mesh(
@@ -815,6 +816,7 @@ fn build_text_quad_scales_by_target_over_source() {
         &fonts24,
         &rect24,
         &Default::default(),
+        None,
     );
     let w48 = quad_width(&m48);
     let w24 = quad_width(&m24);
@@ -865,6 +867,7 @@ fn measure_text_weight_bold_double_draws() {
         &fonts,
         &rect,
         &Default::default(),
+        None,
     );
     let m_bold = build_text_mesh(
         &layout_bold,
@@ -872,6 +875,7 @@ fn measure_text_weight_bold_double_draws() {
         &fonts,
         &rect,
         &Default::default(),
+        None,
     );
     assert_eq!(page_verts(&m_normal), 4, "1 glyph × 4 verts (normal)");
     assert_eq!(page_verts(&m_bold), 8, "bold 双绘 → 8 verts");
@@ -3641,6 +3645,7 @@ fn build_text_packs_effects_into_meshes() {
             text_effects: effects.to_vec(),
             ..Default::default()
         },
+        None,
     );
     assert_eq!(m.effect.underlay[0].offset_x, 3.0);
     assert_eq!(m.effect.underlay[0].offset_y, 3.0);

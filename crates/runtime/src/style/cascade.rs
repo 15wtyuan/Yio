@@ -54,6 +54,9 @@ const GLYPH_PROPERTIES: [&str; 3] = ["text-shadow", "-webkit-text-stroke", "font
 
 struct Computed {
     glyph_declared: [bool; 3],
+    caret_declared: bool,
+    placeholder_declared: bool,
+    mask_declared: bool,
     style: ResolvedStyle,
     inherited: InheritedSet,
     display_declared: bool,
@@ -78,6 +81,12 @@ impl Computed {
             self.inherited.0 |= inherited_bit(&decl.prop).unwrap_or(0);
             if let Some(index) = GLYPH_PROPERTIES.iter().position(|p| *p == decl.prop) {
                 self.glyph_declared[index] = true;
+            }
+            match decl.prop.as_str() {
+                "caret-color" => self.caret_declared = true,
+                "placeholder-color" => self.placeholder_declared = true,
+                "-webkit-text-security" => self.mask_declared = true,
+                _ => {}
             }
             self.display_declared |= decl.prop == "display";
         } else if decl.prop == "transition" {
@@ -107,6 +116,15 @@ impl Computed {
                 })
                 .copied(),
         );
+        if !self.caret_declared {
+            self.style.caret_color = parent.caret_color;
+        }
+        if !self.placeholder_declared {
+            self.style.placeholder_color = parent.placeholder_color;
+        }
+        if !self.mask_declared {
+            self.style.text_security = parent.text_security;
+        }
         inherit!(INH_FONT_SIZE => font_size, INH_COLOR => color, INH_FONT_FAMILY => font_family,
             INH_FONT_WEIGHT => font_weight, INH_TEXT_ALIGN => text_align, INH_LINE_HEIGHT => line_height,
             INH_LINE_HEIGHT => line_height_px, INH_LETTER_SPACING => letter_spacing,
@@ -162,6 +180,9 @@ fn compute(
     let mut computed = Computed {
         glyph_declared: GLYPH_PROPERTIES
             .map(|p| base.text_effects.iter().any(|fx| fx.property() == p)),
+        caret_declared: base.caret_color.is_some(),
+        placeholder_declared: base.placeholder_color.is_some(),
+        mask_declared: base.text_security.is_some(),
         style: base.clone(),
         inherited: base.inherited_set,
         display_declared: false,

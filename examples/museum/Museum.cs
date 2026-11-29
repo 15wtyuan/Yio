@@ -44,6 +44,7 @@ public partial class Museum : Godot.Node
         if (name == "I06") BindGestures();
         if (name == "I05")
         {
+        if (name == "I02_edit") BindTextEditing();
             int selections = 0;
             page.Get<Yio.Tree>("tree").SelectionChanged += _ =>
                 page.Get<TextElement>("selections").TextContent = (++selections).ToString();

@@ -765,9 +765,18 @@ fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
     css
 }
 
-fn preview_font_ink(css: &str) -> String {
+fn preview_paint_properties(css: &str) -> String {
     use yio_runtime::style::syntax::{DeclarationList, block_end, delimiter_offset};
-    if !css.contains("font-effect") && !css.contains("text-shadow") {
+    if ![
+        "font-effect",
+        "text-shadow",
+        "placeholder-color",
+        "selection-background",
+        "selection-color",
+    ]
+    .iter()
+    .any(|name| css.contains(name))
+    {
         return css.to_owned();
     }
     if let Some(start) = delimiter_offset(css, b'{') {
@@ -778,7 +787,7 @@ fn preview_font_ink(css: &str) -> String {
             let body = &rest[open + 1..];
             let Some(close) = block_end(body) else { break };
             out.push_str(&rest[..open + 1]);
-            out.push_str(&preview_font_ink(&body[..close]));
+            out.push_str(&preview_paint_properties(&body[..close]));
             out.push('}');
             rest = &body[close + 1..];
             next = delimiter_offset(rest, b'{');
@@ -791,9 +800,10 @@ fn preview_font_ink(css: &str) -> String {
     for field in DeclarationList::new(css).iter() {
         let Some(value) = field.value else { continue };
         match field.name {
-            "font-effect" => {
+            "font-effect" | "placeholder-color" | "selection-background" | "selection-color" => {
                 out.push_str(&css[end..field.offset]);
-                out.push_str("--yio-font-effect");
+                out.push_str("--yio-");
+                out.push_str(field.name);
                 end = field.offset + field.name.len();
             }
             "text-shadow" => {
@@ -814,7 +824,7 @@ fn preview_font_ink(css: &str) -> String {
 fn preview_preserves_the_cascade_through_variables_and_nested_blocks() {
     let css = r#".ink { --literal:"font-effect:blur(1px)"; font-effect: var(--halo); text-shadow: 1px 0 #345; }
         @keyframes flash { from { font-effect:blur(2px) } }"#;
-    let out = preview_font_ink(css);
+    let out = preview_paint_properties(css);
     assert!(out.contains(r#"--literal:"font-effect:blur(1px)""#));
     assert!(out.contains("--yio-font-effect: var(--halo)"));
     assert!(out.contains("--yio-text-shadow:1px 0 #345;text-shadow: 1px 0 #345"));
@@ -823,7 +833,7 @@ fn preview_preserves_the_cascade_through_variables_and_nested_blocks() {
 
 /// 预览通过 CSS 变量模拟安全区，由设备预设给出四边的实际值。
 pub(crate) fn rewrite_preview_css(css: &str) -> String {
-    preview_font_ink(&crate::preview_easing::for_browser(css))
+    preview_paint_properties(&crate::preview_easing::for_browser(css))
         .replace("env(safe-area-inset-top)", "var(--yio-safe-top, 0px)")
         .replace("env(safe-area-inset-right)", "var(--yio-safe-right, 0px)")
         .replace("env(safe-area-inset-bottom)", "var(--yio-safe-bottom, 0px)")

@@ -261,6 +261,11 @@ pub fn resolve_inline_styles_with_diags(
                         || matches!(
                             prop,
                             "font-effect"
+                                | "caret-color"
+                                | "placeholder-color"
+                                | "selection-color"
+                                | "selection-background"
+                                | "-webkit-text-security"
                                 | "clip-path"
                                 | "text-shadow"
                                 | "-webkit-text-stroke"
