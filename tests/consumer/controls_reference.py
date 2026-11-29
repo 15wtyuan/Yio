@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from controls_browser_cases import check_number_steps
+from controls_browser_cases import check_dynamic_controls, check_number_steps
 
 p=argparse.ArgumentParser()
 p.add_argument("preview",type=Path)
@@ -41,4 +41,5 @@ with sync_playwright() as play:
     page.screenshot(path=a.out/"browser.png")
     (a.out/"browser.json").write_text(json.dumps(state,indent=2),encoding="utf-8")
     check_number_steps(page.locator("#count"))
+    check_dynamic_controls(page)
     browser.close()
