@@ -187,6 +187,36 @@ fn tag_selectors_style_elements_and_bare_text_inherits_its_parent() {
 }
 
 #[test]
+fn fractional_font_sizes_survive_rich_text_compilation_and_relayout() {
+    let (mut stage, page) = render_paragraph(
+        "<style>.small{font-size:13.5px}.larger{font-size:13.75px}</style>
+        <div><div id='sample' class='small'>MMMM<span>MMMM</span></div></div>",
+    );
+    let sample = stage
+        .scene
+        .as_ref()
+        .unwrap()
+        .find_node_by_id_in_subtree(page, "sample")
+        .unwrap();
+    for size in [13.5, 13.75] {
+        let expected = stage
+            .measure_text("MMMMMMMM", "DejaVu", size, 0.)
+            .unwrap()
+            .width;
+        let scene = stage.scene.as_ref().unwrap();
+        let line = &scene.text_layouts[sample.index()].as_ref().unwrap().lines[0];
+        assert_eq!(line.runs[0].font_size, size);
+        assert!(
+            (line.width - expected).abs() < 0.01,
+            "{} != {expected}",
+            line.width
+        );
+        stage.add_class(sample, "larger").unwrap();
+        stage.tick_and_render();
+    }
+}
+
+#[test]
 fn packed_paragraph_preserves_breaks_text_and_overflow_style() {
     let component = paragraph(
         "<div style='width:90px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis'>名称 <a href='look'>First<br><br>Last</a></div>",

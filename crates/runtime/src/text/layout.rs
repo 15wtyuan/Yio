@@ -437,7 +437,7 @@ pub fn rich_text_fingerprint(
             c.to_bits().hash(&mut h);
         }
         r.font_id.hash(&mut h);
-        r.size_px.hash(&mut h);
+        r.size_px.to_bits().hash(&mut h);
         r.weight.hash(&mut h);
         r.style.hash(&mut h);
         r.deco.lines.hash(&mut h);
@@ -759,7 +759,7 @@ pub fn measure_rich_text(
                 droppable_ws: false,
             }),
             crate::text::rich::RichKind::Text { text } => {
-                let size = r.size_px as f32;
+                let size = r.size_px;
                 if collapse {
                     let mut word_start: Option<usize> = None;
                     let mut in_ws = false;
@@ -947,7 +947,7 @@ pub fn measure_rich_text(
             && max_width.is_some_and(|mw| tok.w > mw)
         {
             let ri = tok.run_idx;
-            let size = runs[ri].size_px as f32;
+            let size = runs[ri].size_px;
             let text = tok.text;
             let split: Vec<Tok> = text
                 .char_indices()
@@ -966,7 +966,7 @@ pub fn measure_rich_text(
             continue;
         }
         let kern0 = tok.text.chars().next().map_or(0., |ch| {
-            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px as f32).kern(line_prev)
+            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px).kern(line_prev)
         });
         let mut eff = tok.w + kern0;
         let fits = !soft_wrap
@@ -1023,7 +1023,7 @@ pub fn measure_rich_text(
     for line_toks in &lines {
         let line_size = line_toks
             .iter()
-            .map(|&ti| runs[tokens[ti].run_idx].size_px as f32)
+            .map(|&ti| runs[tokens[ti].run_idx].size_px)
             .fold(0.0f32, f32::max)
             .max(1.0);
         let line_ascent = font.ascent(line_size);
@@ -1080,7 +1080,7 @@ pub fn measure_rich_text(
                     walk_glyphs(
                         stack,
                         tokens[ti].text,
-                        r.size_px as f32,
+                        r.size_px,
                         letter_spacing,
                         &mut pen_x,
                         &mut prev,
@@ -1102,7 +1102,7 @@ pub fn measure_rich_text(
                         }
                     }
                     let merged = runs_out.last_mut().filter(|gr: &&mut GlyphRun| {
-                        gr.font_size == r.size_px as f32
+                        gr.font_size == r.size_px
                             && gr.font_id == stack.primary_id
                             && gr.color == r.color
                             && gr.weight == r.weight
@@ -1114,7 +1114,7 @@ pub fn measure_rich_text(
                         gr.glyphs.extend(glyphs);
                     } else {
                         runs_out.push(GlyphRun {
-                            font_size: r.size_px as f32,
+                            font_size: r.size_px,
                             font_id: stack.primary_id,
                             color: r.color,
                             weight: r.weight,
@@ -1473,7 +1473,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: t.into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -1542,7 +1542,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: "x".into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -1589,7 +1589,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: "abc".into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -2146,7 +2146,7 @@ mod tests {
             kind: RichKind::Text { text: text.into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2657,7 +2657,7 @@ mod tests {
             },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2799,7 +2799,7 @@ mod tests {
                 },
                 color: [1.0, 0.0, 0.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2812,7 +2812,7 @@ mod tests {
                 },
                 color: [0.0, 0.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2844,7 +2844,7 @@ mod tests {
             },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2876,7 +2876,7 @@ mod tests {
             },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2980,7 +2980,7 @@ mod tests {
                 },
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2991,7 +2991,7 @@ mod tests {
                 kind: RichKind::Break,
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -3004,7 +3004,7 @@ mod tests {
                 },
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -3033,7 +3033,7 @@ mod tests {
             },
             color: [0.0, 1.0, 0.0, 1.0],
             font_id: 7,
-            size_px: 18,
+            size_px: 18.0,
             weight: RichWeight::Bold,
             style: RichStyle::Italic,
             deco: RichDeco {
@@ -3071,7 +3071,7 @@ mod tests {
             kind: RichKind::Text { text: "Hi".into() },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -3225,7 +3225,7 @@ mod tests {
             },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),

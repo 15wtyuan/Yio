@@ -87,7 +87,7 @@ fn run_from_style(
         kind,
         color: style.color,
         font_id: 0,
-        size_px: style.font_size as u16,
+        size_px: style.font_size,
         weight: weight_from_font_weight(style.font_weight),
         style: RichStyle::Normal,
         deco,
