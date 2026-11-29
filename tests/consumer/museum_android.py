@@ -15,13 +15,14 @@ import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 from museum import EXPECTED, REPO, check_border_image, run
 from museum_shader import check as check_shader
 from museum_android_layout import (
     catalog_checks,
+    color_bounds,
     compositing_checks,
     dialog_checks,
     gesture_checks,
@@ -34,12 +35,57 @@ from museum_android_layout import (
 from museum_android_ime import pinyin_checks
 
 
+def counter_templates(font):
+    templates = {}
+    for char in "0123456789AB/":
+        glyph = Image.new("L", (font.size * 2, font.size * 2))
+        ImageDraw.Draw(glyph).text((0, 0), char, fill=255, font=font)
+        templates[char] = glyph.crop(glyph.point(lambda x: 255 if x >= 64 else 0).getbbox())
+    return templates
+
+
+def read_counter(image, templates, foreground=255):
+    gray = image.convert("L")
+    # P04's filled center has vertical stripes. Recover the text coverage over each column's own background.
+    background = gray.crop((0, 0, gray.width, 1)).resize(gray.size, Image.Resampling.NEAREST)
+    alpha = bytes(
+        max(0, min(255, round(255 * (pixel - base) / max(1, foreground - base))))
+        for pixel, base in zip(gray.tobytes(), background.tobytes())
+    )
+    ink = Image.frombytes("L", gray.size, alpha)
+    silhouette = ink.point(lambda v: 255 if v >= 64 else 0)
+    starting = None
+    result = []
+    for column, filled in enumerate([*silhouette.getprojection()[0], 0]):
+        if filled and starting is None:
+            starting = column
+        if filled or starting is None:
+            continue
+        bounds = silhouette.crop((starting, 0, column, gray.height)).getbbox()
+        piece = ink.crop((starting, bounds[1], column, bounds[3]))
+        starting = None
+        scores = []
+        for char, template in templates.items():
+            a = piece.resize(template.size, Image.Resampling.LANCZOS).tobytes()
+            b = template.tobytes()
+            coverage = sum(min(x, y) for x, y in zip(a, b)) / sum(max(x, y) for x, y in zip(a, b))
+            width_ratio = min(piece.width, template.width) / max(piece.width, template.width)
+            height_ratio = min(piece.height, template.height) / max(piece.height, template.height)
+            scores.append((coverage * width_ratio * height_ratio, char))
+        best, second = sorted(scores, reverse=True)[:2]
+        result.append(best[1] if best[0] > 0.55 and best[0] > second[0] + .05 else "?")
+    return "".join(result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("apk", "godot_frames", "evidence"):
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", required=True)
+    parser.add_argument(
+        "--installed", action="store_true", help="Reuse the installed APK after verifying its SHA-256."
+    )
     parser.add_argument("--browser")
     parser.add_argument("--project", type=Path, default=REPO / "examples/museum")
     parser.add_argument("--kit", type=Path, default=REPO / "target/android-build/kit")
@@ -99,6 +145,19 @@ def main():
     def adb(*command):
         return device_command(command).decode("utf-8", errors="replace").strip()
 
+    def reading(prefix, matches, timeout=12):
+        pid = adb("shell", "pidof", "org.yio.museum")
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            lines = adb("logcat", "-d", "-v", "raw", "--pid", pid, "-s", "godot", "Godot").splitlines()
+            for line in reversed(lines):
+                if prefix in line:
+                    data = json.loads(line.split(prefix, 1)[1])
+                    if matches(data):
+                        return data
+            time.sleep(.3)
+        raise AssertionError("Device readout timed out: " + prefix)
+
     pids = []
 
     def cold_start():
@@ -136,13 +195,29 @@ def main():
         frame.save(args.evidence / f"{name}-failure.png")
         raise AssertionError(f"Android frame did not reach {name}")
 
-    print(adb("install", "-r", args.apk))
+    with args.apk.open("rb") as package:
+        apk_sha256 = hashlib.file_digest(package, "sha256").hexdigest()
+    if args.installed:
+        paths = adb("shell", "pm", "path", "org.yio.museum").splitlines()
+        if len(paths) != 1 or not paths[0].startswith("package:"):
+            raise AssertionError("Expected the installed, single-APK museum package")
+        checksum = adb("shell", "sha256sum", paths[0].removeprefix("package:")).split()
+        if not checksum or checksum[0] != apk_sha256:
+            raise AssertionError("Installed museum APK SHA-256 differs from the supplied file")
+    else:
+        print(adb("install", "-r", args.apk))
     print(cold_start())
-    home = capture("home", lambda frame: rgb(frame, (5, 5)) == "f0eee6")
-    scale = home.width / 960
+    # Both colors appear on the catalog. The full-bleed paper also locates the app inside system letterboxing.
+    home = capture("home", lambda frame: color_bounds(frame, "#dfe4d8") and color_bounds(frame, "#f0eee6"))
+    viewport = color_bounds(home, "#f0eee6")
+    origin_x, origin_y, right, bottom = viewport
+    viewport_size = (right - origin_x, bottom - origin_y)
+    scale = viewport_size[0] / 960
+    design_height = viewport_size[1] / scale
+    templates = counter_templates(ImageFont.truetype(args.project / "ui/fonts/wqy-microhei.ttf", round(17 * scale)))
 
     def point(x, y):
-        return round(x * scale), round(y * scale)
+        return origin_x + round(x * scale), origin_y + round(y * scale)
 
     touches = []
     with tempfile.TemporaryDirectory(prefix="museum-android-reference-") as scratch:
@@ -162,15 +237,20 @@ def main():
             url = next(p["url"] for p in museum["pages"] if p["name"] == "home")
             with sync_playwright() as web:
                 browser = web.chromium.launch(executable_path=args.browser)
-                page = browser.new_page(viewport={"width": 960, "height": round(home.height / scale)})
+                page = browser.new_page(viewport={"width": 960, "height": round(design_height)})
                 page.goto(base + url, wait_until="networkidle")
 
                 def rect(id_):
                     return page.locator("#" + id_).bounding_box()
 
+                def desktop_region(region):
+                    left, top, right, bottom = region
+                    scroll = page.locator(".sheet").evaluate("sheet => sheet.scrollTop")
+                    return left, round(top + scroll), right, round(bottom + scroll)
+
                 def reveal(id_):
                     b=rect(id_)
-                    height=home.height/scale
+                    height=design_height
                     center=b["y"]+b["height"]/2
                     if 1 <= center < height-1:
                         return
@@ -192,13 +272,16 @@ def main():
                     touches.append({"id":id_,"x":x,"y":y})
                     adb("shell", "input", "tap", x, y)
                     page.locator("#" + id_).click()
+                    if id_.startswith("open-"):
+                        page.wait_for_url("**/" + id_[5:] + ".html")
+                        page.wait_for_load_state("networkidle")
                     page.evaluate("document.fonts.ready")
                     if id_.startswith("group-"):
                         sample=point(b["x"]+4,b["y"]+4)
                         capture("filter-"+id_[-1],lambda f:rgb(f,sample)=="285840")
                     elif id_.startswith("open-") and id_ != "open-home":
                         back=rect("open-home")
-                        edge=point(back["x"],back["y"])
+                        edge=point(back["x"] + .5, back["y"] + .5)
                         capture("opened-"+id_[5:],lambda f:rgb(f,edge)=="8a9d8c")
 
                 tap("open-S02")
@@ -230,8 +313,11 @@ def main():
                     tap("count")
                     b = rect("sample")
                     w, h = desktop[state]["size"]
-                    offsets = [(2, 2), (w-2, 2), (2, h-2), (w-2, h-2), (10, 24)]
+                    # Linear filtering blends the first texel at the cut boundary with the adjoining edge.
+                    offsets = [(2, 2), (w-2, 2), (2, h-2), (w-2, h-2), (17, 24)]
                     anchors = [point(b["x"] + x, b["y"] + y) for x, y in offsets]
+                    center = [point(b["x"] + x, b["y"] + 24) for x in (17, 34, 60, 90)]
+                    center_colors = ["597f63", "97b987"] * 2 if state == "filled" else ["364b59"] * 4
                     # Compare the actual number glyph with the desktop frame after the same click.
                     readout = rect("readout")
                     x, y = int(readout["x"]), int(readout["y"])
@@ -240,28 +326,38 @@ def main():
                         mask = im.convert("L").point(lambda p: 255 if p > 215 else 0)
                         box = mask.getbbox()
                         return mask.crop(box).resize((16, 20), Image.Resampling.NEAREST) if box else None
-                    reference = glyph(Image.open(args.godot_frames / f"P04-{state}.png").crop(region))
+                    reference = glyph(Image.open(args.godot_frames / f"P04-{state}.png").crop(desktop_region(region)))
                     def matches(f):
                         if [rgb(f, p) for p in anchors] != desktop[state]["colors"]:
                             return False
-                        number = glyph(f.crop(tuple(round(v*scale) for v in region)))
+                        if [rgb(f, p) for p in center] != center_colors:
+                            return False
+                        actual = f.crop((*point(*region[:2]), *point(*region[2:])))
+                        if scale != 1:
+                            return read_counter(actual, templates) == desktop[state]["count"]
+                        number = glyph(actual)
                         return number is not None and reference is not None and sum(
                             a == b for a, b in zip(number.tobytes(), reference.tobytes())) / 320 >= .90
                     frame = capture("P04-" + state, matches)
-                    p04[state] = {"colors": [rgb(frame, p) for p in anchors], "counterGlyph": desktop[state]["count"]}
+                    p04[state] = {
+                        "colors": [rgb(frame, p) for p in anchors],
+                        "center": [rgb(frame, p) for p in center],
+                        "counterGlyph": desktop[state]["count"],
+                    }
                 tap("open-home")
                 shader = {}
                 if args.shader_frames:
                     tap("open-H03")
                     reference = json.loads((args.shader_frames / "H03.json").read_bytes())
-                    masks = {key: rect("mask-" + key) for key in ("a", "b")}
-                    corner = masks["a"]
+                    corner = rect("mask-a")
                     adb("shell", "input", "tap", *point(corner["x"]+1, corner["y"]+1))
                     tap("shader-hit-a")
                     tap("shader-hit-b")
                     for state in ("initial", "tinted", "released", "rebound"):
                         if state != "initial":
                             tap("shader-release" if state == "released" else "shader-tint")
+                        reveal("mask-a")
+                        masks = {key: rect("mask-" + key) for key in ("a", "b")}
                         def colors(frame, box):
                             return [rgb(frame, point(box["x"]+x, box["y"]+y))
                                     for x, y in [(60,40), (24,20), (1,1)]]
@@ -276,15 +372,20 @@ def main():
                             if not mask.getbbox():
                                 raise AssertionError("Missing H03 hit counts")
                             return mask.crop(mask.getbbox()).resize((100,22), Image.Resampling.NEAREST)
-                        ref = ink(Image.open(args.shader_frames / f"H03-{state}.png").crop(area))
+                        ref = ink(Image.open(args.shader_frames / f"H03-{state}.png").crop(desktop_region(area)))
                         def glyph_agreement(im):
-                            actual = ink(im.crop(tuple(round(v*scale) for v in area)))
+                            actual = ink(im.crop((*point(*area[:2]), *point(*area[2:]))))
                             return sum(a == b for a,b in zip(actual.tobytes(),ref.tobytes())) / 2200
+                        def hits_match(im):
+                            if scale == 1:
+                                return glyph_agreement(im) >= .95
+                            label = im.crop((*point(*area[:2]), *point(*area[2:])))
+                            return read_counter(label, templates, 226) == reference[state]["hits"]
                         frame = capture("H03-"+state,lambda f: all(colors(f, box)==reference[state][key]
-                            for key,box in masks.items()) and glyph_agreement(f)>=.95)
-                        agreement = glyph_agreement(frame)
-                        row.update(hits=reference[state]["hits"], hitGlyphAgreement=agreement)
+                            for key,box in masks.items()) and hits_match(f))
+                        row["hits"] = reference[state]["hits"]
                         if scale == 1:
+                            row["hitGlyphAgreement"] = glyph_agreement(frame)
                             row["maxChannelDifference"] = {}
                             desktop_frame = Image.open(args.shader_frames / f"H03-{state}.png").convert("RGB")
                             for key, box in masks.items():
@@ -294,7 +395,8 @@ def main():
                                     round(box["x"] + box["width"]) + 1,
                                     round(box["y"] + box["height"]) + 1,
                                 )
-                                delta = ImageChops.difference(frame.crop(edge), desktop_frame.crop(edge))
+                                actual = frame.crop((*point(*edge[:2]), *point(*edge[2:])))
+                                delta = ImageChops.difference(actual, desktop_frame.crop(desktop_region(edge)))
                                 worst = max(channel[1] for channel in delta.getextrema())
                                 assert worst <= 2, (state, key, edge, worst)
                                 row["maxChannelDifference"][key] = worst
@@ -303,9 +405,25 @@ def main():
                     tap("open-home")
                 extra = {}
                 if args.layout:
-                    extra.update(layout_checks(tap, rect, point, capture, rgb, adb, page, scale, home.size))
+                    tap("open-E04")
+                    current = reading("MUSEUM_DEVICE ", lambda row: row["marker"] == 0)
+                    assert current["viewport"] == list(viewport_size), (current, viewport)
+                    tap("open-home")
+                    extra.update(layout_checks(
+                        tap, reveal, rect, point, capture, rgb, adb, page, scale, viewport_size, current["safeRect"]
+                    ))
                 if args.compositing:
-                    extra["A04"] = compositing_checks(tap, rect, point, capture, rgb)
+                    def reverse_midway():
+                        button = rect("variant")
+                        x, y = point(button["x"] + button["width"] / 2, button["y"] + button["height"] / 2)
+                        # Keep the reversal on the device clock even when a full-resolution PNG crosses USB slowly.
+                        gesture = f"input tap {x} {y}; sleep .95; screencap -p; input tap {x} {y}"
+                        frame = Image.open(io.BytesIO(device_command(["exec-out", gesture]))).convert("RGB")
+                        frame.save(args.evidence / "A04-mid.png")
+                        touches.extend([{"id": "variant", "x": x, "y": y} for _ in range(2)])
+                        return frame
+
+                    extra["A04"] = compositing_checks(tap, reveal, rect, point, capture, rgb, reverse_midway)
                 if args.animation:
                     extra["A01"] = transform_checks(tap, reveal, rect, point, capture, page, scale)
                     extra["A02"] = transition_checks(tap, rect, point, capture, rgb, scale)
@@ -347,7 +465,7 @@ def main():
                         return frames
 
                     extra["I06"] = gesture_checks(
-                        tap, rect, point, capture, rgb, adb, scale, args.gesture_frames, hold_right
+                        tap, rect, point, capture, rgb, adb, desktop_region, args.gesture_frames, hold_right
                     )
                 if args.catalog:
                     extra["catalog"] = catalog_checks(tap, point, capture, page, scale, args.project)
@@ -389,7 +507,7 @@ def main():
                         )
                         assert match, "Expected Android display cutout insets"
                         left, top, right, bottom = map(int, match.groups())
-                        w, h = home.size
+                        w, h = viewport_size
                         assert result["viewport"] == [w, h] and (left or top or right or bottom), result
                         assert result["safeRect"] == [left, top, w - left - right, h - top - bottom], result
                         screen().save(args.evidence / "E04-cutout.png")
@@ -407,16 +525,8 @@ def main():
                         top_left = point(box["x"], box["y"])
                         end = point(box["x"] + box["width"], box["y"] + box["height"])
                         outer = (*top_left, *end)
-                        green = (128, 182, 160)
-
                         def inner_area(frame):
-                            pixels = frame.crop(outer)
-                            mask = Image.frombytes(
-                                "L",
-                                pixels.size,
-                                bytes(255 if color == green else 0 for color in pixels.getdata()),
-                            )
-                            return mask.getbbox()
+                            return color_bounds(frame.crop(outer), "#80b6a0")
 
                         expected = (left, top, end[0] - top_left[0] - right, end[1] - top_left[1] - bottom)
                         cutout_frame = capture("L04-cutout-insets", lambda frame: inner_area(frame) == expected)
@@ -430,21 +540,6 @@ def main():
                         capture("cutout-restored", lambda frame: rgb(frame, tab_point) == "dfe4d8")
                 if args.engineering:
                     pid = adb("shell", "pidof", "org.yio.museum")
-
-                    def reading(prefix, matches, timeout=12):
-                        deadline = time.monotonic() + timeout
-                        while time.monotonic() < deadline:
-                            lines = adb(
-                                "logcat", "-d", "-v", "raw", "--pid", pid, "-s", "godot", "Godot"
-                            ).splitlines()
-                            for line in reversed(lines):
-                                if prefix in line:
-                                    data = json.loads(line.split(prefix, 1)[1])
-                                    if matches(data):
-                                        return data
-                            time.sleep(0.3)
-                        raise AssertionError("Device readout timed out: " + prefix)
-
                     tap("open-E04")
                     tap("device-mark")
                     before = reading("MUSEUM_DEVICE ", lambda row: row["marker"] == 1)
@@ -470,12 +565,13 @@ def main():
                     )
                     after = reading("MUSEUM_DEVICE ", lambda row: row["resumeCount"] > before["resumeCount"])
                     assert after["marker"] == 1 and after["backgroundCount"] > before["backgroundCount"]
+                    reveal("open-home")
                     back = rect("open-home")
                     capture(
                         "E04-resumed",
                         lambda frame: (
-                            rgb(frame, point(back["x"], back["y"])) == "8a9d8c"
-                            and rgb(frame, (5, 5)) == "f0eee6"
+                            rgb(frame, point(back["x"] + .5, back["y"] + .5)) == "8a9d8c"
+                            and rgb(frame, point(5, 5)) == "f0eee6"
                         ),
                     )
                     extra["E04"] = {"before": before, "resumed": after}
@@ -571,32 +667,33 @@ def main():
     is_emulator = (
         adb("shell", "getprop", "ro.kernel.qemu") == "1" or adb("shell", "getprop", "ro.boot.qemu") == "1"
     )
-    with args.apk.open("rb") as file:
-        report = {
-            "apkSha256": hashlib.file_digest(file, "sha256").hexdigest(),
-            "package": {
-                "name": "org.yio.museum",
-                "versionName": version_name,
-                "versionCode": int(version_code),
-                "minSdk": int(min_sdk),
-                "targetSdk": int(target_sdk),
-                "debuggable": "DEBUGGABLE" in flags,
-            },
-            "model": adb("shell", "getprop", "ro.product.model"),
-            "emulator": is_emulator,
-            "androidRelease": adb("shell", "getprop", "ro.build.version.release"),
-            "gpu": gpu,
-            "kernelPageBytes": int(adb("shell", "getconf", "PAGE_SIZE")),
-            "api": adb("shell", "getprop", "ro.build.version.sdk"),
-            "abi": adb("shell", "getprop", "ro.product.cpu.abi"),
-            "viewport": list(home.size),
-            "S02": observed,
-            "P04": p04,
-            "resumedSelection": observed["selected"],
-            **extra,
-        }
-        if shader:
-            report["H03"] = shader
+    report = {
+        "apkSha256": apk_sha256,
+        "package": {
+            "name": "org.yio.museum",
+            "versionName": version_name,
+            "versionCode": int(version_code),
+            "minSdk": int(min_sdk),
+            "targetSdk": int(target_sdk),
+            "debuggable": "DEBUGGABLE" in flags,
+        },
+        "model": adb("shell", "getprop", "ro.product.model"),
+        "emulator": is_emulator,
+        "androidRelease": adb("shell", "getprop", "ro.build.version.release"),
+        "gpu": gpu,
+        "kernelPageBytes": int(adb("shell", "getconf", "PAGE_SIZE")),
+        "api": adb("shell", "getprop", "ro.build.version.sdk"),
+        "abi": adb("shell", "getprop", "ro.product.cpu.abi"),
+        "screen": list(home.size),
+        "viewportOrigin": [origin_x, origin_y],
+        "viewport": list(viewport_size),
+        "S02": observed,
+        "P04": p04,
+        "resumedSelection": observed["selected"],
+        **extra,
+    }
+    if shader:
+        report["H03"] = shader
     (args.evidence / "android.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
 

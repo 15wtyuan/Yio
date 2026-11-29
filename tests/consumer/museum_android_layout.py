@@ -3,8 +3,14 @@
 import io
 import time
 
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 from museum import CASES
+
+
+def color_bounds(image, color):
+    delta = ImageChops.difference(image, Image.new("RGB", image.size, color))
+    red, green, blue = delta.split()
+    return ImageChops.lighter(ImageChops.lighter(red, green), blue).point([255] + [0] * 255).getbbox()
 
 
 def catalog_checks(tap, point, capture, page, scale, project):
@@ -200,7 +206,7 @@ def snap_checks(tap, rect, point, capture, rgb, adb, page, scale, frames):
     return states
 
 
-def layout_checks(tap, rect, point, capture, rgb, adb, page, scale, size):
+def layout_checks(tap, reveal, rect, point, capture, rgb, adb, page, scale, size, safe_rect):
     tap("open-L04")
     bars = {}
     units = [
@@ -212,7 +218,7 @@ def layout_checks(tap, rect, point, capture, rgb, adb, page, scale, size):
         units.append(("vmax", "afa6d1", max(size) / 4))
     for id_, color, expected in units:
         box = rect(id_)
-        left, y = point(box["x"], box["y"] + 2)
+        left, y = point(box["x"] + safe_rect[0] / scale, box["y"] + 2)
 
         def width(frame):
             end = left
@@ -222,6 +228,21 @@ def layout_checks(tap, rect, point, capture, rgb, adb, page, scale, size):
 
         frame = capture("L04-" + id_, lambda im: abs(width(im) - expected) <= 1)
         bars[id_] = {"left": left, "width": width(frame), "expected": expected}
+    reveal("reset")
+    box = rect("safe-box")
+    outer = (*point(box["x"], box["y"]), *point(box["x"] + box["width"], box["y"] + box["height"]))
+    left, top, width, height = safe_rect
+    right_inset, bottom_inset = size[0] - left - width, size[1] - top - height
+    expected = (left, top, outer[2] - outer[0] - right_inset, outer[3] - outer[1] - bottom_inset)
+
+    def painted(frame):
+        return color_bounds(frame.crop(outer), "#80b6a0")
+
+    frame = capture(
+        "L04-device-insets",
+        lambda im: (seen := painted(im)) and all(abs(a - b) <= 1 for a, b in zip(seen, expected)),
+    )
+    safe_area = {"safeRect": safe_rect, "outerBox": outer, "paintedInner": painted(frame)}
     tap("open-home")
     tap("open-L05")
     windows = {}
@@ -239,15 +260,16 @@ def layout_checks(tap, rect, point, capture, rgb, adb, page, scale, size):
         frame = capture(
             "L05-" + id_ + "-scrolled", lambda im: rgb(im, bottom) == "f0b43c" and rgb(im, start) != "80b6a0"
         )
-        clip = tuple(round(v * scale) for v in (x, y, x + box["width"] + 10, y + box["height"]))
+        clip = (*point(x, y), *point(x + box["width"] + 10, y + box["height"]))
         assert all(pixel != (255, 86, 86) for pixel in frame.crop(clip).getdata()), id_
         windows[id_] = {"startAfter": rgb(frame, start), "endAfter": rgb(frame, bottom), "redOverflowPixels": 0}
     tap("open-home")
-    return {"L04": bars, "L05": windows}
+    return {"L04": bars, "L04-safe-area": safe_area, "L05": windows}
 
 
-def compositing_checks(tap, rect, point, capture, rgb):
+def compositing_checks(tap, reveal, rect, point, capture, rgb, reverse_midway):
     tap("open-A04")
+    reveal("toggle-nested")
 
     def at(id_, x, y):
         box = rect(id_)
@@ -258,22 +280,22 @@ def compositing_checks(tap, rect, point, capture, rgb):
     cost = rect("cost")
     x, y = point(cost["x"], cost["y"])
     right, bottom = point(cost["x"] + cost["width"], cost["y"] + cost["height"])
-    ink = next((px, py) for py in range(y, bottom) for px in range(x, right) if rgb(base, (px, py)) == "f8b934")
-    anchors = (background, art, ink)
-
     def colors(im):
-        return [rgb(im, p) for p in anchors]
+        # The brightest pixels inside the price label are fully covered glyph pixels at every grayscale value.
+        label = im.crop((x, y, right, bottom))
+        ink = max(label.getcolors(label.width * label.height), key=lambda row: sum(row[1]))[1]
+        return [rgb(im, background), rgb(im, art), bytes(ink).hex()]
 
     start = colors(base)
-    tap("variant")
+    assert start[2] == "f8b934", start
 
     def within(color, bounds):
         low, high = (bytes.fromhex(s) for s in bounds)
         return all(a <= value <= b for a, value, b in zip(low, bytes.fromhex(color), high))
 
     mid_limits = [probe["color"] for probe in CASES["A04"][1]["checks"]]
-    mid = capture("A04-mid", lambda im: all(within(c, b) for c, b in zip(colors(im), mid_limits)))
-    tap("variant")
+    mid = reverse_midway()
+    assert all(within(c, b) for c, b in zip(colors(mid), mid_limits)), (colors(mid), mid_limits)
     capture("A04-reversed", lambda im: colors(im) == start)
     tap("variant")
     expected_gray = [probe["color"] for probe in CASES["A04"][3]["checks"]]
@@ -351,6 +373,7 @@ def transform_checks(tap, reveal, rect, point, capture, page, scale):
             track, origin = rect(track_id), rect(axis)
             left, top = point(track["x"], track["y"])
             right, bottom = point(track["x"] + track["width"], track["y"] + track["height"])
+            origin_x, origin_y = point(origin["x"], origin["y"])
 
             def bounds(im):
                 cut = im.crop((left, top, right, bottom))
@@ -366,8 +389,8 @@ def transform_checks(tap, reveal, rect, point, capture, page, scale):
                 if not b:
                     return None
                 return [
-                    (left + b[0]) / scale - origin["x"],
-                    (top + b[1]) / scale - origin["y"],
+                    (left + b[0] - origin_x) / scale,
+                    (top + b[1] - origin_y) / scale,
                     (b[2] - b[0]) / scale,
                     (b[3] - b[1]) / scale,
                 ]
@@ -431,7 +454,7 @@ def transition_checks(tap, rect, point, capture, rgb, scale):
     return [first, delay, middle, reversed_, end]
 
 
-def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, hold_right):
+def gesture_checks(tap, rect, point, capture, rgb, adb, desktop_region, frames, hold_right):
     tap("open-I06")
     events = []
     for index, step in enumerate(CASES["I06"]):
@@ -465,15 +488,15 @@ def gesture_checks(tap, rect, point, capture, rgb, adb, scale, frames, hold_righ
             elif "text" in probe:
                 bounds = (box["x"] - 2, box["y"] - 2, box["x"] + 240, box["y"] + box["height"] + 2)
 
-                def glyph(im, ratio, bounds):
-                    area = tuple(round(v * ratio) for v in bounds)
+                def glyph(im, area):
                     mask = im.crop(area).convert("L").point(lambda v: 255 if v > 175 else 0)
                     return mask.crop(mask.getbbox()) if mask.getbbox() else None
 
-                ref = glyph(reference, 1, bounds)
+                ref = glyph(reference, desktop_region(tuple(round(v) for v in bounds)))
+                physical = (*point(*bounds[:2]), *point(*bounds[2:]))
 
-                def matches(im, b=bounds, r=ref):
-                    value = glyph(im, scale, b)
+                def matches(im, b=physical, r=ref):
+                    value = glyph(im, b)
                     if value is None or r is None:
                         return False
                     actual = value.resize(r.size, Image.Resampling.NEAREST).tobytes()
