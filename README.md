@@ -1,42 +1,54 @@
 # Yio
 
-Yio 是为 AI 创作流程设计的跨引擎游戏 UI 框架，首个目标引擎是 Godot。设计师在游戏项目的工作区与 AI 对话，用浏览器确认界面与交互。AI 使用约定范围内的 HTML/CSS 描述界面，再把确认过的交互接到游戏数据和事件上。
+Yio 是一个面向 AI 辅助开发的游戏 UI 框架，当前支持 Godot。AI 用 HTML 和 CSS 的一个子集编写界面，设计师在浏览器中确认布局和交互。Yio 将同一份源码编译为游戏资源，Rust 运行时负责布局和输入，游戏脚本负责数据和事件。
 
-M2 将通过新标本馆对照浏览器和 Godot 的游戏 UI 行为，最终交付 Android 安装包。[M2 游戏 UI 围栏清单](docs/design/m2-fence.md) · [八类标本与工程验收设计清单](docs/design/m2-showcase.md) · [GitHub 里程碑](https://github.com/15wtyuan/Yio/milestone/2)
+背包中选中「野外手记」时，左侧按钮高亮，右侧显示物品说明。浏览器使用模拟数据，Godot 读取游戏中的物品表。两端使用各自的默认字体。[界面源码](examples/inventory/ui/inventory.html) · [游戏脚本](examples/inventory/inventory.gd)
 
-## M1 · 0.1.0
+| 浏览器预览 | Godot 游戏 |
+| --- | --- |
+| ![浏览器中选中野外手记的背包界面](docs/evidence/inventory-browser-after.png) | ![Godot 中选中野外手记的背包界面](docs/evidence/inventory-godot-after.png) |
 
-首个 Godot 版本包含浏览器预览工作台、CLI、桌面打包器和游戏运行时。小型[背包示例](examples/inventory)可用标准版 Godot 运行。完整[港湾展示游戏](examples/showcase)使用 Godot 4.7.2 .NET，包含 22 个页面和 6 个组件。可以从首页打开背包选物品、在商店消费，也可以打开世界空间和 500 条血条的压力场景。
+## 快速开始
 
-[展示游戏运行方法](examples/showcase/README.md) · [M1 逐页操作、画面对照和性能记录](docs/evidence/M1.md) · [随包使用说明](crates/cli/templates/使用说明.md)
+在 Windows x64 或 Linux x64 上安装仓库指定的 Rust 工具链，然后从仓库根目录启动能力标本馆的浏览器预览。[开发环境配置](CONTRIBUTING.md)
 
-M1 于 2026 年 11 月 29 日通过人工验收，`m1-final` 标记验收版本。`v0.1.0` 保存首次移植版本。两版之间重新实现的调用链、沿用的代码和独立游戏的验证结果见[共享核心重构记录](docs/design/core-rewrite.md)。
-
-## 运行背包
-
-在已按[贡献指南](CONTRIBUTING.md)配置的开发环境中，从仓库根目录执行以下 PowerShell 命令。`$game` 取一个新的游戏目录。
-
-```powershell
-$package = ./tools/package-dev.ps1
-$game = Join-Path ([IO.Path]::GetTempPath()) ("yio-inventory-" + [guid]::NewGuid().ToString("N"))
-Copy-Item -LiteralPath ./examples/inventory -Destination $game -Recurse
-$yio = Join-Path $package $(if ($IsWindows) { "yio.exe" } else { "yio" })
-& $yio init $game
-& $yio preview $game inventory
-& $yio build $game inventory
-$godot = ./tools/install-godot.ps1
-& $godot --path $game
+```sh
+cargo build --locked -p yio
+./target/debug/yio --root examples/museum preview --serve
 ```
 
-在浏览器打开 preview 输出的文件。依次点击「营地火种」和「野外手记」，两端的选中项、名称和描述都会跟着切换。浏览器使用游戏工作区的模拟脚本，Godot 使用游戏脚本里的物品数据。下面是同一次操作的 760 × 400 实际画面，两端使用各自的默认字体。
+在浏览器打开终端输出的 `url`，在左侧 `museum` 下选择 `home`。搜索 `border-image-slice`，打开 P04「九宫格皮肤」。点击「切换宽度」可以看到面板拉宽时四角保持原样，再点「切换填心」可以对照中心纹理。结束预览时，将命令末尾的 `--serve` 换成 `--stop`。
 
-| | 浏览器预览 | Godot 游戏 |
-| --- | --- | --- |
-| 改版前 | [绿色选中态](docs/evidence/inventory-browser-before.png) | [绿色选中态](docs/evidence/inventory-godot-before.png) |
-| 改版后 | [琥珀色选中态](docs/evidence/inventory-browser-after.png) | [琥珀色选中态](docs/evidence/inventory-godot-after.png) |
+## 界面能力
+
+- 用 Flexbox 或绝对定位排列元素，支持单行和多行输入、滑块、页签、模态框及虚拟列表。
+- 用 CSS 定义九宫格、渐变、过渡、关键帧和组合滤镜。游戏还可以给控件绑定自定义 Godot shader。
+- 用组件和插槽复用界面结构。游戏脚本可以更新文本、切换样式或订阅事件，也可以让血条等界面元素跟随世界坐标。
+
+Yio 支持的标签、属性、取值和组合规则统称为「围栏」。`yio check` 会报告违反规则的源码位置，`yio build` 遇到阻断错误时会停止出包。[HTML/CSS 围栏参考](docs/design/fence.md)
+
+## 接入 Godot
+
+完整标本馆使用 Godot 4.7.2 .NET 与 .NET 10 SDK。在仓库根目录用 PowerShell 7 运行 `./tools/package-dev.ps1` 可构建包含 CLI 和原生库的开发包。在游戏目录用包内 CLI 执行 `yio init --dotnet` 安装宿主，运行 `yio build` 编译界面资源，再用 `dotnet build` 编译游戏脚本。[Godot 接入与脚本 API](crates/cli/templates/使用说明.md)
+
+在 Godot 节点的 `_Ready()` 中可以加载页面并按 HTML 元素的 ID 绑定事件。例如，P04 的面板宽度写在 CSS 的 `.panel.wide` 规则里，按钮只需切换这个类。[P04 的 HTML/CSS](examples/museum/ui/museum/P04.html)
+
+```csharp
+var stage = new Yio.GodotStageDriver();
+AddChild(stage);
+var page = stage.Instantiate("museum", "P04");
+var panel = page.Get<Yio.Node>("sample");
+page.Get<Yio.Button>("toggle-wide").Clicked += () => panel.Classes.Toggle("wide");
+```
+
+| 示例与指南 | 内容 |
+| --- | --- |
+| [能力标本馆](examples/museum/README.md) | 在浏览器和 Godot 中打开同一件标本，逐项操作和对照效果。 |
+| [港湾展示游戏](examples/showcase/README.md) | 在完整场景里查看背包、商店、世界空间 UI 与游戏脚本的配合。 |
+| [Android 导出指南](docs/design/android-export.md) | 构建并安装包含 ARM64 或 x86_64 原生库的 Godot APK。 |
 
 ## 参与开发
 
-本地环境安装与 CI 同款命令见[贡献指南](CONTRIBUTING.md)。可以通过 [Issues](https://github.com/15wtyuan/Yio/issues) 提交可复现的问题或使用场景。
+本地构建和测试命令见[贡献指南](CONTRIBUTING.md)。报告问题时请附上可复现的页面或操作步骤。[GitHub Issues](https://github.com/15wtyuan/Yio/issues)
 
-项目使用 [MIT 许可证](LICENSE)。
+Yio 使用 [MIT 许可证](LICENSE)。
