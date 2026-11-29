@@ -22,7 +22,9 @@ public partial class Museum
                 await Frames(8);
                 foreach (string mode in new[] { "letterbox", "fit-width", "fit-height" })
                 {
-                    if (!stage.SetAdaptMode(mode)) throw new InvalidOperationException(mode);
+                    await ClickNode("mode-" + mode);
+                    if (page.Get<Yio.TextElement>("mode-reading").TextContent != mode)
+                        throw new InvalidOperationException(mode);
                     await Frames(5);
                     var outer = page.Get<Yio.Node>("safe-box").Geometry.WorldRect;
                     var inner = page.Get<Yio.Node>("safe-inner").Geometry.WorldRect;

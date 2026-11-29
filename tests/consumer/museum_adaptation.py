@@ -26,7 +26,17 @@ def browser_adaptation(browser, base, directory):
     for name in SIZES:
         shell.locator("#preset").select_option(name)
         for mode in MODES:
-            shell.locator("#match").select_option(mode)
+            control = frame.locator("#mode-" + mode)
+            center = control.evaluate("""e => {
+                e.scrollIntoView({block:'nearest'});
+                const r = e.getBoundingClientRect();
+                return [(r.x+r.width/2)/innerWidth, (r.y+r.height/2)/innerHeight];
+            }""")
+            viewport = shell.locator("#frame").bounding_box()
+            shell.mouse.click(viewport["x"] + center[0] * viewport["width"],
+                              viewport["y"] + center[1] * viewport["height"])
+            assert shell.locator("#match").input_value() == mode
+            assert frame.locator("#mode-reading").inner_text() == mode
             rects = frame.locator("#safe-inner").evaluate("""async () => {
                 await document.fonts.ready;
                 await new Promise(requestAnimationFrame);

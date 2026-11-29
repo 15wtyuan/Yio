@@ -1,0 +1,3 @@
+[
+  {"checks":[{"id":"anchor-stage","size":[240,76.8]},{"id":"nw","relative":"anchor-stage","pos":[0,0]},{"id":"ne","relative":"anchor-stage","pos":[232,0]},{"id":"sw","relative":"anchor-stage","pos":[0,68.8]},{"id":"se","relative":"anchor-stage","pos":[232,68.8]},{"id":"middle","relative":"anchor-stage","pos":[116,34.4]}]}
+]
