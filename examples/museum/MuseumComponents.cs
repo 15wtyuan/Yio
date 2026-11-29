@@ -53,12 +53,36 @@ public partial class Museum
         var one = family.Get<MuseumGauge>("primary");
         var two = family.Get<MuseumGauge>("reserve");
         var progress = one.Get<ProgressBar>("progress");
+        var extras = family.Get<Container>("extra-gauges");
+        var blueprint = page.GetTemplate("extra-template");
+        var extraReading = page.Get<TextElement>("extra-reading");
         var reading = page.Get<TextElement>("lifecycle-reading");
         var ticking = page.Get<TextElement>("tick-reading");
         var diagnostic = page.Get<TextElement>("registration");
         int previousTicks = 0;
+        int extraConnected = 0, extraDisconnected = 0;
+        Container extraRow = null;
+        MuseumGauge guest = null;
         IDisposable rule = null;
         void Read() => reading.TextContent = $"连接 {one.Connections + two.Connections} / 断开 {one.Disconnections + two.Disconnections}";
+        void ReadExtra() => extraReading.TextContent = $"单件在架 {(guest == null ? 0 : 1)} / 连接 {extraConnected} / 断开 {extraDisconnected}";
+        void RemoveExtra()
+        {
+            if (guest == null) return;
+            if (!extraRow.IsDisposed) extraRow.Dispose();
+            extraDisconnected += guest.Disconnections;
+            extraRow = null;
+            guest = null;
+            ReadExtra();
+        }
+        page.Get<Button>("attach-extra").Clicked += () => {
+            if (guest != null || family.IsDisposed) return;
+            extraRow = extras.AddChild(blueprint.Instantiate());
+            guest = extraRow.Get<MuseumGauge>("guest");
+            extraConnected += guest.Connections;
+            ReadExtra();
+        };
+        page.Get<Button>("detach-extra").Clicked += RemoveExtra;
         page.Get<Button>("duplicate").Clicked += () => {
             try { RegisterGauge(); diagnostic.TextContent = "重复注册被接受"; }
             catch (UIContractException) { diagnostic.TextContent = "重复注册已拒绝"; }
@@ -78,9 +102,11 @@ public partial class Museum
         };
         page.Get<Button>("remove-family").Clicked += () => {
             if (!family.IsDisposed) family.Dispose();
+            RemoveExtra();
             Read();
         };
         releaseSpecimen = () => rule?.Dispose();
         Read();
+        ReadExtra();
     }
 }

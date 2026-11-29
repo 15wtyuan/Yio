@@ -14,6 +14,26 @@ class MuseumGauge extends HTMLElement {
 }
 customElements.define('museum-gauge', MuseumGauge);
 let previousTicks = 0, rule = null;
+let guest = null, extraRow = null, extraConnected = 0, extraDisconnected = 0;
+function readExtra() {
+  find('extra-reading').textContent = '单件在架 ' + Number(guest !== null) + ' / 连接 ' + extraConnected + ' / 断开 ' + extraDisconnected;
+}
+function removeExtra() {
+  if (!guest) return;
+  extraRow.remove();
+  extraDisconnected += guest.disconnections;
+  extraRow = guest = null;
+  readExtra();
+}
+find('attach-extra').addEventListener('click', () => {
+  if (guest || !family.isConnected) return;
+  extraRow = find('extra-template').content.firstElementChild.cloneNode(true);
+  find('extra-gauges').append(extraRow);
+  guest = extraRow.querySelector('museum-gauge');
+  extraConnected += guest.connections;
+  readExtra();
+});
+find('detach-extra').addEventListener('click', removeExtra);
 function read() {
   find('lifecycle-reading').textContent = '连接 ' + (primary.connections + reserve.connections) + ' / 断开 ' + (primary.disconnections + reserve.disconnections);
 }
@@ -36,5 +56,6 @@ find('read-ticks').addEventListener('click', () => {
   previousTicks = ticks;
   read();
 });
-find('remove-family').addEventListener('click', () => { family.remove(); read(); });
+find('remove-family').addEventListener('click', () => { family.remove(); removeExtra(); read(); });
 read();
+readExtra();
