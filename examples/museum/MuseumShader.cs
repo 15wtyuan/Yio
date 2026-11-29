@@ -11,7 +11,14 @@ public partial class Museum
         var b = stage.BindCanvasShader(page.Get<Yio.Image>("foil-b"), shader);
         a.Material.SetShaderParameter("ink", new Color("#80b6a0"));
         b.Material.SetShaderParameter("ink", new Color("#e5af57"));
-        bool coral = false;
+        bool coral = false, sampling = false;
+        var source = GD.Load<Texture2D>("res://effects/source-texture.tres");
+        page.Get<Yio.Button>("shader-source").Clicked += () => {
+            sampling = !sampling;
+            a = stage.BindCanvasShader(image, shader, sampling ? source : null);
+            a.Material.SetShaderParameter("sample_source", sampling);
+            a.Material.SetShaderParameter("ink", new Color(coral ? "#e3836e" : "#80b6a0"));
+        };
         page.Get<Yio.Button>("shader-tint").Clicked += () => {
             if (a == null) a = stage.BindCanvasShader(image, shader);
             coral = !coral;
@@ -21,6 +28,7 @@ public partial class Museum
             a?.Dispose();
             a = null;
             coral = false;
+            sampling = false;
         };
         int hitA = 0, hitB = 0;
         void ReadHits() => page.Get<TextElement>("shader-hits").TextContent = $"A {hitA}  /  B {hitB}";

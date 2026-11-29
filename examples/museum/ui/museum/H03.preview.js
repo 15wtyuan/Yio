@@ -3,13 +3,28 @@ const foilB = document.getElementById("foil-b");
 const swatch = (color) => "../reference/foil-" + color + ".png";
 foilA.src = swatch("mint");
 foilB.src = swatch("gold");
-let coral = false;
+const source = document.createElement("canvas");
+source.width = 64;
+source.height = 32;
+const paint = source.getContext("2d");
+paint.fillStyle = "#4080c0";
+paint.fillRect(0, 0, 32, 32);
+paint.fillStyle = "#f4bd54";
+paint.fillRect(32, 0, 32, 32);
+const sourceImage = source.toDataURL();
+let coral = false, sampling = false;
+function paintA() { foilA.src = sampling ? sourceImage : swatch(coral ? "coral" : "mint"); }
+document.getElementById("shader-source").addEventListener("click", () => {
+  sampling = !sampling;
+  paintA();
+});
 document.getElementById("shader-tint").addEventListener("click", () => {
   coral = !coral;
-  foilA.src = swatch(coral ? "coral" : "mint");
+  paintA();
 });
 document.getElementById("shader-release").addEventListener("click", () => {
   coral = false;
+  sampling = false;
   foilA.src = swatch("neutral");
 });
 const hits = {a: 0, b: 0};

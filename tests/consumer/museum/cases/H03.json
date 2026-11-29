@@ -1,0 +1,8 @@
+[
+  {"checks":[{"id":"mask-a","at":[60,40],"color":"80b6a0"},{"id":"mask-b","at":[60,40],"color":"e5af57"}]},
+  {"click":"shader-source","wait_ms":150,"checks":[{"id":"mask-a","at":[24,40],"color":"4080c0"},{"id":"mask-a","at":[120,40],"color":"f4bd54"},{"id":"mask-b","at":[60,40],"color":"e5af57"}]},
+  {"click":"shader-tint","checks":[{"id":"mask-a","at":[24,40],"color":"4080c0"}]},
+  {"click":"shader-source","wait_ms":150,"checks":[{"id":"mask-a","at":[60,40],"color":"e3836e"}]},
+  {"click":"shader-source","wait_ms":100,"checks":[{"id":"mask-a","at":[120,40],"color":"f4bd54"}]},
+  {"click":"shader-release","wait_ms":100,"checks":[{"id":"mask-a","at":[60,40],"color":"828889"},{"id":"mask-b","at":[60,40],"color":"e5af57"}]}
+]
