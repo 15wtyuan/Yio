@@ -49,6 +49,7 @@ public partial class Museum : Godot.Node
                 page.Get<TextElement>("selections").TextContent = (++selections).ToString();
         }
         if (name == "E04") BindDeviceSpecimen();
+        if (name == "P05_masks") BindMaskSpecimen();
         if (name == "E05") BindPerformanceSpecimen();
         if (name == "T03")
         {
