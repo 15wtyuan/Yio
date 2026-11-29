@@ -109,6 +109,10 @@ def browser_measurements(base, browser_exe, evidence, cases):
         page.locator("#group-all").click()
         catalog.append(count.inner_text())
         (evidence/"catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+        for term, specimen in (("aria-readonly", "I03"), ("dotted", "E01")):
+            page.locator("#search").fill(term)
+            assert page.locator(".entry:visible").evaluate_all("(rows) => rows.map(row => row.id)") == ["open-" + specimen]
+        page.locator("#search").fill("")
         page.locator("#open-S02").click()
         for state in EXPECTED:
             if state != "initial":

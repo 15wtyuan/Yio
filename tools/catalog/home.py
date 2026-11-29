@@ -25,8 +25,9 @@ def records(name):
 def render():
     terms = {r["id"]: [r["title"], r["legacy"]] for r in records("specimens.tsv")}
     for row in records("coverage.tsv"):
+        destination = "E01" if row["state"] == "remove" else row["id"]
         for value in shlex.split(row["members"]):
-            terms[row["id"]].append(value)
+            terms[destination].append(value)
     groups = {}
     for page in sorted(MUSEUM.glob("[A-Z][0-9][0-9].html")):
         title = re.search(r"<title[^>]*>(.*?)</title>", page.read_text(encoding="utf-8")).group(1)

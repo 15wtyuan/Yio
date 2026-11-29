@@ -90,7 +90,6 @@ I02	add	tag	input textarea
 I02	remove	role	textbox
 I02	add	attr	input:type input:value input:placeholder input:readonly input:maxlength input:disabled textarea:placeholder textarea:readonly textarea:maxlength textarea:disabled
 I02	add	attr-value	input:type=text
-I02	keep	control-attr	aria-placeholder aria-readonly data-maxlength
 I02	keep	global	type
 I02	keep	css	caret-color selection-background selection-color placeholder-color -webkit-text-security resize
 I02	keep	keyword:resize	none
@@ -100,7 +99,7 @@ I02	keep	api-type	TextField TextArea
 I02	keep	event	Submitted ChangeCommitted
 I02	keep	host	SetImePreedit
 I03	keep	role	slider spinbutton progressbar
-I03	keep	control-attr	aria-valuenow aria-valuemax aria-valuemin data-step data-slot
+I03	keep	control-attr	aria-valuenow aria-valuemax aria-valuemin data-step data-slot aria-placeholder aria-readonly data-maxlength
 I03	keep	child	slider:data-slot=thumb progressbar:data-slot=fill
 I03	keep	api-type	Slider NumberField ProgressBar
 I03	keep	event	ValueChanged
