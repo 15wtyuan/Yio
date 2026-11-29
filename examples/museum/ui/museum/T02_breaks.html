@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>T02 · 标点与行首</title><link rel="stylesheet" href="museum.css"><style>
+  .pair { display:flex; gap:20px; align-items:flex-start; }
+  .col { display:flex; flex-direction:column; gap:4px; }
+  .print { width:40px; font-size:20px; line-height:28px; background-color:#edf2e7; color:#18382b; white-space:normal; word-break:normal; }
+  .wide { width:60px; }
+  .clip { width:60px; white-space:nowrap; text-overflow:clip; overflow:hidden; }
+  .literal { white-space:pre-wrap; }
+  .variant .clip { text-overflow:ellipsis; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-T02">返回断行与省略</button><span class="folio">文字与字体 / T02</span></div>
+  <div class="intro"><div class="heading">标点与行首</div><div class="caption">同一封六字短信排成两字宽和三字宽。将自动折行与手排版样逐行对齐。</div></div>
+  <div class="work" id="sample">
+    <div class="work-label">两字宽 · 自动 / 手排　　　三字宽 · 自动 / 手排</div>
+    <div class="pair">
+      <div class="print" id="narrow">来信，已读。</div><div class="print" id="narrow-ref">来<br>信，<br>已<br>读。</div>
+      <div class="print wide" id="wide">来信，已读。</div><div class="print wide" id="wide-ref">来信，<br>已读。</div>
+    </div>
+    <div class="work-label">单行截断 / 省略　　　保留空格与换行</div>
+    <div class="pair"><div class="print clip" id="clipped">来信，已读。</div><div class="print" id="ellipsis-reference">…</div><div class="print wide literal" id="preserved">来 信
+已 读</div></div>
+  </div>
+  <div class="controls"><button id="variant" class="action">截断 / 省略</button><button id="reset" class="link">复位</button></div>
+  <div class="notes"><div>逗号和句号应留在前一个汉字之后。切换底行时，旁边的省略号可用于比对字形。</div><div class="source">ui/museum/T02_breaks.html</div></div>
+</div></body></html>
