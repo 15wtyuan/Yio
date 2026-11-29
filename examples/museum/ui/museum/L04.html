@@ -4,6 +4,7 @@
   <link rel="stylesheet" href="museum.css">
   <style>
 .sheet { background-color:#e5eadf; }
+#viewport-title { font-size:4.5vmin; }
 .ruler { display:flex; flex-direction:column; gap:8px; align-items:flex-start; padding-left:env(safe-area-inset-left); }
 .unit { height:28px; color:#152820; text-align:center; }
 .vw { width:25vw; background-color:#80b6a0; }.vh { width:25vh; background-color:#ef896b; }.vmin { width:25vmin; background-color:#f0b43c; }
@@ -19,7 +20,7 @@
 </head><body>
   <div class="sheet">
     <div class="mast"><button class="link" id="open-home">返回目录</button><button class="link" id="mode-letterbox">留边</button><button class="link" id="mode-fit-width">适宽</button><button class="link" id="mode-fit-height">适高</button><span class="folio">L04</span></div>
-    <div class="intro"><div class="heading">视口与安全区</div><div class="caption">四种视口单位与四边安全距离</div></div>
+    <div class="intro"><div class="heading" id="viewport-title">视口与安全区</div><div class="caption">标题字号为视口短边的 4.5%，随下方标尺一起变化。</div></div>
     <div class="work">
       <div class="work-label">切换横屏、竖屏和方屏，观察四条标尺。</div>
       <div class="ruler" id="sample"><div class="unit vw" id="vw">25vw</div><div class="unit vh" id="vh">25vh</div><div class="unit vmin" id="vmin">25vmin</div><div class="unit vmax" id="vmax">25vmax</div></div>

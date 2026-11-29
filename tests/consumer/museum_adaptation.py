@@ -43,6 +43,7 @@ def browser_adaptation(browser, base, directory):
                 const rect = id => document.getElementById(id).getBoundingClientRect();
                 const outer = rect('safe-box'), inner = rect('safe-inner');
                 return {root:[innerWidth, innerHeight],
+                    titleFontPx:parseFloat(getComputedStyle(document.getElementById('viewport-title')).fontSize),
                     lengths:['vw','vh','vmin','vmax'].map(id => rect(id).width),
                     box:[outer.x,outer.y,outer.width,outer.height],
                     safe:[inner.left-outer.left,inner.top-outer.top,
@@ -132,6 +133,7 @@ def compare_adaptation(evidence):
                     for actual, value in zip(row[field], values, strict=True):
                         assert abs(actual-value) <= 1.05, (platform, key, field, actual, value)
                 assert math.isclose(row["scale"], scale, abs_tol=0.0001), (platform, key, row)
+                assert abs(row["titleFontPx"] - min(rw, rh) * 0.045) <= 0.05, (platform, key, row["titleFontPx"])
                 x, y, bw, bh = row["box"]
                 with Image.open(directory / f"L04-{key}.png") as frame:
                     image = frame.convert("RGB")

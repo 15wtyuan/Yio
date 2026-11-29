@@ -35,6 +35,7 @@ public partial class Museum
                     string key = name + "-" + mode;
                     readings[key] = new {
                         root = new[] { stage.LayoutSize.X, stage.LayoutSize.Y },
+                        titleFontPx = page.Get<Yio.Node>("viewport-title").Computed.FontSize,
                         origin = new[] { origin.X, origin.Y }, scale = stage.LayoutTransform.X.X,
                         lengths = widths, box = new[] { outer.X, outer.Y, outer.Width, outer.Height },
                         safe = new[] { inner.X-outer.X, inner.Y-outer.Y,
