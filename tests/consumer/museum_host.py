@@ -44,9 +44,12 @@ def browser_stage(game, cli, executable, out, specimen):
                 for index, expected in enumerate(data["packageStates"]):
                     page.locator("#switch-package").click()
                     chip = page.locator("#package-host #chip")
-                    chip.wait_for(state="hidden" if index == 1 else "visible")
+                    chip.wait_for(state="visible")
+                    page.wait_for_function("state => document.getElementById('host-reading').textContent.includes(state)",
+                                           arg="旧模板已拒绝" if index == 1 else f"新模板 {1 if index == 0 else 2}")
                     assert page.locator("#host-reading").inner_text().split() == expected.split()
-                    if index != 1: assert chip.evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(234, 179, 86)"
+                    assert chip.evaluate("e => getComputedStyle(e).backgroundColor") == (
+                        "rgb(128, 182, 160)" if index == 1 else "rgb(234, 179, 86)")
             elif specimen == "H02":
                 for row in data:
                     if row["id"] != "initial":

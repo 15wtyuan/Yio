@@ -54,22 +54,32 @@ public partial class Museum
         var context = page.Context;
         var packageHost = page.Get<Yio.Container>("package-host");
         UIPackage loaded = null;
+        UITemplate template = null;
         Yio.Container chip = null;
+        int loads = 0;
+        string packageState = "子包已卸载";
         void ReadHost() => hostReading.TextContent =
-            $"世界{(tree.Paused ? "已暂停" : "运行中")}  ·  原生点击 {nativeHits}  ·  {(loaded == null ? "子包已卸载" : loaded.Name + " 已载入")}";
+            $"世界{(tree.Paused ? "已暂停" : "运行中")}  ·  原生点击 {nativeHits}  ·  {packageState}";
         native.Pressed += () => { nativeHits++; ReadHost(); };
         void PauseWorld() { tree.Paused = !tree.Paused; ReadHost(); }
-        void Unload() {
-            chip.Dispose();
-            context.UnloadPackage(loaded.Name);
-            loaded = null;
-            chip = null;
-        }
         void SwitchPackage() {
             if (loaded == null) {
                 loaded = context.LoadPackage("host-swatch", stage.ReadBytesFile("ui/swatch.pkg.bin"));
-                chip = packageHost.AddChild(loaded.Instantiate("chip"));
-            } else Unload();
+                template = loaded.GetTemplate("chip");
+                chip?.Dispose();
+                chip = packageHost.AddChild(template.Instantiate());
+                packageState = $"{loaded.Name} 已载入 · 新模板 {++loads}";
+            } else {
+                context.UnloadPackage(loaded.Name);
+                loaded = null;
+                chip.Style.BackgroundColor = new YioColor(128/255f,182/255f,160/255f,1f);
+                try {
+                    template.Instantiate().Dispose();
+                    packageState = "子包已卸载 · 旧模板仍可创建";
+                } catch (UIPackageException) {
+                    packageState = "子包已卸载 · 旧实例可修改 / 旧模板已拒绝";
+                }
+            }
             ReadHost();
         }
 
@@ -122,7 +132,8 @@ public partial class Museum
             tree.Paused = wasPaused;
             ProcessMode = previousMode;
             canvas.QueueFree();
-            if (loaded != null) Unload();
+            chip?.Dispose();
+            if (loaded != null) context.UnloadPackage(loaded.Name);
             scene?.Dispose();
             if (GodotObject.IsInstanceValid(secondary)) {
                 secondary.AcceptsInput = false;

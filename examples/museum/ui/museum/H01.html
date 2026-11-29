@@ -13,5 +13,5 @@
   <div class="intro"><span class="heading">舞台与原生场景</span><span class="caption">同一点击区域叠放两个舞台，左侧插槽挂载独立的 3D 场景。</span></div>
   <div class="work"><div class="bench"><div class="slot-well"><img class="native" id="native-slot" src="../reference/foil-neutral.png" alt="原生场景插槽"></div><button id="stage-hit" class="hit">点击重叠区</button><button class="native-control" id="host-control">原生按钮</button><div class="subpack" id="package-host"></div></div><span class="reading" id="stage-reading">底层 0  /  上层 0  ·  输入 上层  ·  场景 1</span><span class="reading" id="host-reading">世界运行中  ·  原生点击 0  ·  子包已卸载</span></div>
   <div class="controls"><button class="action" id="switch-stage">切换输入舞台</button><button class="link" id="switch-scene">解绑 / 重挂场景</button><button class="link" id="pause-world">暂停 / 恢复世界</button><button class="link" id="switch-package">载入 / 卸载子包</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>世界暂停时，插槽里的活动零件停住，上层与原生按钮仍能点击。载入子包后出现一块金色卡片，卸载后露出底色。</div><div class="source">Godot 使用两个 Yio 舞台、原生 Button 和 3D 子场景。浏览器使用场景参考图与 DOM 按钮。</div></div>
+  <div class="notes"><div>暂停后零件停住，上层与原生按钮仍可点击。子包卸载后，画面上原有的金卡可改成绿色，旧模板无法再创建实例。重新载入会换一张金卡。</div><div class="source">Godot 使用两个 Yio 舞台、原生 Button 和 3D 子场景。浏览器使用场景参考图与 DOM 按钮。</div></div>
 </div></body></html>

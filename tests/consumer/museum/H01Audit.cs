@@ -53,21 +53,28 @@ public partial class Museum
         Check(!tree.Paused && !Mathf.IsEqualApprox(stopped,piece.Position.X), "model failed to resume");
         var host = page.Get<Yio.Container>("package-host");
         var packageStates = new List<string>();
+        Yio.Node firstChip = null;
         foreach (bool present in new [] {true,false,true}) {
             await Touch("switch-package");
             var children = host.Children.ToArray();
-            Check(children.Length == (present ? 1 : 0), "package instance count");
+            Check(children.Length == 1, "expected the live instance to survive unloading");
+            if (firstChip == null) firstChip = children[0];
+            else if (!present) Check(ReferenceEquals(firstChip,children[0]) && !firstChip.IsDisposed,"unload replaced the live instance");
+            else Check(!ReferenceEquals(firstChip,children[0]) && firstChip.IsDisposed,"reload did not replace the first instance");
             using var image = await HostImage(directory, present ? "H01-loaded" : "H01-unloaded");
             var box = host.Geometry.WorldRect;
             string center = image.GetPixel((int)(box.X + box.Width/2),(int)(box.Y + box.Height/2)).ToHtml(false);
-            Check(center == (present ? "eab356" : "364b59"), "package chip " + center);
-            packageStates.Add(page.Get<TextElement>("host-reading").TextContent);
+            Check(center == (present ? "eab356" : "80b6a0"), "package chip " + center);
+            string state = page.Get<TextElement>("host-reading").TextContent;
+            Check(state.Contains(present ? $"新模板 {(packageStates.Count==0 ? 1 : 2)}" : "旧模板已拒绝"), state);
+            packageStates.Add(state);
         }
+        var lastChip = host.Children.Single();
         await Touch("pause-world");
         await Touch("open-home");
         await WaitFrames();
         Check(current == "home" && stage.WorldBindingCount == 0 && GetChildren().OfType<GodotStageDriver>().Count() == 1, "overlay or scene survived page closure");
-        Check(!tree.Paused && GetNodeOrNull<CanvasLayer>("MuseumNativeControl") == null, "native control or pause leaked");
+        Check(!tree.Paused && GetNodeOrNull<CanvasLayer>("MuseumNativeControl") == null && lastChip.IsDisposed, "native control, package instance or pause leaked");
         File.WriteAllText(Path.Combine(directory, "H01.json"), JsonSerializer.Serialize(new { states, packageStates, topWhilePaused = 2, nativeWhilePaused = 1, remainingScenes = stage.WorldBindingCount, stages = 1 }));
     }
 }

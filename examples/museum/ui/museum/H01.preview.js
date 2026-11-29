@@ -2,9 +2,10 @@ const slot = document.getElementById("native-slot");
 const hit = document.getElementById("stage-hit");
 let attached = true, upper = true, baseHits = 0, topHits = 0;
 let paused = false, nativeHits = 0, chip = null, requestPending = false;
+let registered = null, template = null, loads = 0, packageState = "子包已卸载";
 const hostReading = document.getElementById("host-reading");
 function readHost() {
-  hostReading.textContent = `世界${paused ? "已暂停" : "运行中"}  ·  原生点击 ${nativeHits}  ·  ${chip ? "host-swatch 已载入" : "子包已卸载"}`;
+  hostReading.textContent = `世界${paused ? "已暂停" : "运行中"}  ·  原生点击 ${nativeHits}  ·  ${packageState}`;
 }
 const motion = slot.animate([{transform:"translateX(-3px)"},{transform:"translateX(3px)"}],
   {duration:1100,iterations:Infinity,direction:"alternate"});
@@ -16,15 +17,31 @@ document.getElementById("pause-world").addEventListener("click", () => {
 });
 document.getElementById("switch-package").addEventListener("click", async () => {
   if (requestPending) return;
-  if (chip) { chip.remove(); chip = null; }
+  if (registered) {
+    registered = null;
+    chip.style.backgroundColor = "#80b6a0";
+    try {
+      template();
+      packageState = "子包已卸载 · 旧模板仍可创建";
+    } catch (error) {
+      if (error.name !== "InvalidStateError") throw error;
+      packageState = "子包已卸载 · 旧实例可修改 / 旧模板已拒绝";
+    }
+  }
   else {
     requestPending = true;
     try {
       const workspace = await (await fetch("/api/workspace.json")).json();
       const source = workspace.packages.find(pkg => pkg.name === "swatch").pages.find(p => p.name === "chip");
       const html = await (await fetch(source.url)).text();
-      chip = new DOMParser().parseFromString(html, "text/html").getElementById("chip");
-      document.getElementById("package-host").append(chip);
+      registered = new DOMParser().parseFromString(html, "text/html").getElementById("chip");
+      template = () => {
+        if (!registered) throw new DOMException("子包已卸载", "InvalidStateError");
+        return registered.cloneNode(true);
+      };
+      chip = template();
+      document.getElementById("package-host").replaceChildren(chip);
+      packageState = `host-swatch 已载入 · 新模板 ${++loads}`;
     } finally { requestPending = false; }
   }
   readHost();
