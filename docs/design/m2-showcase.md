@@ -4,7 +4,7 @@
 
 ## 验收时看到什么
 
-首页的 70 个编号分别对应 62 件功能标本与 8 项工程验收。每个编号只出现一次。标本内的操作只作用于本页，离开时点「返回目录」，接着从原来的分类、搜索词和滚动位置验下一项。属性选择器的公开编号是 S04，图片 HTML 尺寸是 P07。[70 项定义与通过条件](../../tools/catalog/specimens.tsv) · [版本 6 的围栏与旧馆覆盖记录](../evidence/m2-museum/coverage-followup/README.md)
+首页的 70 个编号分别对应 62 件功能标本与 8 项工程验收。每个编号只出现一次。标本内的操作只作用于本页，离开时点「返回目录」，接着从原来的分类、搜索词和滚动位置验下一项。属性选择器的公开编号是 S04，图片 HTML 尺寸是 P07。[70 项定义与通过条件](../../tools/catalog/specimens.tsv) · [版本 7 目录验收](../evidence/m2-museum/catalog-navigation.json) · [版本 6 的围栏与旧馆覆盖记录](../evidence/m2-museum/coverage-followup/README.md)
 
 版本 4 的 OPPO Find X8 Ultra 实测和首次覆盖复核保留了当时的构建号、画面与三个阻断问题的最小复现。[版本 4 的交付记录](../evidence/M2.md) · [真机记录](../evidence/m2-android/handset/README.md) · [首次覆盖复核](../evidence/m2-museum/coverage-audit/README.md)
 
