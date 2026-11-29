@@ -301,7 +301,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `opacity`, `box-shadow`, `pointer-events`, `transform`, `transform-origin`, `filter`, `clip-path`
 
-> **transform 原点**：`transform-origin` 在围栏——`<length|%>` × 2 + 位置关键字（`left`/`center`/`right`/`top`/`bottom`；单值时 y 缺省 `center`）。缺省 `50% 50%`（= 元素几何中心）。百分比相对自身布局尺寸，**延迟解析**（存描述符、世界矩阵累计期按当帧尺寸解析）。绕非中心点旋转（连线、指针）直接声明 origin，不再需要「中点定位 + 换算」绕路。
+> **变换原点**默认在元素中心。`transform-origin:top` 表示顶边中点，`top right` 与 `right top` 都是右上角。单独写水平位置或长度时，垂直方向居中。两个数值依次表示 x、y，可使用 px 或相对元素自身尺寸的百分比。
 
 > **box-shadow 完整语法**：`[inset] <ox> <oy> [blur] [spread] <color>`，逗号分隔多层（括号深度感知切层）；`inset` 位置任意；至少 2 个数值（偏移）；负 blur 静默 clamp 为 0；层叠序按 CSS——先声明的画在最上。层数硬限：inset 最多 8 层、outer 最多 4 层（渲染层合成 id 的编码容量，超限层会撞相邻编码区错渲染）——超限整条声明打包期 `FenceBadCssValue`（inline 走 `apply_decl` 返 false、`<style>` 规则走共享值域门，单一真相源 = core 解析器）。
 

@@ -140,6 +140,33 @@ fn invalid_numbers_and_lengths_stop_check_and_build() {
 }
 
 #[test]
+fn transform_origin_keywords_select_their_css_axis() {
+    for (value, x, y) in [
+        ("top", 50., 0.),
+        ("bottom", 50., 80.),
+        ("top right", 100., 0.),
+        ("right top", 100., 0.),
+        ("center left", 0., 40.),
+        ("center 12px", 50., 12.),
+        ("0px bottom", 0., 80.),
+        ("-5% 20px", -5., 20.),
+    ] {
+        let src = format!("<div style=\"transform-origin:{value}\"></div>");
+        let checked = yio_fence::parse_template(&src, "ui/card.html");
+        let origin = checked.styles[checked.tree.roots[0].0].transform_origin;
+        assert_eq!(
+            (origin.x.resolve(100.), origin.y.resolve(80.)),
+            (x, y),
+            "{value}"
+        );
+        pack_components(&[page(src)]).unwrap();
+    }
+    for invalid in ["right right", "12px left", "top 50%", "10", "NaNpx"] {
+        assert_rejected("transform-origin", invalid);
+    }
+}
+
+#[test]
 fn concrete_variable_values_are_checked_on_matching_nodes_and_states() {
     for (prop, value) in [("color", "red"), ("display", "grid"), ("width", "abc")] {
         for src in [

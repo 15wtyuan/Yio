@@ -801,41 +801,43 @@ pub fn parse_transform(value: &str) -> Option<LocalTransform> {
 pub fn parse_len_pct(v: &str) -> Option<crate::transform::LenPct> {
     let v = v.trim();
     if let Some(pct) = v.strip_suffix('%') {
-        let pct = pct.trim().parse::<f32>().ok()?;
-        return Some(crate::transform::LenPct { px: 0.0, pct });
+        return Some(crate::transform::LenPct {
+            px: 0.,
+            pct: finite_number(pct)?,
+        });
     }
-    let px = v.trim_end_matches("px").trim().parse::<f32>().ok()?;
-    Some(crate::transform::LenPct { px, pct: 0.0 })
+    Some(crate::transform::LenPct {
+        px: parse_px(v)?,
+        pct: 0.,
+    })
 }
 
-/// 百分比原点保留到元素尺寸确定后再换算。
 pub fn parse_transform_origin(value: &str) -> Option<TransformOrigin> {
-    let origin_kw = |t: &str| -> Option<crate::transform::LenPct> {
-        match t {
-            "left" | "top" => Some(crate::transform::LenPct { px: 0.0, pct: 0.0 }),
-            "center" => Some(crate::transform::LenPct { px: 0.0, pct: 50.0 }),
-            "right" | "bottom" => Some(crate::transform::LenPct {
-                px: 0.0,
-                pct: 100.0,
-            }),
-            _ => parse_len_pct(t),
-        }
+    let parts: Vec<_> = value.split_ascii_whitespace().collect();
+    let (x, y) = match *parts.as_slice() {
+        [y @ ("top" | "bottom")] => ("center", y),
+        [x] => (x, "center"),
+        [y @ ("top" | "bottom"), x @ ("left" | "center" | "right")]
+        | [y @ "center", x @ ("left" | "right")] => (x, y),
+        [x, y] => (x, y),
+        _ => return None,
     };
-    let parts: Vec<&str> = value.split_whitespace().collect();
-    match parts.len() {
-        1 => {
-            let x = origin_kw(parts[0])?;
-            Some(TransformOrigin {
-                x,
-                y: crate::transform::LenPct { px: 0.0, pct: 50.0 },
-            })
-        }
-        2 => Some(TransformOrigin {
-            x: origin_kw(parts[0])?,
-            y: origin_kw(parts[1])?,
-        }),
-        _ => None,
-    }
+    let axis = |token, start, end| {
+        let pct = if token == start {
+            0.
+        } else if token == end {
+            100.
+        } else if token == "center" {
+            50.
+        } else {
+            return parse_len_pct(token);
+        };
+        Some(crate::transform::LenPct { px: 0., pct })
+    };
+    Some(TransformOrigin {
+        x: axis(x, "left", "right")?,
+        y: axis(y, "top", "bottom")?,
+    })
 }
 
 pub fn parse_overflow_axis(value: &str) -> Option<OverflowMode> {
