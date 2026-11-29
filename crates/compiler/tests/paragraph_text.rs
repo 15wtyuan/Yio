@@ -1,11 +1,97 @@
 use yio_compiler::build::{pack_components, Component};
-use yio_core::{asset::read_package, scene::NodeKind};
+use yio_core::{
+    asset::read_package,
+    scene::{NodeId, NodeKind},
+    stage::Stage,
+};
 
 fn paragraph(html: &str) -> Component {
     Component {
         name: "paragraph".into(),
         html_rel: "paragraph.html".into(),
         src: html.into(),
+    }
+}
+
+fn render_paragraph(html: &str) -> (Stage, NodeId) {
+    let package = pack_components(&[paragraph(html)]).unwrap();
+    let mut stage = Stage::new((320., 240.)).unwrap();
+    let dejavu = include_bytes!("../../../examples/museum/ui/fonts/DejaVuSans.ttf");
+    stage
+        .register_font("DejaVu", dejavu.to_vec(), true)
+        .unwrap();
+    let root = stage.create_root("div", "").unwrap();
+    stage.load_package("ui", &package.bytes).unwrap();
+    let page = stage.instantiate("ui", "paragraph").unwrap();
+    stage.append_child(root, page).unwrap();
+    stage.tick_and_render();
+    (stage, page)
+}
+
+#[test]
+fn flex_minimum_uses_wrappable_text_and_respects_the_adjacent_items_shrink() {
+    for (info_style, action_style, expected_action_width) in [
+        ("", "", 42.16),
+        ("min-width:0", "", 42.16),
+        ("", "flex-shrink:0", 100.),
+    ] {
+        let html = format!(
+            "<div style='width:300px;display:flex;flex-direction:row'>
+                <div id='info' style='{info_style}'>
+                    <div id='title'>A fairly long title that should wrap onto several lines when the row is narrow</div>
+                    <div>Subtitle line</div>
+                </div>
+                <div id='action' style='width:100px;{action_style}'>OK</div>
+            </div>"
+        );
+        let (stage, page) = render_paragraph(&html);
+        let scene = stage.scene.as_ref().unwrap();
+        let [info, title, action] = ["info", "title", "action"]
+            .map(|name| scene.find_node_by_id_in_subtree(page, name).unwrap());
+        let info_width = scene.get(info).unwrap().layout_rect.w;
+        let action_width = scene.get(action).unwrap().layout_rect.w;
+        assert!(
+            (action_width - expected_action_width).abs() < 0.1,
+            "{action_width}"
+        );
+        assert!(
+            (info_width + action_width - 300.).abs() < 0.1,
+            "{info_width}"
+        );
+        assert!(
+            scene.text_layouts[title.index()]
+                .as_ref()
+                .unwrap()
+                .lines
+                .len()
+                > 1
+        );
+    }
+}
+
+#[test]
+fn flexible_paragraph_can_only_shrink_past_an_unbroken_word_when_css_allows_it() {
+    for (style, can_shrink) in [
+        ("", false),
+        ("overflow-wrap:break-word", false),
+        ("word-break:break-all", true),
+        ("min-width:0", true),
+    ] {
+        let html = format!(
+            "<div style='width:110px;display:flex;flex-direction:row'>
+                <div id='word' style='{style}'>unbreakable</div>
+                <div style='width:80px;flex-shrink:0'></div>
+            </div>"
+        );
+        let (stage, page) = render_paragraph(&html);
+        let scene = stage.scene.as_ref().unwrap();
+        let word = scene.find_node_by_id_in_subtree(page, "word").unwrap();
+        let width = scene.get(word).unwrap().layout_rect.w;
+        if can_shrink {
+            assert!((width - 30.).abs() < 0.1, "{style}: {width}");
+        } else {
+            assert!(width > 80., "{style}: {width}");
+        }
     }
 }
 

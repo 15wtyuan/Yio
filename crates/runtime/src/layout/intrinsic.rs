@@ -28,13 +28,12 @@ pub(super) struct Paragraph {
     spacing: f32,
     align: TextAlign,
     wrap: WrapControl,
-    inset: f32,
     center_vertically: bool,
     ellipsis: Option<layout::Ellipsis>,
 }
 
 impl Paragraph {
-    fn fingerprint(&self, stack: &FontStack<'_>, width: Option<f32>) -> u64 {
+    fn fingerprint(&self, stack: &FontStack<'_>, width: Option<f32>, wrap: WrapControl) -> u64 {
         match &self.content {
             Content::Plain {
                 text,
@@ -51,7 +50,7 @@ impl Paragraph {
                     self.line_height,
                     self.spacing,
                     self.align,
-                    self.wrap,
+                    wrap,
                     *weight,
                     self.family.as_deref(),
                     *color,
@@ -64,14 +63,14 @@ impl Paragraph {
                 self.line_height,
                 self.spacing,
                 self.align,
-                self.wrap,
+                wrap,
                 self.family.as_deref(),
                 width,
             ),
         }
     }
 
-    fn measure(&self, stack: &FontStack<'_>, width: Option<f32>) -> TextLayout {
+    fn measure(&self, stack: &FontStack<'_>, width: Option<f32>, wrap: WrapControl) -> TextLayout {
         match &self.content {
             Content::Plain {
                 text,
@@ -84,7 +83,7 @@ impl Paragraph {
                 self.line_height,
                 self.spacing,
                 self.align,
-                self.wrap,
+                wrap,
                 width,
                 stack,
                 *color,
@@ -96,7 +95,7 @@ impl Paragraph {
                 self.line_height,
                 self.spacing,
                 self.align,
-                self.wrap,
+                wrap,
                 stack,
             ),
         }
@@ -188,26 +187,9 @@ pub(super) fn content(
             _ => return None,
         }
     };
-    let inset = [
-        css.padding.left,
-        css.padding.right,
-        css.border.left,
-        css.border.right,
-    ]
-    .iter()
-    .map(|length| {
-        let raw = length.into_raw();
-        if raw.tag() == taffy::style::CompactLength::LENGTH_TAG {
-            raw.value()
-        } else {
-            0.0
-        }
-    })
-    .sum();
     Some(Intrinsic::Text(Paragraph {
         content,
         wrap,
-        inset,
         center_vertically: node.kind == NodeKind::TextField,
         family: style.font_family.clone(),
         ellipsis: layout::Ellipsis::from_style(style),
@@ -281,16 +263,18 @@ impl Measurements {
                     style,
                     |_, _| 0.0,
                     |known, available| {
-                        let width = known
-                            .width
-                            .map(|w| (w - text.inset).max(0.0))
-                            .or(match available.width {
-                                AvailableSpace::Definite(w) => Some(w),
-                                _ => None,
-                            })
-                            .filter(|w| *w > f32::EPSILON);
+                        let mut wrap = text.wrap;
+                        let width = match available.width {
+                            AvailableSpace::Definite(width) => Some(width.max(0.0)),
+                            AvailableSpace::MaxContent => None,
+                            AvailableSpace::MinContent => {
+                                // Emergency break-word breaks do not contribute to CSS min-content.
+                                wrap.overflow_wrap = resolved::OverflowWrap::Normal;
+                                Some(0.0)
+                            }
+                        };
                         let index = owner.index();
-                        let hash = text.fingerprint(&stack, width);
+                        let hash = text.fingerprint(&stack, width, wrap);
                         let memo = self.memo[index].get_or_insert_with(TextMeasureCache::default);
                         let entry = if width.is_some() {
                             &mut memo.constrained
@@ -298,22 +282,24 @@ impl Measurements {
                             &mut memo.intrinsic
                         };
                         if !matches!(entry, Some((old, _)) if *old == hash) {
-                            *entry = Some((hash, text.measure(&stack, width)));
+                            *entry = Some((hash, text.measure(&stack, width, wrap)));
                         }
                         let layout = &entry.as_ref().unwrap().1;
                         baselines.first = layout.lines.first().map(|line| line.baseline);
                         baselines.last = layout.lines.last().map(|line| line.baseline);
                         text_height = layout.text_height;
                         // Taffy can probe multiple widths. Painting needs the final constrained measurement.
-                        if !self.measured[index] || known.width.is_some() {
+                        if available.width != AvailableSpace::MinContent
+                            && (!self.measured[index] || known.width.is_some())
+                        {
                             let mut painted = layout.clone();
                             if let (Some(marker), Some(width)) = (text.ellipsis, width) {
                                 marker.paint(&mut painted, &stack, width);
                             }
                             self.layouts[index] = Some(painted);
                             self.versions[index] += 1;
+                            self.measured[index] = true;
                         }
-                        self.measured[index] = true;
                         Size {
                             width: layout.text_width,
                             height: layout.text_height,
