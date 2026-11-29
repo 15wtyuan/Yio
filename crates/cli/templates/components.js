@@ -1,5 +1,5 @@
 function expandComponents(reg) {
-  const tags = Object.keys(reg).join(',');
+  const tags = Object.keys(reg).map(name => CSS.escape(name)).join(',');
   if (!tags) return;
   expandComponentTree(reg, tags, document);
   new MutationObserver(changes => {
