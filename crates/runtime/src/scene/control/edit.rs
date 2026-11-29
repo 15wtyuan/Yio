@@ -243,7 +243,11 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
         return None;
     }
     let (lo, hi) = (min.min(*max), min.max(*max));
-    let anchor = if lo.is_finite() { lo } else { 0.0 };
+    let anchor = if lo.is_finite() && lo != f32::MIN {
+        lo
+    } else {
+        0.0
+    };
     let value = raw.clamp(lo, hi);
     let value = if *step > 0.0 {
         (anchor + ((value - anchor) / *step).round() * *step).clamp(lo, hi)
@@ -260,15 +264,21 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     Some(true)
 }
 
-pub fn emit_value_changed(out: &mut Vec<UiEvent>, node: NodeId) {
-    out.push(UiEvent::new(node, Signal::ValueChanged(0.0)));
+pub fn emit_edit_changed(out: &mut Vec<UiEvent>, node: NodeId, kind: NodeKind, edit: &EditState) {
+    let value = if kind == NodeKind::NumberField {
+        // An empty buffer or a partial exponent is valid while the user is editing.
+        edit.value.parse().unwrap_or(f32::NAN)
+    } else {
+        0.0
+    };
+    out.push(UiEvent::new(node, Signal::ValueChanged(value)));
 }
 
 pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<UiEvent>, node: NodeId) {
     match kind {
         NodeKind::TextArea => {
             if insert_text(e, kind, "\n") {
-                emit_value_changed(out, node);
+                emit_edit_changed(out, node, kind, e);
             }
         }
         _ => {

@@ -192,69 +192,84 @@ function wireComboboxes() {
 }
 
 function wireSpinbuttons() {
-  document.querySelectorAll('[role="spinbutton"]').forEach((sb) => {
-    const bound = (attr, fallback) => {
-      const v = parseFloat(sb.getAttribute(attr));
-      return Number.isNaN(v) ? fallback : v;
+  for (const field of document.querySelectorAll('[role="spinbutton"]')) {
+    const value = () => field.getAttribute('aria-valuenow') ?? '';
+    const readonly = () => field.getAttribute('aria-readonly') === 'true';
+    const sync = () => {
+      field.contentEditable = readonly() ? 'false' : 'plaintext-only';
+      if (field.textContent !== value()) field.textContent = value();
     };
-    const read = () => ({
-      min: bound('aria-valuemin', -Infinity),
-      max: bound('aria-valuemax', Infinity),
-      step: bound('data-step', 0),
-      val: parseFloat(sb.getAttribute('aria-valuenow')) || 0,
-    });
-    const render = () => {
-      sb.textContent = String(read().val);
+    if (!field.hasAttribute('tabindex')) field.tabIndex = 0;
+    sync();
+    new MutationObserver(sync).observe(field, {attributes:true, attributeFilter:['aria-valuenow','aria-readonly']});
+
+    const accept = (text, retained) => {
+      const limit = field.getAttribute('data-maxlength');
+      const digits = text.replace(/[^0-9eE.\-]/g, '');
+      return limit !== null && /^\+?\d+$/.test(limit)
+        ? digits.slice(0, Math.max(0, Number(limit) - retained)) : digits;
     };
-    const setVal = (v) => {
-      const s = read();
-      let nv = v;
-      if (s.step > 0) {
-        // 有下界时按下界对齐步长，无下界时以零为起点。
-        const anchor = Number.isFinite(s.min) ? s.min : 0;
-        nv = anchor + Math.round((v - anchor) / s.step) * s.step;
+    field.addEventListener('beforeinput', event => {
+      if (readonly() || event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+        event.preventDefault();
+        return;
       }
-      nv = Math.max(s.min, Math.min(s.max, nv));
-      sb.setAttribute('aria-valuenow', String(nv));
-      render();
-      if (s.val !== nv) sb.dispatchEvent(new Event('input', { bubbles: true }));
-    };
-    render();
-    sb.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        const s = read();
-        setVal(s.val + (e.deltaY < 0 ? s.step || 1 : -(s.step || 1)));
-      },
-      { passive: false },
-    );
-    sb.setAttribute('tabindex', '0');
-    sb.setAttribute('contenteditable', 'true');
-    sb.addEventListener('keydown', (e) => {
-      const s = read();
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setVal(s.val + (s.step || 1));
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setVal(s.val - (s.step || 1));
-      }
+      if (event.isComposing || !event.cancelable || !event.inputType.startsWith('insert')) return;
+      const text = event.data ?? event.dataTransfer?.getData('text/plain');
+      if (text == null) return;
+      const accepted = accept(text, value().length - window.getSelection().toString().length);
+      if (accepted === text) return;
+      event.preventDefault();
+      // Let Chromium record the filtered replacement in the editor's native undo history.
+      if (accepted) document.execCommand('insertText', false, accepted);
     });
-    const commit = () => {
-      const raw = parseFloat(sb.textContent);
-      if (!Number.isNaN(raw)) setVal(raw);
-      else render();
+    const changed = () => {
+      const previous = value(), current = field.textContent;
+      let start = 0, suffix = 0;
+      while (start < previous.length && start < current.length && previous[start] === current[start]) start++;
+      while (suffix < previous.length - start && suffix < current.length - start
+             && previous[previous.length - 1 - suffix] === current[current.length - 1 - suffix]) suffix++;
+      const inserted = current.slice(start, current.length - suffix);
+      const replacement = accept(inserted, start + suffix);
+      const next = readonly() || (inserted && !replacement) ? previous
+        : previous.slice(0, start) + replacement + previous.slice(previous.length - suffix);
+      // Empty contenteditable fields may contain a browser-generated br that obscures the placeholder.
+      if (next !== current || (!next && field.firstChild)) field.textContent = next;
+      if (next === previous) return false;
+      field.setAttribute('aria-valuenow', next);
+      return true;
     };
-    sb.addEventListener('blur', commit);
-    sb.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        commit();
-        sb.blur();
-      }
+    field.addEventListener('input', event => {
+      if (event instanceof InputEvent && (event.isComposing || !changed())) event.stopImmediatePropagation();
+    }, true);
+    field.addEventListener('compositionend', () => {
+      if (changed()) field.dispatchEvent(new Event('input', {bubbles:true}));
     });
-  });
+    field.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'Enter') { event.preventDefault(); return; }
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      if (readonly()) return;
+      const lower = Number(field.getAttribute('aria-valuemin') ?? -Infinity);
+      const upper = Number(field.getAttribute('aria-valuemax') ?? Infinity);
+      const lo = Math.min(lower, upper), hi = Math.max(lower, upper);
+      const step = Number(field.getAttribute('data-step'));
+      const amount = step > 0 ? step : 1;
+      let next = Math.max(lo, Math.min(hi, (Number(value()) || 0) + (event.key === 'ArrowUp' ? amount : -amount)));
+      if (step > 0) {
+        const anchor = Number.isFinite(lo) ? lo : 0;
+        const units = (next - anchor) / step;
+        next = Math.max(lo, Math.min(hi, anchor + Math.sign(units) * Math.round(Math.abs(units)) * step));
+      }
+      const text = String(next);
+      if (text === value()) return;
+      field.setAttribute('aria-valuenow', text);
+      field.textContent = text;
+      window.getSelection().collapse(field.firstChild, text.length);
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+    });
+  }
 }
 
 function wireTabs() {

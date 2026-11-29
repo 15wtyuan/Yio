@@ -1,12 +1,19 @@
 const id = name => document.getElementById(name);
-const slider = id('slider'), number = id('number'), meter = id('progress');
-let changes = 0, commits = 0, edits = 0, progress = 40;
+const slider = id('slider'), meter = id('progress');
+let changes = 0, commits = 0, progress = 40;
 function slideReading() {
   id('slide-reading').textContent = slider.getAttribute('aria-valuenow') + ' / 变化 ' + changes + ' / 提交 ' + commits;
 }
 slider.addEventListener('input', () => { changes++; slideReading(); });
 slider.addEventListener('change', () => { commits++; slideReading(); });
-number.addEventListener('input', () => { id('number-reading').textContent = number.getAttribute('aria-valuenow') + ' / 变化 ' + (++edits); });
+for (const [field, reading] of [['number','number-reading'],['locked-number','locked-reading'],['short-number','short-reading']]) {
+  let edits = 0;
+  id(field).addEventListener('input', () => {
+    const raw = id(field).getAttribute('aria-valuenow');
+    const value = raw && Number.isFinite(Number(raw)) ? String(Number(raw)) : '空或未完成';
+    id(reading).textContent = value + ' / 变化 ' + (++edits);
+  });
+}
 function show() {
   const pending = id('sample').classList.contains('pending');
   if (pending) meter.removeAttribute('aria-valuenow'); else meter.setAttribute('aria-valuenow', progress);

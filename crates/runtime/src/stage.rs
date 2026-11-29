@@ -4,7 +4,7 @@ use crate::event::UiEvent;
 use crate::input::{PointerEvent, PointerState};
 use frame::{FocusChange, FrameHistory, FrameInput};
 
-use crate::scene::node::{NodeFlags, NodeId, Rect, Scene};
+use crate::scene::node::{NodeFlags, NodeId, NodeKind, Rect, Scene};
 use crate::style::resolved::OverflowMode;
 
 pub use crate::input::CursorIntent;
@@ -362,7 +362,12 @@ impl Stage {
             edit.value.push_str(value);
             edit.cursor_visible = true;
             edit.cursor_timer = 0.0;
-            crate::scene::control::emit_value_changed(&mut self.input.events, id);
+            crate::scene::control::emit_edit_changed(
+                &mut self.input.events,
+                id,
+                NodeKind::TextField,
+                edit,
+            );
         }
         edit.cursor = edit.value.len();
         edit.anchor = edit.cursor;
@@ -395,7 +400,7 @@ impl Stage {
         };
         let changed = crate::scene::control::commit_composition(edit, kind);
         if changed {
-            crate::scene::control::emit_value_changed(&mut self.input.events, node);
+            crate::scene::control::emit_edit_changed(&mut self.input.events, node, kind, edit);
         }
         changed
     }

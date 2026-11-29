@@ -402,9 +402,7 @@ fn extract_edit_init_with_value(el: &IrElement, value: String) -> EditInit {
     EditInit {
         value,
         placeholder: attr(el, "aria-placeholder").unwrap_or_default(),
-        max_length: attr(el, "data-maxlength")
-            .and_then(|v| v.parse().ok())
-            .filter(|&n| n != 0),
+        max_length: attr(el, "data-maxlength").and_then(|v| v.parse().ok()),
         readonly: bool_attr(el, "aria-readonly"),
     }
 }

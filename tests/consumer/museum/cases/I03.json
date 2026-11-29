@@ -1,0 +1,17 @@
+[
+  {"click":"reset","checks":[{"id":"short-reading","text":"空 / 变化 0"},{"id":"short-number","at":[32,6],"color":["7e9083","95a799"]}]},
+  {"click":"locked-number","checks":[{"id":"locked-number","focus":"locked-number"}]},
+  {"key":["ArrowUp",true],"checks":[{"id":"locked-reading","text":"2 / 变化 0"}]},
+  {"key":["ArrowUp",false],"checks":[]},
+  {"text_input":"4","checks":[{"id":"locked-reading","text":"2 / 变化 0"}]},
+  {"wheel":["locked-number",-1],"checks":[{"id":"locked-reading","text":"2 / 变化 0"}]},
+  {"click":"short-number","checks":[{"id":"short-number","focus":"short-number"}]},
+  {"text_input":"1","checks":[{"id":"short-reading","text":"1 / 变化 1"}]},
+  {"text_input":"a","checks":[{"id":"short-reading","text":"1 / 变化 1"}]},
+  {"text_input":"2","checks":[{"id":"short-reading","text":"12 / 变化 2"},{"id":"short-number","at":[32,6],"color":"edf2e7"}]},
+  {"text_input":"3","checks":[{"id":"short-reading","text":"12 / 变化 2"}]},
+  {"key":["Backspace",true],"checks":[{"id":"short-reading","text":"1 / 变化 3"}]},
+  {"key":["Backspace",false],"checks":[]},
+  {"key":["Backspace",true],"checks":[{"id":"short-reading","text":"空或未完成 / 变化 4"}]},
+  {"key":["Backspace",false],"checks":[{"id":"short-number","at":[32,6],"color":["7e9083","95a799"]}]}
+]

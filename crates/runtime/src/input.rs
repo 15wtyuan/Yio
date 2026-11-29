@@ -357,7 +357,14 @@ pub(crate) fn process_keys_with_clipboard(
                             let delta = if ke.key_code == KEY_UP { step } else { -step };
                             let value = edit.value.parse::<f32>().unwrap_or(0.0) + delta;
                             if crate::scene::control::set_number_value(state, value) == Some(true) {
-                                crate::scene::control::emit_value_changed(out, fid);
+                                if let ControlState::NumberField { edit, .. } = state {
+                                    crate::scene::control::emit_edit_changed(
+                                        out,
+                                        fid,
+                                        NodeKind::NumberField,
+                                        edit,
+                                    );
+                                }
                             }
                         }
                         continue;
@@ -511,13 +518,13 @@ pub(crate) fn process_keys_with_clipboard(
                             }
                             _ => {}
                         }
+                        if changed {
+                            crate::scene::control::emit_edit_changed(out, fid, editor_kind, e);
+                        }
                     }
                     if !routed && ke.key_code == KEY_ESCAPE {
                         focus_node(scene, None, out);
                         routed = true;
-                    }
-                    if changed {
-                        crate::scene::control::emit_value_changed(out, fid);
                     }
                     if routed {
                         continue;
@@ -615,6 +622,6 @@ pub(crate) fn process_text_input(scene: &mut Scene, codepoints: &[u32], out: &mu
         .filter_map(char::from_u32)
         .collect();
     if crate::scene::control::insert_text(edit, kind, &text) {
-        crate::scene::control::emit_value_changed(out, node);
+        crate::scene::control::emit_edit_changed(out, node, kind, edit);
     }
 }

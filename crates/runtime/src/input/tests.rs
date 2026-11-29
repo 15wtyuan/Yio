@@ -5563,6 +5563,23 @@ fn cps(s: &str) -> Vec<u32> {
 }
 
 #[test]
+fn number_field_steps_from_zero_without_a_lower_bound_and_reports_partial_edits() {
+    let (mut scene, field) = focused_numberfield_scene("2");
+    let mut events = Vec::new();
+    process_keys(&mut scene, &[key_down(KEY_UP)], &mut events);
+    assert_eq!(nf_edit(&scene, field).value, "3");
+    assert!(events
+        .iter()
+        .any(|e| matches!(e.signal, Signal::ValueChanged(3.0))));
+    events.clear();
+    process_text_input(&mut scene, &cps("e"), &mut events);
+    assert_eq!(nf_edit(&scene, field).value, "3e");
+    assert!(events
+        .iter()
+        .any(|e| matches!(e.signal, Signal::ValueChanged(v) if v.is_nan())));
+}
+
+#[test]
 fn number_field_rejects_non_digit_input() {
     let (mut s, nf) = focused_numberfield_scene("");
     let mut out = Vec::new();

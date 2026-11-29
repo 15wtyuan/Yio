@@ -13,6 +13,9 @@ button {
   text-decoration: none;
 }
 input::placeholder, textarea::placeholder { color: #6c7080; opacity: 1; }
+[role="spinbutton"][aria-placeholder]:empty::before {
+  content: attr(aria-placeholder); color: color-mix(in srgb, currentColor 50%, transparent); pointer-events: none;
+}
 
 input, textarea { appearance: none; font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
 textarea { resize: none; }
