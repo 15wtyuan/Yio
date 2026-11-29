@@ -1,0 +1,344 @@
+{
+  "sourceCommit": "9cbc2e3412b5539f23d3e11cb8cd9bb903128812",
+  "museumPackageSha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+  "chromium": "158.0.8127.37",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "sharedSpecimens": 60,
+  "stepsPerPlatform": 555,
+  "observationsPerPlatform": 1234,
+  "screenshots": {
+    "godot": 576,
+    "browser": 582
+  },
+  "specimens": {
+    "A01": {
+      "steps": 7,
+      "observationsPerPlatform": 10,
+      "report": "desktop/A01.json"
+    },
+    "A01_pivots": {
+      "steps": 5,
+      "observationsPerPlatform": 13,
+      "report": "desktop/A01_pivots.json"
+    },
+    "A02": {
+      "steps": 5,
+      "observationsPerPlatform": 9,
+      "report": "desktop/A02.json"
+    },
+    "A02_channels": {
+      "steps": 11,
+      "observationsPerPlatform": 26,
+      "report": "desktop/A02_channels.json"
+    },
+    "A02_sequence": {
+      "steps": 9,
+      "observationsPerPlatform": 14,
+      "report": "desktop/A02_sequence.json"
+    },
+    "A03": {
+      "steps": 10,
+      "observationsPerPlatform": 32,
+      "report": "desktop/A03.json"
+    },
+    "A03_curves": {
+      "steps": 2,
+      "observationsPerPlatform": 42,
+      "report": "desktop/A03_curves.json"
+    },
+    "A03_playback": {
+      "steps": 12,
+      "observationsPerPlatform": 26,
+      "report": "desktop/A03_playback.json"
+    },
+    "A04": {
+      "steps": 9,
+      "observationsPerPlatform": 30,
+      "report": "desktop/A04.json"
+    },
+    "C01": {
+      "steps": 2,
+      "observationsPerPlatform": 11,
+      "report": "desktop/C01.json"
+    },
+    "C01_lifecycle": {
+      "steps": 16,
+      "observationsPerPlatform": 27,
+      "report": "desktop/C01_lifecycle.json"
+    },
+    "C01_list": {
+      "steps": 6,
+      "observationsPerPlatform": 10,
+      "report": "desktop/C01_list.json"
+    },
+    "C02": {
+      "steps": 14,
+      "observationsPerPlatform": 21,
+      "report": "desktop/C02.json"
+    },
+    "C02_clock": {
+      "steps": 13,
+      "observationsPerPlatform": 17,
+      "report": "desktop/C02_clock.json"
+    },
+    "C02_order": {
+      "steps": 9,
+      "observationsPerPlatform": 26,
+      "report": "desktop/C02_order.json"
+    },
+    "C03": {
+      "steps": 11,
+      "observationsPerPlatform": 30,
+      "report": "desktop/C03.json"
+    },
+    "C03_static": {
+      "steps": 3,
+      "observationsPerPlatform": 10,
+      "report": "desktop/C03_static.json"
+    },
+    "E01_codes": {
+      "steps": 7,
+      "observationsPerPlatform": 7,
+      "report": "desktop/E01_codes.json"
+    },
+    "E02": {
+      "steps": 3,
+      "observationsPerPlatform": 5,
+      "report": "desktop/E02.json"
+    },
+    "E02_cache": {
+      "steps": 6,
+      "observationsPerPlatform": 14,
+      "report": "desktop/E02_cache.json"
+    },
+    "H03": {
+      "steps": 6,
+      "observationsPerPlatform": 10,
+      "report": "desktop/H03.json"
+    },
+    "I01": {
+      "steps": 20,
+      "observationsPerPlatform": 18,
+      "report": "desktop/I01.json"
+    },
+    "I01_cursor": {
+      "steps": 7,
+      "observationsPerPlatform": 8,
+      "report": "desktop/I01_cursor.json"
+    },
+    "I02_edit": {
+      "steps": 21,
+      "observationsPerPlatform": 26,
+      "report": "desktop/I02_edit.json"
+    },
+    "I03": {
+      "steps": 42,
+      "observationsPerPlatform": 51,
+      "report": "desktop/I03.json"
+    },
+    "I03_motion": {
+      "steps": 5,
+      "observationsPerPlatform": 9,
+      "report": "desktop/I03_motion.json"
+    },
+    "I04": {
+      "steps": 27,
+      "observationsPerPlatform": 48,
+      "report": "desktop/I04.json"
+    },
+    "I05": {
+      "steps": 30,
+      "observationsPerPlatform": 24,
+      "report": "desktop/I05.json"
+    },
+    "I05_tree": {
+      "steps": 10,
+      "observationsPerPlatform": 16,
+      "report": "desktop/I05_tree.json"
+    },
+    "I06": {
+      "steps": 14,
+      "observationsPerPlatform": 19,
+      "report": "desktop/I06.json"
+    },
+    "I06_drag": {
+      "steps": 19,
+      "observationsPerPlatform": 17,
+      "report": "desktop/I06_drag.json"
+    },
+    "I07": {
+      "steps": 21,
+      "observationsPerPlatform": 25,
+      "report": "desktop/I07.json"
+    },
+    "L01": {
+      "steps": 4,
+      "observationsPerPlatform": 15,
+      "report": "desktop/L01.json"
+    },
+    "L01_spacing": {
+      "steps": 2,
+      "observationsPerPlatform": 10,
+      "report": "desktop/L01_spacing.json"
+    },
+    "L02": {
+      "steps": 12,
+      "observationsPerPlatform": 26,
+      "report": "desktop/L02.json"
+    },
+    "L02_axes": {
+      "steps": 2,
+      "observationsPerPlatform": 57,
+      "report": "desktop/L02_axes.json"
+    },
+    "L03": {
+      "steps": 8,
+      "observationsPerPlatform": 17,
+      "report": "desktop/L03.json"
+    },
+    "L03_inset": {
+      "steps": 2,
+      "observationsPerPlatform": 6,
+      "report": "desktop/L03_inset.json"
+    },
+    "L04": {
+      "steps": 2,
+      "observationsPerPlatform": 11,
+      "report": "desktop/L04.json"
+    },
+    "L05": {
+      "steps": 18,
+      "observationsPerPlatform": 37,
+      "report": "desktop/L05.json"
+    },
+    "L05_vertical": {
+      "steps": 6,
+      "observationsPerPlatform": 14,
+      "report": "desktop/L05_vertical.json"
+    },
+    "P01": {
+      "steps": 2,
+      "observationsPerPlatform": 14,
+      "report": "desktop/P01.json"
+    },
+    "P01_gradients": {
+      "steps": 5,
+      "observationsPerPlatform": 28,
+      "report": "desktop/P01_gradients.json"
+    },
+    "P02": {
+      "steps": 3,
+      "observationsPerPlatform": 23,
+      "report": "desktop/P02.json"
+    },
+    "P02_sizes": {
+      "steps": 3,
+      "observationsPerPlatform": 13,
+      "report": "desktop/P02_sizes.json"
+    },
+    "P03": {
+      "steps": 2,
+      "observationsPerPlatform": 31,
+      "report": "desktop/P03.json"
+    },
+    "P03_edges": {
+      "steps": 5,
+      "observationsPerPlatform": 31,
+      "report": "desktop/P03_edges.json"
+    },
+    "P04_slices": {
+      "steps": 3,
+      "observationsPerPlatform": 17,
+      "report": "desktop/P04_slices.json"
+    },
+    "P05": {
+      "steps": 14,
+      "observationsPerPlatform": 25,
+      "report": "desktop/P05.json"
+    },
+    "P05_masks": {
+      "steps": 17,
+      "observationsPerPlatform": 41,
+      "report": "desktop/P05_masks.json"
+    },
+    "S01": {
+      "steps": 4,
+      "observationsPerPlatform": 6,
+      "report": "desktop/S01.json"
+    },
+    "S02": {
+      "steps": 5,
+      "observationsPerPlatform": 9,
+      "report": "desktop/S02-states.json"
+    },
+    "S02_attributes": {
+      "steps": 3,
+      "observationsPerPlatform": 20,
+      "report": "desktop/S02_attributes.json"
+    },
+    "S03": {
+      "steps": 5,
+      "observationsPerPlatform": 13,
+      "report": "desktop/S03.json"
+    },
+    "S03_runtime": {
+      "steps": 8,
+      "observationsPerPlatform": 27,
+      "report": "desktop/S03_runtime.json"
+    },
+    "T01": {
+      "steps": 8,
+      "observationsPerPlatform": 24,
+      "report": "desktop/T01.json"
+    },
+    "T02": {
+      "steps": 7,
+      "observationsPerPlatform": 17,
+      "report": "desktop/T02.json"
+    },
+    "T02_breaks": {
+      "steps": 2,
+      "observationsPerPlatform": 10,
+      "report": "desktop/T02_breaks.json"
+    },
+    "T03": {
+      "steps": 15,
+      "observationsPerPlatform": 19,
+      "report": "desktop/T03.json"
+    },
+    "T04": {
+      "steps": 6,
+      "observationsPerPlatform": 22,
+      "report": "desktop/T04.json"
+    }
+  },
+  "specialized": {
+    "viewport": "desktop/L04-viewport.json",
+    "textInput": "desktop/I02.json",
+    "nineSlice": "desktop/P04.json",
+    "selectorColors": "desktop/S02.json",
+    "shader": "shader/H03.json",
+    "virtualList": "host/C03.json",
+    "stagesAndPackages": "host/H01.json",
+    "worldProjection": "host/H02_depth.json",
+    "textureEviction": "host/E02Cache.json",
+    "desktopHost": "host/E04.json",
+    "performance": "host/E05_compare.json",
+    "acceptedCss": "engineering/E01-accepted.json",
+    "rejectedInputs": "engineering/E01.json",
+    "allDiagnosticCodes": "engineering/E01-codes.json",
+    "resourceReload": "engineering/E02/provenance.json",
+    "packerAndUpgrade": "engineering/E03/provenance.json"
+  },
+  "compiler": {
+    "declarations": 199,
+    "authoringForms": [
+      "inline",
+      "rule",
+      "state"
+    ],
+    "rejectedFixtures": 101,
+    "diagnosticCodes": 50,
+    "blocking": 39
+  }
+}
