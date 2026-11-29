@@ -1,8 +1,6 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
-use crate::schema::css::{
-    find_css_prop, find_shorthand, parse_animation_value, validate_animation_value, CssValueParser,
-};
+use crate::schema::css::{find_css_prop, find_shorthand, CssValueParser};
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
 use yio_core::style::mapping::apply_decl;
 use yio_core::style::resolved::{DisplayMode, ResolvedStyle, TextAlign, TextDecoration};
@@ -77,7 +75,7 @@ pub fn resolve_inline_styles_with_diags(
         }
 
         if el.tag == "img" {
-            // HTML 尺寸是低优先级的呈现提示，因此不设置 inline_declared。
+            // HTML 尺寸是低优先级的呈现提示，只写基础样式。
             let size = &mut styles[idx].taffy_style.size;
             for (name, axis) in [("width", &mut size.width), ("height", &mut size.height)] {
                 let Some(attr) = el.attributes.iter().find(|a| a.name == name) else {
@@ -110,11 +108,9 @@ pub fn resolve_inline_styles_with_diags(
         }
         if let Some(style_attr) = el.attributes.iter().find(|a| a.name == "style") {
             let mut el_customs: Vec<(String, String)> = Vec::new();
-            let mut deferred_overflow = false;
             for decl in DeclarationList::new(&style_attr.value).iter() {
                 let Some(value) = decl.value else { continue };
                 let prop = decl.name;
-                let is_overflow = matches!(prop, "overflow" | "overflow-x" | "overflow-y");
 
                 // 自定义属性由运行时按继承关系求值，打包时保留原声明。
                 if crate::var_check::is_custom_prop(prop) {
@@ -164,10 +160,6 @@ pub fn resolve_inline_styles_with_diags(
                             prop: prop.to_string(),
                             value: value.to_string(),
                         });
-                    if let Some(bit) = yio_core::style::dynamic::inline_bit(prop) {
-                        styles[idx].inline_declared |= bit;
-                    }
-                    deferred_overflow |= is_overflow;
                     continue;
                 }
 
@@ -199,21 +191,6 @@ pub fn resolve_inline_styles_with_diags(
                                 continue;
                             }
                         }
-                        CssValueParser::Animation => {
-                            if !validate_animation_value(value) {
-                                diagnostics.push(Diagnostic::error(
-                                    DiagnosticCode::FenceBadCssValue,
-                                    format!(
-                                        "value \"{}\" is not valid for CSS property \"{}\"",
-                                        value, prop
-                                    ),
-                                    line_map.source_location(node.span.start, file.to_string()),
-                                ));
-                            } else {
-                                styles[idx].animation = parse_animation_value(value);
-                            }
-                            continue;
-                        }
                         CssValueParser::Transition => {
                             if let Some((code, message)) =
                                 crate::value_check::transition_error(value)
@@ -225,9 +202,6 @@ pub fn resolve_inline_styles_with_diags(
                                 ));
                                 continue;
                             }
-                            styles[idx]
-                                .deferred_inline
-                                .retain(|d| d.prop != "transition");
                         }
                         _ => {}
                     }
@@ -256,34 +230,12 @@ pub fn resolve_inline_styles_with_diags(
                         line_map.source_location(node.span.start, file.to_string()),
                     ));
                 } else {
-                    // 含变量的简写在运行时展开，后续轴声明须按原顺序重放。
-                    if (deferred_overflow && is_overflow)
-                        || matches!(
-                            prop,
-                            "font-effect"
-                                | "caret-color"
-                                | "placeholder-color"
-                                | "selection-color"
-                                | "selection-background"
-                                | "-webkit-text-security"
-                                | "clip-path"
-                                | "text-shadow"
-                                | "-webkit-text-stroke"
-                                | "background-clip"
-                                | "-webkit-background-clip"
-                        )
-                    {
-                        styles[idx]
-                            .deferred_inline
-                            .push(yio_core::style::dynamic::Declaration {
-                                prop: prop.to_string(),
-                                value: value.to_string(),
-                            });
-                    }
-                    // 记录行内声明的来源，供运行时重算层叠时保持优先级。
-                    if let Some(bit) = yio_core::style::dynamic::inline_bit(prop) {
-                        styles[idx].inline_declared |= bit;
-                    }
+                    styles[idx]
+                        .deferred_inline
+                        .push(yio_core::style::dynamic::Declaration {
+                            prop: prop.to_string(),
+                            value: value.to_string(),
+                        });
                     // 继承属性还需要标记显式赋值，避免父级覆盖。
                     if let Some(bit) = yio_core::style::dynamic::inherited_bit(prop) {
                         styles[idx].inherited_set.0 |= bit;
@@ -324,10 +276,8 @@ mod tests {
             style.taffy_style.size.height,
             taffy::Dimension::length(21.0)
         );
-        assert_eq!(
-            style.inline_declared,
-            yio_core::style::dynamic::INLINE_HEIGHT
-        );
+        assert_eq!(style.deferred_inline.len(), 1);
+        assert_eq!(style.deferred_inline[0].prop, "height");
     }
 
     #[test]

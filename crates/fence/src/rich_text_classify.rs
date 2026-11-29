@@ -5,7 +5,7 @@ use crate::ir::{IrNodeKind, IrTree};
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
 use crate::selector::{selector_matches_node, unconditional};
 use crate::static_display::{self, NodeDisplay};
-use yio_core::style::dynamic::{DynamicRule, ParsedSelector};
+use yio_core::style::dynamic::{DynamicRule, DynamicRuleTable, ParsedSelector};
 use yio_core::style::resolved::ResolvedStyle;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -90,6 +90,9 @@ pub(crate) fn classify_with_display(
             continue;
         }
 
+        if display[idx].children_pending_projection {
+            continue;
+        }
         let mut inline_cnt = 0usize;
         let mut block_cnt = 0usize;
         for child in &node.children {
@@ -160,7 +163,8 @@ pub(crate) fn check_inline_content(
                     }
                     _ => false,
                 };
-                !parent_legal
+                !display[parent_id.0].children_pending_projection
+                    && !parent_legal
                     && !matches!(
                         &parent.kind,
                         IrNodeKind::Element(p) if p.semantic == Some(SemanticKind::Link)
@@ -212,7 +216,8 @@ pub(crate) fn check_inline_content(
                 continue;
             };
             let legal_span = matches!(cel.semantic, Some(SemanticKind::TextElement))
-                && !display[child.0].explicit_flex;
+                && (!display[child.0].explicit_flex
+                    || display[child.0].children_pending_projection);
             if !legal_span && cel.semantic != Some(SemanticKind::LineBreak) {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceLinkInvalidChild,
@@ -229,6 +234,32 @@ pub(crate) fn check_inline_content(
         }
     }
     diagnostics
+}
+
+pub fn check_expanded<'a>(
+    tree: &IrTree,
+    styles: impl Iterator<Item = &'a ResolvedStyle>,
+    rules: &[DynamicRule],
+    scopes: &[(usize, DynamicRuleTable)],
+    file: &str,
+    lines: &LineMap,
+) -> (Vec<usize>, Vec<Diagnostic>) {
+    let display = static_display::resolve_scoped(tree, styles, rules, scopes);
+    check_layout(tree, &display, file, lines)
+}
+
+pub(crate) fn check_layout(
+    tree: &IrTree,
+    display: &[NodeDisplay],
+    file: &str,
+    lines: &LineMap,
+) -> (Vec<usize>, Vec<Diagnostic>) {
+    let (rich, mut diagnostics) = classify_with_display(tree, display, file, lines);
+    diagnostics.extend(check_inline_content(tree, &rich, display, file, lines));
+    diagnostics.extend(crate::inline_context_check::check_with_display(
+        tree, display, &rich, file, lines,
+    ));
+    (rich, diagnostics)
 }
 
 const SIZING_PROPS: &[&str] = &[

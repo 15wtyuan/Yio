@@ -5,5 +5,37 @@
 .rich.narrow {width:135px}
 .rich a {color:#e9b765;text-decoration:underline}
 .symbol {width:12px;height:12px}
+.review {display:none;position:absolute;left:0;top:0;width:320px;height:180px;background-color:#000;color:#fff;font-size:16px;line-height:20px}
+.review.visible {display:flex;flex-direction:column;align-items:flex-start}
+.flex-row {width:300px;display:flex;flex-direction:row}
+.flex-row .action {width:100px}
+.flex-row.zero .info {min-width:0}
+.flex-row.fixed .action {flex-shrink:0}
+.alignment {width:300px;display:flex;flex-direction:column;align-items:center}
+.right {text-align:right}
+.center {text-align:center}
+.alignment a {color:#fff;text-decoration:none}
+.run-colors {color:#0000ff}
+.run-colors span {color:#ff0000}
+.fraction {font-size:13.5px}
+.edit-sample {display:block;width:200px;height:30px;box-sizing:border-box;padding:0;border:0px solid #000;background-color:#333;caret-color:#fff;letter-spacing:3px;text-align:center}
+.zero-lines {line-height:0}
 </style>
-<div class="sheet"><div id="copy" class="copy">山河春风 ABC 山河春风 ABC 山河春风</div><div id="rich" class="rich"><span id="intro">去</span><img class="symbol" src="icons/a.png"><a id="shop" href="open-shop">商店</a>或<a id="bag" href="open-bag">背包</a>查看地图。</div></div>
+<div class="sheet"><div id="copy" class="copy">山河春风 ABC 山河春风 ABC 山河春风</div><div id="rich" class="rich"><span id="intro">去</span><img class="symbol" src="icons/a.png"><a id="shop" href="open-shop">商店</a>或<a id="bag" href="open-bag">背包</a>查看地图。</div>
+  <div id="layout-review" class="review">
+    <div id="flex-row" class="flex-row">
+      <div id="info" class="info"><div id="title">A fairly long title that should wrap onto several lines when the row is narrow</div><div>Subtitle line</div></div>
+      <div id="action" class="action">OK</div>
+    </div>
+    <div class="alignment">
+      <div id="right" class="right"><a href="right">Right</a></div>
+      <div id="center" class="center"><a href="center">Tooltip</a></div>
+    </div>
+    <div id="run-colors" class="run-colors">Bare <span>Span</span> Tail</div>
+    <div id="fraction" class="fraction">MMMM<span>MMMM</span></div>
+  </div>
+  <div id="edit-review" class="review">
+    <input id="align-edit" class="edit-sample" type="text" value="AVBCDX">
+    <div id="zero-lines" class="zero-lines">A<br>B</div>
+  </div>
+</div>

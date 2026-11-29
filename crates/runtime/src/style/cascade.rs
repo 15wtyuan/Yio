@@ -94,6 +94,11 @@ impl Computed {
                 "transition: {} resolved to an unsupported transition: {value}",
                 decl.value
             ));
+        } else if vars::value_has_var(&decl.value) {
+            self.warnings.push(format!(
+                "{}: {} resolved to an unsupported value: {value}",
+                decl.prop, decl.value
+            ));
         }
     }
 

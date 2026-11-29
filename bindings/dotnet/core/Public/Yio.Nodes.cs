@@ -3097,8 +3097,20 @@ namespace Yio
             return rc == 1;
         }
         public void Toggle(string name) { _owner.ThrowIfDisposed(); if (Contains(name)) Remove(name); else Add(name); }
-        public void Set(string name, bool on) { _owner.ThrowIfDisposed(); if (on) Add(name); else Remove(name); }
-        public void Replace(string oldName, string newName) { _owner.ThrowIfDisposed(); Remove(oldName); Add(newName); }
+        public void Set(string name, bool on)
+        {
+            if (Contains(name) == on) return;
+            if (on) CallAdd(name); else CallRemove(name);
+        }
+        public void Replace(string oldName, string newName)
+        {
+            _owner.ThrowIfDisposed();
+            var stage = (StageHandle*)_owner._ctx._stage.ToPointer();
+            byte[] oldToken = Encoding.UTF8.GetBytes(oldName), newToken = Encoding.UTF8.GetBytes(newName);
+            fixed (byte* oldPtr = oldToken, newPtr = newToken)
+                if (Native.yio_stage_replace_class(stage, _owner._id, oldPtr, (nuint)oldToken.Length, newPtr, (nuint)newToken.Length) != 0)
+                    throw new InvalidOperationException($"replace_class failed for node {_owner._id}");
+        }
 
         void CallAdd(string name)
         {

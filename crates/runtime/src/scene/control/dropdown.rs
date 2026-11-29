@@ -1,10 +1,51 @@
 use crate::event::Signal;
 use crate::event::UiEvent;
 use crate::input::{KEY_DOWN, KEY_ESCAPE, KEY_RETURN, KEY_SPACE, KEY_UP};
-use crate::scene::dynamic::{append_child, remove_child};
+use crate::scene::dynamic::{append_child, create_node_from_template, remove_child, set_text};
 use crate::scene::node::{ControlState, NodeId, NodeKind, Scene};
 
-use super::roles::{find_child_by_role_recursive, ROLE_LISTBOX};
+use super::roles::{find_child_by_role_recursive, find_child_by_slot, ROLE_LISTBOX, SLOT_VALUE};
+
+pub(super) fn sync_dropdown_label(scene: &mut Scene, owner: NodeId, index: usize) {
+    let Some(slot) = find_child_by_slot(scene, owner, SLOT_VALUE) else {
+        return;
+    };
+    let label = nth_option_text(scene, owner, index).unwrap_or_default();
+    let mut pending = vec![slot];
+    let mut leaves = Vec::new();
+    while let Some(id) = pending.pop() {
+        let Some(node) = scene.get(id) else { continue };
+        if node.kind == NodeKind::TextNode {
+            leaves.push(id);
+        } else {
+            pending.extend(node.children.iter().rev().copied());
+        }
+    }
+    if leaves.is_empty() {
+        if label.is_empty() {
+            return;
+        }
+        let id = create_node_from_template(scene, NodeKind::TextNode, Default::default(), None);
+        append_child(scene, slot, id).expect("attach new value text to its live slot");
+        leaves.push(id);
+    }
+    let target = leaves
+        .iter()
+        .copied()
+        .find(|id| {
+            scene
+                .text_contents
+                .get(id)
+                .is_some_and(|text| !text.trim().is_empty())
+        })
+        .unwrap_or(leaves[0]);
+    for id in leaves {
+        let value = if id == target { label.as_str() } else { "" };
+        if scene.text_contents.get(&id).map(String::as_str) != Some(value) {
+            set_text(scene, id, value).expect("value slot text");
+        }
+    }
+}
 
 /// 按声明顺序找到第 n 个选项，拼接其子树中的文字。
 pub fn nth_option_text(scene: &Scene, select: NodeId, n: usize) -> Option<String> {
@@ -42,6 +83,13 @@ pub fn reparent_options_into_popup(scene: &mut Scene, select: NodeId) {
     for opt in options {
         let _ = remove_child(scene, select, opt);
         let _ = append_child(scene, popup, opt);
+    }
+}
+
+pub(crate) fn initialize_dropdown(scene: &mut Scene, select: NodeId) {
+    reparent_options_into_popup(scene, select);
+    if let Some(&ControlState::Dropdown { selected_index, .. }) = scene.controls.get(select) {
+        sync_dropdown_label(scene, select, selected_index);
     }
 }
 
@@ -90,7 +138,7 @@ pub fn dropdown_selected_value(scene: &Scene, select: NodeId) -> Option<String> 
     if let Some(Some(v)) = option_values.get(selected_index) {
         return Some(v.clone());
     }
-    nth_option_text(scene, select, selected_index)
+    nth_option_text(scene, select, selected_index).map(|label| fallback_option_value(&label))
 }
 
 pub fn option_value(scene: &Scene, option: NodeId) -> Option<String> {
@@ -102,7 +150,11 @@ pub fn option_value(scene: &Scene, option: NodeId) -> Option<String> {
     }
     let mut buf = String::new();
     collect_subtree_text(scene, option, &mut buf);
-    Some(buf)
+    Some(fallback_option_value(&buf))
+}
+
+fn fallback_option_value(label: &str) -> String {
+    label.split_ascii_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub fn option_selected(scene: &Scene, option: NodeId) -> Option<bool> {

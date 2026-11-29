@@ -57,22 +57,14 @@ pub(crate) fn caret_rect(
     node: &crate::scene::Node,
 ) -> Option<crate::scene::Rect> {
     use crate::render::resolve_lp;
-    use crate::style::resolved::TextAlign;
     let ranges = line_byte_ranges(layout, display);
     let (x, index) = cursor_pixel_x(layout, &ranges, display_caret(edit, display, range));
     let line = layout.lines.get(index)?;
     let style = &node.style;
     let css = &style.taffy_style;
     let left = resolve_lp(css.border.left) + resolve_lp(css.padding.left);
-    let right = resolve_lp(css.border.right) + resolve_lp(css.padding.right);
-    let remaining = (node.layout_rect.w - left - right - line.width).max(0.0);
-    let aligned = match style.text_align {
-        TextAlign::Left => 0.0,
-        TextAlign::Center => remaining * 0.5,
-        TextAlign::Right => remaining,
-    };
     Some(crate::scene::Rect {
-        x: left + aligned + x - edit.view_x,
+        x: left + x - edit.view_x,
         y: resolve_lp(css.border.top)
             + resolve_lp(css.padding.top)
             + single_line_inset(node, layout)
@@ -229,6 +221,45 @@ pub fn line_home_end(edit: &mut EditState, ctx: &TextNavCtx<'_>, home: bool, ext
     );
 }
 
+pub fn bounded_number(raw: f32, min: f32, max: f32, step: f32) -> Option<f32> {
+    if !raw.is_finite() {
+        return None;
+    }
+    let (lo, hi) = (min.min(max), min.max(max));
+    let value = raw.clamp(lo, hi);
+    if step <= 0.0 || !step.is_finite() {
+        return Some(value);
+    }
+    // The SDK stores f32, but authors enter decimal steps. Work in whole decimal units.
+    fn decimal(value: f32) -> (f64, usize) {
+        let text = value.to_string();
+        let places = text
+            .split_once('.')
+            .map_or(0, |(_, fraction)| fraction.len());
+        (text.parse().expect("finite decimal"), places)
+    }
+    let origin = if lo.is_finite() && lo != f32::MIN {
+        lo
+    } else {
+        0.0
+    };
+    let (origin, origin_places) = decimal(origin);
+    let (step, step_places) = decimal(step);
+    let (value, value_places) = decimal(value);
+    let scale = 10_f64.powi(origin_places.max(step_places).max(value_places) as i32);
+    let origin = (origin * scale).round();
+    let step = (step * scale).round();
+    let value = (value * scale).round();
+    let remainder = (value % step - origin % step).rem_euclid(step);
+    let delta = if remainder > step / 2.0 || (remainder == step / 2.0 && value >= origin) {
+        step - remainder
+    } else {
+        -remainder
+    };
+    let snapped = (((value + delta) / scale) as f32).clamp(lo, hi);
+    Some(if snapped == 0.0 { 0.0 } else { snapped })
+}
+
 pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     let ControlState::NumberField {
         edit,
@@ -239,21 +270,7 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     else {
         return None;
     };
-    if !raw.is_finite() {
-        return None;
-    }
-    let (lo, hi) = (min.min(*max), min.max(*max));
-    let anchor = if lo.is_finite() && lo != f32::MIN {
-        lo
-    } else {
-        0.0
-    };
-    let value = raw.clamp(lo, hi);
-    let value = if *step > 0.0 {
-        (anchor + ((value - anchor) / *step).round() * *step).clamp(lo, hi)
-    } else {
-        value
-    };
+    let value = bounded_number(raw, *min, *max, *step)?;
     let new_text = value.to_string();
     if new_text == edit.value {
         return Some(false);

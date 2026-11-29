@@ -1,16 +1,35 @@
-function wireSliders() {
-  document.querySelectorAll('[role="slider"]').forEach((slider) => {
-    const fill = slider.querySelector('[data-slot="fill"]');
-    const thumb = slider.querySelector('[data-slot="thumb"]');
-    if (!fill && !thumb) return;
+const mountedControls = new WeakSet();
 
-    const number = (name, fallback) => Number(slider.getAttribute(name) ?? fallback);
-    const read = () => ({
-      min: number('aria-valuemin', 0), max: number('aria-valuemax', 100),
-      step: number('data-step', 0), val: number('aria-valuenow', 0),
-    });
+function controlsIn(root, selector) {
+  const descendants = [...root.querySelectorAll(selector)];
+  if (root.matches?.(selector)) descendants.unshift(root);
+  return descendants;
+}
+
+function mountOnce(node) {
+  if (mountedControls.has(node)) return false;
+  mountedControls.add(node);
+  return true;
+}
+
+function wireSliders(root = document) {
+  controlsIn(root, '[role="slider"]').forEach((slider) => {
+    if (!slider.querySelector('[data-slot="thumb"]') || !mountOnce(slider)) return;
+
+    const number = (name, fallback) => {
+      const raw = slider.getAttribute(name);
+      return raw?.trim() && Number.isFinite(Number(raw)) ? Number(raw) : fallback;
+    };
+    const read = () => {
+      const min = number('aria-valuemin', 0), max = Math.max(min, number('aria-valuemax', 100));
+      const val = Math.max(min, Math.min(max, number('aria-valuenow', 0)));
+      return {min, max, val, step: number('data-step', 1)};
+    };
     const render = () => {
+      const fill = slider.querySelector('[data-slot="fill"]');
+      const thumb = slider.querySelector('[data-slot="thumb"]');
       const s = read();
+      if (slider.getAttribute('aria-valuenow') !== String(s.val)) slider.setAttribute('aria-valuenow', String(s.val));
       const pct = s.max > s.min ? (s.val - s.min) / (s.max - s.min) : 0;
       if (fill) fill.style.width = pct * 100 + '%';
       if (thumb) {
@@ -50,7 +69,7 @@ function wireSliders() {
     });
     new ResizeObserver(render).observe(slider);
     new MutationObserver(render).observe(slider,
-      {attributes:true,attributeFilter:['aria-valuemin','aria-valuemax','aria-valuenow','data-step']});
+      {subtree:true,childList:true,attributes:true,attributeFilter:['aria-valuemin','aria-valuemax','aria-valuenow','data-step']});
 
     let dragging = false;
     slider.addEventListener('pointerdown', (e) => {
@@ -76,19 +95,23 @@ function wireSliders() {
   });
 }
 
-function wireSwitchesAndRadios() {
-  const radios = [...document.querySelectorAll('[role="radio"]')];
-  const group = radio => radios.filter(other => (other.dataset.name || '') === (radio.dataset.name || ''));
-  const groupChanges = new MutationObserver(records => {
-    for (const { target } of records.reverse()) {
-      if (target.getAttribute('aria-checked') !== 'true') continue;
-      for (const other of group(target)) {
-        if (other !== target && other.getAttribute('aria-checked') === 'true') other.setAttribute('aria-checked', 'false');
+let radioChanges;
+function wireSwitchesAndRadios(root = document) {
+  const group = radio => [...document.querySelectorAll('[role="radio"]')]
+    .filter(other => (other.dataset.name || '') === (radio.dataset.name || ''));
+  if (!radioChanges) {
+    radioChanges = new MutationObserver(records => {
+      for (const { target } of records.reverse()) {
+        if (target.getAttribute('role') !== 'radio' || target.getAttribute('aria-checked') !== 'true') continue;
+        for (const other of group(target)) {
+          if (other !== target && other.getAttribute('aria-checked') === 'true') other.setAttribute('aria-checked', 'false');
+        }
       }
-    }
-  });
-  for (const radio of radios) groupChanges.observe(radio, {attributes:true, attributeFilter:['aria-checked']});
-  for (const control of document.querySelectorAll('[role="switch"],[role="radio"]')) {
+    });
+    radioChanges.observe(document.documentElement, {subtree:true, attributes:true, attributeFilter:['aria-checked']});
+  }
+  for (const control of controlsIn(root, '[role="switch"],[role="radio"]')) {
+    if (!mountOnce(control)) continue;
     const isRadio = control.getAttribute('role') === 'radio';
     if (!control.hasAttribute('tabindex')) control.tabIndex = 0;
     const activate = () => {
@@ -128,33 +151,47 @@ function wireSwitchesAndRadios() {
   }
 }
 
-function wireComboboxes() {
-  for (const cb of document.querySelectorAll('[role="combobox"]')) {
-    const list = cb.querySelector('[role="listbox"]');
-    if (!list) continue;
-    const value = cb.querySelector('[data-slot="value"]');
-    const options = [...list.children].filter(child => child.getAttribute('role') === 'option');
+function wireComboboxes(root = document) {
+  for (const cb of controlsIn(root, '[role="combobox"]')) {
+    const listbox = () => cb.querySelector('[role="listbox"]');
+    if (!listbox() || !mountOnce(cb)) continue;
+    const items = () => [...(listbox()?.children || [])].filter(child => child.getAttribute('role') === 'option');
     const disabled = option => !!option.closest('[aria-disabled="true"],[disabled]');
-    let selected = Math.max(0, options.findIndex(option => option.getAttribute('aria-selected') === 'true'));
+    let selected = Math.max(0, items().findIndex(option => option.getAttribute('aria-selected') === 'true'));
     let saved = null;
     if (!cb.hasAttribute('tabindex')) cb.tabIndex = 0;
 
     function render() {
+      const list = listbox(), options = items(), value = cb.querySelector('[data-slot="value"]');
+      if (!list) return;
       const expanded = saved !== null;
       cb.setAttribute('aria-expanded', String(expanded));
       list.style.display = expanded ? 'block' : 'none';
       for (const [index, option] of options.entries()) option.setAttribute('aria-selected', String(index === selected));
-      if (value) value.textContent = options[selected]?.textContent ?? '';
+      const text = options[selected]?.textContent ?? '';
+      if (value && value.textContent !== text) {
+        const walker = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+        const leaves = [];
+        while (walker.nextNode()) leaves.push(walker.currentNode);
+        if (!leaves.length) value.append(document.createTextNode(text));
+        else {
+          const target = leaves.find(node => node.data.trim()) || leaves[0];
+          for (const leaf of leaves) leaf.data = leaf === target ? text : '';
+        }
+      }
       if (expanded && options[selected]?.id) cb.setAttribute('aria-activedescendant', options[selected].id);
       else cb.removeAttribute('aria-activedescendant');
     }
+    const outside = event => { if (!cb.contains(event.target)) close(false); };
     function open() {
       cb.focus();
       saved = selected;
+      document.addEventListener('pointerdown', outside);
       render();
     }
     function close(commit) {
       if (saved === null) return;
+      document.removeEventListener('pointerdown', outside);
       const changed = commit && saved !== selected;
       if (!commit) selected = saved;
       saved = null;
@@ -162,10 +199,11 @@ function wireComboboxes() {
       if (changed) cb.dispatchEvent(new Event('change', {bubbles:true}));
     }
     cb.addEventListener('click', event => {
+      const options = items();
       const option = event.target.closest('[role="option"]');
       if (option && options.includes(option)) {
         if (!disabled(option)) { selected = options.indexOf(option); close(true); }
-      } else if (!list.contains(event.target)) {
+      } else if (!listbox()?.contains(event.target)) {
         if (saved === null) open();
         else close(false);
       }
@@ -179,6 +217,7 @@ function wireComboboxes() {
       else if (key === 'Escape') close(false);
       else if (key === 'Enter' || key === ' ') close(true);
       else {
+        const options = items();
         const step = key === 'ArrowDown' ? 1 : -1;
         for (let index = selected + step; index >= 0 && index < options.length; index += step) {
           if (!disabled(options[index])) { selected = index; render(); break; }
@@ -186,22 +225,52 @@ function wireComboboxes() {
       }
     });
     cb.addEventListener('focusout', event => { if (!cb.contains(event.relatedTarget)) close(false); });
-    document.addEventListener('pointerdown', event => { if (!cb.contains(event.target)) close(false); });
+    new MutationObserver(render).observe(cb, {subtree:true, childList:true});
     render();
   }
 }
 
-function wireSpinbuttons() {
-  for (const field of document.querySelectorAll('[role="spinbutton"]')) {
+function decimalPlaces(value) {
+  const [mantissa, exponent = '0'] = String(value).split('e');
+  return Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent));
+}
+
+function snapToStep(value, step, origin) {
+  const scale = 10 ** Math.min(100, Math.max(decimalPlaces(step), decimalPlaces(origin)));
+  const unit = Math.round(step * scale), base = Math.round(origin * scale);
+  const scaled = value * scale;
+  const offset = ((scaled % unit - base % unit) % unit + unit) % unit;
+  const delta = offset > unit / 2 || (offset === unit / 2 && scaled >= base) ? unit - offset : -offset;
+  return Math.round(scaled + delta) / scale;
+}
+
+function wireSpinbuttons(root = document) {
+  for (const field of controlsIn(root, '[role="spinbutton"]')) {
+    if (!mountOnce(field)) continue;
     const value = () => field.getAttribute('aria-valuenow') ?? '';
     const readonly = () => field.getAttribute('aria-readonly') === 'true';
-    const sync = () => {
+    const constrain = raw => {
+      const lower = Number(field.getAttribute('aria-valuemin') ?? -Infinity);
+      const upper = Number(field.getAttribute('aria-valuemax') ?? Infinity);
+      const lo = Math.min(lower, upper), hi = Math.max(lower, upper);
+      const step = Number(field.getAttribute('data-step'));
+      const bounded = Math.max(lo, Math.min(hi, raw));
+      const snapped = step > 0 ? snapToStep(bounded, step, Number.isFinite(lo) ? lo : 0) : bounded;
+      return Math.max(lo, Math.min(hi, snapped));
+    };
+    const sync = (changes = []) => {
+      if (changes.some(change => ['aria-valuemin', 'aria-valuemax'].includes(change.attributeName))) {
+        const text = value(), raw = Number(text);
+        if (text.trim() && Number.isFinite(raw) && raw !== constrain(raw)) {
+          field.setAttribute('aria-valuenow', String(constrain(raw)));
+        }
+      }
       field.contentEditable = readonly() ? 'false' : 'plaintext-only';
       if (field.textContent !== value()) field.textContent = value();
     };
     if (!field.hasAttribute('tabindex')) field.tabIndex = 0;
     sync();
-    new MutationObserver(sync).observe(field, {attributes:true, attributeFilter:['aria-valuenow','aria-readonly']});
+    new MutationObserver(sync).observe(field, {attributes:true, attributeFilter:['aria-valuenow','aria-readonly','aria-valuemin','aria-valuemax']});
 
     const accept = (text, retained) => {
       const limit = field.getAttribute('data-maxlength');
@@ -251,17 +320,9 @@ function wireSpinbuttons() {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
       event.preventDefault();
       if (readonly()) return;
-      const lower = Number(field.getAttribute('aria-valuemin') ?? -Infinity);
-      const upper = Number(field.getAttribute('aria-valuemax') ?? Infinity);
-      const lo = Math.min(lower, upper), hi = Math.max(lower, upper);
       const step = Number(field.getAttribute('data-step'));
       const amount = step > 0 ? step : 1;
-      let next = Math.max(lo, Math.min(hi, (Number(value()) || 0) + (event.key === 'ArrowUp' ? amount : -amount)));
-      if (step > 0) {
-        const anchor = Number.isFinite(lo) ? lo : 0;
-        const units = (next - anchor) / step;
-        next = Math.max(lo, Math.min(hi, anchor + Math.sign(units) * Math.round(Math.abs(units)) * step));
-      }
+      const next = constrain((Number(value()) || 0) + (event.key === 'ArrowUp' ? amount : -amount));
       const text = String(next);
       if (text === value()) return;
       field.setAttribute('aria-valuenow', text);
@@ -272,42 +333,68 @@ function wireSpinbuttons() {
   }
 }
 
-function wireTabs() {
-  document.querySelectorAll('[role=tablist]').forEach(list => {
-    const tabs = [...list.querySelectorAll('[role=tab]')].filter(t => t.closest('[role=tablist]') === list);
-    function select(active) {
-      for (const tab of tabs) {
+function tabScope(node) {
+  return node.closest('[data-yio-comp]') || document;
+}
+
+function wireTabs(root = document) {
+  for (const list of controlsIn(root, '[role=tablist]')) {
+    if (!mountOnce(list)) continue;
+    const tabs = () => [...list.children].filter(tab => tab.getAttribute('role') === 'tab');
+    const select = active => {
+      const scope = tabScope(list);
+      for (const tab of tabs()) {
         const selected = tab === active;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
-        const panel = document.getElementById(tab.getAttribute('aria-controls'));
-        if (panel) panel.style.display = selected ? '' : 'none';
+        const id = tab.getAttribute('aria-controls');
+        const panel = [...scope.querySelectorAll('[id]')].find(node => node.id === id && tabScope(node) === scope);
+        if (panel) panel.toggleAttribute('data-yio-tab-inactive', !selected);
       }
+    };
+    const initial = () => {
+      const all = tabs();
+      select(all.find(tab => tab.getAttribute('aria-selected') === 'true') || all[0]);
+    };
+    const targetTab = event => {
+      const tab = event.target.closest('[role=tab]');
+      return tab?.parentElement === list ? tab : null;
+    };
+    list.addEventListener('click', event => {
+      const tab = targetTab(event);
+      if (tab) select(tab);
+    });
+    list.addEventListener('keydown', event => {
+      const tab = targetTab(event);
+      if (!tab) return;
+      const flex = getComputedStyle(list).flexDirection;
+      const [previous, following] = flex.startsWith('column')
+        ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
+      const sign = flex.endsWith('reverse') ? -1 : 1;
+      const enabled = tabs().filter(t => t.getClientRects().length && !t.matches('[disabled],[aria-disabled=true]'));
+      const index = enabled.indexOf(tab);
+      if (!['Home','End',previous,following].includes(event.key) || index < 0) return;
+      const next = event.key === 'Home' ? enabled[0] : event.key === 'End' ? enabled.at(-1)
+        : (enabled[index + (event.key === following ? sign : -sign)] || tab);
+      event.preventDefault();
+      next.focus();
+      if (list.dataset.activation !== 'manual') select(next);
+    });
+    initial();
+    new MutationObserver(initial).observe(list, {childList:true});
+  }
+  // A component may append its linked panels after its tab list.
+  for (const panel of controlsIn(root, '[role=tabpanel][id]')) {
+    const scope = tabScope(panel);
+    const tab = [...scope.querySelectorAll('[role=tab][aria-controls]')].find(node =>
+      tabScope(node) === scope && node.getAttribute('aria-controls') === panel.id);
+    if (tab?.hasAttribute('aria-selected')) {
+      panel.toggleAttribute('data-yio-tab-inactive', tab.getAttribute('aria-selected') !== 'true');
     }
-    for (const tab of tabs) {
-      tab.addEventListener('click', () => select(tab));
-      tab.addEventListener('keydown', e => {
-        const flex = getComputedStyle(list).flexDirection;
-        const [previous, following] = flex.startsWith('column')
-          ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
-        const sign = flex.endsWith('reverse') ? -1 : 1;
-        const enabled = tabs.filter(t => t.getClientRects().length && !t.matches('[disabled],[aria-disabled=true]'));
-        const index = enabled.indexOf(tab);
-        if (!['Home','End',previous,following].includes(e.key) || index < 0) return;
-        const next = e.key === 'Home' ? enabled[0] : e.key === 'End' ? enabled.at(-1)
-          : (enabled[index + (e.key === following ? sign : -sign)] || tab);
-        e.preventDefault();
-        if (!next) return;
-        next.focus();
-        if (list.dataset.activation !== 'manual') select(next);
-      });
-    }
-    const initial=tabs.find(t=>t.getAttribute('aria-selected')==='true') || tabs[0];
-    if (initial) select(initial);
-  });
+  }
 }
 
-function wireTrees() {
+function wireTrees(root = document) {
   const isItem = (el) => el && el.getAttribute('role') === 'treeitem';
   const directItems = (el) => Array.from(el.children).filter(isItem);
   const itemsInOrder = (root) => {
@@ -334,7 +421,8 @@ function wireTrees() {
     item.setAttribute('aria-selected', 'true');
     if (changed) tree.dispatchEvent(new Event('change', { bubbles:true }));
   };
-  document.querySelectorAll('[role="tree"]').forEach((tree) => {
+  controlsIn(root, '[role="tree"]').forEach((tree) => {
+    if (!mountOnce(tree)) return;
     const items = itemsInOrder(tree);
     const stampLevel = (el, level) => {
       for (const c of el.children) {
@@ -346,7 +434,8 @@ function wireTrees() {
     const initial = tree.querySelector('[role="treeitem"][aria-selected="true"]') || items[0];
     if (initial) select(initial);
   });
-  document.querySelectorAll('[role="treeitem"]').forEach((item) => {
+  controlsIn(root, '[role="treeitem"]').forEach((item) => {
+    if (!mountOnce(item)) return;
     if (!item.hasAttribute('tabindex')) item.tabIndex = 0;
     if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') === 'true', false);
     item.addEventListener('click', (e) => {
@@ -383,7 +472,10 @@ function wireTrees() {
   });
 }
 
+let dialogsWired = false;
 function wireDialogs() {
+  if (dialogsWired) return;
+  dialogsWired = true;
   const opened = [];
   const shielded = new Set();
   const installed = new WeakSet();
@@ -486,7 +578,15 @@ function cssEsc(s) {
   return String(s).replace(/["\\]/g, '\\$&');
 }
 
+function mountControls(root) {
+  wireTabs(root); wireTrees(root); wireProgressbars(controlsIn(root, '[role="progressbar"]'));
+  wireSliders(root); wireSwitchesAndRadios(root); wireComboboxes(root); wireSpinbuttons(root);
+}
+
+let controlMounts;
 function wireControls() {
+  mountControls(document);
+  if (controlMounts) return;
   const guard = e => {
     if (e.type === 'keydown' && e.key === 'Tab') return;
     if (!e.target.closest?.('[disabled],[aria-disabled="true"]')) return;
@@ -494,6 +594,14 @@ function wireControls() {
     e.stopImmediatePropagation();
   };
   for (const event of ['click','pointerdown','keydown','beforeinput']) document.addEventListener(event,guard,true);
-  wireTabs(); wireTrees(); wireDialogs(); wireProgressbars(); wireSliders();
-  wireSwitchesAndRadios(); wireComboboxes(); wireSpinbuttons();
+  wireDialogs();
+  controlMounts = new MutationObserver(records => {
+    for (const {addedNodes} of records) for (const node of addedNodes) {
+      if (node.nodeType !== Node.ELEMENT_NODE || !node.isConnected) continue;
+      mountControls(node);
+      const owner = node.parentElement?.closest('[role=slider],[role=progressbar],[role=combobox],[role=tablist]');
+      if (owner && !mountedControls.has(owner)) mountControls(owner);
+    }
+  });
+  controlMounts.observe(document.documentElement, {subtree:true, childList:true});
 }

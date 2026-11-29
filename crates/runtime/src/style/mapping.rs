@@ -39,12 +39,10 @@ pub fn parse_lp(s: &str) -> LengthPercentage {
 
 fn parse_lp_strict(tok: &str) -> Option<LengthPercentage> {
     let tok = tok.trim();
-    let num_part = tok
-        .strip_suffix("px")
-        .or_else(|| tok.strip_suffix('%'))
-        .unwrap_or(tok);
-    num_part.trim().parse::<f32>().ok()?;
-    Some(parse_lp(tok))
+    if let Some(p) = tok.strip_suffix('%') {
+        return Some(LengthPercentage::percent(finite_number(p)? / 100.));
+    }
+    Some(LengthPercentage::length(parse_px(tok)?))
 }
 
 /// 解析支持的圆形和多边形。调用方单独处理清除裁剪的 `none`。
@@ -120,7 +118,7 @@ fn try_viewport(s: &str) -> Option<ViewportLen> {
     ];
     for (suffix, unit) in SUFFIXES {
         if let Some(num) = s.strip_suffix(suffix) {
-            if let Ok(v) = num.trim().parse::<f32>() {
+            if let Some(v) = finite_number(num) {
                 return Some(ViewportLen { value: v, unit });
             }
         }
@@ -145,65 +143,81 @@ fn try_deferred(s: &str) -> Option<DeferredLength> {
 }
 
 /// 延迟长度在布局时依赖画布尺寸。改写为普通长度时也要清除旧的延迟声明。
-fn apply_size_decl(vp: &mut Option<DeferredLength>, ts_slot: &mut Dimension, value: &str) {
-    if let Some(v) = try_deferred(value) {
-        *vp = Some(v);
-        *ts_slot = Dimension::length(0.0);
-    } else {
-        *vp = None;
-        *ts_slot = parse_dimension(value);
+fn parse_size(value: &str) -> Option<(Dimension, Option<DeferredLength>)> {
+    let value = value.trim();
+    if value == "auto" {
+        return Some((Dimension::auto(), None));
     }
+    if let Some(d) = try_deferred(value) {
+        if matches!(d, DeferredLength::Viewport(v) if v.value < 0.) {
+            return None;
+        }
+        return Some((Dimension::length(0.), Some(d)));
+    }
+    let size = if let Some(p) = value.strip_suffix('%') {
+        Dimension::percent(nonnegative(p)? / 100.)
+    } else {
+        Dimension::length(parse_border_width(value)?)
+    };
+    Some((size, None))
+}
+
+fn apply_size_decl(vp: &mut Option<DeferredLength>, slot: &mut Dimension, value: &str) -> bool {
+    let Some((size, deferred)) = parse_size(value) else {
+        return false;
+    };
+    (*slot, *vp) = (size, deferred);
+    true
 }
 
 fn apply_minmax_decl(
     vp: &mut Option<DeferredLength>,
-    ts_slot: &mut LengthPercentageAuto,
+    slot: &mut LengthPercentageAuto,
     value: &str,
-) {
-    let mut d = Dimension::auto();
-    apply_size_decl(vp, &mut d, value);
-    *ts_slot = match d.expand() {
+) -> bool {
+    let Some((size, deferred)) = parse_size(value) else {
+        return false;
+    };
+    *vp = deferred;
+    *slot = match size.expand() {
         taffy::style::ExpandedDimension::Length(v) => LengthPercentageAuto::length(v),
         taffy::style::ExpandedDimension::Percent(v) => LengthPercentageAuto::percent(v),
         _ => LengthPercentageAuto::auto(),
     };
+    true
 }
 
 /// 将一至四个像素长度按 CSS 顺序展开为上、右、下、左。
 pub fn parse_four(s: &str) -> Option<[f32; 4]> {
-    let parts: Vec<&str> = s.split_whitespace().collect();
-    let p = |i: usize| -> Option<f32> {
-        parts
-            .get(i)
-            .and_then(|x| x.strip_suffix("px").unwrap_or(x).trim().parse::<f32>().ok())
-    };
-    Some(match parts.len() {
-        1 => {
-            let v = p(0)?;
-            [v, v, v, v]
-        }
-        2 => [p(0)?, p(1)?, p(0)?, p(1)?],
-        3 => [p(0)?, p(1)?, p(2)?, p(1)?],
-        _ => [p(0)?, p(1)?, p(2)?, p(3)?],
-    })
+    let widths: Vec<_> = s
+        .split_ascii_whitespace()
+        .map(parse_border_width)
+        .collect::<Option<_>>()?;
+    match *widths.as_slice() {
+        [a] => Some([a; 4]),
+        [a, b] => Some([a, b, a, b]),
+        [a, b, c] => Some([a, b, c, b]),
+        [a, b, c, d] => Some([a, b, c, d]),
+        _ => None,
+    }
 }
 
 fn parse_px_or_deferred(tok: &str) -> Option<(LengthPercentage, Option<DeferredLength>)> {
     let tok = tok.trim();
     if let Some(v) = try_deferred(tok) {
+        if matches!(v, DeferredLength::Viewport(n) if n.value < 0.) {
+            return None;
+        }
         return Some((LengthPercentage::length(0.0), Some(v)));
     }
-    let px = tok
-        .strip_suffix("px")
-        .unwrap_or(tok)
-        .trim()
-        .parse::<f32>()
-        .ok()?;
-    Some((LengthPercentage::length(px), None))
+    Some((LengthPercentage::length(parse_border_width(tok)?), None))
 }
 
 fn parse_padding_four(s: &str) -> Option<([LengthPercentage; 4], [Option<DeferredLength>; 4])> {
     let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() > 4 {
+        return None;
+    }
     let p = |i: usize| parse_px_or_deferred(parts.get(i)?);
     let (v0, d0) = p(0)?;
     Some(match parts.len() {
@@ -242,6 +256,9 @@ fn parse_gap_pair(s: &str) -> Option<[(LengthPercentage, Option<DeferredLength>)
 /// 每条边的 Taffy 值与延迟声明配对保存。
 fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<DeferredLength>; 4])> {
     let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() > 4 {
+        return None;
+    }
     let p = |i: usize| -> Option<(LengthPercentageAuto, Option<DeferredLength>)> {
         let x = parts.get(i)?.trim();
         if let Some(v) = try_deferred(x) {
@@ -250,19 +267,7 @@ fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<Defe
         if x == "auto" {
             return Some((LengthPercentageAuto::auto(), None));
         }
-        if let Some(pct) = x.strip_suffix('%') {
-            return Some((
-                LengthPercentageAuto::percent(pct.parse::<f32>().ok()? / 100.0),
-                None,
-            ));
-        }
-        let px = x
-            .strip_suffix("px")
-            .unwrap_or(x)
-            .trim()
-            .parse::<f32>()
-            .ok()?;
-        Some((LengthPercentageAuto::length(px), None))
+        Some((parse_lp_strict(x)?.into(), None))
     };
     Some(match parts.len() {
         1 => {
@@ -290,15 +295,6 @@ fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<Defe
     })
 }
 
-fn parse_number(s: &str) -> Option<f32> {
-    let s = s.trim();
-    if let Some(p) = s.strip_suffix('%') {
-        p.trim().parse::<f32>().ok().map(|v| v / 100.0)
-    } else {
-        s.parse::<f32>().ok()
-    }
-}
-
 pub fn parse_opacity(value: &str) -> Option<f32> {
     let value = value.trim();
     let (number, factor) = value.strip_suffix('%').map_or((value, 1.0), |n| (n, 0.01));
@@ -306,21 +302,24 @@ pub fn parse_opacity(value: &str) -> Option<f32> {
     v.is_finite().then(|| v.clamp(0.0, 1.0))
 }
 
-fn parse_flex_basis(tok: &str) -> Option<Dimension> {
-    let tok = tok.trim();
-    if tok == "auto" {
-        return Some(Dimension::auto());
-    }
-    let (num, is_px) = tok
-        .strip_suffix("px")
-        .map(|s| (s.trim(), true))
-        .or_else(|| tok.strip_suffix('%').map(|s| (s.trim(), false)))?;
-    let v = num.parse::<f32>().ok()?;
-    Some(if is_px {
-        Dimension::length(v)
-    } else {
-        Dimension::percent(v / 100.0)
-    })
+fn nonnegative(s: &str) -> Option<f32> {
+    finite_number(s).filter(|&n| n >= 0.)
+}
+
+fn parse_flex(value: &str) -> Option<(f32, f32, Dimension, Option<DeferredLength>)> {
+    let tokens: Vec<_> = value.split_ascii_whitespace().collect();
+    let (grow, shrink, basis) = match *tokens.as_slice() {
+        ["none"] => (0., 0., "auto"),
+        ["initial"] => (0., 1., "auto"),
+        [a] if nonnegative(a).is_some() => (nonnegative(a)?, 1., "0%"),
+        [a] => (1., 1., a),
+        [g, s] if nonnegative(s).is_some() => (nonnegative(g)?, nonnegative(s)?, "0%"),
+        [g, b] => (nonnegative(g)?, 1., b),
+        [g, s, b] => (nonnegative(g)?, nonnegative(s)?, b),
+        _ => return None,
+    };
+    let (basis, deferred) = parse_size(basis)?;
+    Some((grow, shrink, basis, deferred))
 }
 
 pub fn parse_slice(value: &str) -> Option<BorderImageSlice> {
@@ -355,19 +354,15 @@ pub fn parse_slice(value: &str) -> Option<BorderImageSlice> {
 
 fn parse_radius_group(s: &str) -> Option<([LengthPercentage; 4], [Option<DeferredLength>; 4])> {
     let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() > 4 {
+        return None;
+    }
     let p = |i: usize| -> Option<(LengthPercentage, Option<DeferredLength>)> {
         let tok = parts.get(i)?.trim();
-        if tok == "auto" || tok == "inherit" || tok == "initial" {
-            return None;
+        if let Some(pct) = tok.strip_suffix('%') {
+            return Some((LengthPercentage::percent(nonnegative(pct)? / 100.), None));
         }
-        if let Some(v) = try_deferred(tok) {
-            return Some((LengthPercentage::length(0.0), Some(v)));
-        }
-        let num_part = tok.trim_end_matches("px").trim_end_matches('%');
-        if num_part.trim().parse::<f32>().is_err() {
-            return None;
-        }
-        Some((parse_lp(tok), None))
+        parse_px_or_deferred(tok)
     };
     let (v0, d0) = p(0)?;
     Some(match parts.len() {
@@ -399,7 +394,7 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
         return None;
     }
 
-    let hex = value.strip_prefix('#').unwrap_or(value);
+    let hex = value.strip_prefix('#')?;
     let digits = match hex.len() {
         3 | 4 => 1,
         6 | 8 => 2,
@@ -414,29 +409,53 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
 }
 
 fn parse_rgb_channels(args: &str) -> Option<[f32; 4]> {
-    let (rgb, alpha) = args
-        .split_once('/')
-        .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
-    let mut fields = rgb
-        .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|s| !s.is_empty());
-    let r = parse_color_channel(fields.next()?, 255.0)?;
-    let g = parse_color_channel(fields.next()?, 255.0)?;
-    let b = parse_color_channel(fields.next()?, 255.0)?;
-    let a = match (fields.next(), alpha) {
-        (Some(_), Some(_)) => return None,
-        (Some(value), None) | (None, Some(value)) => parse_color_channel(value, 1.0)?,
-        (None, None) => 1.0,
+    let (channels, alpha) = if args.contains(',') {
+        let parts: Vec<_> = args.split(',').map(str::trim).collect();
+        let (rgb, alpha) = match *parts.as_slice() {
+            [r, g, b] => ([r, g, b], None),
+            [r, g, b, a] => ([r, g, b], Some(a)),
+            _ => return None,
+        };
+        if rgb
+            .iter()
+            .any(|c| c.ends_with('%') != rgb[0].ends_with('%'))
+        {
+            return None;
+        }
+        (rgb, alpha)
+    } else {
+        let (rgb, alpha) = args
+            .split_once('/')
+            .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
+        let mut parts = rgb.split_ascii_whitespace();
+        let rgb = [parts.next()?, parts.next()?, parts.next()?];
+        if parts.next().is_some() {
+            return None;
+        }
+        (rgb, alpha)
     };
-    fields.next().is_none().then_some([r, g, b, a])
+    let [r, g, b] = channels;
+    Some([
+        parse_color_channel(r, 255.)?,
+        parse_color_channel(g, 255.)?,
+        parse_color_channel(b, 255.)?,
+        match alpha {
+            Some(a) => parse_color_channel(a, 1.)?,
+            None => 1.,
+        },
+    ])
+}
+
+fn finite_number(value: &str) -> Option<f32> {
+    value.parse::<f32>().ok().filter(|v| v.is_finite())
 }
 
 fn parse_color_channel(value: &str, scale: f32) -> Option<f32> {
     let value = value.trim();
     let (number, scale) = value
         .strip_suffix('%')
-        .map_or((value, scale), |v| (v.trim(), 100.0));
-    Some((number.parse::<f32>().ok()? / scale).clamp(0.0, 1.0))
+        .map_or((value, scale), |v| (v, 100.0));
+    Some((finite_number(number)? / scale).clamp(0.0, 1.0))
 }
 
 /// 返回去除 `url()` 包装和可选引号后的图片路径。
@@ -544,7 +563,7 @@ fn linear_dir_angle(tok: &str) -> Option<f32> {
 
 fn stop_pos(tok: &str) -> Option<f32> {
     if let Some(pct) = tok.strip_suffix('%') {
-        return pct.trim().parse::<f32>().ok().map(|v| v / 100.0);
+        return finite_number(pct).map(|v| v / 100.0);
     }
     if tok == "0" {
         return Some(0.0);
@@ -773,41 +792,43 @@ pub fn parse_transform(value: &str) -> Option<LocalTransform> {
 pub fn parse_len_pct(v: &str) -> Option<crate::transform::LenPct> {
     let v = v.trim();
     if let Some(pct) = v.strip_suffix('%') {
-        let pct = pct.trim().parse::<f32>().ok()?;
-        return Some(crate::transform::LenPct { px: 0.0, pct });
+        return Some(crate::transform::LenPct {
+            px: 0.,
+            pct: finite_number(pct)?,
+        });
     }
-    let px = v.trim_end_matches("px").trim().parse::<f32>().ok()?;
-    Some(crate::transform::LenPct { px, pct: 0.0 })
+    Some(crate::transform::LenPct {
+        px: parse_px(v)?,
+        pct: 0.,
+    })
 }
 
-/// 百分比原点保留到元素尺寸确定后再换算。
 pub fn parse_transform_origin(value: &str) -> Option<TransformOrigin> {
-    let origin_kw = |t: &str| -> Option<crate::transform::LenPct> {
-        match t {
-            "left" | "top" => Some(crate::transform::LenPct { px: 0.0, pct: 0.0 }),
-            "center" => Some(crate::transform::LenPct { px: 0.0, pct: 50.0 }),
-            "right" | "bottom" => Some(crate::transform::LenPct {
-                px: 0.0,
-                pct: 100.0,
-            }),
-            _ => parse_len_pct(t),
-        }
+    let parts: Vec<_> = value.split_ascii_whitespace().collect();
+    let (x, y) = match *parts.as_slice() {
+        [y @ ("top" | "bottom")] => ("center", y),
+        [x] => (x, "center"),
+        [y @ ("top" | "bottom"), x @ ("left" | "center" | "right")]
+        | [y @ "center", x @ ("left" | "right")] => (x, y),
+        [x, y] => (x, y),
+        _ => return None,
     };
-    let parts: Vec<&str> = value.split_whitespace().collect();
-    match parts.len() {
-        1 => {
-            let x = origin_kw(parts[0])?;
-            Some(TransformOrigin {
-                x,
-                y: crate::transform::LenPct { px: 0.0, pct: 50.0 },
-            })
-        }
-        2 => Some(TransformOrigin {
-            x: origin_kw(parts[0])?,
-            y: origin_kw(parts[1])?,
-        }),
-        _ => None,
-    }
+    let axis = |token, start, end| {
+        let pct = if token == start {
+            0.
+        } else if token == end {
+            100.
+        } else if token == "center" {
+            50.
+        } else {
+            return parse_len_pct(token);
+        };
+        Some(crate::transform::LenPct { px: 0., pct })
+    };
+    Some(TransformOrigin {
+        x: axis(x, "left", "right")?,
+        y: axis(y, "top", "bottom")?,
+    })
 }
 
 pub fn parse_overflow_axis(value: &str) -> Option<OverflowMode> {
@@ -850,43 +871,40 @@ pub fn parse_scroll_snap_align(value: &str) -> Option<SnapAlign> {
     }
 }
 
-fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>)> {
-    let mut w: Option<f32> = None;
-    let mut style: BorderStyle = BorderStyle::None;
-    let mut color: Option<[f32; 4]> = None;
-    for tok in value.split_whitespace() {
-        if color.is_none() {
-            if let Some(c) = parse_color(tok) {
-                color = Some(c);
-                continue;
+fn parse_border_width(token: &str) -> Option<f32> {
+    parse_px(token).filter(|&n| n >= 0.)
+}
+
+pub fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>)> {
+    let mut width = None;
+    let mut style = None;
+    let mut color = None;
+    for token in split_top_level_ws(value) {
+        match token.as_str() {
+            "solid" if style.is_none() => style = Some(BorderStyle::Solid),
+            "dashed" if style.is_none() => style = Some(BorderStyle::Dashed),
+            "none" if style.is_none() => style = Some(BorderStyle::None),
+            value if value.starts_with('#') || value.contains('(') => {
+                if color.replace(parse_color(value)?).is_some() {
+                    return None;
+                }
             }
-        }
-        match tok {
-            "solid" => {
-                style = BorderStyle::Solid;
-                continue;
-            }
-            "dashed" => {
-                style = BorderStyle::Dashed;
-                continue;
-            }
-            "dotted" | "double" => return None,
-            "none" => {
-                style = BorderStyle::None;
-                continue;
-            }
-            _ => {}
-        }
-        if w.is_none() {
-            if let Some(px) = tok
-                .strip_suffix("px")
-                .and_then(|s| s.trim().parse::<f32>().ok())
-            {
-                w = Some(px);
+            value => {
+                if width.replace(parse_border_width(value)?).is_some() {
+                    return None;
+                }
             }
         }
     }
-    Some((w?, style, color))
+    if width.is_none() && style.is_none() && color.is_none() {
+        return None;
+    }
+    // CSS resets an omitted width to medium (3 px), even when a later rule supplies the line style.
+    Some((
+        width.unwrap_or(3.),
+        style.unwrap_or(BorderStyle::None),
+        color,
+    ))
 }
 
 #[derive(Clone, Copy)]
@@ -962,21 +980,17 @@ fn apply_margin_side(style: &mut ResolvedStyle, side: Side, value: &str) -> bool
 fn apply_inset_side(style: &mut ResolvedStyle, idx: usize, value: &str) -> bool {
     let lp = if let Some(v) = try_deferred(value) {
         style.viewport.inset[idx] = Some(v);
-        taffy::style::LengthPercentageAuto::length(0.0)
+        LengthPercentageAuto::length(0.)
     } else {
-        style.viewport.inset[idx] = None;
-        if let Some(px) = parse_px(value) {
-            taffy::style::LengthPercentageAuto::length(px)
-        } else if let Some(pct) = value.trim().strip_suffix('%') {
-            match pct.trim().parse::<f32>() {
-                Ok(v) => taffy::style::LengthPercentageAuto::percent(v / 100.0),
-                Err(_) => return false,
-            }
-        } else if value.trim() == "auto" {
-            taffy::style::LengthPercentageAuto::auto()
+        let length = if value.trim() == "auto" {
+            LengthPercentageAuto::auto()
+        } else if let Some(v) = parse_lp_strict(value) {
+            v.into()
         } else {
             return false;
-        }
+        };
+        style.viewport.inset[idx] = None;
+        length
     };
     let ts = &mut style.taffy_style;
     match idx {
@@ -1000,38 +1014,24 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             };
             true
         }
-        "width" => {
-            apply_size_decl(&mut style.viewport.width, &mut ts.size.width, value);
-            true
-        }
-        "height" => {
-            apply_size_decl(&mut style.viewport.height, &mut ts.size.height, value);
-            true
-        }
+        "width" => apply_size_decl(&mut style.viewport.width, &mut ts.size.width, value),
+        "height" => apply_size_decl(&mut style.viewport.height, &mut ts.size.height, value),
         "min-width" => {
-            apply_minmax_decl(&mut style.viewport.min_width, &mut ts.min_size.width, value);
-            true
+            apply_minmax_decl(&mut style.viewport.min_width, &mut ts.min_size.width, value)
         }
-        "min-height" => {
-            apply_minmax_decl(
-                &mut style.viewport.min_height,
-                &mut ts.min_size.height,
-                value,
-            );
-            true
-        }
+        "min-height" => apply_minmax_decl(
+            &mut style.viewport.min_height,
+            &mut ts.min_size.height,
+            value,
+        ),
         "max-width" => {
-            apply_minmax_decl(&mut style.viewport.max_width, &mut ts.max_size.width, value);
-            true
+            apply_minmax_decl(&mut style.viewport.max_width, &mut ts.max_size.width, value)
         }
-        "max-height" => {
-            apply_minmax_decl(
-                &mut style.viewport.max_height,
-                &mut ts.max_size.height,
-                value,
-            );
-            true
-        }
+        "max-height" => apply_minmax_decl(
+            &mut style.viewport.max_height,
+            &mut ts.max_size.height,
+            value,
+        ),
         "padding" => {
             let ([t, r, b, l], d) = match parse_padding_four(value) {
                 Some(v) => v,
@@ -1207,89 +1207,26 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             });
             true
         }
-        "flex-grow" => {
-            ts.flex_grow = value.trim().parse::<f32>().unwrap_or(0.0);
-            true
-        }
-        "flex-shrink" => {
-            ts.flex_shrink = value.trim().parse::<f32>().unwrap_or(1.0);
-            true
-        }
-        "flex-basis" => {
-            apply_size_decl(&mut style.viewport.flex_basis, &mut ts.flex_basis, value);
-            true
-        }
-        "flex" => {
-            let toks: Vec<&str> = value.split_whitespace().collect();
-            match toks.as_slice() {
-                ["none"] => {
-                    ts.flex_grow = 0.0;
-                    ts.flex_shrink = 0.0;
-                    ts.flex_basis = Dimension::auto();
-                }
-                ["initial"] => {
-                    ts.flex_grow = 0.0;
-                    ts.flex_shrink = 1.0;
-                    ts.flex_basis = Dimension::auto();
-                }
-                ["auto"] => {
-                    ts.flex_grow = 1.0;
-                    ts.flex_shrink = 1.0;
-                    ts.flex_basis = Dimension::auto();
-                }
-                [g] => {
-                    // 单个数值表示 grow，此时 CSS 的 basis 初值为 0%。
-                    if let Ok(gv) = g.parse::<f32>() {
-                        ts.flex_grow = gv;
-                        ts.flex_shrink = 1.0;
-                        ts.flex_basis = Dimension::percent(0.0);
-                    } else if let Some(px) = g
-                        .strip_suffix("px")
-                        .and_then(|s| s.trim().parse::<f32>().ok())
-                    {
-                        ts.flex_grow = 1.0;
-                        ts.flex_shrink = 1.0;
-                        ts.flex_basis = Dimension::length(px);
-                    } else {
-                        return false;
-                    }
-                }
-                [g, sh] => {
-                    // 第二项为数值时表示 shrink，为长度时表示 basis。
-                    let gv = match g.parse::<f32>() {
-                        Ok(v) => v,
-                        Err(_) => return false,
-                    };
-                    ts.flex_grow = gv;
-                    if let Ok(sv) = sh.parse::<f32>() {
-                        ts.flex_shrink = sv;
-                        ts.flex_basis = Dimension::percent(0.0);
-                    } else if let Some(basis) = parse_flex_basis(sh) {
-                        ts.flex_shrink = 1.0;
-                        ts.flex_basis = basis;
-                    } else {
-                        return false;
-                    }
-                }
-                [g, sh, b] => {
-                    let gv = match g.parse::<f32>() {
-                        Ok(v) => v,
-                        Err(_) => return false,
-                    };
-                    let sv = match sh.parse::<f32>() {
-                        Ok(v) => v,
-                        Err(_) => return false,
-                    };
-                    let basis = match parse_flex_basis(b) {
-                        Some(b) => b,
-                        None => return false,
-                    };
-                    ts.flex_grow = gv;
-                    ts.flex_shrink = sv;
-                    ts.flex_basis = basis;
-                }
-                _ => return false,
+        "flex-grow" | "flex-shrink" => {
+            let Some(factor) = nonnegative(value.trim()) else {
+                return false;
+            };
+            if prop == "flex-grow" {
+                ts.flex_grow = factor;
+            } else {
+                ts.flex_shrink = factor;
             }
+            true
+        }
+        "flex-basis" => apply_size_decl(&mut style.viewport.flex_basis, &mut ts.flex_basis, value),
+        "flex" => {
+            let Some((grow, shrink, basis, deferred)) = parse_flex(value) else {
+                return false;
+            };
+            ts.flex_grow = grow;
+            ts.flex_shrink = shrink;
+            ts.flex_basis = basis;
+            style.viewport.flex_basis = deferred;
             true
         }
         "display" => {
@@ -1302,10 +1239,11 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                     ts.display = taffy::Display::Block;
                     style.display_mode = DisplayMode::Block;
                 }
-                _ => {
+                "flex" | "inline" => {
                     ts.display = taffy::Display::Flex;
                     style.display_mode = DisplayMode::Flex;
                 }
+                _ => return false,
             }
             true
         }
@@ -1334,10 +1272,6 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             }
             None => false,
         },
-        "background-color" => {
-            style.background_color = parse_color(value);
-            true
-        }
         "background-image" => {
             if value.trim() == "none" {
                 style.background_image = None;
@@ -1404,10 +1338,6 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 "repeat-y" => crate::style::resolved::BackgroundRepeat::RepeatY,
                 _ => return false,
             };
-            true
-        }
-        "border-color" => {
-            style.border_color = [parse_color(value); 4];
             true
         }
         "border-style" => {
@@ -1492,32 +1422,40 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             None => false,
         },
         "color" => {
-            let norm = value.trim().replace(' ', "").to_lowercase();
-            if norm == "transparent" || norm == "rgba(0,0,0,0)" {
-                style.color = [0.0, 0.0, 0.0, 0.0];
-            } else if let Some(c) = parse_color(value) {
-                style.color = c;
-            }
+            let Some(c) = stop_color(value.trim()) else {
+                return false;
+            };
+            style.color = c;
             true
         }
         "caret-color" => {
             if value.trim() == "auto" {
                 style.caret_color = None;
             } else {
-                style.caret_color = parse_color(value);
+                let Some(c) = parse_color(value) else {
+                    return false;
+                };
+                style.caret_color = Some(c);
             }
             true
         }
-        "selection-background" => {
-            style.selection_background = parse_color(value);
-            true
-        }
-        "selection-color" => {
-            style.selection_color = parse_color(value);
-            true
-        }
-        "placeholder-color" => {
-            style.placeholder_color = parse_color(value);
+        "background-color"
+        | "border-color"
+        | "selection-background"
+        | "selection-color"
+        | "placeholder-color" => {
+            let color = match parse_color(value) {
+                Some(c) => Some(c),
+                None if value.trim() == "transparent" => None,
+                None => return false,
+            };
+            match prop.trim() {
+                "background-color" => style.background_color = color,
+                "border-color" => style.border_color = [color; 4],
+                "selection-background" => style.selection_background = color,
+                "selection-color" => style.selection_color = color,
+                _ => style.placeholder_color = color,
+            }
             true
         }
         "-webkit-text-security" => {
@@ -1530,11 +1468,12 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "font-size" => {
-            if let Some(d) = try_deferred(value) {
-                style.viewport.font_size = Some(d);
-            } else if let Some(v) = parse_px(value) {
-                style.font_size = v;
-                style.viewport.font_size = None;
+            let Some((value, deferred)) = parse_px_or_deferred(value) else {
+                return false;
+            };
+            style.viewport.font_size = deferred;
+            if deferred.is_none() {
+                style.font_size = value.into_raw().value();
             }
             true
         }
@@ -1543,7 +1482,14 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "font-weight" => {
-            style.font_weight = value.trim().parse::<u16>().unwrap_or(400);
+            style.font_weight = match value.trim() {
+                "normal" => 400,
+                "bold" => 700,
+                number => match number.parse::<u16>() {
+                    Ok(weight @ 1..=1000) => weight,
+                    _ => return false,
+                },
+            };
             true
         }
         "text-align" => {
@@ -1574,7 +1520,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 match v.parse::<f32>() {
                     Ok(n) if n.is_finite() && n >= 0.0 => {
                         style.line_height = n;
-                        style.line_height_px = None;
+                        // Zero has the same inherited length for every font size; None + 0 denotes normal.
+                        style.line_height_px = (n == 0.0).then_some(0.0);
                         true
                     }
                     _ => false,
@@ -1638,37 +1585,32 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "aspect-ratio" => {
-            let v = value.trim();
-            if v.eq_ignore_ascii_case("auto") {
+            let value = value.trim();
+            if value.eq_ignore_ascii_case("auto") {
                 ts.aspect_ratio = None;
                 return true;
             }
-            let ratio = match v.split_once('/') {
-                Some((a, b)) => {
-                    let (a, b): (f32, f32) = match (a.trim().parse(), b.trim().parse()) {
-                        (Ok(a), Ok(b)) => (a, b),
-                        _ => return false,
-                    };
-                    if b == 0.0 {
-                        return false;
-                    }
-                    a / b
-                }
-                None => match v.parse::<f32>() {
-                    Ok(n) => n,
-                    Err(_) => return false,
-                },
+            let (num, den) = value.split_once('/').unwrap_or((value, "1"));
+            let (Some(num), Some(den)) = (nonnegative(num.trim()), nonnegative(den.trim())) else {
+                return false;
             };
-            ts.aspect_ratio = Some(ratio);
+            let ratio = num / den;
+            if !ratio.is_finite() {
+                return false;
+            }
+            ts.aspect_ratio = (ratio > 0.).then_some(ratio);
             true
         }
-        "order" => {
-            style.order = value.trim().parse::<i32>().unwrap_or(0);
-            true
-        }
-        "z-index" => {
-            style.z_index = value.trim().parse::<i32>().unwrap_or(0);
-            style.z_declared = true;
+        "order" | "z-index" => {
+            let Ok(number) = value.trim().parse::<i32>() else {
+                return false;
+            };
+            if prop == "order" {
+                style.order = number;
+            } else {
+                style.z_index = number;
+                style.z_declared = true;
+            }
             true
         }
         "pointer-events" => {
@@ -1775,10 +1717,9 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
         | "animation-fill-mode"
         | "animation-play-state" => apply_animation_longhand(style, prop, value.trim()),
         "text-shadow" => {
-            let shadows = parse_text_shadow(value);
-            if shadows.is_empty() && value.trim() != "none" {
+            let Some(shadows) = parse_text_shadow(value) else {
                 return false;
-            }
+            };
             // 更新文字阴影时保留其他文字效果。
             style
                 .text_effects
@@ -2201,125 +2142,72 @@ pub fn parse_ease(value: &str) -> Option<crate::tween::Ease> {
     css_ease_keyword(v)
 }
 
-fn parse_text_shadow(value: &str) -> Vec<crate::text::font_effect::FontEffect> {
-    value.split(',').filter_map(parse_one_text_shadow).collect()
-}
-
-fn parse_one_text_shadow(spec: &str) -> Option<crate::text::font_effect::FontEffect> {
-    use crate::text::font_effect::FontEffect;
-    let parts: Vec<&str> = spec.split_whitespace().collect();
-    if parts.len() < 2 {
-        return None;
+fn parse_text_shadow(value: &str) -> Option<Vec<crate::text::font_effect::FontEffect>> {
+    if value.trim().eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
     }
-    let ox = parse_number(parts[0].trim_end_matches("px"))?;
-    let oy = parse_number(parts[1].trim_end_matches("px"))?;
-    let (blur, color_idx) = match parts
-        .get(2)
-        .and_then(|s| parse_number(s.trim_end_matches("px")))
-    {
-        Some(b) => (b, 3),
-        None => (0.0, 2),
-    };
-    let color = match parts.get(color_idx).copied() {
-        None => [0.0, 0.0, 0.0, 1.0],
-        Some(c) => parse_color(c)?,
-    };
-    Some(FontEffect::Shadow {
-        ox,
-        oy,
-        blur,
-        color,
-    })
+    split_top_level_commas(value)
+        .into_iter()
+        .map(|spec| {
+            let shadow = parse_shadow_layer(spec, false)?;
+            Some(crate::text::font_effect::FontEffect::Shadow {
+                ox: shadow.ox,
+                oy: shadow.oy,
+                blur: shadow.blur,
+                color: shadow.color,
+            })
+        })
+        .collect()
 }
 
-/// `none` 返回空列表。任何一层无法解析或超出可绘制层数时，整条声明无效。
 pub fn parse_box_shadow(value: &str) -> Option<Vec<BoxShadow>> {
     if value.trim().eq_ignore_ascii_case("none") {
         return Some(Vec::new());
     }
-    let mut layers: Vec<String> = vec![String::new()];
-    let mut depth = 0;
-    for ch in value.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                layers.last_mut().unwrap().push(ch);
-            }
-            ')' => {
-                depth -= 1;
-                layers.last_mut().unwrap().push(ch);
-            }
-            ',' if depth == 0 => layers.push(String::new()),
-            _ => layers.last_mut().unwrap().push(ch),
-        }
-    }
-    let mut out = Vec::new();
-    for layer in &layers {
-        let bs = parse_one_box_shadow(layer.trim())?;
-        out.push(bs);
-    }
-    if out.iter().filter(|s| s.inset).count() > MAX_INSET_SHADOW_LAYERS
-        || out.iter().filter(|s| !s.inset).count() > MAX_OUTER_SHADOW_LAYERS
-    {
-        return None;
-    }
-    Some(out)
+    let shadows = split_top_level_commas(value)
+        .into_iter()
+        .map(|spec| parse_shadow_layer(spec, true))
+        .collect::<Option<Vec<_>>>()?;
+    let inset = shadows.iter().filter(|shadow| shadow.inset).count();
+    (inset <= MAX_INSET_SHADOW_LAYERS && shadows.len() - inset <= MAX_OUTER_SHADOW_LAYERS)
+        .then_some(shadows)
 }
 
-fn parse_one_box_shadow(s: &str) -> Option<BoxShadow> {
-    let mut tokens: Vec<String> = vec![String::new()];
-    let mut depth = 0;
-    for ch in s.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                tokens.last_mut().unwrap().push(ch);
-            }
-            ')' => {
-                depth -= 1;
-                tokens.last_mut().unwrap().push(ch);
-            }
-            c if c.is_whitespace() && depth == 0 => tokens.push(String::new()),
-            _ => tokens.last_mut().unwrap().push(ch),
-        }
-    }
-    let tokens: Vec<&str> = tokens
-        .iter()
-        .map(|t| t.trim())
-        .filter(|t| !t.is_empty())
-        .collect();
+fn parse_shadow_layer(spec: &str, box_shadow: bool) -> Option<BoxShadow> {
+    let mut lengths = Vec::new();
     let mut inset = false;
-    let mut nums: Vec<f32> = Vec::new();
-    let mut color: Option<[f32; 4]> = None;
-    for t in &tokens {
-        if t.eq_ignore_ascii_case("inset") {
-            inset = true;
-            continue;
-        }
-        if let Some(c) = parse_color(t) {
-            color = Some(c);
-            continue;
-        }
-        match t.trim_end_matches("px").parse::<f32>() {
-            Ok(v) => nums.push(v),
-            Err(_) => return None,
+    let mut color = None;
+    let mut lengths_ended = false;
+    for token in split_top_level_ws(spec) {
+        if let Some(length) = parse_px(&token) {
+            if lengths_ended {
+                return None;
+            }
+            lengths.push(length);
+        } else {
+            lengths_ended |= !lengths.is_empty();
+            if box_shadow && token.eq_ignore_ascii_case("inset") && !inset {
+                inset = true;
+            } else if color.is_none() {
+                color = Some(parse_color(&token)?);
+            } else {
+                return None;
+            }
         }
     }
-    if nums.len() < 2 {
-        return None;
-    }
-    let ox = nums[0];
-    let oy = nums[1];
-    let blur = *nums.get(2).unwrap_or(&0.0);
-    let spread = *nums.get(3).unwrap_or(&0.0);
-    let color = color.unwrap_or([0.0, 0.0, 0.0, 0.3]);
+    let (ox, oy, blur, spread) = match *lengths.as_slice() {
+        [x, y] => (x, y, 0., 0.),
+        [x, y, blur] if blur >= 0. => (x, y, blur, 0.),
+        [x, y, blur, spread] if box_shadow && blur >= 0. => (x, y, blur, spread),
+        _ => return None,
+    };
     Some(BoxShadow {
         ox,
         oy,
+        blur,
         spread,
-        blur: blur.max(0.0),
-        color,
         inset,
+        color: color.unwrap_or([0., 0., 0., if box_shadow { 0.3 } else { 1. }]),
     })
 }
 
@@ -2345,10 +2233,10 @@ fn parse_font_effect(s: &str) -> Option<crate::text::font_effect::FontEffect> {
 
 fn parse_px(s: &str) -> Option<f32> {
     let s = s.trim();
-    if s.ends_with('%') {
-        return None;
+    if let Some(px) = s.strip_suffix("px") {
+        return finite_number(px);
     }
-    s.trim_end_matches("px").trim().parse::<f32>().ok()
+    finite_number(s).filter(|&n| n == 0.)
 }
 
 /// 只用列表首项匹配注册的字体族，缺字时查舞台配置的回退字体。

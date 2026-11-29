@@ -3,7 +3,7 @@ pub use super::tree::{append_child, insert_before, remove_child};
 
 use crate::asset::ControlInit;
 use crate::scene::node::{Node, NodeFlags, NodeId, NodeKind, Scene};
-use crate::style::dynamic::inline_bit;
+use crate::style::dynamic::{inline_bit, InlineSet, INLINE_DISPLAY};
 use crate::style::mapping::apply_decl;
 use crate::style::resolved::{DisplayMode, ResolvedStyle};
 use crate::style::syntax::DeclarationList;
@@ -130,20 +130,41 @@ pub(crate) fn image_draw_path(src: String, slot: u64) -> String {
     }
 }
 
-/// 只写入行内覆盖支持的属性。先检查属性位，避免后续操作意外应用先前忽略的值。
+fn apply_inline_declarations(style: &mut ResolvedStyle, css: &str) -> Result<InlineSet, String> {
+    let mut bits = InlineSet::default();
+    for decl in DeclarationList::new(css).iter() {
+        let value = decl
+            .value
+            .ok_or_else(|| format!("expected property: value, found {}", decl.raw))?;
+        let bit = inline_bit(decl.name)
+            .ok_or_else(|| format!("unsupported inline property: {}", decl.name))?;
+        if !apply_decl(style, decl.name, value) {
+            return Err(format!(
+                "unsupported inline value for {}: {value}",
+                decl.name
+            ));
+        }
+        bits.0 |= bit;
+    }
+    Ok(bits)
+}
+
+pub fn validate_inline_override(css: &str) -> Result<(), String> {
+    apply_inline_declarations(&mut ResolvedStyle::default(), css).map(|_| ())
+}
+
 pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
-    for decl in DeclarationList::new(css).iter() {
-        let (Some(value), Some(bit)) = (decl.value, inline_bit(decl.name)) else {
-            continue;
-        };
-        if apply_decl(&mut n.inline_override, decl.name, value) {
-            n.inline_set.0 |= bit;
-        }
-        if decl.name == "display" && n.inline_override.display_mode == DisplayMode::Flex {
-            n.rich_text_block = false;
-        }
+    let mut candidate = n.inline_override.clone();
+    let bits = apply_inline_declarations(&mut candidate, css)?;
+    if bits.0 == 0 {
+        return Ok(());
     }
+    if bits.0 & INLINE_DISPLAY != 0 && candidate.display_mode == DisplayMode::Flex {
+        n.rich_text_block = false;
+    }
+    n.inline_override = candidate;
+    n.inline_set.0 |= bits.0;
     n.dirty_mesh = true;
     Ok(())
 }
@@ -151,9 +172,8 @@ pub fn set_inline_override(scene: &mut Scene, node: NodeId, css: &str) -> Result
 /// 撤销行内覆盖后，下一次匹配会恢复样式表的值。
 pub fn unset_inline_override(scene: &mut Scene, node: NodeId, prop: &str) -> Result<(), String> {
     let n = scene.get_mut(node).ok_or("node not live")?;
-    if let Some(bit) = inline_bit(prop) {
-        n.inline_set.0 &= !bit;
-    }
+    let bit = inline_bit(prop).ok_or_else(|| format!("unsupported inline property: {prop}"))?;
+    n.inline_set.0 &= !bit;
     n.dirty_mesh = true;
     Ok(())
 }
@@ -184,13 +204,44 @@ pub fn add_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), Stri
         n.classes.push(name.to_string());
     }
     n.dirty_mesh = true;
+    let class = n.classes.join(" ");
+    scene.roles.set_attr(node, "class", Some(&class));
     Ok(())
 }
 
 pub fn remove_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), String> {
+    let had_attr = scene
+        .roles
+        .get(node)
+        .is_some_and(|r| r.attr("class").is_some());
     let n = scene.get_mut(node).ok_or("node not live")?;
+    let had_tokens = !n.classes.is_empty();
     n.classes.retain(|c| c != name);
     n.dirty_mesh = true;
+    if had_attr || had_tokens {
+        let class = n.classes.join(" ");
+        scene.roles.set_attr(node, "class", Some(&class));
+    }
+    Ok(())
+}
+
+pub fn replace_class(scene: &mut Scene, node: NodeId, old: &str, new: &str) -> Result<(), String> {
+    let n = scene.get_mut(node).ok_or("node not live")?;
+    let Some(old_index) = n.classes.iter().position(|token| token == old) else {
+        return Ok(());
+    };
+    let new_index = n
+        .classes
+        .iter()
+        .position(|token| token == new)
+        .unwrap_or(old_index);
+    new.clone_into(&mut n.classes[old_index.min(new_index)]);
+    if old_index != new_index {
+        n.classes.remove(old_index.max(new_index));
+    }
+    n.dirty_mesh = true;
+    let class = n.classes.join(" ");
+    scene.roles.set_attr(node, "class", Some(&class));
     Ok(())
 }
 
@@ -668,6 +719,31 @@ mod tests {
         assert_eq!(s.taffy_style.size.width, Dimension::length(100.0));
         assert_eq!(s.taffy_style.size.height, Dimension::length(50.0));
         assert_eq!(s.background_color, Some([1.0, 0.0, 0.0, 1.0]));
+    }
+
+    #[test]
+    fn invalid_inline_batch_preserves_the_previous_override_and_can_be_cleared() {
+        let mut scene = empty_scene();
+        let node = create_node(&mut scene, "div", "opacity:.75").unwrap();
+        set_inline_override(&mut scene, node, "opacity:.5").unwrap();
+        let previous = scene.get(node).unwrap().inline_set;
+        for bad in [
+            "gap:8%",
+            "flex-wrap:wrap-reverse",
+            "opacity:NaN",
+            "width:bogus",
+            "broken",
+            "unknown:0",
+        ] {
+            let batch = format!("opacity:.1;width:15px;{bad}");
+            assert!(validate_inline_override(&batch).is_err());
+            assert!(set_inline_override(&mut scene, node, &batch).is_err());
+            assert_eq!(scene.get(node).unwrap().inline_set, previous);
+            assert_eq!(scene.get(node).unwrap().inline_override.opacity, 0.5);
+        }
+        unset_inline_override(&mut scene, node, "opacity").unwrap();
+        assert_eq!(scene.get(node).unwrap().inline_set.0, 0);
+        assert_eq!(scene.get(node).unwrap().base_style.opacity, 0.75);
     }
 
     #[test]

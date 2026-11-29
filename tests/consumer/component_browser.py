@@ -1,5 +1,8 @@
 import argparse
+import json
+from math import ceil, floor
 from pathlib import Path
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 parser=argparse.ArgumentParser()
@@ -24,6 +27,33 @@ with sync_playwright() as play:
     assert round(page.locator("#fill").bounding_box()["width"])==25
     page.locator("#progress").evaluate("e=>e.setAttribute('aria-valuenow','75')")
     assert round(page.locator("#fill").bounding_box()["width"])==75
+    runs = json.loads((args.image.parent / "cards-projection.json").read_text())
+    assert [run["id"] for run in runs] == ["map-link", "bag-link"]
+    assert runs[1]["y"] - runs[0]["y"] >= 19
+    page.evaluate("""() => {
+        window.linkEvents = [];
+        document.getElementById('note').addEventListener('click', event => {
+            const link = event.target.closest('a');
+            if (link) { event.preventDefault(); linkEvents.push(link.getAttribute('href')); }
+        });
+    }""")
+    regions = []
+    for run in runs:
+        link = page.locator("#" + run["id"])
+        rect = link.bounding_box()
+        assert abs(rect["x"] - run["x"]) < 2 and abs(rect["y"] - run["y"]) < 4, (rect, run)
+        assert abs(rect["width"] - run["w"]) < 2, (rect, run)
+        regions.append(rect)
+        link.click()
+    assert page.evaluate("linkEvents") == ["open-map", "open-bag"]
     page.screenshot(path=str(args.image))
     browser.close()
+for filename in (args.image, args.image.parent / "cards-godot-projection.png"):
+    with Image.open(filename) as frame:
+        for region in regions:
+            x, y, w, h = (region[k] for k in ("x", "y", "width", "height"))
+            pixels = frame.crop((floor(x), floor(y), ceil(x+w), ceil(y+h))).convert("RGB")
+            cyan = sum(count for count, (r, g, b) in pixels.getcolors(pixels.width * pixels.height)
+                       if g > 120 and b > 140 and g-r > 65)
+            assert cyan >= 12, (filename, region, cyan)
 print("YIO_COMPONENT_BROWSER_OK")

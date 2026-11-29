@@ -27,6 +27,7 @@ namespace Yio
         void RegisterLayer()
         {
             var viewport=GetViewport();
+            if (Layers.Count == 0) GodotClipboard.Register();
             if (!Layers.TryGetValue(viewport,out var stages)) Layers[viewport]=stages=new();
             _serial=++serial;
             stages.Add(this);
@@ -41,6 +42,7 @@ namespace Yio
             SetInputOwner(false);
             RefreshLayers(viewport);
             if (Layers[viewport].Count==0) Layers.Remove(viewport);
+            if (Layers.Count == 0) GodotClipboard.Unregister();
         }
         static void RefreshLayers(Viewport viewport)
         {

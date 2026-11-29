@@ -32,6 +32,19 @@ public partial class PaintProbe : Godot.Node
             throw new InvalidOperationException($"Missing coverage at {x}, scale {scale}, mixed {mixed}");
     }
 
+    static void CheckCss(Godot.Image image, int scale, bool changed)
+    {
+        foreach (var (x, y, expected) in new[] {
+            (35,149,"ecd89e"), (13,158,"61b5e2"), (196,145,"162c29"),
+            (258,158,changed ? "d4773b" : "4da174"), (279,158,"38495e")
+        })
+        {
+            var actual = image.GetPixel(x * scale, y * scale).ToHtml(false);
+            if (actual != expected)
+                throw new InvalidOperationException($"CSS pixel at {x},{y} scale {scale}: expected {expected}, got {actual}");
+        }
+    }
+
     public override async void _Ready()
     {
         try
@@ -54,15 +67,24 @@ public partial class PaintProbe : Godot.Node
                 using var before = await Pixels();
                 CheckEdge(before, 140, 16, scale);
                 CheckEdge(before, 168, 12, scale);
+                CheckCss(before, scale, false);
+                var weight = page.Get<Yio.Container>("weight");
+                weight.Classes.Add("changed");
                 page.Get<Yio.Container>("patch").Classes.Add("changed");
                 await Frames(4);
                 long changed = stage.Backend.MeshUploads - stableStart;
                 using var after = await Pixels();
+                CheckCss(after, scale, true);
+                weight.Classes.Remove("changed");
+                await Frames(4);
+                using var restored = await Pixels();
+                CheckCss(restored, scale, false);
                 page.Dispose();
                 await Frames(4);
                 long empty = stage.Backend.MeshUploads;
                 page = stage.Instantiate("main", "paint");
                 page.Get<Yio.Container>("patch").Classes.Add("changed");
+                page.Get<Yio.Container>("weight").Classes.Add("changed");
                 await Frames(6);
                 long rebuilt = stage.Backend.MeshUploads - empty;
                 using var fresh = await Pixels();

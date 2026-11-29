@@ -72,8 +72,16 @@ fn set_hidden(scene: &mut Scene, id: NodeId, hide: bool) {
 fn focus_first(scene: &mut Scene, root: NodeId, out: &mut Vec<UiEvent>) {
     let target = build_tab_chain_from(scene, vec![root])
         .into_iter()
-        .next()
+        .find(|&id| id != root)
         .unwrap_or(root);
+    if target == root
+        && scene
+            .roles
+            .get(root)
+            .is_some_and(|r| r.attr("tabindex").is_none())
+    {
+        scene.reflect_tab_stop(root, false);
+    }
     focus_node(scene, Some(target), out);
 }
 

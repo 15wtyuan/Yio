@@ -783,6 +783,7 @@ fn thumb_rect_returns_none_when_no_overlap() {
 fn h_thumb_rect_is_bottom_edge() {
     let mut s = build_scroll_scene();
     let root0 = scroll_container_id(&s);
+    s.get_mut(root0).unwrap().style.overflow_x = OverflowMode::Scroll;
     let (c0, c1) = child_ids(&s);
     s.get_mut(c0).unwrap().layout_rect = Rect {
         x: 0.0,

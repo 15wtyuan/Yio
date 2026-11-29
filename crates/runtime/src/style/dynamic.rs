@@ -59,6 +59,23 @@ pub struct AttrSelector {
     pub value: Option<String>,
 }
 
+impl AttrSelector {
+    pub fn matches_value(&self, value: Option<&str>) -> bool {
+        match self.op {
+            AttrOp::Exists => value.is_some(),
+            AttrOp::Eq => value
+                .zip(self.value.as_deref())
+                .is_some_and(|(actual, expected)| {
+                    if matches!(self.name.as_str(), "type" | "disabled") {
+                        actual.eq_ignore_ascii_case(expected)
+                    } else {
+                        actual == expected
+                    }
+                }),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Specificity(pub u32, pub u32, pub u32); // 依次为 ID、类和标签的计数。
 
@@ -270,36 +287,14 @@ use crate::scene::node::{ControlState, NodeKind};
 pub fn compound_matches_node(c: &Compound, node_id: NodeId, scene: &Scene) -> bool {
     let node = scene.get_live(node_id, "dynamic/compound_matches_node");
     if let Some(t) = &c.tag {
-        // 优先使用保留的自定义标签名，其余节点按宿主 HTML 元素匹配。
-        let kind_tag = match node.custom_tag.as_deref() {
-            Some(tag) => tag,
-            None => match node.kind {
-                NodeKind::Container => "div",
-                NodeKind::Button => "button",
-                NodeKind::Image => "img",
-                NodeKind::LineBreak => "br",
-                NodeKind::TextNode | NodeKind::TextElement => "span",
-                NodeKind::TextArea => "textarea",
-                NodeKind::Dropdown => "select",
-                NodeKind::OptionItem => "option",
-                NodeKind::ListItem => "li",
-                NodeKind::ListView => "ul",
-                NodeKind::Slot => "slot",
-                NodeKind::Template => "template",
-                NodeKind::TabList => "div",
-                NodeKind::Tab => "button",
-                NodeKind::Tree | NodeKind::TreeItem => "div",
-                NodeKind::Link => "a",
-                NodeKind::TextField
-                | NodeKind::NumberField
-                | NodeKind::Slider
-                | NodeKind::Toggle
-                | NodeKind::RadioButton => "input",
-                NodeKind::ProgressBar => "progress",
+        let kind_tag = node
+            .custom_tag
+            .as_deref()
+            .unwrap_or_else(|| match node.kind {
                 NodeKind::CustomElement => "div",
-            },
-        };
-        if kind_tag != t.as_str() {
+                kind => crate::scene::node::kind_to_html_tag(kind),
+            });
+        if !kind_tag.eq_ignore_ascii_case(t) {
             return false;
         }
     }
@@ -354,18 +349,6 @@ fn nth_child_matches(scene: &Scene, node_id: NodeId, expr: &NthChildExpr) -> boo
 fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
     let name = a.name.as_str();
     let authored = scene.roles.get(id).and_then(|r| r.attr(name));
-    let matches_value = |value: Option<&str>| match a.op {
-        AttrOp::Exists => value.is_some(),
-        AttrOp::Eq => value
-            .zip(a.value.as_deref())
-            .is_some_and(|(actual, expected)| {
-                if name == "type" {
-                    actual.eq_ignore_ascii_case(expected)
-                } else {
-                    actual == expected
-                }
-            }),
-    };
     if let Some(rest) = name.strip_prefix("aria-") {
         let live = synth_aria_value(scene, id, rest);
         // 下拉框关闭后会移除活动选项属性，不能再读回模板中的初值。
@@ -373,11 +356,12 @@ fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
             || (rest == "activedescendant"
                 && matches!(scene.controls.get(id), Some(ControlState::Dropdown { .. })))
         {
-            return matches_value(live.as_deref());
+            return a.matches_value(live.as_deref());
         }
     }
     match (name, a.op) {
-        ("role", _) => matches_value(scene.roles.role_of(id)),
+        ("id", _) => a.matches_value(scene.get(id).and_then(|node| node.id_attr.as_deref())),
+        ("role", _) => a.matches_value(scene.roles.role_of(id)),
         ("data-slot", AttrOp::Eq) => a
             .value
             .as_deref()
@@ -387,7 +371,7 @@ fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
             .value
             .as_deref()
             .is_some_and(|v| type_matches_nodekind(scene, id, v)),
-        _ => matches_value(authored),
+        _ => a.matches_value(authored),
     }
 }
 

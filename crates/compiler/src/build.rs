@@ -83,7 +83,7 @@ fn pack_components_inner(
         if has_error {
             continue;
         }
-        let out = match bridge_with_components(&parsed, html_rel, registry) {
+        let mut out = match bridge_with_components(&parsed, html_rel, registry) {
             Ok(out) => out,
             Err(e) => {
                 diagnostics.push(PackDiagnostic::synthetic_error(
@@ -98,14 +98,23 @@ fn pack_components_inner(
                 ));
             }
         };
-        if let Some(tree) = &out.clip_tree {
-            let errors = yio_fence::clip_check::check_scoped(
+        if let Some(tree) = &out.expanded_tree {
+            let lines = yio_fence::diagnostic::LineMap::new(src);
+            let (rich, mut errors) = yio_fence::rich_text_classify::check_expanded(
+                tree,
+                out.nodes.iter().map(|n| &n.style),
+                &parsed.dynamic_rules,
+                &out.scopes,
+                html_rel,
+                &lines,
+            );
+            errors.extend(yio_fence::clip_check::check_scoped(
                 tree,
                 &parsed.dynamic_rules,
                 &out.scopes,
                 html_rel,
-                &yio_fence::diagnostic::LineMap::new(src),
-            );
+                &lines,
+            ));
             if !errors.is_empty() {
                 diagnostics.extend(
                     errors
@@ -113,6 +122,12 @@ fn pack_components_inner(
                         .map(|d| PackDiagnostic::from_fence(d, name, html_rel)),
                 );
                 continue;
+            }
+            for node in &mut out.nodes {
+                node.rich_text_block = false;
+            }
+            for idx in rich {
+                out.nodes[idx].rich_text_block = true;
             }
         }
         // 展开的组件图片路径已经按各自的源文件解析。
@@ -238,16 +253,23 @@ pub(crate) fn normalize_bg_rules(
     refs: &mut Vec<String>,
 ) {
     for r in table.rules.iter_mut() {
-        for d in r.declarations.iter_mut() {
-            if matches!(
-                d.prop.as_str(),
-                "background-image" | "background" | "border-image-source"
-            ) && !d.value.trim().starts_with("linear-gradient(")
-            {
-                if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
-                    let norm = normalize_bg_ref(html_rel, &path, refs);
-                    d.value = format!("url(\"{norm}\")");
-                }
+        normalize_bg_declarations(&mut r.declarations, html_rel, refs);
+    }
+}
+
+pub(crate) fn normalize_bg_declarations(
+    declarations: &mut [yio_core::style::dynamic::Declaration],
+    html_rel: &str,
+    refs: &mut Vec<String>,
+) {
+    for d in declarations {
+        if matches!(
+            d.prop.as_str(),
+            "background-image" | "background" | "border-image-source"
+        ) {
+            if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
+                let norm = normalize_bg_ref(html_rel, &path, refs);
+                d.value = format!("url(\"{norm}\")");
             }
         }
     }

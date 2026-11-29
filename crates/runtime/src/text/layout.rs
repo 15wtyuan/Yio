@@ -5,6 +5,7 @@ pub use super::fonts::{Font, FontStack, FontTable, MissingGlyphLog};
 use ttf_parser::Face;
 
 use crate::scene::node::NodeId;
+use crate::style::resolved::LineHeight;
 
 /// 换行判断和字形定位的浮点累加顺序不同。保留少量设计像素容差，防止刚好放下的字形掉到下一行。
 const WRAP_FIT_EPS: f32 = 0.05;
@@ -120,6 +121,7 @@ pub struct GlyphRun {
 
 #[derive(Debug, Clone)]
 pub struct Line {
+    pub x: f32,
     /// 相对布局原点的行顶坐标。
     pub y: f32,
     /// 包含行距的最终行高。
@@ -363,7 +365,7 @@ pub struct TextMeasureCache {
 pub fn text_fingerprint(
     content: &str,
     font_size: f32,
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -377,7 +379,7 @@ pub fn text_fingerprint(
     let mut h = std::collections::hash_map::DefaultHasher::new();
     content.hash(&mut h);
     font_size.to_bits().hash(&mut h);
-    line_height.to_bits().hash(&mut h);
+    hash_line_height(line_height.into(), &mut h);
     letter_spacing.to_bits().hash(&mut h);
     align.hash(&mut h);
     wrap.hash(&mut h);
@@ -400,7 +402,7 @@ pub fn text_fingerprint(
 /// 来源节点也参与哈希，即使文字和样式相同，命中结果仍可能属于不同节点。
 pub fn rich_text_fingerprint(
     runs: &[crate::text::rich::RichRun],
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -437,7 +439,7 @@ pub fn rich_text_fingerprint(
             c.to_bits().hash(&mut h);
         }
         r.font_id.hash(&mut h);
-        r.size_px.hash(&mut h);
+        r.size_px.to_bits().hash(&mut h);
         r.weight.hash(&mut h);
         r.style.hash(&mut h);
         r.deco.lines.hash(&mut h);
@@ -461,7 +463,7 @@ pub fn rich_text_fingerprint(
         r.link_id.hash(&mut h);
         r.source.hash(&mut h);
     }
-    line_height.to_bits().hash(&mut h);
+    hash_line_height(line_height.into(), &mut h);
     align.hash(&mut h);
     family.hash(&mut h);
     match mw {
@@ -479,7 +481,7 @@ pub fn rich_text_fingerprint(
 pub fn measure_text(
     content: &str,
     font_size: f32,
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -494,7 +496,7 @@ pub fn measure_text(
     let descent = font.descent(font_size);
 
     let line_h = strut_height(
-        line_height,
+        line_height.into(),
         font_size,
         ascent,
         descent,
@@ -643,11 +645,7 @@ pub fn measure_text(
     for (li, (text, lw)) in lines.iter().enumerate() {
         let line_y = li as f32 * line_h;
         let container_w = max_width.unwrap_or(text_width);
-        let x_offset = match align {
-            crate::style::resolved::TextAlign::Center => ((container_w - lw) / 2.0).max(0.0),
-            crate::style::resolved::TextAlign::Right => (container_w - lw).max(0.0),
-            crate::style::resolved::TextAlign::Left => 0.0,
-        };
+        let x_offset = horizontal_alignment(align, container_w, *lw);
         let mut pen_x = x_offset;
         let mut glyphs = Vec::with_capacity(text.chars().count());
         walk_glyphs(
@@ -662,6 +660,7 @@ pub fn measure_text(
             },
         );
         out_lines.push(Line {
+            x: x_offset,
             y: line_y,
             height: line_h,
             baseline: line_y + baseline,
@@ -693,13 +692,14 @@ pub fn measure_text(
 pub fn measure_rich_text(
     runs: &[crate::text::rich::RichRun],
     max_width: Option<f32>,
-    base_line_height: f32,
+    base_line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
     stack: &FontStack<'_>,
 ) -> TextLayout {
     use crate::style::resolved::{OverflowWrap, WordBreak};
+    let base_line_height = base_line_height.into();
     let font = stack.primary;
 
     let stack_str_advance = |s: &str, size: f32| width(stack, s, size, letter_spacing, &mut None);
@@ -759,7 +759,7 @@ pub fn measure_rich_text(
                 droppable_ws: false,
             }),
             crate::text::rich::RichKind::Text { text } => {
-                let size = r.size_px as f32;
+                let size = r.size_px;
                 if collapse {
                     let mut word_start: Option<usize> = None;
                     let mut in_ws = false;
@@ -947,7 +947,7 @@ pub fn measure_rich_text(
             && max_width.is_some_and(|mw| tok.w > mw)
         {
             let ri = tok.run_idx;
-            let size = runs[ri].size_px as f32;
+            let size = runs[ri].size_px;
             let text = tok.text;
             let split: Vec<Tok> = text
                 .char_indices()
@@ -966,7 +966,7 @@ pub fn measure_rich_text(
             continue;
         }
         let kern0 = tok.text.chars().next().map_or(0., |ch| {
-            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px as f32).kern(line_prev)
+            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px).kern(line_prev)
         });
         let mut eff = tok.w + kern0;
         let fits = !soft_wrap
@@ -1023,7 +1023,7 @@ pub fn measure_rich_text(
     for line_toks in &lines {
         let line_size = line_toks
             .iter()
-            .map(|&ti| runs[tokens[ti].run_idx].size_px as f32)
+            .map(|&ti| runs[tokens[ti].run_idx].size_px)
             .fold(0.0f32, f32::max)
             .max(1.0);
         let line_ascent = font.ascent(line_size);
@@ -1052,6 +1052,7 @@ pub fn measure_rich_text(
 
         if line_toks.is_empty() {
             out_lines.push(Line {
+                x: horizontal_alignment(align, max_width.unwrap_or(0.), 0.),
                 y,
                 height: h,
                 baseline: y + baseline,
@@ -1080,7 +1081,7 @@ pub fn measure_rich_text(
                     walk_glyphs(
                         stack,
                         tokens[ti].text,
-                        r.size_px as f32,
+                        r.size_px,
                         letter_spacing,
                         &mut pen_x,
                         &mut prev,
@@ -1102,7 +1103,7 @@ pub fn measure_rich_text(
                         }
                     }
                     let merged = runs_out.last_mut().filter(|gr: &&mut GlyphRun| {
-                        gr.font_size == r.size_px as f32
+                        gr.font_size == r.size_px
                             && gr.font_id == stack.primary_id
                             && gr.color == r.color
                             && gr.weight == r.weight
@@ -1114,7 +1115,7 @@ pub fn measure_rich_text(
                         gr.glyphs.extend(glyphs);
                     } else {
                         runs_out.push(GlyphRun {
-                            font_size: r.size_px as f32,
+                            font_size: r.size_px,
                             font_id: stack.primary_id,
                             color: r.color,
                             weight: r.weight,
@@ -1155,15 +1156,7 @@ pub fn measure_rich_text(
         }
         let width = pen_x;
         // 整行只应用一次对齐偏移，字形、图片和命中区域保持同一坐标系。
-        let dx = match align {
-            crate::style::resolved::TextAlign::Left => 0.0,
-            crate::style::resolved::TextAlign::Center => {
-                max_width.map_or(0.0, |mw| ((mw - width) / 2.0).max(0.0))
-            }
-            crate::style::resolved::TextAlign::Right => {
-                max_width.map_or(0.0, |mw| (mw - width).max(0.0))
-            }
-        };
+        let dx = horizontal_alignment(align, max_width.unwrap_or(width), width);
         if dx != 0.0 {
             for run in &mut runs_out {
                 for g in &mut run.glyphs {
@@ -1193,6 +1186,7 @@ pub fn measure_rich_text(
             });
         }
         out_lines.push(Line {
+            x: dx,
             y,
             height: h,
             baseline: y + baseline,
@@ -1213,6 +1207,20 @@ pub fn measure_rich_text(
     }
 }
 
+fn horizontal_alignment(
+    align: crate::style::resolved::TextAlign,
+    container: f32,
+    text: f32,
+) -> f32 {
+    use crate::style::resolved::TextAlign;
+    let remaining = (container - text).max(0.);
+    match align {
+        TextAlign::Left => 0.,
+        TextAlign::Center => remaining * 0.5,
+        TextAlign::Right => remaining,
+    }
+}
+
 fn is_cjk(ch: char) -> bool {
     let c = ch as u32;
     (0x4E00..=0x9FFF).contains(&c) // CJK 统一表意文字
@@ -1221,12 +1229,26 @@ fn is_cjk(ch: char) -> bool {
         || (0x3040..=0x30FF).contains(&c) // 假名
 }
 
-fn strut_height(line_height: f32, size: f32, ascent: f32, descent: f32, line_gap: f32) -> f32 {
-    if line_height > 0.0 {
-        size * line_height
-    } else {
+fn hash_line_height(line_height: LineHeight, state: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    std::mem::discriminant(&line_height).hash(state);
+    if let LineHeight::Multiple(value) | LineHeight::Pixels(value) = line_height {
+        value.to_bits().hash(state);
+    }
+}
+
+fn strut_height(
+    line_height: LineHeight,
+    size: f32,
+    ascent: f32,
+    descent: f32,
+    line_gap: f32,
+) -> f32 {
+    match line_height {
+        LineHeight::Pixels(px) => px,
+        LineHeight::Multiple(scale) => size * scale,
         // Chromium snaps normal line metrics individually before placing the next line.
-        (ascent.round() - descent.round() + line_gap.round()).max(1.0)
+        LineHeight::Normal => (ascent.round() - descent.round() + line_gap.round()).max(1.0),
     }
 }
 
@@ -1473,7 +1495,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: t.into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -1542,7 +1564,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: "x".into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -1589,7 +1611,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: "abc".into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -2146,7 +2168,7 @@ mod tests {
             kind: RichKind::Text { text: text.into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2657,7 +2679,7 @@ mod tests {
             },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2799,7 +2821,7 @@ mod tests {
                 },
                 color: [1.0, 0.0, 0.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2812,7 +2834,7 @@ mod tests {
                 },
                 color: [0.0, 0.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2844,7 +2866,7 @@ mod tests {
             },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2876,7 +2898,7 @@ mod tests {
             },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2980,7 +3002,7 @@ mod tests {
                 },
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2991,7 +3013,7 @@ mod tests {
                 kind: RichKind::Break,
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -3004,7 +3026,7 @@ mod tests {
                 },
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -3033,7 +3055,7 @@ mod tests {
             },
             color: [0.0, 1.0, 0.0, 1.0],
             font_id: 7,
-            size_px: 18,
+            size_px: 18.0,
             weight: RichWeight::Bold,
             style: RichStyle::Italic,
             deco: RichDeco {
@@ -3071,7 +3093,7 @@ mod tests {
             kind: RichKind::Text { text: "Hi".into() },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -3225,7 +3247,7 @@ mod tests {
             },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),

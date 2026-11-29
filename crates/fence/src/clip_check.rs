@@ -1,11 +1,12 @@
+mod variable_values;
+
+use self::variable_values::{uses_variable, variable_errors};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrElement, IrNodeId, IrTree};
 use crate::selector::MUTABLE_ATTRIBUTES;
 use std::collections::{BTreeMap, BTreeSet};
 use yio_core::render::MAX_CLIP_CHAIN;
-use yio_core::style::dynamic::{
-    AttrOp, Combinator, Compound, Declaration, DynamicRule, DynamicRuleTable,
-};
+use yio_core::style::dynamic::{Combinator, Compound, Declaration, DynamicRule, DynamicRuleTable};
 use yio_core::style::mapping::{parse_overflow_axes, parse_overflow_axis};
 use yio_core::style::resolved::OverflowMode;
 use yio_core::style::syntax::DeclarationList;
@@ -95,10 +96,7 @@ fn guard(
     for a in &part.attrs {
         if MUTABLE_ATTRIBUTES.contains(&a.name.as_str()) {
             add(idx, &a.name, a.value.as_deref());
-        } else if !match a.op {
-            AttrOp::Exists => attr(el, &a.name).is_some(),
-            AttrOp::Eq => attr(el, &a.name) == a.value.as_deref(),
-        } {
+        } else if !a.matches_value(attr(el, &a.name)) {
             return None;
         }
     }
@@ -337,6 +335,30 @@ pub fn check_scoped(
     file: &str,
     lines: &LineMap,
 ) -> Vec<Diagnostic> {
+    let mut diagnostics = with_relevant_rules(
+        tree,
+        rules,
+        scopes,
+        |d| clipping_property(&d.prop),
+        |matched, domains| clip_errors(tree, matched, domains, file, lines),
+    );
+    diagnostics.extend(with_relevant_rules(
+        tree,
+        rules,
+        scopes,
+        uses_variable,
+        |matched, domains| variable_errors(tree, matched, domains, file, lines),
+    ));
+    diagnostics
+}
+
+fn with_relevant_rules(
+    tree: &IrTree,
+    rules: &[DynamicRule],
+    scopes: &[(usize, DynamicRuleTable)],
+    interested: impl Fn(&Declaration) -> bool,
+    check: impl FnOnce(&[Vec<Rule>], &Domains) -> Vec<Diagnostic>,
+) -> Vec<Diagnostic> {
     let sheets = std::iter::once((None, rules)).chain(
         scopes
             .iter()
@@ -368,14 +390,14 @@ pub fn check_scoped(
         .flat_map(|(_, rules)| rules)
         .flat_map(|r| &r.declarations)
         .chain(inline.iter().flatten());
-    if !all.clone().any(|d| clipping_property(&d.prop)) {
+    if !all.clone().any(&interested) {
         return Vec::new();
     }
     let mut needed = BTreeSet::new();
     loop {
         let before = needed.len();
         for d in all.clone() {
-            if clipping_property(&d.prop) || needed.contains(d.prop.as_str()) {
+            if interested(d) || needed.contains(d.prop.as_str()) {
                 needed.extend(variable_calls(&d.value).flatten().map(|(name, _)| name));
             }
         }
@@ -383,7 +405,7 @@ pub fn check_scoped(
             break;
         }
     }
-    let relevant = |d: &Declaration| clipping_property(&d.prop) || needed.contains(d.prop.as_str());
+    let relevant = |d: &Declaration| interested(d) || needed.contains(d.prop.as_str());
     let mut ranked: Vec<_> = sheets
         .flat_map(|(owner, rules)| rules.iter().map(move |rule| (owner, rule)))
         .filter_map(|(owner, r)| {
@@ -468,6 +490,16 @@ pub fn check_scoped(
         }
         matched.push(list);
     }
+    check(&matched, &domains)
+}
+
+fn clip_errors(
+    tree: &IrTree,
+    matched: &[Vec<Rule>],
+    domains: &Domains,
+    file: &str,
+    lines: &LineMap,
+) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for (idx, rules) in matched.iter().enumerate() {
         if !rules
@@ -481,7 +513,7 @@ pub fn check_scoped(
                 .map(|id| id.0)
                 .collect();
         path.reverse();
-        let errors = inspect(&path, &matched, &domains, &mut Facts::new(), [true, true]);
+        let errors = inspect(&path, matched, domains, &mut Facts::new(), [true, true]);
         let location = || lines.source_location(tree.nodes[idx].span.start, file.to_owned());
         if errors[0] {
             diagnostics.push(Diagnostic::error(DiagnosticCode::FenceClipPathScrollCombo,

@@ -141,52 +141,39 @@ pub fn check_control_structure(tree: &IrTree, file: &str, line_map: &LineMap) ->
     diagnostics
 }
 
-fn style_declares_display_none(style: &str) -> bool {
+fn inline_display_hidden(style: &str) -> Option<bool> {
     yio_core::style::syntax::DeclarationList::new(style)
         .iter()
-        .any(|decl| {
-            decl.name.eq_ignore_ascii_case("display")
-                && decl
-                    .value
-                    .is_some_and(|value| value.eq_ignore_ascii_case("none"))
-        })
+        .filter(|decl| decl.name.eq_ignore_ascii_case("display"))
+        .filter_map(|decl| decl.value)
+        .last()
+        .map(|value| value.eq_ignore_ascii_case("none"))
 }
 
-/// TabList 选中面板时会撤销自己的 display 覆盖，作者写的行内 `display:none` 仍会隐藏面板。
-pub fn check_tabpanel_author_hidden(
+pub(crate) fn check_tabpanel_author_hidden(
     tree: &IrTree,
+    display: &[crate::static_display::NodeDisplay],
     file: &str,
     line_map: &LineMap,
 ) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
-    for node in tree.nodes.iter() {
+    for (node, computed) in tree.nodes.iter().zip(display) {
         let IrNodeKind::Element(el) = &node.kind else {
             continue;
         };
         if node_role(el) != Some("tabpanel") {
             continue;
         }
-        let Some(hidden) = el
+        let inline_hidden = el
             .attributes
             .iter()
             .find(|a| a.name == "style")
-            .map(|a| style_declares_display_none(&a.value))
-        else {
-            continue;
-        };
-        if hidden {
+            .and_then(|a| inline_display_hidden(&a.value));
+        if inline_hidden.unwrap_or(computed.layout == taffy::Display::None) {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceTabpanelHiddenByAuthor,
-                format!(
-                    "Yio `<{tag} role=\"tabpanel\">` declares inline `display:none`. \
-                     The TabList runtime shows the ACTIVE panel by clearing its own inline \
-                     display override and falling back to author styles — an author-baked \
-                     display:none survives that (baked into the packed base style) and keeps \
-                     the active panel permanently invisible. Hiding inactive panels is the \
-                     control runtime's job (applied on the first frame) — remove the \
-                     declaration. The `tabpanel` row of the role registry in fence.md states this rule.",
-                    tag = el.tag,
-                ),
+                "The active tab panel is hidden by its author styles or hidden attribute. \
+                 Give the panel a visible display mode. The tab list hides inactive panels.",
                 line_map.source_location(node.span.start, file.to_string()),
             ));
         }
@@ -386,6 +373,19 @@ mod tests {
             r#"<div role="tabpanel" style="padding:10px"></div><div role="tabpanel" style="display:flex"></div><div role="tabpanel"></div>"#,
         );
         assert!(diags.is_empty(), "{diags:?}");
+    }
+
+    #[test]
+    fn tabpanel_must_be_visible_in_the_author_cascade() {
+        let html = r#"<style>.panel {display:none} #override {display:flex}</style>
+            <div role="tabpanel" class="panel"></div>
+            <div role="tabpanel" hidden></div>
+            <div role="tabpanel" class="panel" hidden id="override"></div>
+            <div role="tabpanel" class="panel" style="display:flex"></div>
+            <div role="tabpanel" style="display:none;display:block"></div>"#;
+        let diags = panel_diags(html);
+        let positions: Vec<_> = diags.iter().map(|diag| diag.location.line).collect();
+        assert_eq!(positions, [2, 3]);
     }
 
     #[test]

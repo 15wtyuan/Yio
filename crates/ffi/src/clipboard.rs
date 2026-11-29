@@ -38,10 +38,12 @@ impl Clipboard for HostClipboard {
     }
 
     fn write(&self, text: &str) {
+        self.try_write(text);
+    }
+
+    fn try_write(&self, text: &str) -> bool {
         let callback = CALLBACKS.lock().unwrap_or_else(|e| e.into_inner()).write;
-        if let Some(write) = callback {
-            // The host copies UTF-8 synchronously during this call.
-            unsafe { write(text.as_ptr(), text.len()) };
-        }
+        // The host copies UTF-8 synchronously and reports zero on success.
+        callback.is_some_and(|write| unsafe { write(text.as_ptr(), text.len()) == 0 })
     }
 }

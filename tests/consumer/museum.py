@@ -14,7 +14,7 @@ from xml.sax.saxutils import escape
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
-from museum_cases import browser_cases, verify_cases
+from museum_cases import browser_cases, verify_cases, wait_for_controls
 from museum_input import browser_inputs, compare_inputs
 from museum_adaptation import browser_adaptation, compare_adaptation
 
@@ -120,9 +120,12 @@ def browser_measurements(base, browser_exe, evidence, cases):
             assert page.locator(".entry:visible").evaluate_all("(rows) => rows.map(row => row.id)") == ["open-" + specimen]
         page.locator("#open-S04").click()
         page.wait_for_url("**/S04.html")
+        wait_for_controls(page, [])
         assert page.locator(".heading").inner_text() == "属性选择器"
         assert page.locator("button[id^=open-]").evaluate_all("buttons => buttons.map(b => b.id)") == ["open-home"]
-        page.locator("#reset").click()
+        with page.expect_navigation():
+            page.locator("#reset").click()
+        wait_for_controls(page, [])
         page.locator("#open-home").click()
         page.wait_for_url("**/home.html")
         page.wait_for_function("document.getElementById('matches')?.textContent === '1 项'")
@@ -133,14 +136,22 @@ def browser_measurements(base, browser_exe, evidence, cases):
         scroll = sheet.evaluate("el => (el.scrollTop = el.scrollHeight, el.scrollTop)")
         assert scroll > 1000
         page.locator("#open-E08").click()
+        page.wait_for_url("**/E08.html")
+        wait_for_controls(page, [])
         page.locator("#open-home").click()
         page.wait_for_url("**/home.html")
         page.wait_for_function("document.getElementById('matches')?.textContent.length > 0")
         assert abs(sheet.evaluate("el => el.scrollTop") - scroll) <= 1
         page.locator("#open-S02").click()
+        page.wait_for_url("**/S02.html")
+        wait_for_controls(page, [])
         for state in EXPECTED:
-            if state != "initial":
-                page.locator("#variant" if state == "selected" else "#reset").click()
+            if state == "selected":
+                page.locator("#variant").click()
+            elif state == "reset":
+                with page.expect_navigation():
+                    page.locator("#reset").click()
+                wait_for_controls(page, [])
             page.locator("#sample").wait_for()
             page.evaluate("document.fonts.ready")
             data = page.screenshot(path=evidence / f"S02-{state}.png")

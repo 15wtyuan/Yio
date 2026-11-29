@@ -31,7 +31,7 @@ namespace Yio
 
         internal static string ToCss(Thickness t)
         {
-            return FormattableString.Invariant($"{t.Top} {t.Right} {t.Bottom} {t.Left}");
+            return FormattableString.Invariant($"{t.Top}px {t.Right}px {t.Bottom}px {t.Left}px");
         }
 
         internal static string ToCss(float f) => f.ToString(CultureInfo.InvariantCulture);
@@ -129,6 +129,7 @@ namespace Yio
 
         private static byte ClampToByte(float f)
         {
+            if (!float.IsFinite(f)) throw new ArgumentOutOfRangeException(nameof(f), "Color channels must be finite.");
             return (byte)MathF.Round(Math.Clamp(f, 0f, 1f) * 255f, MidpointRounding.AwayFromZero);
         }
 

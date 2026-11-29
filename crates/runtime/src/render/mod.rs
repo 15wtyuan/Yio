@@ -310,7 +310,9 @@ fn build_container_mesh(
             )
         }
     };
-    if !analytic_fill && !all_zero && !has_image && !use_gradient && color[3] > 0.0 {
+    let rounded_solid = !all_zero && !has_image && !use_gradient;
+    if !analytic_fill && rounded_solid {
+        background.1.fill([0.; 2]);
         let count = background.0.len();
         let half_width = 0.5 * draw_rect.w.min(draw_rect.h).clamp(0.0, 1.0);
         mesh::feather_contour(&mut background, 1..count, |_| half_width);
@@ -325,7 +327,7 @@ fn build_container_mesh(
         col.extend(ring.2);
         idx.extend(ring.3.into_iter().map(|i| i + base));
     }
-    let program = if analytic_fill {
+    let program = if rounded_solid {
         ROUND_FILL_PROGRAM
     } else if use_gradient {
         6u32
@@ -536,25 +538,17 @@ pub fn build_render_nodes_cached(
         .collect();
     scrollbars.sort_by_key(|id| sort_keys[id.index()]);
     for id in scrollbars {
-        let node = scene.get(id).unwrap();
-        let state = scene.scroll.get(id).unwrap();
-        for (mode, content, viewport, flag, rect) in [
+        for (flag, rect) in [
             (
-                node.style.overflow_y,
-                state.content_size.1,
-                state.viewport_size.1,
                 crate::scroll::V_THUMB_FLAG,
                 crate::scroll::v_thumb_rect(scene, id),
             ),
             (
-                node.style.overflow_x,
-                state.content_size.0,
-                state.viewport_size.0,
                 crate::scroll::H_THUMB_FLAG,
                 crate::scroll::h_thumb_rect(scene, id),
             ),
         ] {
-            if let Some(rect) = rect.filter(|_| crate::scroll::effective(mode, content, viewport)) {
+            if let Some(rect) = rect {
                 let mut thumb = thumb_render_node(id.0 | flag, rect, next_key);
                 if let Some(group) = plan.item(id).unwrap().group {
                     plan.composite.owners.insert(thumb.node_id, group.0);
@@ -717,6 +711,7 @@ pub(crate) fn bake_content_offset(
         image.y += off_y;
     }
     for line in &mut layout.lines {
+        line.x += off_x;
         line.y += off_y;
         line.baseline += off_y;
         for run in &mut line.runs {
@@ -1204,7 +1199,15 @@ fn push_solid_quad(
     let colors = vec![color; 4];
     let indices = vec![0u32, 1, 2, 0, 2, 3];
     push_solid_mesh(
-        visible, nodes, node_id, parent_id, wm, alpha, reuse_key, verts, uvs, colors, indices,
+        visible,
+        nodes,
+        node_id,
+        parent_id,
+        wm,
+        alpha,
+        reuse_key,
+        (verts, uvs, colors, indices),
+        0,
     );
 }
 
@@ -1217,10 +1220,8 @@ fn push_solid_mesh(
     wm: [f32; 6],
     alpha: f32,
     reuse_key: u32,
-    verts: Vec<[f32; 2]>,
-    uvs: Vec<[f32; 2]>,
-    colors: Vec<[f32; 4]>,
-    indices: Vec<u32>,
+    (verts, uvs, colors, indices): mesh::Mesh,
+    program: u32,
 ) {
     nodes.push(RenderNode {
         mount_root_id: 0,
@@ -1244,7 +1245,7 @@ fn push_solid_mesh(
             colors,
             indices,
             image_path: None,
-            program: 0,
+            program,
             color_matrix: [0.0; 20],
         },
     });
@@ -1310,10 +1311,8 @@ fn render_one_node(
                     wm,
                     alpha,
                     n.reuse_key,
-                    verts,
-                    uvs,
-                    colors,
-                    indices,
+                    (verts, uvs, colors, indices),
+                    0,
                 );
             }
         }
@@ -1337,10 +1336,8 @@ fn render_one_node(
                 wm,
                 alpha,
                 n.reuse_key,
-                verts,
-                uvs,
-                colors,
-                indices,
+                (verts, uvs, colors, indices),
+                ROUND_FILL_PROGRAM,
             );
         }
     }
@@ -1443,7 +1440,7 @@ fn render_one_node(
                         crate::text::layout::measure_rich_text(
                             &runs,
                             Some(content_w),
-                            s.effective_line_height(),
+                            s.text_line_height(),
                             s.letter_spacing,
                             s.text_align,
                             s.wrap_control(),
@@ -1621,7 +1618,7 @@ fn render_one_node(
                     measure_text(
                         &content,
                         s.font_size,
-                        s.effective_line_height(),
+                        s.text_line_height(),
                         s.letter_spacing,
                         s.text_align,
                         s.wrap_control(),
@@ -1719,7 +1716,7 @@ fn render_one_node(
                 measure_text(
                     &display,
                     s.font_size,
-                    s.effective_line_height(),
+                    s.text_line_height(),
                     s.letter_spacing,
                     s.text_align,
                     crate::style::resolved::control_wrap_control(s),
@@ -1766,14 +1763,8 @@ fn render_one_node(
                     let Some(line) = layout.lines.get(li) else {
                         break;
                     };
-                    let origin = line
-                        .runs
-                        .iter()
-                        .flat_map(|r| &r.glyphs)
-                        .next()
-                        .map_or(off_left, |g| g.x);
-                    let line_x0 = origin + if li == lib { xb } else { 0.0 };
-                    let line_x1 = origin + if li == lie { xe } else { line.width };
+                    let line_x0 = if li == lib { xb } else { line.x };
+                    let line_x1 = if li == lie { xe } else { line.x + line.width };
                     if line_x1 <= line_x0 {
                         continue;
                     }
@@ -1803,10 +1794,8 @@ fn render_one_node(
                         wm,
                         alpha,
                         0,
-                        verts,
-                        uvs,
-                        colors,
-                        indices,
+                        (verts, uvs, colors, indices),
+                        0,
                     );
                 }
             }
@@ -1841,12 +1830,8 @@ fn render_one_node(
                         let Some(line) = layout.lines.get(li) else {
                             break;
                         };
-                        let line_x0 = if li == lis { off_left + xs } else { off_left };
-                        let line_x1 = if li == lie {
-                            off_left + xe
-                        } else {
-                            off_left + line.width
-                        };
+                        let line_x0 = if li == lis { xs } else { line.x };
+                        let line_x1 = if li == lie { xe } else { line.x + line.width };
                         if line_x1 <= line_x0 {
                             continue;
                         }
@@ -1876,10 +1861,8 @@ fn render_one_node(
                             wm,
                             alpha,
                             0,
-                            verts,
-                            uvs,
-                            colors,
-                            indices,
+                            (verts, uvs, colors, indices),
+                            0,
                         );
                     }
                 }

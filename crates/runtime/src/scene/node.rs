@@ -107,6 +107,36 @@ pub enum NodeKind {
     LineBreak,
 }
 
+/// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
+pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
+    match k {
+        NodeKind::LineBreak => "br",
+        NodeKind::Container => "div",
+        NodeKind::TextNode => "#text",
+        NodeKind::TextElement => "span",
+        NodeKind::Button => "button",
+        NodeKind::Image => "img",
+        NodeKind::TextField
+        | NodeKind::NumberField
+        | NodeKind::Slider
+        | NodeKind::Toggle
+        | NodeKind::RadioButton => "input",
+        NodeKind::TextArea => "textarea",
+        NodeKind::Dropdown => "select",
+        NodeKind::OptionItem => "option",
+        NodeKind::ProgressBar => "progress",
+        NodeKind::ListView => "ul",
+        NodeKind::ListItem => "li",
+        NodeKind::Slot => "slot",
+        NodeKind::CustomElement => "custom",
+        NodeKind::Template => "template",
+        NodeKind::TabList => "div",
+        NodeKind::Tab => "button",
+        NodeKind::Tree | NodeKind::TreeItem => "div",
+        NodeKind::Link => "a",
+    }
+}
+
 impl NodeKind {
     /// 输入包保存枚举编号，新增类型必须追加到末尾。
     pub fn from_u8(b: u8) -> Option<NodeKind> {
@@ -525,7 +555,7 @@ impl ControlTable {
     }
 }
 
-/// 保存控件的 ARIA 属性及视觉部件标记。普通节点可以没有此记录。
+/// 普通节点仅在带有可查询的 HTML 属性时需要此记录。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RoleInfo {
     pub role: Option<String>,
@@ -559,6 +589,21 @@ impl RoleTable {
     }
     pub fn get_mut(&mut self, id: NodeId) -> Option<&mut RoleInfo> {
         self.entries.get_mut(&id)
+    }
+    pub(crate) fn set_attr(&mut self, id: NodeId, name: &str, value: Option<&str>) {
+        if let Some(value) = value {
+            let attrs = &mut self.entries.entry(id).or_default().attrs;
+            if let Some((_, old)) = attrs.iter_mut().find(|(key, _)| key == name) {
+                value.clone_into(old);
+            } else {
+                attrs.push((name.to_owned(), value.to_owned()));
+            }
+        } else if let Some(info) = self.entries.get_mut(&id) {
+            info.attrs.retain(|(key, _)| key != name);
+            if info.is_empty() {
+                self.entries.remove(&id);
+            }
+        }
     }
     pub(crate) fn dialogs(&self) -> &[NodeId] {
         &self.dialogs
@@ -649,6 +694,13 @@ pub struct Scene {
 }
 
 impl Scene {
+    pub(crate) fn reflect_tab_stop(&mut self, id: NodeId, focusable: bool) {
+        if let Some(node) = self.get_mut(id) {
+            node.interaction.tabindex = Some(if focusable { 0 } else { -1 });
+            self.roles
+                .set_attr(id, "tabindex", Some(if focusable { "0" } else { "-1" }));
+        }
+    }
     pub(crate) fn alloc_node_slot(&mut self, id: NodeId, kind: NodeKind) {
         let need = self.nodes.capacity() + 1;
         if self.text_layouts.len() < need {

@@ -305,6 +305,12 @@ def layout_checks(tap, reveal, rect, point, capture, rgb, adb, page, scale, size
     return {"L04": bars, "L04-safe-area": safe_area, "L05": windows}
 
 
+def compositing_colors(state):
+    step, = (step for step in CASES["A04"] if step.get("state") == state)
+    by_id = {probe["id"]: probe["color"] for probe in step["checks"]}
+    return [by_id[id_] for id_ in ("plate", "art", "cost")]
+
+
 def compositing_checks(tap, reveal, rect, point, capture, rgb, reverse_midway):
     tap("open-A04")
     reveal("toggle-nested")
@@ -331,12 +337,12 @@ def compositing_checks(tap, reveal, rect, point, capture, rgb, reverse_midway):
         low, high = (bytes.fromhex(s) for s in bounds)
         return all(a <= value <= b for a, value, b in zip(low, bytes.fromhex(color), high))
 
-    mid_limits = [probe["color"] for probe in CASES["A04"][1]["checks"]]
+    mid_limits = compositing_colors("gray-midpoint")
     mid = reverse_midway()
     assert all(within(c, b) for c, b in zip(colors(mid), mid_limits)), (colors(mid), mid_limits)
     capture("A04-reversed", lambda im: colors(im) == start)
     tap("variant")
-    expected_gray = [probe["color"] for probe in CASES["A04"][3]["checks"]]
+    expected_gray = compositing_colors("gray-complete")
     end = capture("A04-gray", lambda im: colors(im) == expected_gray)
     tap("toggle-faded")
     points = [at(i, 5, 5) for i in ("first-ink", "second-ink")]
@@ -344,7 +350,7 @@ def compositing_checks(tap, reveal, rect, point, capture, rgb, reverse_midway):
     tap("toggle-nested")
     nested = capture("A04-nested", lambda im: [rgb(im, p) for p in points] == ["584050"] * 2)
     tap("toggle-chained")
-    chained_limits = [probe["color"] for probe in CASES["A04"][-1]["checks"]]
+    chained_limits = compositing_colors("chained")
     chained = capture("A04-chain", lambda im: all(within(c, b) for c, b in zip(colors(im), chained_limits)))
     tap("open-home")
     return {

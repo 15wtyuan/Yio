@@ -510,7 +510,7 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
     },
     CssPropSpec {
         name: "line-height",
-        default: "0",
+        default: "normal",
         inherited: true,
         parser: CssValueParser::NumberOrLength,
     },

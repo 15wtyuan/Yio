@@ -690,6 +690,30 @@ fn ffi_ctrl_x_cuts_and_emits_value_changed() {
 }
 
 #[test]
+fn ffi_cut_preserves_the_selection_when_the_host_cannot_write() {
+    unsafe extern "C" fn unavailable(_: *const u8, _: usize) -> i32 {
+        -1
+    }
+    let _guard = ffi_clip_setup();
+    for callback in [
+        Some(unavailable as unsafe extern "C" fn(*const u8, usize) -> i32),
+        None,
+    ] {
+        yio_register_clipboard(callback, Some(ffi_test_get));
+        let (stage, field) = make_stage_with_focused_textfield_selection("A中B", Some((1, 4)));
+        let selection = textfield_selection(stage, field);
+        send_keydown_tick(stage, yio_core::input::KEY_X, MOD_CTRL);
+        assert_eq!(textfield_value(stage, field), "A中B");
+        assert_eq!(textfield_selection(stage, field), selection);
+        assert!(!drain_events(stage)
+            .iter()
+            .any(|e| e.event_type == EVT_VALUE_CHANGED));
+        yio_stage_free(stage);
+    }
+    yio_register_clipboard(Some(ffi_test_set), Some(ffi_test_get));
+}
+
+#[test]
 fn ffi_ctrl_v_pastes_and_emits_value_changed() {
     let _g = ffi_clip_setup();
     *FFI_TEST_CLIP.lock().unwrap() = "hi".into();
@@ -1616,6 +1640,31 @@ fn ffi_set_control_bounds_numberfield() {
         }
         _ => panic!("numberfield state lost"),
     }
+    yio_stage_free(h);
+}
+
+#[test]
+fn ffi_number_bounds_keep_valid_values_and_in_progress_edits() {
+    for (initial, step) in [("5", 1.0), ("5", 0.1), ("5.00", 0.1), ("5e", 0.1)] {
+        let (h, node) = make_number_stage(initial, f32::MIN, f32::MAX, 0.0);
+        assert_eq!(yio_stage_set_control_step(h, node, step), 0);
+        assert_eq!(yio_stage_set_control_max(h, node, 100.0), 0);
+        assert_eq!(yio_stage_set_control_min(h, node, 0.0), 0);
+        let mut bytes = [0; 32];
+        let mut len = 0;
+        assert_eq!(
+            yio_stage_get_control_text(h, node, bytes.as_mut_ptr(), bytes.len(), &mut len),
+            0
+        );
+        assert_eq!(&bytes[..len], initial.as_bytes());
+        yio_stage_free(h);
+    }
+
+    let (h, node) = make_number_stage("5.2", f32::MIN, f32::MAX, 0.1);
+    assert_eq!(yio_stage_set_control_min(h, node, 5.05), 0);
+    let mut value = 0.0;
+    assert_eq!(yio_stage_get_number_value(h, node, &mut value), 0);
+    assert_eq!(value, 5.25);
     yio_stage_free(h);
 }
 

@@ -236,20 +236,24 @@ pub(crate) fn build_tab_chain_from(scene: &Scene, mut work: Vec<NodeId>) -> Vec<
         {
             continue;
         }
-        let listed = if let Some((owner, index)) = crate::scene::control::tab_index(scene, id) {
+        let tabindex = if let Some((owner, index)) = crate::scene::control::tab_index(scene, id) {
             match scene
                 .focused_node
                 .and_then(|focused| crate::scene::control::tab_index(scene, focused))
             {
                 Some((focused_owner, focused_index)) if focused_owner == owner => {
-                    focused_index == index
+                    // In manual mode, Tab leaves relative to the focused tab even before activation.
+                    (focused_index == index).then_some(0)
                 }
-                _ => crate::scene::control::tab_selected(scene, id) == Some(true),
+                _ => node
+                    .interaction
+                    .tabindex
+                    .filter(|_| crate::scene::control::tab_selected(scene, id) == Some(true)),
             }
         } else {
-            true
+            node.interaction.tabindex
         };
-        match node.interaction.tabindex.filter(|_| listed) {
+        match tabindex {
             Some(0) => natural.push(id),
             Some(index) if index > 0 => ordered.push((index, id)),
             _ => {}

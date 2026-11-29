@@ -420,6 +420,24 @@ fn sync_dropdown_shows_selected_option_text_in_value() {
 }
 
 #[test]
+fn empty_dropdown_value_slot_displays_selection_and_reuses_its_text() {
+    let mut scene = Scene::default();
+    let select = make_dropdown_with_options(&mut scene, &["First", "Next"], 0);
+    let slot = find_child_by_slot(&scene, select, SLOT_VALUE).unwrap();
+    let placeholder = scene.get(slot).unwrap().children[0];
+    crate::scene::dynamic::remove_child(&mut scene, slot, placeholder).unwrap();
+    sync_control_visuals(&mut scene, select, 0.0);
+    assert_eq!(value_text(&scene, select), "First");
+    let created = scene.get(slot).unwrap().children.clone();
+    if let Some(ControlState::Dropdown { selected_index, .. }) = scene.controls.get_mut(select) {
+        *selected_index = 1;
+    }
+    sync_control_visuals(&mut scene, select, 0.0);
+    assert_eq!(value_text(&scene, select), "Next");
+    assert_eq!(scene.get(slot).unwrap().children, created);
+}
+
+#[test]
 fn sync_dropdown_value_text_tracks_selected_index_change() {
     let mut scene = Scene::default();
     let sel = make_dropdown_with_options(&mut scene, &["A", "B", "C"], 0);
@@ -1011,6 +1029,28 @@ fn dropdown_selected_value_falls_back_to_text_without_values() {
     let mut scene = Scene::default();
     let sel = make_dropdown_with_options(&mut scene, &["A", "B"], 1);
     assert_eq!(dropdown_selected_value(&scene, sel).as_deref(), Some("B"));
+}
+
+#[test]
+fn fallback_option_values_collapse_only_html_ascii_whitespace() {
+    let mut scene = Scene::default();
+    let select = make_dropdown_with_options(&mut scene, &["\n  Team\t A\u{00a0}B \r\n", "X"], 0);
+    let options = dropdown_option_list(&scene, select);
+    assert_eq!(
+        dropdown_selected_value(&scene, select).as_deref(),
+        Some("Team A\u{00a0}B")
+    );
+    assert_eq!(
+        option_value(&scene, options[0].0).as_deref(),
+        Some("Team A\u{00a0}B")
+    );
+    if let Some(ControlState::Dropdown { option_values, .. }) = scene.controls.get_mut(select) {
+        *option_values = vec![Some("  explicit  ".into())];
+    }
+    assert_eq!(
+        dropdown_selected_value(&scene, select).as_deref(),
+        Some("  explicit  ")
+    );
 }
 
 #[test]

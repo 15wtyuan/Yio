@@ -68,6 +68,19 @@ fn update_styles(
 ) {
     let visible_rows = crate::list::plan_visible(scene);
     crate::list::execute_visible(scene, visible_rows);
+    let mut tabs = Vec::new();
+    let mut other_controls = Vec::new();
+    for (id, state) in scene.controls.iter() {
+        if matches!(state, crate::scene::node::ControlState::TabList { .. }) {
+            tabs.push(id);
+        } else {
+            other_controls.push(id);
+        }
+    }
+    // The cascade must see the selected panel before this frame's layout.
+    for id in tabs {
+        control::sync_control_visuals(scene, id, size.1);
+    }
     rematch_pseudo_classes(scene, size, insets);
     tweens.cancel_unlisted_transitions(scene);
     crate::list::advance_exits(scene, dt);
@@ -92,8 +105,7 @@ fn update_styles(
         );
     }
     sync_animation_players(scene);
-    let controls: Vec<_> = scene.controls.iter().map(|(id, _)| id).collect();
-    for id in controls {
+    for id in other_controls {
         control::sync_control_visuals(scene, id, size.1);
     }
 }

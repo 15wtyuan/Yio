@@ -99,9 +99,6 @@ fn project(
             style.flex_shrink = 0.0;
         }
         let measurement = intrinsic::content(scene, node, &style, images);
-        if matches!(measurement, Some(Intrinsic::Text(_))) && style.min_size.width.is_auto() {
-            style.min_size.width = length(0.0);
-        }
         if visit.parent.is_none() {
             fit_viewport(&mut style, [viewport.0, viewport.1]);
         }

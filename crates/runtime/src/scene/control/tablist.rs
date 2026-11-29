@@ -36,17 +36,34 @@ pub fn tab_selected(scene: &Scene, tab: NodeId) -> Option<bool> {
     }
 }
 
+pub(crate) fn reflect_tab_stops(scene: &mut Scene, tablist: NodeId) {
+    let Some(&ControlState::TabList { selected_index, .. }) = scene.controls.get(tablist) else {
+        return;
+    };
+    let children: Vec<_> = tabs(scene, tablist).collect();
+    for (i, tab) in children.into_iter().enumerate() {
+        scene.reflect_tab_stop(tab, i == selected_index);
+    }
+}
+
+pub fn set_tab_selection(scene: &mut Scene, tablist: NodeId, index: usize) -> Option<bool> {
+    let ControlState::TabList { selected_index, .. } = scene.controls.get_mut(tablist)? else {
+        return None;
+    };
+    let changed = *selected_index != index;
+    *selected_index = index;
+    reflect_tab_stops(scene, tablist);
+    Some(changed)
+}
+
 pub(super) fn set_tablist_selected_index(
     scene: &mut Scene,
     tablist: NodeId,
     new_index: usize,
     out: &mut Vec<UiEvent>,
 ) {
-    if let Some(ControlState::TabList { selected_index, .. }) = scene.controls.get_mut(tablist) {
-        if *selected_index != new_index {
-            *selected_index = new_index;
-            out.push(UiEvent::new(tablist, Signal::Selection(new_index as i32)));
-        }
+    if set_tab_selection(scene, tablist, new_index) == Some(true) {
+        out.push(UiEvent::new(tablist, Signal::Selection(new_index as i32)));
     }
 }
 

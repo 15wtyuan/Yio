@@ -66,7 +66,8 @@ fn parse_four_rejects_non_px_units() {
     assert_eq!(parse_four("1rem"), None, "padding rem 不支持");
     assert_eq!(parse_four("auto"), None, "padding auto 不支持");
     assert_eq!(parse_four("4px").unwrap(), [4.0; 4]);
-    assert_eq!(parse_four("4").unwrap(), [4.0; 4]);
+    assert_eq!(parse_four("4"), None);
+    assert_eq!(parse_four("0").unwrap(), [0.0; 4]);
 }
 
 #[test]
@@ -154,7 +155,8 @@ fn color_functions_check_alpha_arity() {
 
 #[test]
 fn color_hex_rejects_invalid_unicode_boundaries() {
-    assert_eq!(parse_color("AbC8"), parse_color("#aabbcc88"));
+    assert_eq!(parse_color("#AbC8"), parse_color("#aabbcc88"));
+    assert_eq!(parse_color("AbC8"), None);
     for name in ["灰色", "紫", "海蓝色", "#红", "t色"] {
         assert_eq!(parse_color(name), None, "{name}");
     }
@@ -300,7 +302,7 @@ fn order_is_stored() {
     assert!(apply_decl(&mut s, "order", "2"));
     assert_eq!(s.order, 2);
     let mut s2 = ResolvedStyle::default();
-    assert!(apply_decl(&mut s2, "order", "abc"));
+    assert!(!apply_decl(&mut s2, "order", "abc"));
     assert_eq!(s2.order, 0);
     let mut s3 = ResolvedStyle::default();
     assert!(apply_decl(&mut s3, "order", "-1"));
@@ -883,18 +885,10 @@ fn text_shadow_multiple_comma_separated() {
 }
 
 #[test]
-fn text_shadow_bare_numbers_no_px() {
-    let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "text-shadow", "2 2 4 #000000"));
-    assert_eq!(s.text_effects.len(), 1);
-    match s.text_effects[0] {
-        crate::text::font_effect::FontEffect::Shadow { ox, oy, blur, .. } => {
-            assert!((ox - 2.0).abs() < 1e-4);
-            assert!((oy - 2.0).abs() < 1e-4);
-            assert!((blur - 4.0).abs() < 1e-4);
-        }
-        _ => panic!("expected Shadow"),
-    }
+fn text_shadow_requires_units_on_nonzero_lengths() {
+    let mut style = ResolvedStyle::default();
+    assert!(!apply_decl(&mut style, "text-shadow", "2 2 4 #000"));
+    assert!(apply_decl(&mut style, "text-shadow", "0 0 4px #000"));
 }
 
 #[test]
@@ -1787,17 +1781,13 @@ fn row_gap_longhand_applies() {
 }
 
 #[test]
-fn row_column_gap_accept_bare_number() {
+fn row_column_gap_accept_unitless_zero_and_px() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "row-gap", "0"), "row-gap:0 应被接受");
     assert!((resolve_lp_for_test(s.taffy_style.gap.height) - 0.0).abs() < 0.01);
 
     let mut s = ResolvedStyle::default();
-    assert!(
-        apply_decl(&mut s, "column-gap", "10"),
-        "column-gap:10 应被接受"
-    );
-    assert!((resolve_lp_for_test(s.taffy_style.gap.width) - 10.0).abs() < 0.01);
+    assert!(!apply_decl(&mut s, "column-gap", "10"));
 
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "column-gap", "10px"));
@@ -1831,18 +1821,14 @@ fn selection_color_applies() {
 }
 
 #[test]
-fn caret_selection_bad_color_falls_to_none() {
+fn invalid_input_colors_leave_the_previous_declaration_in_place() {
     let mut s = ResolvedStyle::default();
-    assert!(
-        apply_decl(&mut s, "caret-color", "notacolor"),
-        "bad color returns true (same as background-color convention)"
-    );
-    assert!(
-        apply_decl(&mut s, "selection-background", "bogus"),
-        "bad color returns true"
-    );
-    assert!(s.caret_color.is_none(), "bad color → None");
-    assert!(s.selection_background.is_none(), "bad color → None");
+    for prop in ["caret-color", "selection-background"] {
+        assert!(apply_decl(&mut s, prop, "#ff0000"));
+        assert!(!apply_decl(&mut s, prop, "notacolor"));
+    }
+    assert_eq!(s.caret_color, Some([1., 0., 0., 1.]));
+    assert_eq!(s.caret_color, s.selection_background);
 }
 
 #[test]
@@ -1992,10 +1978,9 @@ fn z_index_parses_integer_and_falls_back_to_zero() {
     assert_eq!(s.z_index, 5);
     assert!(apply_decl(&mut s, "z-index", "-3"));
     assert_eq!(s.z_index, -3);
-    assert!(apply_decl(&mut s, "z-index", "auto"));
-    assert_eq!(s.z_index, 0);
-    assert!(apply_decl(&mut s, "z-index", "bogus"));
-    assert_eq!(s.z_index, 0);
+    assert!(!apply_decl(&mut s, "z-index", "auto"));
+    assert!(!apply_decl(&mut s, "z-index", "bogus"));
+    assert_eq!(s.z_index, -3);
 }
 
 #[test]
@@ -2301,9 +2286,10 @@ fn parse_clip_path_valid_forms() {
         Some(ClipPathDecl::Polygon { points }) => assert_eq!(points.len(), 4),
         other => panic!("polygon 解析形错：{other:?}"),
     }
-    assert!(parse_clip_path("polygon(0 0, 10 10, 0 10)").is_some());
+    assert!(parse_clip_path("polygon(0 0, 10px 10px, 0 10px)").is_some());
+    assert!(parse_clip_path("polygon(0 0, 10 10, 0 10)").is_none());
     let pts17 = (0..17)
-        .map(|i| format!("{i} {i}"))
+        .map(|i| format!("{i}px {i}px"))
         .collect::<Vec<_>>()
         .join(", ");
     assert!(

@@ -4,7 +4,6 @@ use crate::css_resolve::resolve_inline_styles_with_diags;
 use crate::css_rules::{parse_template_sheet, KeyframesRule};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::fence_gate::run_fence_gate;
-use crate::inline_context_check;
 use crate::ir::{IrNodeKind, IrTree};
 use crate::rich_text_classify;
 use crate::structural::run_structural;
@@ -50,13 +49,17 @@ pub fn parse_template_with_css(
     let mut keyframes = Vec::new();
     let mut vars = Vec::new();
     for (idx, style) in styles.iter().enumerate() {
-        for d in &style.deferred_inline {
-            if d.prop == "transition" {
-                vars.push((
-                    d.value.clone(),
-                    line_map.source_location(tree.nodes[idx].span.start, file.to_owned()),
-                ));
-            }
+        if let Some(d) = style
+            .deferred_inline
+            .iter()
+            .rev()
+            .find(|d| d.prop == "transition")
+            .filter(|d| crate::var_check::value_has_var(&d.value))
+        {
+            vars.push((
+                d.value.clone(),
+                line_map.source_location(tree.nodes[idx].span.start, file.to_owned()),
+            ));
         }
     }
     for sheet in raw.stylesheets {
@@ -108,15 +111,8 @@ pub fn parse_template_with_css(
     // 链接与行内尺寸检查都依赖富文本分类结果。
     let display = crate::static_display::resolve(&tree, &styles, &dynamic_rules);
     let (rich_text_blocks, rich_diags) =
-        rich_text_classify::classify_with_display(&tree, &display, file, &line_map);
+        rich_text_classify::check_layout(&tree, &display, file, &line_map);
     diagnostics.extend(rich_diags);
-    diagnostics.extend(crate::rich_text_classify::check_inline_content(
-        &tree,
-        &rich_text_blocks,
-        &display,
-        file,
-        &line_map,
-    ));
     crate::rich_text_classify::warn_inline_sizing(
         &tree,
         &rich_text_blocks,
@@ -125,14 +121,6 @@ pub fn parse_template_with_css(
         &line_map,
         &mut diagnostics,
     );
-
-    diagnostics.extend(inline_context_check::check_with_display(
-        &tree,
-        &display,
-        &rich_text_blocks,
-        file,
-        &line_map,
-    ));
 
     crate::projected_check::warn_projected_only_rules(
         &tree,
@@ -211,7 +199,9 @@ pub fn parse_template_with_css(
     ));
 
     diagnostics.extend(
-        crate::control_structure_check::check_tabpanel_author_hidden(&tree, file, &line_map),
+        crate::control_structure_check::check_tabpanel_author_hidden(
+            &tree, &display, file, &line_map,
+        ),
     );
 
     let referenced_sprites = extract_sprites(&tree);

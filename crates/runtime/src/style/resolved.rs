@@ -808,10 +808,10 @@ pub struct ResolvedStyle {
     pub text_effects: Vec<crate::text::font_effect::FontEffect>,
     pub inherited_set: InheritedSet,
 
-    /// 包中行内声明的优先级高于运行时重新匹配的类规则，以此位图保留覆盖关系。
+    /// 旧页面包只为部分预计算行内值保存了属性位。
     pub inline_declared: u64,
 
-    /// 含变量的行内声明保留原文，待此节点的变量环境确定后再按行内优先级求值。
+    /// 按源码顺序在样式表之后应用，保留简写、长写和变量之间的覆盖关系。
     #[serde(default)]
     pub deferred_inline: Vec<crate::style::dynamic::Declaration>,
 }
@@ -918,7 +918,29 @@ impl Default for ResolvedStyle {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LineHeight {
+    Normal,
+    Multiple(f32),
+    Pixels(f32),
+}
+
+impl From<f32> for LineHeight {
+    fn from(multiplier: f32) -> Self {
+        if multiplier > 0.0 {
+            Self::Multiple(multiplier)
+        } else {
+            Self::Normal
+        }
+    }
+}
+
 impl ResolvedStyle {
+    pub fn text_line_height(&self) -> LineHeight {
+        self.line_height_px
+            .map_or_else(|| self.line_height.into(), LineHeight::Pixels)
+    }
+
     /// 把像素行高换算为相对当前字号的倍数。
     pub fn effective_line_height(&self) -> f32 {
         match self.line_height_px {

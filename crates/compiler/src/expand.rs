@@ -341,7 +341,7 @@ fn detect_cycle<'a>(
 }
 
 pub struct ExpansionOutput {
-    pub(crate) clip_tree: Option<IrTree>,
+    pub(crate) expanded_tree: Option<IrTree>,
     pub nodes: Vec<TemplateNode>,
     /// 每个实例的局部规则都以宿主在模板中的索引为界。
     pub scopes: Vec<(usize, DynamicRuleTable)>,
@@ -355,7 +355,7 @@ type SlotAssignment = HashMap<Option<String>, Vec<yio_fence::ir::IrNodeId>>;
 
 struct Walker<'a> {
     source_file: &'a str,
-    clip_tree: Option<IrTree>,
+    expanded_tree: Option<IrTree>,
     registry: &'a ComponentRegistry,
     stack: Vec<String>,
     scopes: Vec<(usize, DynamicRuleTable)>,
@@ -378,13 +378,13 @@ pub fn bridge_with_components(
         ));
     }
     validate_template_children(&parsed.tree)?;
-    let has_components = parsed.tree.nodes.iter().any(|n| {
+    let expands_nodes = parsed.tree.nodes.iter().any(|n| {
         matches!(&n.kind,
-        IrNodeKind::Element(el) if el.semantic == Some(SemanticKind::CustomElement))
+        IrNodeKind::Element(el) if matches!(el.semantic, Some(SemanticKind::CustomElement | SemanticKind::Slot)))
     });
     let mut w = Walker {
         source_file: html_rel,
-        clip_tree: has_components.then(IrTree::default),
+        expanded_tree: expands_nodes.then(IrTree::default),
         registry,
         stack: Vec::new(),
         scopes: Vec::new(),
@@ -402,7 +402,7 @@ pub fn bridge_with_components(
         return Err("组件无可实例化节点，产物为空".into());
     }
     Ok(ExpansionOutput {
-        clip_tree: w.clip_tree,
+        expanded_tree: w.expanded_tree,
         nodes: w.nodes,
         scopes: w.scopes,
         extra_keyframes: w.extra_keyframes,
@@ -681,8 +681,13 @@ impl<'a> Walker<'a> {
         if let Some(path) = &mut node.style.border_image_source {
             *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
         }
+        crate::build::normalize_bg_declarations(
+            &mut node.style.deferred_inline,
+            file,
+            &mut self.bg_refs,
+        );
         let index = self.nodes.len();
-        if let Some(tree) = &mut self.clip_tree {
+        if let Some(tree) = &mut self.expanded_tree {
             // 组件内跨界形成的诊断定位到页面中的实例，投影内容保留其调用处的源位置。
             let original = &parsed.tree.nodes[id.0];
             let parent = parent.map(yio_fence::ir::IrNodeId);
@@ -693,7 +698,7 @@ impl<'a> Walker<'a> {
             };
             let mirrored = match &original.kind {
                 IrNodeKind::Element(el) => tree.push_element(el.clone(), span, parent),
-                IrNodeKind::Text(_) => tree.push_text(String::new(), span, parent),
+                IrNodeKind::Text(text) => tree.push_text(text.clone(), span, parent),
                 _ => unreachable!("non-content elements were filtered before emission"),
             };
             debug_assert_eq!(mirrored.0, index);
@@ -720,7 +725,7 @@ mod tests {
     use super::*;
     use crate::build::{pack_components_with_registry, Component, PackResult};
 
-    const CARD_HTML: &str = r#"<div class="gic">
+    const CARD_HTML: &str = r#"<div class="gic" style="display:flex;flex-direction:column">
     <slot name="title"><span class="gic-title">默认标题</span></slot>
     <slot name="action"></slot>
 </div>"#;
@@ -784,6 +789,94 @@ mod tests {
             registry,
         )
         .expect_err("pack should fail")
+    }
+
+    #[test]
+    fn projected_inline_content_uses_the_expanded_paragraph_and_fallback() {
+        let template =
+            r#"<div id="note">Before <slot><a href="fallback">Default</a><br>Tail</slot></div>"#;
+        let registry = registry_with(template);
+        for (name, file, source, expected_href) in [
+            (
+                "page",
+                "page.html",
+                r#"<game-item-card><a href="open">Map</a><br>Bag</game-item-card>"#,
+                "open",
+            ),
+            (
+                "page",
+                "page.html",
+                "<game-item-card></game-item-card>",
+                "fallback",
+            ),
+            (
+                "game-item-card",
+                "components/game-item-card.html",
+                template,
+                "fallback",
+            ),
+        ] {
+            let packed = pack_components_with_registry(
+                &[Component {
+                    name: name.into(),
+                    html_rel: file.into(),
+                    src: source.into(),
+                }],
+                &registry,
+            )
+            .unwrap();
+            let package = yio_core::asset::read_package(&packed.bytes).unwrap();
+            let nodes = &package.components[name].nodes;
+            let paragraph = nodes
+                .iter()
+                .position(|n| n.id_attr.as_deref() == Some("note"))
+                .unwrap();
+            assert!(nodes[paragraph].rich_text_block);
+            assert!(nodes.iter().any(
+                |n| n.parent_idx == Some(paragraph) && n.href.as_deref() == Some(expected_href)
+            ));
+            assert!(nodes
+                .iter()
+                .any(|n| n.parent_idx == Some(paragraph) && n.kind == NodeKind::LineBreak));
+        }
+    }
+
+    #[test]
+    fn projected_layout_errors_use_real_parents_and_component_rules() {
+        let template = "<div class='surface'><slot></slot></div>";
+        let block = registry_with(template);
+        let row = registry_with(&format!(
+            "<style>.surface {{display:flex}}</style>{template}"
+        ));
+        let button =
+            "<div class='outside'><game-item-card>\n<button>Go</button></game-item-card></div>";
+        for (source, registry, expected, line) in [
+            (button, &block, "FenceInlineElementInBlockContext", 2),
+            ("<style>.surface {display:flex}</style><game-item-card>\n<button>Go</button></game-item-card>", &block, "FenceInlineElementInBlockContext", 2),
+            ("<div>\n<game-item-card>text<div>Block</div></game-item-card></div>", &block, "FenceMixedInlineBlock", 2),
+            ("<game-item-card>\n<a href='open'>Map</a></game-item-card>", &row, "FenceLinkOutsideRich", 2),
+            ("<game-item-card>\n<br></game-item-card>", &row, "FenceBreakOutsideRich", 2),
+            ("<game-item-card>\n<a>Map</a></game-item-card>", &block, "FenceLinkHrefRequired", 2),
+        ] {
+            let errors = pack_page_err(registry, source).diagnostics;
+            assert!(errors.iter().any(|d| d.code == expected && d.file == "page.html" && d.line == line), "{errors:?}");
+        }
+        pack_page(&row, button);
+
+        let projected_row = registry_with(&format!(
+            "<style>.surface > .actions {{display:flex}}</style>{template}"
+        ));
+        pack_page(
+            &projected_row,
+            "<game-item-card><div class='actions'><button>Go</button></div></game-item-card>",
+        );
+        let outer = registry_with(&format!(
+            "<style>.outside .surface {{display:flex}}</style>{template}"
+        ));
+        let errors = pack_page_err(&outer, button).diagnostics;
+        assert!(errors
+            .iter()
+            .any(|d| d.code == "FenceInlineElementInBlockContext" && d.line == 2));
     }
 
     #[test]
@@ -1253,7 +1346,7 @@ mod tests {
         let (reg, _) = ComponentRegistry::from_sources(&[(
             "game-item-card".to_string(),
             r#"<style>.gic-body { background-color: #0000ff }</style>
-<div class="gic"><slot name="title"></slot><div class="gic-body">内容</div></div>"#
+<div class="gic" style="display:flex;flex-direction:column"><slot name="title"></slot><div class="gic-body">内容</div></div>"#
                 .to_string(),
             "components/game-item-card.html".to_string(),
         )])

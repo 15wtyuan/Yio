@@ -311,6 +311,11 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
             if name.is_empty() {
                 return Err(format!("invalid token \"{rest}\""));
             }
+            if name.eq_ignore_ascii_case("html") || name.eq_ignore_ascii_case("body") {
+                return Err(format!(
+                    "<{name}> is a document wrapper; select the root UI element"
+                ));
+            }
             c.tag = Some(name.to_string());
             cc += 1;
             consumed_tag = true;
@@ -463,6 +468,11 @@ fn parse_block(
                 continue;
             }
             let Some((body, end_pos)) = find_matching_brace(&stripped, after_open) else {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::FenceBadCssValue,
+                    format!("missing }} after {prelude}"),
+                    loc,
+                ));
                 break;
             };
             pos = end_pos;
@@ -1054,6 +1064,30 @@ mod tests {
                 err.contains(expected),
                 "{raw:?} 报错应点名 {expected:?}，实得 {err:?}"
             );
+        }
+    }
+
+    #[test]
+    fn unterminated_at_rules_block_the_package_at_the_authored_rule() {
+        for css in [
+            "@media screen { .a { color:#fff }",
+            "@keyframes fade { to { opacity:0 }",
+        ] {
+            let html = format!("<style>\n{css}</style><div></div>");
+            let page = crate::parse_template(&html, "screen.html");
+            assert!(page.diagnostics.iter().any(|diagnostic| diagnostic.code
+                == DiagnosticCode::FenceBadCssValue
+                && diagnostic.message.contains("missing }")
+                && diagnostic.location.line == 2));
+            let page = crate::parse_template_with_css(
+                r#"<link rel="stylesheet" href="theme.css"><div></div>"#,
+                "ui/screen.html",
+                &|_| Some(format!(".ok {{ opacity:1 }}\n{css}")),
+            );
+            assert!(page.diagnostics.iter().any(|diagnostic| diagnostic.code
+                == DiagnosticCode::FenceBadCssValue
+                && diagnostic.location.file == "ui/theme.css"
+                && diagnostic.location.line == 2));
         }
     }
 

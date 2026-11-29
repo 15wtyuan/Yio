@@ -233,11 +233,10 @@ impl Stage {
     pub fn set_node_disabled(&mut self, node_id: NodeId, disabled: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
-                if disabled {
-                    n.interaction.flags.insert(NodeFlags::DISABLED);
-                } else {
-                    n.interaction.flags.remove(NodeFlags::DISABLED);
-                }
+                n.interaction.flags.set(NodeFlags::DISABLED, disabled);
+                scene
+                    .roles
+                    .set_attr(node_id, "disabled", disabled.then_some(""));
             }
         }
     }
@@ -255,9 +254,7 @@ impl Stage {
     /// 显式指定节点是否加入 Tab 导航顺序，覆盖控件类型的默认值。
     pub fn set_node_focusable(&mut self, node_id: NodeId, focusable: bool) {
         if let Some(scene) = self.scene.as_mut() {
-            if let Some(n) = scene.get_mut(node_id) {
-                n.interaction.tabindex = Some(if focusable { 0 } else { -1 });
-            }
+            scene.reflect_tab_stop(node_id, focusable);
         }
     }
 
@@ -265,6 +262,11 @@ impl Stage {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
                 n.interaction.draggable = draggable;
+                scene.roles.set_attr(
+                    node_id,
+                    "draggable",
+                    Some(if draggable { "true" } else { "false" }),
+                );
             }
         }
     }
@@ -798,6 +800,10 @@ impl Stage {
 
     pub fn remove_class(&mut self, node: NodeId, name: &str) -> Result<(), String> {
         crate::scene::dynamic::remove_class(self.scene.as_mut().ok_or("no scene")?, node, name)
+    }
+
+    pub fn replace_class(&mut self, node: NodeId, old: &str, new: &str) -> Result<(), String> {
+        crate::scene::dynamic::replace_class(self.scene.as_mut().ok_or("no scene")?, node, old, new)
     }
 
     pub fn has_class(&self, node: NodeId, name: &str) -> Option<bool> {

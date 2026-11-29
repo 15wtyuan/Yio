@@ -469,21 +469,19 @@ fn ancestor_scroll_offset(scene: &Scene, id: NodeId) -> (f32, f32) {
 
 pub fn v_thumb_rect(scene: &Scene, id: NodeId) -> Option<Rect> {
     let s = scene.scroll.get(id)?;
-    if s.overlap.1 <= 0.0 {
+    let node = scene.get(id)?;
+    if s.overlap.1 <= 0.0 || !effective(node.style.overflow_y, s.content_size.1, s.viewport_size.1)
+    {
         return None;
     }
-    let lr = scene.get_live(id, "scroll/v_thumb_rect").layout_rect;
+    let lr = node.layout_rect;
     let anc = ancestor_scroll_offset(scene, id);
     let track_w = SCROLLBAR_TRACK_THICKNESS;
     let track_h = lr.h;
     let thumb_h = (s.viewport_size.1 * (s.viewport_size.1 / s.content_size.1))
         .max(MIN_THUMB_SIZE)
         .min(track_h);
-    let perc = if s.overlap.1 > 0.0 {
-        (s.scroll_pos.1 / s.overlap.1).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let perc = (s.scroll_pos.1 / s.overlap.1).clamp(0.0, 1.0);
     let thumb_y = lr.y + (track_h - thumb_h) * perc - anc.1;
     Some(Rect {
         x: lr.x + lr.w - track_w - anc.0,
@@ -495,21 +493,19 @@ pub fn v_thumb_rect(scene: &Scene, id: NodeId) -> Option<Rect> {
 
 pub fn h_thumb_rect(scene: &Scene, id: NodeId) -> Option<Rect> {
     let s = scene.scroll.get(id)?;
-    if s.overlap.0 <= 0.0 {
+    let node = scene.get(id)?;
+    if s.overlap.0 <= 0.0 || !effective(node.style.overflow_x, s.content_size.0, s.viewport_size.0)
+    {
         return None;
     }
-    let lr = scene.get_live(id, "scroll/h_thumb_rect").layout_rect;
+    let lr = node.layout_rect;
     let anc = ancestor_scroll_offset(scene, id);
     let track_h = SCROLLBAR_TRACK_THICKNESS;
     let track_w = lr.w;
     let thumb_w = (s.viewport_size.0 * (s.viewport_size.0 / s.content_size.0))
         .max(MIN_THUMB_SIZE)
         .min(track_w);
-    let perc = if s.overlap.0 > 0.0 {
-        (s.scroll_pos.0 / s.overlap.0).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let perc = (s.scroll_pos.0 / s.overlap.0).clamp(0.0, 1.0);
     let thumb_x = lr.x + (track_w - thumb_w) * perc - anc.0;
     Some(Rect {
         x: thumb_x,

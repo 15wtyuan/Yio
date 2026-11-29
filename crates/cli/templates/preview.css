@@ -9,3 +9,4 @@ button {
 }
 
 [role="dialog"][hidden] { display: none !important; }
+[data-yio-tab-inactive] { display: none !important; }
