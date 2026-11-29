@@ -1,0 +1,14 @@
+[
+  {"checks":[
+    {"id":"one","relative":"tray-one","pos":[8,8],"size":[54,20]},
+    {"id":"content","relative":"one","pos":[4,2],"size":[40,12]},
+    {"id":"three","relative":"tray-three","pos":[12,4]},
+    {"id":"separate","relative":"tray-separate","pos":[11,3]},
+    {"id":"next","relative":"tray-separate","pos":[72,0]},
+    {"id":"auto","relative":"tray-auto","pos":[73,0]},
+    {"id":"percent","relative":"tray-percent","pos":[20,0]}]},
+  {"click":"variant","checks":[
+    {"id":"three","relative":"tray-three","pos":[12,4]},
+    {"id":"auto","relative":"tray-auto","pos":[123,0]},
+    {"id":"percent","relative":"tray-percent","pos":[30,0]}]}
+]

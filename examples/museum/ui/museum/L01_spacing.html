@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>L01 · 边距量尺</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:column; gap:8px; }
+    .row { display:flex; flex-direction:row; align-items:center; gap:16px; }
+    .label { width:160px; font-size:16px; }
+    .tray { display:flex; flex-direction:row; align-items:flex-start; width:200px; height:42px; background-color:#364b59; }
+    .variant .tray { width:300px; }
+    .chip { box-sizing:content-box; width:40px; height:12px; padding-top:2px; padding-right:10px; padding-bottom:6px; padding-left:4px; background-color:#80b6a0; }
+    .core { width:40px; height:12px; background-color:#18382b; }
+    .one { margin:8px; }
+    .three { margin:4px 12px 8px; }
+    .separate { margin-top:3px; margin-right:7px; margin-bottom:5px; margin-left:11px; }
+    .next { width:3px; height:26px; background-color:#ef896b; }
+    .auto { margin:0 auto; }
+    .percent { margin:0 10%; }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-L01">返回盒模型</button><span class="folio">布局与适配 / L01</span></div>
+  <div class="intro"><div class="heading">边距量尺</div><div class="caption">绿色是内距，深色是内容，蓝色轨道显示外距留下的空间。</div></div>
+  <div class="work"><div class="rack" id="sample">
+    <div class="row"><span class="label">四边 8 px</span><div class="tray" id="tray-one"><div class="chip one" id="one"><div class="core" id="content"></div></div></div></div>
+    <div class="row"><span class="label">上 / 两侧 / 下</span><div class="tray" id="tray-three"><div class="chip three" id="three"><div class="core"></div></div></div></div>
+    <div class="row"><span class="label">四边独立声明</span><div class="tray" id="tray-separate"><div class="chip separate" id="separate"><div class="core"></div></div><div class="next" id="next"></div></div></div>
+    <div class="row"><span class="label">两侧 auto</span><div class="tray" id="tray-auto"><div class="chip auto" id="auto"><div class="core"></div></div></div></div>
+    <div class="row"><span class="label">两侧 10%</span><div class="tray" id="tray-percent"><div class="chip percent" id="percent"><div class="core"></div></div></div></div>
+  </div></div>
+  <div class="controls"><button id="variant" class="action">轨道 200 / 300 px</button><button id="reset" class="link">复位</button></div>
+  <div class="notes"><div>轨道加宽时，前三行保持原位。第四行保持居中，第五行的左间距从 20 px 变为 30 px。</div><div class="source">ui/museum/L01_spacing.html</div></div>
+</div></body></html>

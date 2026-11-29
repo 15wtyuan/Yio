@@ -4,7 +4,7 @@
   <link rel="stylesheet" href="museum.css">
   <style>
 .rails { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
-.bar { width:240px; height:28px; padding:4px 16px; border:2px solid #80b6a0; display:flex; align-items:center; background-color:#334c40; }
+.bar { box-sizing:content-box; width:240px; height:28px; padding:4px 16px; border:2px solid #80b6a0; display:flex; align-items:center; background-color:#334c40; }
 .narrow { box-sizing:border-box; border-color:#f0b43c; }
 .variant .reference { box-sizing:border-box; }
 #surface {width:100%; height:100vh; box-sizing:border-box; padding:0 4px;}
@@ -20,7 +20,7 @@
   </style>
 </head><body>
   <div class="sheet" id="surface">
-    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L01</span></div>
+    <div class="mast"><button class="link" id="open-home">返回目录</button><button class="link" id="open-L01_spacing">边距量尺</button><span class="folio">布局与适配  /  L01</span></div>
     <div class="intro"><div class="heading">尺寸与盒模型</div><div class="caption">相同声明宽度，不同的外边界</div></div>
     <div class="work">
       <div class="work-label">两块的声明宽度均为 240px，左右各有 16px 内边距和 2px 边框。</div>
