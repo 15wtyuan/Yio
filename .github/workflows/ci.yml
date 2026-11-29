@@ -22,7 +22,7 @@ jobs:
   check:
     name: Rust and Godot (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -54,3 +54,17 @@ jobs:
         run: |
           python -m pip install -r tools/packer/requirements-build.txt
           ./tools/release.ps1 -Profile debug
+      - name: Compare pointer input and clipboard editing in Godot .NET and Chromium
+        if: runner.os == 'Linux'
+        shell: pwsh
+        env:
+          YIO_TEST_SYSTEM_CLIPBOARD: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $godot = ./tools/install-godot.ps1 -DotNet
+          $kit = ./tools/package-dev.ps1 -Profile debug
+          $chrome = (Get-Command google-chrome).Source
+          xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
+          exit $LASTEXITCODE

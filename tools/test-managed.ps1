@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics','components','paint','type','input','animation','controls','list','world')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
+param([string]$PackageDirectory,[string]$WorkDirectory,[string]$Godot,[ValidateSet('api','adapt','diagnostics','components','paint','type','input','interaction','animation','controls','list','world')][string]$Scenario = 'api',[string]$CaptureDirectory,[string]$Browser)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 if (!$Godot) { $Godot = & (Join-Path $PSScriptRoot 'install-godot.ps1') -DotNet }
@@ -14,7 +14,7 @@ try {
         if ($LASTEXITCODE) { throw "yio $Arguments failed: $stdout" }
     }
     $case=Join-Path $repo 'tests/consumer/managed'
-    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} 'components'{'ComponentProbe'} 'paint'{'PaintProbe'} 'type'{'TypeProbe'} 'input'{'InputProbe'} 'animation'{'AnimationProbe'} 'controls'{'ControlsProbe'} 'list'{'ListProbe'} 'world'{'WorldProbe'} default{'GameProbe'}}
+    $script=switch($Scenario){'adapt'{'AdaptProbe'} 'diagnostics'{'DiagnosticGame'} 'components'{'ComponentProbe'} 'paint'{'PaintProbe'} 'type'{'TypeProbe'} 'input'{'InputProbe'} 'interaction'{'InteractionProbe'} 'animation'{'AnimationProbe'} 'controls'{'ControlsProbe'} 'list'{'ListProbe'} 'world'{'WorldProbe'} default{'GameProbe'}}
     Copy-Item -LiteralPath (Join-Path $case "$script.cs") -Destination $game -Force
     $scene=[IO.File]::ReadAllText((Join-Path $case 'probe.tscn')).Replace('GameProbe.cs',"$script.cs")
     [IO.File]::WriteAllText((Join-Path $game 'probe.tscn'),$scene)
@@ -39,6 +39,7 @@ renderer/rendering_method="gl_compatibility"
     if ($Scenario -eq 'controls') { Copy-Item -LiteralPath (Join-Path $case 'controls.html') -Destination $ui -Force }
     if ($Scenario -eq 'animation') { Copy-Item -LiteralPath (Join-Path $case 'animation.html') -Destination $ui -Force }
     if ($Scenario -eq 'input') { Copy-Item -LiteralPath (Join-Path $case 'input.html') -Destination $ui -Force }
+    if ($Scenario -eq 'interaction') { Copy-Item -LiteralPath (Join-Path $case 'interaction.html') -Destination $ui -Force }
     if ($Scenario -eq 'type') {
         Copy-Item -LiteralPath (Join-Path $case 'type.html') -Destination $ui -Force
     }
@@ -85,6 +86,7 @@ renderer/rendering_method="gl_compatibility"
     if ($Scenario -eq 'world') { $marker='YIO_WORLD_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
     if ($Scenario -eq 'list') { $marker='YIO_LIST_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
     if ($Scenario -eq 'controls') { $marker='YIO_CONTROLS_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
+    if ($Scenario -eq 'interaction') { $marker='YIO_INTERACTION_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
     if ($Scenario -eq 'animation') { $marker='YIO_ANIMATION_OK'; $render=@('--rendering-method','gl_compatibility','--fixed-fps','60') }
     if ($Scenario -eq 'input') {
         $marker='YIO_INPUT_OK'
@@ -105,7 +107,7 @@ renderer/rendering_method="gl_compatibility"
     if ($CaptureDirectory) { $flags=@('--',[IO.Directory]::CreateDirectory($CaptureDirectory).FullName) }
     $log=(& $Godot @render --log-file (Join-Path $game 'godot-test.log') --path $game --quit-after 900 @flags 2>&1 | Out-String)
     if ($LASTEXITCODE -or !$log.Contains($marker)) { throw $log }
-    if ($Scenario -in 'paint','type','animation','controls' -and $CaptureDirectory) {
+    if ($Scenario -in 'paint','type','animation','controls','interaction' -and $CaptureDirectory) {
         $preview=(& $cli --json --root $game preview $Scenario | ConvertFrom-Json).path
         $arguments=@((Join-Path $repo "tests/consumer/${Scenario}_reference.py"),$preview,$CaptureDirectory)
         if($Browser){$arguments+=@('--browser',$Browser)}
