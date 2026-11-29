@@ -59,6 +59,14 @@ def public_node_members(source):
             yield "api-member", f"{owner}.{name}"
 
 
+def diagnostic_inventory():
+    enum = section(read("crates/fence/src/diagnostic.rs"), r"pub enum DiagnosticCode\s*\{(.*?)\n\}")
+    for item in names(enum, r"^\s*([A-Z]\w*),"):
+        yield "diagnostic", item
+    for item in names(read("crates/compiler/src/diag.rs"), r'^\s*pub const \w+: &str = "([\w]+)";'):
+        yield "pack-diagnostic", item
+
+
 def source_inventory():
     selector = section(read("crates/fence/src/css_rules.rs"),
                        r"else if let Some\(r\) = rest\.strip_prefix\(':'\).*?match name \{(.*?)\n\s*other =>")
@@ -94,13 +102,11 @@ def source_inventory():
         yield from entries(family, values, r'"([\w-]+)"')
     ease = section(mapping, r"fn css_ease_keyword\b.*?\{(.*?)\n\}")
     yield from entries("ease", ease, r'^\s*"([\w-]+)"\s*=>')
-    diagnostic = section(read("crates/fence/src/diagnostic.rs"), r"pub enum DiagnosticCode\s*\{(.*?)\n\}")
-    yield from entries("diagnostic", diagnostic, r"^\s*([A-Z]\w*),")
-    yield from entries("pack-diagnostic", read("crates/compiler/src/diag.rs"),
-                       r'^\s*pub const \w+: &str = "([\w]+)";')
+    yield from diagnostic_inventory()
     bridge = read("crates/compiler/src/bridge.rs").split("#[cfg(test)]", 1)[0]
     runtime_attrs = read("crates/fence/src/selector.rs").split("pub(crate) fn", 1)[0]
-    for item in sorted(set(names(bridge + runtime_attrs, r'"((?:aria|data)-[\w-]+)"'))):
+    idrefs = section(read("crates/fence/src/structural.rs"), r"const ARIA_IDREF_ATTRS:.*?=\s*&\[(.*?)\];")
+    for item in sorted(set(names(bridge + runtime_attrs + idrefs, r'"((?:aria|data)-[\w-]+)"'))):
         yield "control-attr", item
 
     events = read("bindings/dotnet/core/Public/Yio.EventType.cs")
@@ -148,17 +154,30 @@ class CatalogLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         ident = dict(attrs).get("id", "")
-        if tag == "button" and re.fullmatch(r"open-[A-Z]\d\d", ident):
+        if tag == "button" and re.fullmatch(r"open-[A-Z]\d\d(?:_[a-z0-9_]+)?", ident):
             self.targets.append(ident[5:])
 
 
 def check_museum(specimens, require_all):
     directory = ROOT / "examples/museum/ui/museum"
     pages = {path.stem for path in directory.glob("[A-Z][0-9][0-9].html")}
+    details = {path.stem for path in directory.glob("[A-Z][0-9][0-9]_*.html")}
+    destinations = {}
+    for key in pages | details:
+        links = CatalogLinks()
+        links.feed((directory / (key + ".html")).read_text(encoding="utf-8"))
+        destinations[key] = set(links.targets)
     links = CatalogLinks()
     links.feed((directory / "home.html").read_text(encoding="utf-8-sig"))
     navigation = Counter(links.targets)
     errors = [f"{key}: unknown museum specimen" for key in sorted(pages - specimens.keys())]
+    for key, targets in sorted(destinations.items()):
+        for missing in sorted(targets - destinations.keys()):
+            errors.append(f"{key}: navigation target {missing} has no page")
+    for detail in sorted(details):
+        parent = detail.partition("_")[0]
+        if detail not in destinations.get(parent, set()) or parent not in destinations[detail]:
+            errors.append(f"{detail}: missing navigation to or from {parent}")
     from home import render
     if (directory / "home.html").read_text(encoding="utf-8") != render():
         errors.append("museum directory or search terms are stale; run python tools/catalog/home.py")
@@ -168,7 +187,7 @@ def check_museum(specimens, require_all):
     missing = sorted(specimens.keys() - pages)
     if require_all:
         errors.extend(f"{key}: missing museum page" for key in missing)
-    print(f"{len(pages)} authored pages; {len(missing)} planned pages still missing.")
+    print(f"{len(pages)} catalog pages, {len(details)} detail pages, {len(missing)} planned pages missing.")
     return errors
 
 
