@@ -1,0 +1,108 @@
+page	domain	form	source	evidence	check	authority
+S02	选择器	[attr]	未见写法		给相邻图章一个 data-rarity，另一个省略；仅前者着色。 已用合法样本实测父级 class 切换：自定义 data/--/ARIA 选择器在浏览器命中、原生未命中。见 probes.json。	crates/fence/src/css_rules.rs:145
+S02	选择器	[attr=value]	其他编号页有写法	"I01.html:16 selector .keys button:disabled,.keys button[aria-disabled=""true""] | I04.html:5 selector .chip[aria-checked=""true""] | I04.html:6 selector .chip[aria-disabled=""true""], .option[aria-disabled=""true""]"	I04 切换选项，观察 .color 的底色随 aria-activedescendant 变化。	crates/fence/src/css_rules.rs:145
+S02	选择器	[data-作者名=value]	未见写法		读写自定义元数据，与标准控件的 data-slot 分开。 已用合法样本实测父级 class 切换：自定义 data/--/ARIA 选择器在浏览器命中、原生未命中。见 probes.json。	crates/fence/src/css_rules.rs:145
+S02	选择器	#id 与 class	其他编号页有写法	A03.html:7 selector .label, #iteration-target | H02.html:3 selector #world-sheet | I03.html:10 selector .pending #meter-fill	单独更换 id/class，两块颜色分别按特异性叠加。	crates/fence/src/css_rules.rs:145
+S02	选择器	同一元素多个 class	其他编号页有写法	C02.html:9 selector .clone.selected .pick | C03.html:7 selector .spec-row.tall | C03.html:8 selector .spec-row.picked	同一张色票在附加第二个类后才改变。	crates/fence/src/css_rules.rs:145
+S02	选择器	选择器分组	其他编号页有写法	A01.html:11 selector .state-card, .frame-card | A03.html:7 selector .label, #iteration-target | E02.html:7 selector .second,.variant .first	将两个不相邻的选择器置于一条规则，分别命中。	crates/fence/src/css_rules.rs:145
+S02	选择器	子组合符 >	指定页有写法	"S02.html:8 selector .variant > .chip | S02.html:12 selector .states > button:nth-child(2) | I05.html:8 selector .tabstrip button[aria-selected=""true""],.treeitem[aria-selected=""true""] > .leaf-label"	S02 中间嵌套一层的 B 不跟直接子 A 改色。	crates/fence/src/css_rules.rs:145
+S02	选择器	后代组合符	指定页有写法	S02.html:10 selector .states button | S02.html:13 selector .states button:hover | S02.html:14 selector .states button:active	在祖先切换类，父子和祖孙同时受影响。	crates/fence/src/css_rules.rs:145
+S02	选择器	:nth-child(N)	指定页有写法	S02.html:12 selector .states > button:nth-child(2)	S02 第二项是独立颜色。	crates/fence/src/css_rules.rs:145
+S02	选择器	:nth-child(odd)	未见写法		初始与增删元素后，1、3、5 号行有条纹。	crates/fence/src/css_rules.rs:145
+S02	选择器	:nth-child(even)	未见写法		初始与增删元素后，2、4、6 号行有条纹。	crates/fence/src/css_rules.rs:145
+S02	选择器	:nth-child(An+B)	未见写法		每三项中的第二项有标记，插入行后条纹随序变。	crates/fence/src/css_rules.rs:145
+C01	选择器	::part(name)	指定页有写法	C01.html:8 selector .variant::part(ink)	C01 切 host 类，仅该实例暴露的条改变。	crates/fence/src/css_rules.rs:145
+S03	自定义属性	规则中 --name	指定页有写法	S03.html:6 .swatches --ink #80b6a0 | S03.html:7 .swatches.variant --ink #f0b43c | S03.html:9 .local --ink #b6a6c9	S03 切父主题色。	docs/design/fence.md:419
+S03	自定义属性	"行内 style=""--name:…"""	未见写法		对比同名内联 var 和父级值，擦除覆盖后恢复。	docs/design/fence.md:419
+S03	自定义属性	HTML --name 属性	未见写法		用 [--tone] 命中；它不应改变 var(--tone) 的值。 已用合法样本实测父级 class 切换：自定义 data/--/ARIA 选择器在浏览器命中、原生未命中。见 probes.json。	docs/design/fence.md:419
+S03	自定义属性	var(--x)	指定页有写法	S03.html:8 .swatch background-color var(--ink) | S03.html:10 .cycle --a var(--b) | S03.html:10 .cycle --b var(--a)	S03 子元素继承颜色。	docs/design/fence.md:419
+S03	自定义属性	var(--x,fallback)	指定页有写法	S03.html:10 .cycle background-color var(--a,#70aed4) | S03.html:11 .fallback background-color var(--absent, #ef896b)	S03 未定义变量使用珊瑚色。	docs/design/fence.md:419
+S03	自定义属性	嵌套 var 回退	未见写法		删除主、次色时分别退到第二变量、最终常量。	docs/design/fence.md:419
+I05	HTML 结构	tablist 的 explicit automatic	未见写法		方向键按下即切换页，和缺省 automatic 对照。	docs/design/fence.md:104
+I05	HTML 结构	tablist 的 explicit manual	指定页有写法	I05.html:20 typed-attr div:data-activation manual	箭头只移焦点，Enter 确认。	docs/design/fence.md:104
+I07	HTML 结构	modal=true	指定页有写法	I07.html:22 typed-attr div:aria-modal true	背景的拦截与焦点圈定。	docs/design/fence.md:104
+I07	HTML 结构	modal=false	指定页有写法	I07.html:24 typed-attr div:aria-modal false	浮窗与背景上的按钮同时可用。	docs/design/fence.md:104
+I01	HTML 结构	tabindex=-1	指定页有写法	I01.html:25 typed-attr button:tabindex -1	顺序聚焦跳过该按钮，程序仍可指定。	docs/design/fence.md:104
+I04	HTML 结构	组合控件 disabled ARIA	指定页有写法	I04.html:19 typed-attr div:aria-disabled true | I04.html:20 typed-attr div:aria-disabled true	选项禁用时，键盘跳过且无选择事件。	docs/design/fence.md:104
+I04	HTML 结构	选择项 value	指定页有写法	I04.html:20 typed-attr OptionItem:value mint-green | I04.html:20 typed-attr OptionItem:value ash | I04.html:20 typed-attr OptionItem:value coral-red	读取和显示文本不同的值。	docs/design/fence.md:104
+P01	颜色	#RGB	未见写法		与等价 6 位颜色并排。	crates/runtime/src/style/mapping.rs:393
+P01	颜色	#RGBA	未见写法		与等价 8 位颜色在底色上的合成一致。	crates/runtime/src/style/mapping.rs:393
+P01	颜色	#RRGGBB	指定页有写法	P01.html:7 .patch background-color #1f322d | P01.html:8 .solid background #f4bd54 | P01.html:9 .linear background-image linear-gradient(90deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%)	不透明色带。	crates/runtime/src/style/mapping.rs:393
+P01	颜色	#RRGGBBAA	其他编号页有写法	H02.html:3 #world-sheet background-color #00000000	在深浅底图叠加，检查 alpha。	crates/runtime/src/style/mapping.rs:393
+P01	颜色	rgb()	未见写法		与 hex 色一致。	crates/runtime/src/style/mapping.rs:393
+P01	颜色	rgba()	指定页有写法	P01.html:13 .alpha background-image linear-gradient(90deg,rgba(255,255,255,0) 10%,rgba(255,255,255,.5) 40%,rgba(255,255,255,.5) 60%,rgba(255,255,255,1) 90%) | I01.html:12 .film background-color rgba(69,100,87,.22)	P01 从透明到不透明。	crates/runtime/src/style/mapping.rs:393
+P01	颜色	rgb 空格 / alpha	未见写法		百分透明度同 rgba()。	crates/runtime/src/style/mapping.rs:393
+P01	渐变	linear-gradient 角度	指定页有写法	P01.html:9 .linear background-image linear-gradient(90deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%) | P01.html:11 .variant .linear background-image linear-gradient(180deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%) | P01.html:13 .alpha background-image linear-gradient(90deg,rgba(255,255,255,0) 10%,rgba(255,255,255,.5) 40%,rgba(255,255,255,.5) 60%,rgba(255,255,255,1) 90%)	P01 切换 90 与 180 度。	docs/design/fence.md:296
+P01	渐变	linear-gradient(to <方向>)	未见写法		一条左右一条上下，端点颜色反向。	docs/design/fence.md:296
+P01	渐变	缺省 stop 位置	未见写法		端点为 0%/100%，中间站等距。	docs/design/fence.md:296
+P01	渐变	radial-gradient(circle …)	指定页有写法	P01.html:10 .radial background-image radial-gradient(circle at 25% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%) | P01.html:12 .variant .radial background-image radial-gradient(circle at 75% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%)	P01 光心横向移动。	docs/design/fence.md:296
+P01	渐变	radial-gradient(ellipse …)	未见写法		相同矩形上圆与椭圆轮廓的扁率不同。	docs/design/fence.md:296
+P01	渐变	radial-gradient 单/双显式半径	未见写法		画显式半径和拉伸椭圆，比较边线。	docs/design/fence.md:296
+P01	渐变	radial-gradient at 百分比	指定页有写法	P01.html:10 .radial background-image radial-gradient(circle at 25% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%) | P01.html:12 .variant .radial background-image radial-gradient(circle at 75% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%)	光心随盒宽移动。	docs/design/fence.md:296
+P01	渐变	radial-gradient at 像素	未见写法		扩大盒宽后光心固定。	docs/design/fence.md:296
+P03	边框与阴影	圆角四边独立	未见写法		对照左上、右上、右下、左下独立值。	docs/design/fence.md:386
+P03	边框与阴影	椭圆角 /	未见写法		同一角横向和纵向半径不同。	docs/design/fence.md:386
+P03	边框与阴影	百分比圆角	未见写法		宽高比改变后圆角随盒变化。	docs/design/fence.md:386
+P03	边框与阴影	inset 阴影	指定页有写法	P03.html:12 .round box-shadow 0 5px 0 #10251e, 4px 8px 0 #597f63, inset 0 5px 0 #80b6a0	P03 发亮的内顶边。	docs/design/fence.md:301
+P03	边框与阴影	多层阴影	指定页有写法	P03.html:12 .round box-shadow 0 5px 0 #10251e, 4px 8px 0 #597f63, inset 0 5px 0 #80b6a0	P03 独立的两层外阴影覆盖顺序。	docs/design/fence.md:301
+P03	边框与阴影	非零 blur	未见写法		渐变羽化与清晰硬边对比。	docs/design/fence.md:301
+P03	边框与阴影	非零 spread	未见写法		同偏移与模糊、单改 spread 观察无移位扩张。	docs/design/fence.md:301
+P04	九宫格	源像素切片	指定页有写法	P04.html:11 .panel border-image-slice 24 16 32 16 | P04.html:14 .panel.filled border-image-slice 24 16 32 16 fill	P04 切片线与原图像素标记吻合。	docs/design/fence.md:278
+P04	九宫格	百分比切片	未见写法		把同图两种声明并排；等价源像素与百分比四角尺寸一致。	docs/design/fence.md:278
+P04	九宫格	fill 末尾	指定页有写法	P04.html:14 .panel.filled border-image-slice 24 16 32 16 fill	P04 中心加载纹理，内部按钮可点。	docs/design/fence.md:278
+P04	九宫格	fill 开头	未见写法		与末尾 fill 的同一面板完全一致。	docs/design/fence.md:278
+P04	九宫格	省略 fill	指定页有写法	P04.html:11 .panel border-image-slice 24 16 32 16	中心露底，边与角保持。	docs/design/fence.md:278
+L01	四边简写	padding 1 个值	其他编号页有写法	E01.html:7 .case padding 14px | H03.html:9 .foil-button padding 0 | I07.html:12 .panel padding 12px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	padding 2 个值	指定页有写法	L01.html:7 .bar padding 4px 16px | L01.html:10 #surface padding 0 4px | C03.html:6 .spec-row padding 0 12px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	padding 3 个值	其他编号页有写法	H02.html:10 .world-reading padding 8px 28px 0 | museum.css:11 .intro padding 22px 28px 16px | museum.css:14 .catalog padding 0 28px 28px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	padding 4 个值	指定页有写法	L01.html:18 .pad padding 2px 8px 6px 10px | L04.html:12 .safe-box padding env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	margin 1 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	margin 2 个值	其他编号页有写法	H02.html:5 .world-stage margin 0 28px | museum.css:42 .work margin 0 28px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	margin 3 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L01	四边简写	margin 4 个值	指定页有写法	L01.html:14 .ratio margin 4px 5px 6px 7px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L03	四边简写	inset 1 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L03	四边简写	inset 2 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L03	四边简写	inset 3 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+L03	四边简写	inset 4 个值	指定页有写法	L03.html:15 .rear inset 6px 8px 8px 10px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P03	四边简写	border-width 1 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P03	四边简写	border-width 2 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P03	四边简写	border-width 3 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P03	四边简写	border-width 4 个值	其他编号页有写法	P04.html:10 .panel border-width 12px 8px 16px 8px	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P04	四边简写	border-image-slice 1 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P04	四边简写	border-image-slice 2 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P04	四边简写	border-image-slice 3 个值	未见写法		用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P04	四边简写	border-image-slice 4 个值	指定页有写法	P04.html:11 .panel border-image-slice 24 16 32 16 | P04.html:14 .panel.filled border-image-slice 24 16 32 16 fill	用四个颜色角标观察上右下左；短写与展开长写应一一对应。	docs/design/fence.md:405
+P05	显式清除或缺省	clip-path: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+A01	显式清除或缺省	transform: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+A04	显式清除或缺省	filter: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+T04	显式清除或缺省	font-effect: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+P03	显式清除或缺省	box-shadow: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+T04	显式清除或缺省	text-shadow: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+P01	显式清除或缺省	background-image: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+P04	显式清除或缺省	border-image-source: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+A02	显式清除或缺省	transition: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+A03	显式清除或缺省	animation: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+A03	显式清除或缺省	animation-name: none	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+T01	显式清除或缺省	line-height: normal	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+T04	显式清除或缺省	-webkit-text-stroke: 0 transparent	未见写法		先设置明显的样式，再用该声明清除；比较邻近未清除样本。	docs/design/fence.md:242
+A01	几何变换	非中心 keyword / 单值	未见写法		绕左上角和中心旋转，比较远端轨迹和点击命中。	crates/runtime/src/style/mapping.rs:784
+A01	几何变换	百分比 pivot	未见写法		改变目标宽高，百分关键点始终随盒边动。	crates/runtime/src/style/mapping.rs:784
+A01	几何变换	像素 pivot	未见写法		改变目标宽高，轴心固定像素。	crates/runtime/src/style/mapping.rs:784
+A02	时间线	transition 用 var	未见写法		切换时长，再验证前进与折返的耗时和中途几何。	docs/design/fence.md:334
+A02	时间线	逗号多属性 transition	指定页有写法	A02.html:10 .bar transition 2400ms width linear 400ms, background-color 2400ms linear 400ms	各属性中点同时如预期。	docs/design/fence.md:334
+A03	时间线	cubic-bezier()	指定页有写法	A03.html:12 @keyframes split / 50% animation-timing-function cubic-bezier(.33, .33, .67, .67) | A02.html:11 .chip transition 400ms transform cubic-bezier(.25, .1, .25, 1)	按 25/50/75% 锁定并读几何。	docs/design/fence.md:334
+A03	时间线	多个 animation 简写	未见写法		两个名字分别动画不同通道，在同一时刻均生效。	docs/design/fence.md:334
+A03	时间线	animation-iteration-count: infinite/简写	其他编号页有写法	I03.html:10 .pending #meter-fill animation travel 1.6s linear infinite alternate	至少跨两个完整周期，查看读数与方向。	docs/design/fence.md:334
+A03	时间线	负 delay	指定页有写法	A03.html:10 .dot animation 1s linear -250ms 2 both paused travel | A03.html:17 .variant .dot animation-delay -750ms | A03.html:19 .loop animation-delay -1250ms	首帧已在中途，有固定参照线。	docs/design/fence.md:334
+T01	文本	单位为 px	指定页有写法	T01.html:5 .cell line-height 36px | T01.html:14 .absolute line-height 30px | T01.html:20 .reading line-height 26px	T01 改字号而固定行距不变。	crates/fence/src/value_check.rs:146
+T01	文本	无单位倍率	指定页有写法	T01.html:13 .relative line-height 1.5	T01 改字号后行距成比例。	crates/fence/src/value_check.rs:146
+T01	文本	字体回退列表	指定页有写法	T01.html:7 .mixed font-family Museum Sans, Museum Symbols | T01.html:8 .variant .mixed font-family Museum Symbols, Museum Sans | T01.html:9 .symbols font-family Museum Symbols, Museum Sans	T01 混合文本检查字形。	docs/design/fence.md:309
+T04	文本绘制	逗号多层 text-shadow	未见写法		两处不同颜色偏移同时可见。	crates/runtime/src/style/mapping.rs:2204
+A04	滤镜	不同滤镜顺序	未见写法		交换顺序后检查两块颜色是否按预期不同。	crates/runtime/src/style/color_filter.rs:49
+A04	滤镜	数值与百分比	指定页有写法	A04.html:19 .variant .plate filter grayscale(100%)	把 .5 与 50% 同位置采样比较。	crates/runtime/src/style/color_filter.rs:49
+P05	裁剪	像素单位 circle 或 polygon	未见写法		保持像素几何，缩放盒子；被裁角应穿透。	docs/design/fence.md:303
+P05	裁剪	非中心 circle at	未见写法		偏心圆与其可点击范围一起偏移。	docs/design/fence.md:303
+L01	盒模型	边距 auto	未见写法		在有余量的栏中左右边距自动吞下空白。	docs/design/fence.md:395
+L01	盒模型	边距百分比	未见写法		固定参照线，改变父宽后比较边距。	docs/design/fence.md:395
+L02	盒模型	flex 三值	指定页有写法	L02.html:13 .one flex 1 1 60px | L02.html:14 .two flex 0 1 70px | L02.html:15 .three flex 0 1 94px	L02 对比增长、收缩与基准尺寸。	docs/design/fence.md:405
+C03	作者模板	role=list > 非 template 的直接 role=listitem	未见写法		预置固定行与模板蓝图行对照。	docs/design/fence.md:584

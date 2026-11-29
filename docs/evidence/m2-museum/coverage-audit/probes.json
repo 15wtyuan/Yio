@@ -1,0 +1,571 @@
+{
+  "museum_commit": "635cb1f23d1bd72dc793da0f65e898484289440f",
+  "image_and_easing": {
+    "cli_sha256": "a397575b865dbd90c3dd328aa971d2d0af5379899c3a02c3fb6e4088750eccbe",
+    "asset_dimensions": [
+      12,
+      12
+    ],
+    "image_sizes": {
+      "no authored size": {
+        "browser_size": [
+          12,
+          12
+        ],
+        "native_size": [
+          12.0,
+          12.0
+        ],
+        "package_sha256": "bc4ac5edf636432fca3be88a944dfb34c75eedcbe8d4d9f918da1572a7460139",
+        "package_bytes": 7261,
+        "check": "passed",
+        "build": "passed"
+      },
+      "HTML attributes": {
+        "browser_size": [
+          111,
+          83
+        ],
+        "native_size": [
+          12.0,
+          12.0
+        ],
+        "package_sha256": "bc4ac5edf636432fca3be88a944dfb34c75eedcbe8d4d9f918da1572a7460139",
+        "package_bytes": 7261,
+        "check": "passed",
+        "build": "passed"
+      },
+      "CSS positive control": {
+        "browser_size": [
+          111,
+          83
+        ],
+        "native_size": [
+          111.0,
+          83.0
+        ],
+        "package_sha256": "848a42605c8d4cefb4ec85289d225c59231145eaf2355bc9ba3f1da287bfd166",
+        "package_bytes": 7261,
+        "check": "passed",
+        "build": "passed"
+      }
+    },
+    "author_easing": {
+      "quad-in": {
+        "browser_size": [
+          106.25,
+          10
+        ],
+        "native_size": [
+          106.25,
+          10.0
+        ],
+        "package_sha256": "6f649f2bfb2f15b363e8e4c6b45d64b7cad99ebf48743afbeb3b6d068f35632c",
+        "package_bytes": 7718,
+        "check": "passed",
+        "build": "passed"
+      },
+      "quad-out": {
+        "browser_size": [
+          143.75,
+          10
+        ],
+        "native_size": [
+          143.75,
+          10.0
+        ],
+        "package_sha256": "6b334f8765c1449e0ad7db61750cc6fa164ceb2d08e84ff702589367805c985e",
+        "package_bytes": 7720,
+        "check": "passed",
+        "build": "passed"
+      },
+      "quad-in-out": {
+        "browser_size": [
+          112.5,
+          10
+        ],
+        "native_size": [
+          112.5,
+          10.0
+        ],
+        "package_sha256": "dac2275d74a1af0b3979e3c9409c66b335e210fc2b1ef59954ed07898f993d98",
+        "package_bytes": 7726,
+        "check": "passed",
+        "build": "passed"
+      },
+      "cubic-in": {
+        "browser_size": [
+          101.562,
+          10
+        ],
+        "native_size": [
+          101.5625,
+          10.0
+        ],
+        "package_sha256": "976a8a3154921cf0ffe88bd08feacea52fb0d69c9426548599e9f9e17fb71579",
+        "package_bytes": 7720,
+        "check": "passed",
+        "build": "passed"
+      },
+      "cubic-out": {
+        "browser_size": [
+          157.812,
+          10
+        ],
+        "native_size": [
+          157.8125,
+          10.0
+        ],
+        "package_sha256": "b8ec8a8410159d4a497863d4cec28b60950ba358c9ef7e40be45fe937fabb565",
+        "package_bytes": 7722,
+        "check": "passed",
+        "build": "passed"
+      },
+      "cubic-in-out": {
+        "browser_size": [
+          106.25,
+          10
+        ],
+        "native_size": [
+          106.25,
+          10.0
+        ],
+        "package_sha256": "33e915eb44376c3d92c2fda9598d17c9ac024d43152a4df135f8a898bbed1344",
+        "package_bytes": 7728,
+        "check": "passed",
+        "build": "passed"
+      }
+    },
+    "asset": "tests/consumer/assets/moss.png",
+    "img_examples": [
+      "<img src=\"icons/moss.png\">",
+      "<img src=\"icons/moss.png\" width=\"111\" height=\"83\">",
+      "<img src=\"icons/moss.png\" style=\"width:111px;height:83px\">"
+    ]
+  },
+  "dynamic_attr_selectors": {
+    "status": "check + build passed",
+    "observed_widths_px": {
+      "class-only": {
+        "input": "",
+        "selector": "",
+        "browser": [
+          30,
+          100
+        ],
+        "native": [
+          30.0,
+          100.0
+        ]
+      },
+      "data-presence": {
+        "input": "data-rarity=\"gold\"",
+        "selector": "[data-rarity]",
+        "browser": [
+          30,
+          100
+        ],
+        "native": [
+          30.0,
+          30.0
+        ]
+      },
+      "data-equality": {
+        "input": "data-rarity=\"gold\"",
+        "selector": "[data-rarity=\"gold\"]",
+        "browser": [
+          30,
+          100
+        ],
+        "native": [
+          30.0,
+          30.0
+        ]
+      },
+      "dash-attribute": {
+        "input": "--tone=\"gold\"",
+        "selector": "[--tone=\"gold\"]",
+        "browser": [
+          30,
+          100
+        ],
+        "native": [
+          30.0,
+          30.0
+        ]
+      },
+      "aria-owner-value": {
+        "input": "aria-label=\"gold\"",
+        "selector": "[aria-label=\"gold\"]",
+        "browser": [
+          30,
+          100
+        ],
+        "native": [
+          30.0,
+          30.0
+        ]
+      },
+      "aria-pressed": {
+        "input": "aria-pressed=\"true\"",
+        "selector": "[aria-pressed=\"true\"]",
+        "browser": [
+          30,
+          100
+        ],
+        "native": [
+          30.0,
+          30.0
+        ]
+      }
+    },
+    "html": "<style>.plate { width:30px; height:12px; }.active .class-only { width:100px; }.active .data-presence[data-rarity] { width:100px; }.active .data-equality[data-rarity=\"gold\"] { width:100px; }.active .dash-attribute[--tone=\"gold\"] { width:100px; }.active .aria-owner-value[aria-label=\"gold\"] { width:100px; }.active .aria-pressed[aria-pressed=\"true\"] { width:100px; }</style><div id=\"toggle\" style=\"display:flex;flex-direction:column;align-items:flex-start\"><div id=\"class-only\" class=\"plate class-only\" ></div><div id=\"data-presence\" class=\"plate data-presence\" data-rarity=\"gold\"></div><div id=\"data-equality\" class=\"plate data-equality\" data-rarity=\"gold\"></div><div id=\"dash-attribute\" class=\"plate dash-attribute\" --tone=\"gold\"></div><div id=\"aria-owner-value\" class=\"plate aria-owner-value\" aria-label=\"gold\"></div><div id=\"aria-pressed\" class=\"plate aria-pressed\" aria-pressed=\"true\"></div></div>"
+  },
+  "controls": {
+    "pressed": {
+      "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>ARIA pressed comparison</title><style>\n.box { display:flex; flex-direction:row; gap:2px; }\n.chip { width:24px; height:24px; background-color:#102030; }\n.chip[aria-pressed=\"true\"] { background-color:#ee6644; }\n.active .chip[aria-pressed=\"true\"] { background-color:#4477dd; }\n</style></head><body>\n<div id=\"box\" class=\"box\"><button id=\"yes\" class=\"chip\" aria-pressed=\"true\"></button><button id=\"no\" class=\"chip\" aria-pressed=\"false\"></button><button id=\"base\" class=\"chip\"></button></div>\n</body></html>\n",
+      "chromium": {
+        "initial": [
+          "rgb(238, 102, 68)",
+          "rgb(16, 32, 48)",
+          "rgb(16, 32, 48)"
+        ],
+        "active": [
+          "rgb(68, 119, 221)",
+          "rgb(16, 32, 48)",
+          "rgb(16, 32, 48)"
+        ],
+        "restored": [
+          "rgb(238, 102, 68)",
+          "rgb(16, 32, 48)",
+          "rgb(16, 32, 48)"
+        ]
+      },
+      "rust_stage": [
+        "compiler diagnostics: []",
+        "initial: [\"#102030\", \"#102030\", \"#102030\"]",
+        "active: [\"#102030\", \"#102030\", \"#102030\"]",
+        "restored: [\"#102030\", \"#102030\", \"#102030\"]"
+      ]
+    },
+    "spinbutton": {
+      "html": "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Spinbutton readonly comparison</title><style>\n.field { width:60px; height:32px; color:#18382b; background-color:#edf2e7; font-size:20px; }\n</style></head><body><div class=\"pair\"><div class=\"field\" role=\"spinbutton\" id=\"locked\" aria-valuenow=\"2\" aria-valuemin=\"0\" aria-valuemax=\"6\" data-step=\"2\" aria-readonly=\"true\"></div><div class=\"field\" role=\"spinbutton\" id=\"editable\" aria-valuenow=\"2\" aria-valuemin=\"0\" aria-valuemax=\"6\" data-step=\"2\"></div></div></body></html>\n",
+      "chromium": {
+        "locked": {
+          "before": "2",
+          "after": "4",
+          "visible": "4"
+        },
+        "editable": {
+          "before": "2",
+          "after": "4",
+          "visible": "4"
+        }
+      },
+      "rust_stage": [
+        "compiler diagnostics: []",
+        "locked ArrowUp 2 -> 2",
+        "editable ArrowUp 2 -> 4"
+      ]
+    }
+  },
+  "cli_accepted": {
+    "checks": [
+      "check",
+      "build"
+    ],
+    "pages": {
+      "P04-percent": "<div style=\"width:120px;height:60px;border:4px solid transparent;border-image-source:url(icons/badge.png);border-image-slice:25% 12.5% 25% 12.5% fill\"></div>",
+      "L05-y": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { scroll-snap-align: center }</style><div style=\"display:flex\"><div style=\"height:30px;overflow-y:auto;scroll-snap-type:y mandatory\"><div id=\"subject\">标本</div></div></div>",
+      "I02-textarea": "<style>textarea{display:block;width:100px;height:42px;background-color:#ffffff;color:#233829;resize:none}</style><div><textarea readonly maxlength=\"4\" placeholder=\"简称\">约定</textarea><textarea disabled maxlength=\"4\">示例</textarea></div>",
+      "I02-input-disabled": "<style>input{width:100px;height:42px;background-color:#ffffff;color:#233829}</style><input type=\"text\" value=\"示例\" disabled>",
+      "P01-closest-side": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { background-image: radial-gradient(circle closest-side at 30% 60%,#80b6a0,#ffffff) }</style><div style=\"display:flex\"><div id=\"subject\">标本</div></div>",
+      "P01-closest-corner": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { background-image: radial-gradient(circle closest-corner at 30% 60%,#80b6a0,#ffffff) }</style><div style=\"display:flex\"><div id=\"subject\">标本</div></div>",
+      "P01-farthest-side": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { background-image: radial-gradient(circle farthest-side at 30% 60%,#80b6a0,#ffffff) }</style><div style=\"display:flex\"><div id=\"subject\">标本</div></div>",
+      "P01-farthest-corner": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { background-image: radial-gradient(circle farthest-corner at 30% 60%,#80b6a0,#ffffff) }</style><div style=\"display:flex\"><div id=\"subject\">标本</div></div>",
+      "I02-mask-disc": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { -webkit-text-security: disc }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>",
+      "I02-mask-circle": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { -webkit-text-security: circle }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>",
+      "I02-mask-square": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { -webkit-text-security: square }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>",
+      "I02-mask-none": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { -webkit-text-security: none }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>",
+      "I02-selection-color": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { selection-color: #80b6a0 }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>",
+      "I02-selection-background": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { selection-background: #80b6a0 }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>",
+      "I02-placeholder-color": "<style>@keyframes sample { from { opacity: .25 } to { opacity: 1 } }\ninput, textarea { border:1px solid #354e45; background-color:#ffffff; caret-color:#354e45 }\n#subject { placeholder-color: #80b6a0 }</style><div style=\"display:flex\"><input id=\"subject\" type=\"text\" value=\"标本\"></div>"
+    }
+  },
+  "museum_desktop": {
+    "chromium": "158.0.8127.37",
+    "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+    "museum_package_sha256": "0d02397d3d283c3055e6d85faceea237f39879d0eb423c0d38056e3ece2daf90",
+    "shared_cases": 28,
+    "steps_per_host": 279,
+    "probes_per_host": 552,
+    "catalog": [
+      "39 项",
+      "1 项",
+      "无匹配标本",
+      "1 项",
+      "39 项",
+      "5 项",
+      "39 项"
+    ],
+    "new_observations": {
+      "A04": [
+        {
+          "action": "read",
+          "probe": {
+            "id": "chip-original",
+            "at": [
+              70,
+              10
+            ],
+            "color": "4080c0"
+          },
+          "chromium": {
+            "color": "4080c0"
+          },
+          "godot": {
+            "color": "4080c0"
+          }
+        },
+        {
+          "action": "read",
+          "probe": {
+            "id": "chip-contrast",
+            "at": [
+              70,
+              10
+            ],
+            "color": [
+              "1e7ede",
+              "2282e2"
+            ]
+          },
+          "chromium": {
+            "color": "2080e0"
+          },
+          "godot": {
+            "color": "2080e1"
+          }
+        },
+        {
+          "action": "read",
+          "probe": {
+            "id": "chip-saturate",
+            "at": [
+              70,
+              10
+            ],
+            "color": [
+              "757575",
+              "797979"
+            ]
+          },
+          "chromium": {
+            "color": "777777"
+          },
+          "godot": {
+            "color": "777777"
+          }
+        },
+        {
+          "action": "read",
+          "probe": {
+            "id": "chip-hue",
+            "at": [
+              70,
+              10
+            ],
+            "color": [
+              "be5aac",
+              "c25eb0"
+            ]
+          },
+          "chromium": {
+            "color": "c05cae"
+          },
+          "godot": {
+            "color": "c05cae"
+          }
+        },
+        {
+          "action": "read",
+          "probe": {
+            "id": "chip-invert",
+            "at": [
+              70,
+              10
+            ],
+            "color": [
+              "bd7d3d",
+              "c18141"
+            ]
+          },
+          "chromium": {
+            "color": "bf7f3f"
+          },
+          "godot": {
+            "color": "bf7f3f"
+          }
+        },
+        {
+          "action": "read",
+          "probe": {
+            "id": "chip-sepia",
+            "at": [
+              70,
+              10
+            ],
+            "color": [
+              "9e8c6d",
+              "a29071"
+            ]
+          },
+          "chromium": {
+            "color": "a08e6f"
+          },
+          "godot": {
+            "color": "a08e6f"
+          }
+        }
+      ],
+      "I03": [
+        {
+          "action": "reset",
+          "probe": {
+            "id": "zero-fill",
+            "size": [
+              144,
+              12
+            ]
+          },
+          "chromium": {
+            "size": [
+              144,
+              12
+            ]
+          },
+          "godot": {
+            "size": [
+              144,
+              12
+            ]
+          }
+        },
+        {
+          "action": "reset",
+          "probe": {
+            "id": "offset-fill",
+            "size": [
+              48,
+              12
+            ]
+          },
+          "chromium": {
+            "size": [
+              48,
+              12
+            ]
+          },
+          "godot": {
+            "size": [
+              48,
+              12
+            ]
+          }
+        },
+        {
+          "action": "change-min",
+          "probe": {
+            "id": "offset-reading",
+            "text": "600 / 1000 · 起点 0"
+          },
+          "chromium": {
+            "text": "600 / 1000 · 起点 0"
+          },
+          "godot": {
+            "text": "600 / 1000 · 起点 0"
+          }
+        },
+        {
+          "action": "change-min",
+          "probe": {
+            "id": "offset-fill",
+            "size": [
+              144,
+              12
+            ]
+          },
+          "chromium": {
+            "size": [
+              144,
+              12
+            ]
+          },
+          "godot": {
+            "size": [
+              144,
+              12
+            ]
+          }
+        },
+        {
+          "action": "change-min",
+          "probe": {
+            "id": "zero-fill",
+            "size": [
+              144,
+              12
+            ]
+          },
+          "chromium": {
+            "size": [
+              144,
+              12
+            ]
+          },
+          "godot": {
+            "size": [
+              144,
+              12
+            ]
+          }
+        },
+        {
+          "action": "change-min",
+          "probe": {
+            "id": "offset-reading",
+            "text": "600 / 1000 · 起点 500"
+          },
+          "chromium": {
+            "text": "600 / 1000 · 起点 500"
+          },
+          "godot": {
+            "text": "600 / 1000 · 起点 500"
+          }
+        },
+        {
+          "action": "change-min",
+          "probe": {
+            "id": "offset-fill",
+            "size": [
+              48,
+              12
+            ]
+          },
+          "chromium": {
+            "size": [
+              48,
+              12
+            ]
+          },
+          "godot": {
+            "size": [
+              48,
+              12
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

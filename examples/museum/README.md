@@ -2,6 +2,8 @@
 
 这是 M2 的验收工作区，包含八类能力的 34 件标本和 5 项工程验收。浏览器、Godot 和 Android 使用同一套 HTML/CSS 与标本编号。每件标本的旧馆出处、操作和预期可在[设计清单](../../docs/design/m2-showcase.md)中查到。
 
+逐项覆盖表记录了目前在哪一页能看到相应写法、需要怎样操作，以及已复现的跨端差异。[标本覆盖与缺例](../../docs/evidence/m2-museum/coverage-audit/README.md)
+
 ## 怎么验
 
 1. 两端打开“能力目录”，选同一分类或搜索作者写法。搜 `border-image-slice` 可到 P04 验九宫格，搜 `dotted` 可到 E01 查构建反例。
