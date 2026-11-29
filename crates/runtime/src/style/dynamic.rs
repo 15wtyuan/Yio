@@ -383,11 +383,10 @@ fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
             .as_deref()
             .is_some_and(|v| scene.roles.slot_of(id, v).is_some()),
         ("data-slot", AttrOp::Exists) => scene.roles.get(id).is_some_and(|i| !i.slots.is_empty()),
-        ("type", AttrOp::Eq) if authored.is_none() => {
-            a.value
-                .as_deref()
-                .is_some_and(|v| type_matches_nodekind(scene, id, v))
-        }
+        ("type", AttrOp::Eq) if authored.is_none() => a
+            .value
+            .as_deref()
+            .is_some_and(|v| type_matches_nodekind(scene, id, v)),
         _ => matches_value(authored),
     }
 }
