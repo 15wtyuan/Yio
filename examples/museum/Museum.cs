@@ -66,6 +66,7 @@ public partial class Museum : Godot.Node
         }
         if (name == "I04") BindChoiceSpecimen();
         if (name == "I03") BindNumericSpecimen();
+        if (name == "I03_motion") BindMeterMotion();
         if (name == "C03") BindListSpecimen();
         if (name == "C03_static") BindStaticList();
         if (name == "C02") BindClones();

@@ -2,6 +2,41 @@ using Yio;
 
 public partial class Museum
 {
+    void BindMeterMotion()
+    {
+        var meter = page.Get<ProgressBar>("meter");
+        var fill = page.Get<Container>("fill");
+        var state = page.Get<TextElement>("motion-state");
+        var target = page.Get<TextElement>("motion-target");
+        bool outbound = false, returning = false;
+        void Animate(float value, float duration) {
+            meter.AnimateValue(value, duration);
+            target.TextContent = $"目标 {meter.Value:0}";
+        }
+        page.Get<Button>("run").Clicked += () => {
+            meter.Value = meter.Min;
+            outbound = true; returning = false;
+            state.TextContent = "向上限移动";
+            Animate(100, 1.2f);
+        };
+        page.Get<Button>("upper").Clicked += () => {
+            outbound = returning = false;
+            state.TextContent = "改往上限";
+            Animate(100, 0.45f);
+        };
+        updateSpecimen = _ => {
+            float width = fill.Geometry.WorldRect.Width;
+            if (outbound && width >= 96 && width < 240) {
+                outbound = false; returning = true;
+                state.TextContent = "越过四成，正在折返";
+                Animate(-100, 0.45f);
+            } else if (returning && width == 0) {
+                returning = false;
+                state.TextContent = "从中段折返，已到下限";
+            }
+        };
+    }
+
     void BindNumericSpecimen()
     {
         var slider = page.Get<Slider>("slider");

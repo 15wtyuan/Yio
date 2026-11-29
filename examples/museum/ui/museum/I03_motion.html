@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>I03 · 进度动画折返</title><link rel="stylesheet" href="museum.css"><style>
+.track { width:240px; height:24px; background-color:#49665a; }
+.fill { height:24px; background-color:#f4bd54; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-I03">返回数值与进度</button><span class="folio">输入与控件  /  I03</span></div>
+  <div class="intro"><div class="heading">进度动画折返</div><div class="caption">轨道从 −50 到 50。点击起跑，填充越过四成时自动把目标改到下限。</div></div>
+  <div class="work"><div id="meter" class="track" role="progressbar" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="-50"><div id="fill" class="fill" data-slot="fill"></div></div><span id="motion-state">等待起跑</span><span id="motion-target">目标 −50</span></div>
+  <div class="controls"><button id="run" class="action">起跑并中途折返</button><button id="upper" class="link">直接改往上限</button><button id="reset" class="link">复位</button></div>
+  <div class="notes"><div>折返从当前填充宽度开始。再次指定上限后应填满，越界目标按当前最小值和最大值截取。</div></div>
+</div></body></html>

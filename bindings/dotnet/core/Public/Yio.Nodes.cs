@@ -2566,10 +2566,9 @@ namespace Yio
         {
             ThrowIfDisposed();
             if (durationSec <= 0f) { Value = target; return; }
-            float max = GetControlMax();
-            if (max <= 0f) max = 1f;
+            float min = GetControlMin(), max = GetControlMax();
             _animFrom = GetControlValue();
-            _animTarget = Math.Max(0f, Math.Min(target, max));
+            _animTarget = Math.Clamp(target, Math.Min(min, max), Math.Max(min, max));
             _animElapsed = 0f;
             _animDuration = durationSec;
             if (!_animating)
