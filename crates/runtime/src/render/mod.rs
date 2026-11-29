@@ -460,7 +460,7 @@ pub fn build_render_nodes_cached(
             &mut nodes,
             &mut id_to_pos,
             &mut back_pairs,
-            true,
+            None,
             alpha,
             visible,
         );
@@ -584,7 +584,7 @@ pub fn build_render_nodes_cached(
                 &mut nodes,
                 &mut positions,
                 &mut Vec::new(),
-                true,
+                None,
                 item.opacity,
                 item.visible,
             );
@@ -712,6 +712,10 @@ pub(crate) fn bake_content_offset(
     off_x: f32,
     off_y: f32,
 ) {
+    for image in &mut layout.images {
+        image.x += off_x;
+        image.y += off_y;
+    }
     for line in &mut layout.lines {
         line.y += off_y;
         line.baseline += off_y;
@@ -1235,31 +1239,33 @@ fn render_one_node(
     nodes: &mut Vec<RenderNode>,
     id_to_pos: &mut std::collections::HashMap<NodeId, usize>,
     back_layer_pairs: &mut Vec<(u64, u64)>,
-    register_id_map: bool,
+    inline_box: Option<(Rect, crate::transform::Affine2)>,
     alpha: f32,
     visible: bool,
 ) {
     let anim = scene.anim.get(n.id);
-    let wm = scene
-        .world_transforms
-        .get(n.id.index())
-        .copied()
-        .unwrap_or(crate::transform::IDENTITY);
-    let rect = if crate::transform::is_pure_translation(&wm) {
-        crate::scene::node::Rect {
-            x: wm[4],
-            y: wm[5],
-            w: n.layout_rect.w,
-            h: n.layout_rect.h,
-        }
-    } else {
-        crate::scene::node::Rect {
-            x: 0.0,
-            y: 0.0,
-            w: n.layout_rect.w,
-            h: n.layout_rect.h,
-        }
-    };
+    let register_id_map = inline_box.is_none();
+    let (rect, wm) = inline_box.unwrap_or_else(|| {
+        let wm = scene
+            .world_transforms
+            .get(n.id.index())
+            .copied()
+            .unwrap_or(crate::transform::IDENTITY);
+        let (x, y) = if crate::transform::is_pure_translation(&wm) {
+            (wm[4], wm[5])
+        } else {
+            (0., 0.)
+        };
+        (
+            Rect {
+                x,
+                y,
+                w: n.layout_rect.w,
+                h: n.layout_rect.h,
+            },
+            wm,
+        )
+    });
     let rect = &rect;
     let node_id = n.id.0;
     let parent_id = n.parent.map(|p| p.0);
@@ -1428,6 +1434,35 @@ fn render_one_node(
                 }
                 if off_left != 0.0 || off_top != 0.0 {
                     bake_content_offset(&mut layout, off_left, off_top);
+                }
+                for image in &layout.images {
+                    let Some(child) = scene.get(image.source) else {
+                        continue;
+                    };
+                    let placed = Rect {
+                        x: rect.x + image.x,
+                        y: rect.y + image.y,
+                        w: image.w,
+                        h: image.h,
+                    };
+                    let opacity = scene
+                        .anim
+                        .get(child.id)
+                        .and_then(|a| a.opacity)
+                        .unwrap_or(child.style.opacity);
+                    render_one_node(
+                        scene,
+                        child,
+                        fonts,
+                        image_sizes,
+                        atlas,
+                        nodes,
+                        id_to_pos,
+                        back_layer_pairs,
+                        Some((placed, wm)),
+                        alpha * opacity,
+                        visible && !child.render_hidden,
+                    );
                 }
                 let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style);
                 push_text_meshes(

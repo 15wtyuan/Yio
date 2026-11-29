@@ -133,6 +133,7 @@ pub struct Line {
 /// 行内图片在内容区中的位置，已应用对齐。
 #[derive(Debug, Clone)]
 pub struct RichImagePlacement {
+    pub source: NodeId,
     pub src: String,
     pub x: f32,
     pub y: f32,
@@ -1028,14 +1029,26 @@ pub fn measure_rich_text(
         let line_ascent = font.ascent(line_size);
         let line_descent = font.descent(line_size);
         let line_gap = font.line_gap(line_size);
-        let h = strut_height(
+        let strut = strut_height(
             base_line_height,
             line_size,
             line_ascent,
             line_descent,
             line_gap,
         );
-        let baseline = (h + line_ascent - line_descent) / 2.0 - line_descent.abs();
+        let text_baseline = (strut + line_ascent - line_descent) / 2.0 - line_descent.abs();
+        // A baseline-aligned image extends the ascent; subsequent lines still need the text descent.
+        let baseline = line_toks.iter().fold(text_baseline, |above, &i| {
+            match runs[tokens[i].run_idx].kind {
+                crate::text::rich::RichKind::Image {
+                    h,
+                    valign: crate::text::rich::RichVAlign::Baseline,
+                    ..
+                } => above.max(h),
+                _ => above,
+            }
+        });
+        let h = baseline + (strut - text_baseline);
 
         if line_toks.is_empty() {
             out_lines.push(Line {
@@ -1128,6 +1141,7 @@ pub fn measure_rich_text(
                         _ => baseline - img_h,
                     };
                     out_images.push(RichImagePlacement {
+                        source: r.source,
                         src: src.clone(),
                         x: pen_x,
                         y: y + y_top,
@@ -3206,7 +3220,7 @@ mod tests {
             kind: RichKind::Image {
                 src: "icon".into(),
                 w: 20.0,
-                h: 16.0,
+                h: 48.0,
                 valign: crate::text::rich::RichVAlign::default(),
             },
             color: [1.0; 4],
@@ -3230,15 +3244,17 @@ mod tests {
         assert_eq!(lay.run_rects.len(), 1, "单个 image run → 1 rect");
         assert_eq!(lay.images.len(), 1, "前置：应有 1 个 image placement");
         let r = &lay.run_rects[0];
-        assert_eq!(r.source, NodeId(9), "image rect source = image run source");
+        assert_eq!(r.source, NodeId(9));
+        assert_eq!(lay.images[0].source, r.source);
+        assert!(lay.lines[0].height >= r.h && r.y >= 0.0);
         assert!(
             (r.w - 20.0).abs() < 0.01,
             "image rect w 应=20（got {}）",
             r.w
         );
         assert!(
-            (r.h - 16.0).abs() < 0.01,
-            "image rect h 应=16（got {}）",
+            (r.h - 48.0).abs() < 0.01,
+            "image rect h 应=48（got {}）",
             r.h
         );
         assert!(

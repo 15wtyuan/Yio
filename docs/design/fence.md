@@ -229,6 +229,8 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `button` | `disabled`（布尔属性 presence = true；映射运行时 disabled 态——点击抑制 / `:disabled` 伪类 / 指针不给手型，与运行时 disabled API 同一语义） |
 | `slot` | `name` |
 
+`<img width="96" height="48">` 的尺寸以 CSS 像素表示，两个属性都接受非负整数。只给一边时，另一边按资源原始比例计算。样式表或行内 CSS 可以逐轴覆盖属性，移除样式后恢复属性尺寸。带单位的长度和百分比写在 CSS 中。[HTML 尺寸属性](https://html.spec.whatwg.org/multipage/embedded-content-other.html#dimension-attributes)
+
 **语义限定内容属性**（按 resolve 后的控件语义放行，不按字面 tag）：`div role=option` 可带 `value`（镜像原生 `<option value>` 语义；运行时 `SelectedValue`/`OptionItem.Value` 优先取它，缺席回落该项文本）。普通 `div` 带 `value` 仍报 `FenceUnknownAttr`。
 
 控件初始值不走内容属性——role 驱动控件把初始值放 ARIA（`aria-valuenow`/`aria-checked`/...）或 `data-*`（`data-step`/`data-name`）里（见 §2.3；option 的 `value` 是例外，见上）。

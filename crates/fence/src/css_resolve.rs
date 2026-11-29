@@ -76,6 +76,29 @@ pub fn resolve_inline_styles_with_diags(
             }
         }
 
+        if el.tag == "img" {
+            // HTML 尺寸是低优先级的呈现提示，因此不设置 inline_declared。
+            let size = &mut styles[idx].taffy_style.size;
+            for (name, axis) in [("width", &mut size.width), ("height", &mut size.height)] {
+                let Some(attr) = el.attributes.iter().find(|a| a.name == name) else {
+                    continue;
+                };
+                let value = attr.value.trim_ascii();
+                if let Some(pixels) = value
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|_| value.bytes().all(|b| b.is_ascii_digit()))
+                {
+                    *axis = taffy::Dimension::length(pixels as f32);
+                } else {
+                    diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::FenceBadAttrValue,
+                        format!("<img {name}> expects a nonnegative integer in CSS pixels; use CSS {name} for lengths with units"),
+                        line_map.source_location(attr.span.start, file.to_string()),
+                    ));
+                }
+            }
+        }
         if el.attributes.iter().any(|a| a.name == "hidden")
             && !el
                 .attributes
@@ -286,6 +309,39 @@ fn resolve_for_test(tree: &IrTree) -> Vec<ResolvedStyle> {
 mod tests {
     use super::*;
     use crate::tree_builder::parse_html_to_ir;
+
+    #[test]
+    fn image_dimensions_are_overridable_presentation_hints() {
+        let (tree, _) = parse_html_to_ir(r#"<img width="0" height="42" style="height:21px">"#);
+        let style = &resolve_for_test(&tree)[tree.roots[0].0];
+        assert_eq!(style.taffy_style.size.width, taffy::Dimension::length(0.0));
+        assert_eq!(
+            style.taffy_style.size.height,
+            taffy::Dimension::length(21.0)
+        );
+        assert_eq!(
+            style.inline_declared,
+            yio_core::style::dynamic::INLINE_HEIGHT
+        );
+    }
+
+    #[test]
+    fn invalid_image_dimension_reports_the_attribute() {
+        for value in ["", "-2", "+2", "2.5", "12px", "50%", "auto", "4294967296"] {
+            let html = format!("<img\n width=\"{value}\">");
+            let (tree, _) = parse_html_to_ir(&html);
+            let (_, diagnostics) =
+                resolve_inline_styles_with_diags(&tree, "size.html", &LineMap::new(&html));
+            assert!(
+                diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagnosticCode::FenceBadAttrValue
+                        && d.message.contains("width")
+                        && d.location.line == 2),
+                "{value:?}: {diagnostics:?}"
+            );
+        }
+    }
 
     #[test]
     fn inline_style_applies_color() {

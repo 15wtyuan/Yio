@@ -44,14 +44,14 @@ pub fn compile_rich_runs(
             }
             NodeKind::Image => {
                 let src = scene.image_srcs.get(&id).cloned().unwrap_or_default();
-                let (w, h) = image_run_dims(image_sizes, &src);
+                let (w, h) = image_run_dims(image_sizes, &src, &node.style);
                 let image = RichKind::Image {
                     src: crate::scene::dynamic::image_draw_path(src, node.image_texture),
                     w,
                     h,
                     valign: RichVAlign::Baseline,
                 };
-                runs.push(run_from_style(&node.style, image, link.unwrap_or(id), link));
+                runs.push(run_from_style(&node.style, image, id, link));
             }
             NodeKind::TextElement | NodeKind::Link => {
                 let link = link.or((node.kind == NodeKind::Link).then_some(id));
@@ -97,12 +97,21 @@ fn run_from_style(
     }
 }
 
-fn image_run_dims(image_sizes: &ImageSizeTable, src: &str) -> (f32, f32) {
-    image_sizes
+fn image_run_dims(image_sizes: &ImageSizeTable, src: &str, style: &ResolvedStyle) -> (f32, f32) {
+    use taffy::style::ExpandedDimension::Length;
+    let (w, h) = image_sizes
         .get(src)
         .filter(|(w, h)| *w != 0 && *h != 0)
         .map(|&(w, h)| (w as f32, h as f32))
-        .unwrap_or((64.0, 64.0))
+        .unwrap_or((64.0, 64.0));
+    let ratio = style.taffy_style.aspect_ratio.unwrap_or(w / h);
+    let size = style.taffy_style.size;
+    match (size.width.expand(), size.height.expand()) {
+        (Length(width), Length(height)) => (width, height),
+        (Length(width), _) => (width, width / ratio),
+        (_, Length(height)) => (height * ratio, height),
+        _ => (w, h),
+    }
 }
 
 #[cfg(test)]
@@ -235,6 +244,19 @@ mod tests {
             _ => panic!("expected Image run"),
         }
         assert_eq!(runs[1].source, img, "Image run source=Image 自己");
+
+        scene.get_mut(img).unwrap().style.taffy_style.size.width = taffy::Dimension::length(64.);
+        let runs = compile_rich_runs(&scene, div, &sizes);
+        assert!(matches!(
+            runs[1].kind,
+            RichKind::Image { w: 64., h: 48., .. }
+        ));
+        scene.get_mut(img).unwrap().style.taffy_style.size.height = taffy::Dimension::length(20.);
+        let runs = compile_rich_runs(&scene, div, &sizes);
+        assert!(matches!(
+            runs[1].kind,
+            RichKind::Image { w: 64., h: 20., .. }
+        ));
     }
 
     // 标签间的纯空白也可能是两个词之间唯一的空格。
