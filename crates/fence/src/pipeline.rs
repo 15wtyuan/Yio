@@ -215,7 +215,9 @@ pub fn parse_template_with_css(
     ));
 
     diagnostics.extend(
-        crate::control_structure_check::check_tabpanel_author_hidden(&tree, file, &line_map),
+        crate::control_structure_check::check_tabpanel_author_hidden(
+            &tree, &display, file, &line_map,
+        ),
     );
 
     let referenced_sprites = extract_sprites(&tree);

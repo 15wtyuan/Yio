@@ -581,7 +581,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 `input`/`textarea`/`spinbutton`/`switch`/`radio`/`option`/`listitem`/`tab`/`tabpanel` 无必需子角色（不校验）。
 
-**tabpanel 不得手写内联 `display:none`**：TabList 运行时切面板 = 激活面板 unset inline display 回落作者样式（显隐所有权归控件，激活态布局归作者）——作者内联 `display:none` 烙进打包期 base_style 后 unset 清不掉，激活面板永久不可见（静默坏，无运行时症状）。非激活面板的初始隐藏由控件运行时首帧负责，作者不可（也无需）手写；手写即 `FenceTabpanelHiddenByAuthor` error。
+TabList 从首帧起隐藏未选中的面板。选中面板按作者指定的布局显示。若 `role="tabpanel"` 的 `hidden` 属性、样式表或行内声明最终使面板为 `display:none`，构建报 `FenceTabpanelHiddenByAuthor`。例如 `hidden style="display:flex"` 会在选中时得到 flex 布局。
 
 **直接子字面**：校验只看**直接子节点**，与 §2.2 结构字面对齐——把必需子角色嵌进 wrapper div（如 `slider > div.wrap > data-slot=thumb`）不算满足契约，仍报 error。唯一例外是 **`list` 的 template 蓝图模式**：数据驱动 ListView 把 item 蓝图写在 `<template>` 子节点里（运行时克隆产 slot），`role=list > template > role=listitem` 视同满足 list→listitem 契约（template 的首个元素子节点被当成 listitem 检查）。
 
@@ -632,7 +632,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 | `FencePageRuleProjectedOnly` | **warning**：页面侧纯类规则只可能命中 slot 投射内容。样式墙下页面规则不穿 host 边界，该规则运行时恒为死代码——给投影内容定样式写在组件 `<style>` 里 |
 | `FenceComponentRuleOutOfScope` | **warning**：组件 `<style>` 纯类规则在本组件样式宇宙（模板 + 本组件投影内容）外恒无命中——类名只出现在页面 host 外区域或其它组件的投影内容上（组件 CSS 不穿出 host）。跨文件证据版：类名在宇宙内可命中或全库不出现（运行时 `Classes.Add` 挂类）则静默，宁漏报不误报 |
 | `FenceSliderThumbPositioned` | **warning**：slider 滑块头（`data-slot="thumb"`）上声明非零定位（`top`/`right`/`bottom`/`left`/`margin` 族）。thumb 位移由控件按 value 全权驱动（水平位移 + 垂直居中，运行时逐帧归零其 inset/margin）——作者定位不生效且叠加双偏移（浏览器预览居中、运行时偏移）。标准写法 `left:0; top:0`（零值锚定）与尺寸/外观声明不受影响 |
-| `FenceTabpanelHiddenByAuthor` | `role="tabpanel"` 手写内联 `display:none`。TabList 激活面板靠 unset inline display 回落作者样式——作者内联 display:none 烙进 base_style 后清不掉，激活面板永久隐身（静默坏）。面板初始隐藏归控件运行时首帧，删掉声明即可（详见 §6.8） |
+| `FenceTabpanelHiddenByAuthor` | 作者样式或 `hidden` 属性使选中面板仍为 `display:none`。给面板设置可见的布局，TabList 会隐藏未选中项（见 §6.8）。 |
 
 #### 值域门（打包期 error，双路径统一）
 

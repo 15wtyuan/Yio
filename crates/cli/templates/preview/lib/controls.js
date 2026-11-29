@@ -301,8 +301,11 @@ function wireTabs() {
         const selected = tab === active;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
-        const panel = document.getElementById(tab.getAttribute('aria-controls'));
-        if (panel) panel.style.display = selected ? '' : 'none';
+        const scope = tab.closest('[data-yio-comp]') || document;
+        const id = tab.getAttribute('aria-controls');
+        const panel = [...scope.querySelectorAll('[id]')].find(node =>
+          node.id === id && (node.closest('[data-yio-comp]') || document) === scope);
+        if (panel) panel.toggleAttribute('data-yio-tab-inactive', !selected);
       }
     }
     for (const tab of tabs) {
