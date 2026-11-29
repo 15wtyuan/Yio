@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>L02 · 双轴对齐对照</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:column; gap:12px; }
+    .matrix { display:flex; flex-direction:row; flex-wrap:wrap; gap:12px; }
+    .cell { display:flex; flex-direction:column; gap:3px; font-size:15px; }
+    .main { display:flex; flex-direction:row; flex-wrap:nowrap; width:180px; height:20px; align-items:center; background-color:#364b59; }
+    .tile { height:12px; flex-grow:0; flex-shrink:0; }
+    .main .tile { flex-basis:24px; }
+    .tone-1 { background-color:#80b6a0; }
+    .tone-2 { background-color:#f0b43c; }
+    .tone-3 { background-color:#a9a5d1; }
+    .tone-4 { background-color:#ef896b; }
+    .cross { display:flex; flex-direction:row; flex-wrap:wrap; width:100px; height:72px; align-items:flex-start; background-color:#364b59; }
+    .cross .tile { flex-basis:50px; }
+    .main-start { justify-content:flex-start; }
+    .main-center { justify-content:center; }
+    .main-end { justify-content:flex-end; }
+    .main-between { justify-content:space-between; }
+    .main-around { justify-content:space-around; }
+    .main-even { justify-content:space-evenly; }
+    .cross-start { align-content:flex-start; }
+    .cross-center { align-content:center; }
+    .cross-end { align-content:flex-end; }
+    .cross-between { align-content:space-between; }
+    .cross-around { align-content:space-around; }
+    .cross-even { align-content:space-evenly; }
+    .cross-stretch { align-content:stretch; }
+    .self { display:flex; flex-direction:row; height:42px; gap:10px; align-items:stretch; background-color:#364b59; }
+    .self .tile { width:28px; }
+    .self .center { align-self:center; }
+    .self .end { align-self:flex-end; }
+    .self .stretch { align-self:stretch; height:auto; }
+    .baseline { display:flex; flex-direction:row; gap:8px; align-items:baseline; background-color:#edf2e7; color:#254238; }
+    .baseline .tall { font-size:26px; line-height:32px; }
+    .baseline .short { align-self:baseline; font-size:14px; line-height:18px; }
+    .variant .main { width:150px; }
+    .variant .cross { height:48px; }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-L02">返回 Flex</button><span class="folio">布局与适配 / L02</span></div>
+  <div class="intro"><div class="heading">双轴对齐对照</div><div class="caption">上排看三块色片怎样分配水平空间。下排看换成两行以后，剩余高度去了哪里。</div></div>
+  <div class="work"><div class="rack" id="sample">
+    <div class="work-label">主轴 · 24 px 色片 / 180 px 轨道</div>
+    <div class="matrix">
+      <div class="cell"><span>flex-start</span><div class="main main-start" id="main-start"><div class="tile tone-1" id="main-start-1"></div><div class="tile tone-2" id="main-start-2"></div><div class="tile tone-3" id="main-start-3"></div></div></div>
+      <div class="cell"><span>center</span><div class="main main-center" id="main-center"><div class="tile tone-1" id="main-center-1"></div><div class="tile tone-2" id="main-center-2"></div><div class="tile tone-3" id="main-center-3"></div></div></div>
+      <div class="cell"><span>flex-end</span><div class="main main-end" id="main-end"><div class="tile tone-1" id="main-end-1"></div><div class="tile tone-2" id="main-end-2"></div><div class="tile tone-3" id="main-end-3"></div></div></div>
+      <div class="cell"><span>space-between</span><div class="main main-between" id="main-between"><div class="tile tone-1" id="main-between-1"></div><div class="tile tone-2" id="main-between-2"></div><div class="tile tone-3" id="main-between-3"></div></div></div>
+      <div class="cell"><span>space-around</span><div class="main main-around" id="main-around"><div class="tile tone-1" id="main-around-1"></div><div class="tile tone-2" id="main-around-2"></div><div class="tile tone-3" id="main-around-3"></div></div></div>
+      <div class="cell"><span>space-evenly</span><div class="main main-even" id="main-even"><div class="tile tone-1" id="main-even-1"></div><div class="tile tone-2" id="main-even-2"></div><div class="tile tone-3" id="main-even-3"></div></div></div>
+    </div>
+    <div class="work-label">多行交叉轴 · 每行两块 / 每块高 12 px</div>
+    <div class="matrix">
+      <div class="cell"><span>flex-start</span><div class="cross cross-start" id="cross-start"><div class="tile tone-1" id="cross-start-1"></div><div class="tile tone-2" id="cross-start-2"></div><div class="tile tone-3" id="cross-start-3"></div><div class="tile tone-4" id="cross-start-4"></div></div></div>
+      <div class="cell"><span>center</span><div class="cross cross-center" id="cross-center"><div class="tile tone-1" id="cross-center-1"></div><div class="tile tone-2" id="cross-center-2"></div><div class="tile tone-3" id="cross-center-3"></div><div class="tile tone-4" id="cross-center-4"></div></div></div>
+      <div class="cell"><span>flex-end</span><div class="cross cross-end" id="cross-end"><div class="tile tone-1" id="cross-end-1"></div><div class="tile tone-2" id="cross-end-2"></div><div class="tile tone-3" id="cross-end-3"></div><div class="tile tone-4" id="cross-end-4"></div></div></div>
+      <div class="cell"><span>space-between</span><div class="cross cross-between" id="cross-between"><div class="tile tone-1" id="cross-between-1"></div><div class="tile tone-2" id="cross-between-2"></div><div class="tile tone-3" id="cross-between-3"></div><div class="tile tone-4" id="cross-between-4"></div></div></div>
+      <div class="cell"><span>space-around</span><div class="cross cross-around" id="cross-around"><div class="tile tone-1" id="cross-around-1"></div><div class="tile tone-2" id="cross-around-2"></div><div class="tile tone-3" id="cross-around-3"></div><div class="tile tone-4" id="cross-around-4"></div></div></div>
+      <div class="cell"><span>space-evenly</span><div class="cross cross-even" id="cross-even"><div class="tile tone-1" id="cross-even-1"></div><div class="tile tone-2" id="cross-even-2"></div><div class="tile tone-3" id="cross-even-3"></div><div class="tile tone-4" id="cross-even-4"></div></div></div>
+      <div class="cell"><span>stretch</span><div class="cross cross-stretch" id="cross-stretch"><div class="tile tone-1" id="cross-stretch-1"></div><div class="tile tone-2" id="cross-stretch-2"></div><div class="tile tone-3" id="cross-stretch-3"></div><div class="tile tone-4" id="cross-stretch-4"></div></div></div>
+    </div>
+    <div class="work-label">子项覆盖 · 居中 / 靠底 / 拉伸</div>
+    <div class="self" id="self"><div class="tile tone-1 center" id="self-center"></div><div class="tile tone-2 end" id="self-end"></div><div class="tile tone-3 stretch" id="self-stretch"></div></div>
+    <div class="baseline" id="baseline"><span class="tall" id="tall">H</span><span class="short" id="short">H</span></div>
+  </div></div>
+  <div class="controls"><button id="variant" class="action">收窄轨道 / 降低行区</button><button id="reset" class="link">复位</button></div>
+  <div class="notes"><div>比较第一个绿块的起点、第三个紫块的位置和两块之间的空隙。两个 H 字号不同，字脚应在同一条线上。</div><div class="source">ui/museum/L02_axes.html</div></div>
+</div></body></html>

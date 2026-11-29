@@ -6,7 +6,8 @@ use crate::text::{
     rich::RichRun,
 };
 use taffy::prelude::*;
-use taffy::tree::{LayoutInput, LayoutOutput};
+use taffy::tree::{Baselines, LayoutInput, LayoutOutput};
+use taffy::util::ResolveOrZero;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Content {
@@ -28,6 +29,7 @@ pub(super) struct Paragraph {
     align: TextAlign,
     wrap: WrapControl,
     inset: f32,
+    center_vertically: bool,
     ellipsis: Option<layout::Ellipsis>,
 }
 
@@ -206,6 +208,7 @@ pub(super) fn content(
         content,
         wrap,
         inset,
+        center_vertically: node.kind == NodeKind::TextField,
         family: style.font_family.clone(),
         ellipsis: layout::Ellipsis::from_style(style),
         line_height: style.effective_line_height(),
@@ -271,7 +274,9 @@ impl Measurements {
             }
             Some(Intrinsic::Text(text)) => {
                 let stack = fonts.stack_for(text.family.as_deref());
-                taffy::compute_leaf_layout(
+                let mut baselines = Baselines::NONE;
+                let mut text_height = 0.0;
+                let mut output = taffy::compute_leaf_layout(
                     input,
                     style,
                     |_, _| 0.0,
@@ -296,6 +301,9 @@ impl Measurements {
                             *entry = Some((hash, text.measure(&stack, width)));
                         }
                         let layout = &entry.as_ref().unwrap().1;
+                        baselines.first = layout.lines.first().map(|line| line.baseline);
+                        baselines.last = layout.lines.last().map(|line| line.baseline);
+                        text_height = layout.text_height;
                         // Taffy can probe multiple widths. Painting needs the final constrained measurement.
                         if !self.measured[index] || known.width.is_some() {
                             let mut painted = layout.clone();
@@ -311,7 +319,22 @@ impl Measurements {
                             height: layout.text_height,
                         }
                     },
-                )
+                );
+                let edge = |length: LengthPercentage| {
+                    length.resolve_or_zero(input.parent_size.width, |_, _| 0.0)
+                };
+                let top = edge(style.padding.top) + edge(style.border.top);
+                let offset = if text.center_vertically {
+                    let bottom = edge(style.padding.bottom) + edge(style.border.bottom);
+                    top + ((output.size.height - top - bottom - text_height) * 0.5).max(0.0)
+                } else {
+                    top
+                };
+                output.baselines = Baselines {
+                    first: baselines.first.map(|y| y + offset),
+                    last: baselines.last.map(|y| y + offset),
+                };
+                output
             }
             None => taffy::compute_leaf_layout(input, style, |_, _| 0.0, |_, _| Size::ZERO),
         }

@@ -16,6 +16,15 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
     assert box, (specimen, step, name, "no visible ink")
     result["inkBounds"] = list(box)
     params = probe["ink"]
+    if "baselineWith" in params:
+        other = params["baselineWith"]
+        reference = next(row for check, row in zip(cases[specimen][step]["checks"], results[specimen][step], strict=True) if check["id"] == other)
+        reference_box = mask_at(step, other).getbbox()
+        assert reference_box, (specimen, step, other, "no visible ink")
+        bottom = round(result["inkRect"][1]) + box[3]
+        reference_bottom = round(reference["inkRect"][1]) + reference_box[3]
+        result["inkBottomDelta"] = bottom - reference_bottom
+        assert abs(bottom - reference_bottom) <= 1, (specimen, step, name, "glyph baseline", bottom, reference_bottom)
     if "paint" in params:
         def color_crop(index, node):
             checks = cases[specimen][index]["checks"]
