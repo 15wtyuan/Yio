@@ -1,4 +1,5 @@
 import io
+from pathlib import Path
 from PIL import Image
 
 
@@ -10,14 +11,25 @@ def probe_node(page, probe):
     return scope.locator("#" + probe["id"])
 
 
+def wait_for_controls(page, modules):
+    page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
+    for path in modules:
+        # A dynamic simulation import can still be pending after the document load event.
+        page.wait_for_function("src => performance.getEntriesByName(new URL(src, location.href).href).length > 0", arg=path)
+        page.evaluate("src => import(new URL(src, location.href).href).then(() => undefined)", path)
+
+
 def browser_cases(page, home, cases, evidence):
     results = {}
+    museum = Path(__file__).resolve().parents[2] / "examples/museum/ui/museum"
     for specimen, steps in cases.items():
         page.goto(home, wait_until="networkidle")
-        page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
+        page.wait_for_function("document.getElementById('matches')?.textContent.length > 0")
         page.locator("#group-" + specimen[0]).click()
         with page.expect_navigation(wait_until="networkidle"):
             page.locator("#open-" + specimen).click()
+        modules = [path for path in (f"preview/pages/{specimen}.js", f"{specimen}.preview.js") if (museum / path).is_file()]
+        wait_for_controls(page, modules)
         touch = None
         states = []
         for step in steps:
@@ -48,6 +60,7 @@ def browser_cases(page, home, cases, evidence):
                 if step["click"] == "reset":
                     with page.expect_navigation(wait_until="networkidle"):
                         button.click()
+                    wait_for_controls(page, modules)
                 else:
                     button.click()
             if "key" in step:
