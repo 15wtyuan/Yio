@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>C02 · 帧与调度</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .readings { display:flex; flex-direction:row; flex-wrap:wrap; gap:12px; }
+  .bar { width:64px; height:12px; background-color:#80b6a0; }
+  .bar.wide { width:128px; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-C02">返回模板</button><span class="folio">组件与动态数据 / C02</span></div>
+  <div class="intro"><div class="heading">帧与调度</div><div class="caption">暂停逐帧回调，读取计数，再观察延时与布局完成时机。</div></div>
+  <div class="work">
+    <div class="readings"><span id="clock-state">逐帧订阅中</span><span id="elapsed">未读取</span><span id="elapsed-change">未比较</span></div>
+    <div class="readings"><span id="countdown">倒数未开始</span><span id="next-frame">下一帧未安排</span></div>
+    <div class="bar" id="bar"></div><span id="measured">初始宽 64 px</span>
+  </div>
+  <div class="controls"><button class="action" id="read-clock">读取计数</button><button class="link" id="pause-clock">暂停 / 继续</button><button class="link" id="start-timer">倒数三拍</button></div>
+  <div class="controls"><button class="link" id="queue-frame">安排下一帧</button><button class="link" id="measure-bar">变宽并测量</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>暂停后连续读取两次，计数应保持相同。每轮倒数只结算一次；布局完成后读到的宽度应与色条一致。</div><div class="source">ui/museum/C02_clock.html · MuseumSchedule.cs</div></div>
+</div></body></html>

@@ -1,0 +1,15 @@
+[
+  {"checks":[{"id":"clock-state","text":"逐帧订阅中"},{"id":"countdown","text":"倒数未开始"},{"id":"bar","size":[64,12]}]},
+  {"click":"read-clock","checks":[{"id":"elapsed-change","text":"比上次增加"}]},
+  {"click":"pause-clock","checks":[{"id":"clock-state","text":"逐帧订阅已停"}]},
+  {"click":"read-clock","checks":[]},
+  {"click":"read-clock","wait_ms":120,"checks":[{"id":"elapsed-change","text":"与上次相同"}]},
+  {"click":"pause-clock","checks":[{"id":"clock-state","text":"逐帧订阅中"}]},
+  {"click":"read-clock","checks":[{"id":"elapsed-change","text":"比上次增加"}]},
+  {"click":"queue-frame","checks":[{"id":"next-frame","text":"下一帧已执行 1 次"}]},
+  {"click":"measure-bar","checks":[{"id":"bar","size":[128,12]},{"id":"measured","text":"布局完成 128 px"}]},
+  {"click":"measure-bar","checks":[{"id":"bar","size":[64,12]},{"id":"measured","text":"布局完成 64 px"}]},
+  {"click":"start-timer","wait_ms":700,"checks":[{"id":"countdown","text":"倒数结束 1 次"},{"id":"next-frame","text":"下一帧已执行 1 次"}]},
+  {"wait_ms":150,"checks":[{"id":"countdown","text":"倒数结束 1 次"}]},
+  {"click":"start-timer","wait_ms":700,"checks":[{"id":"countdown","text":"倒数结束 2 次"}]}
+]

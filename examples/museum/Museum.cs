@@ -61,6 +61,7 @@ public partial class Museum : Godot.Node
         if (name == "C03") BindListSpecimen();
         if (name == "C02") BindClones();
         if (name == "C02_order") BindRowOrder();
+        if (name == "C02_clock") BindSchedule();
         if (name == "H01") BindStageSpecimen();
         if (name == "H02") BindProjectionSpecimen();
         if (name == "H03") BindShaderSpecimen();
