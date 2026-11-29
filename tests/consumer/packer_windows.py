@@ -33,6 +33,7 @@ kernel.CloseHandle.argtypes = [wintypes.HANDLE]
 u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
 u.FindWindowExW.restype = wintypes.HWND
 u.GetFocus.restype = wintypes.HWND
+u.GetKeyState.restype = ctypes.c_short
 input_methods = set()
 
 def until(get, description, seconds=18):
@@ -83,16 +84,20 @@ def window_key(hwnd, vk, ctrl):
         if not u.GetKeyboardState(state):
             raise RuntimeError("Could not read the packer's keyboard state")
         keys = (ctypes.c_ubyte * 256).from_buffer_copy(state)
-        keys[0x11] = 0x80 if ctrl else 0
+        # Tk binds lowercase Ctrl+d/s/b. Clear Shift, Ctrl, Alt and Caps Lock only in this input queue.
+        for modifier in (0x10, 0x11, 0x12, 0x14, *range(0xA0, 0xA6)):
+            keys[modifier] = 0
+        if ctrl:
+            keys[0x11] = keys[0xA2] = 0x80
         u.SetKeyboardState(keys)
         target = u.GetFocus() or u.FindWindowExW(hwnd, None, "TkChild", None) or hwnd
         if u.GetWindowThreadProcessId(target, None) != thread:
             target = hwnd
         scan = u.MapVirtualKeyW(vk, 0) << 16
         u.PostMessageW(target, 0x0100, vk, scan | 1)
-        time.sleep(.08)
+        time.sleep(.11)
         u.PostMessageW(target, 0x0101, vk, scan | 0xc0000001)
-        time.sleep(.05)
+        time.sleep(.08)
     finally:
         u.SetKeyboardState(state)
         u.AttachThreadInput(caller, thread, False)
@@ -101,7 +106,7 @@ def window_key(hwnd, vk, ctrl):
 def key(hwnd, vk, ctrl=False):
     if u.GetForegroundWindow() != hwnd:
         u.SetForegroundWindow(hwnd)
-    if u.GetForegroundWindow() != hwnd:
+    if u.GetForegroundWindow() != hwnd or u.GetKeyState(0x14) & 1:
         input_methods.add("window messages")
         window_key(hwnd, vk, ctrl)
         return
@@ -180,9 +185,12 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
         key(hwnd,0x74)
         focus_design_width(hwnd)
         ImageGrab.grab(window=hwnd).save(evidence/"desktop.png")
+        recent = Path(json.loads((root/"recent.json").read_text(encoding="utf-8"))[0])
+        same_workspace = recent.samefile(game)
+        assert same_workspace, (recent, game)
         report={"input":sorted(input_methods),"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
                 "matchingFiles":len(gui),"before":before["samples"][0]["pixel"],"after":after["samples"][0]["pixel"],
-                "font":after["font"],"recent":Path(json.loads((root/"recent.json").read_text(encoding="utf-8"))[0]) == game}
+                "font":after["font"],"recent":same_workspace,"recentPaths":{"saved":str(recent),"opened":str(game)}}
         (evidence/"desktop.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("YIO_DESKTOP_OK",report)
     finally:
