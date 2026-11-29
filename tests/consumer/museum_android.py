@@ -267,9 +267,11 @@ def main():
                     b=rect(id_)
                     height=design_height
                     center=b["y"]+b["height"]/2
-                    if 1 <= center < height-1:
+                    if b["height"] >= height and 1 <= center < height-1:
                         return
-                    bottom=center>=height
+                    if b["y"] >= 0 and b["y"] + b["height"] <= height:
+                        return
+                    bottom = center >= height / 2
                     page.locator(".sheet").evaluate("(sheet,bottom)=>{sheet.scrollTop=bottom?sheet.scrollHeight:0}",bottom)
                     start,end=(height*.74,height*.25) if bottom else (height*.25,height*.74)
                     for _ in range(2):
@@ -279,7 +281,7 @@ def main():
                 def tap(id_):
                     if id_.startswith("open-") and id_ != "open-home":
                         group = "group-" + id_[5]
-                        if page.locator("#" + group).count():
+                        if page.locator("#" + group + ":not(.chosen)").count():
                             tap(group)
                     reveal(id_)
                     b = rect(id_)
@@ -290,9 +292,12 @@ def main():
                     if id_.startswith("open-"):
                         page.wait_for_url("**/" + id_[5:] + ".html")
                         page.wait_for_load_state("networkidle")
+                        if id_ == "open-home":
+                            page.wait_for_function("document.getElementById('matches')?.textContent.length > 0")
                     page.evaluate("document.fonts.ready")
                     if id_.startswith("group-"):
-                        sample=point(b["x"]+4,b["y"]+4)
+                        selected = rect(id_)
+                        sample = point(selected["x"] + 4, selected["y"] + 4)
                         capture("filter-"+id_[-1],lambda f:rgb(f,sample)=="285840")
                     elif id_.startswith("open-") and id_ != "open-home":
                         back=rect("open-home")
