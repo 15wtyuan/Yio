@@ -2,7 +2,8 @@
   {"checks":[
     {"id":"narrow-ref","ink":{}},{"id":"narrow","ink":{"same":"narrow-ref"},"size":[40,112]},
     {"id":"wide-ref","ink":{}},{"id":"wide","ink":{"same":"wide-ref"},"size":[60,56]},
-    {"id":"clipped","ellipsis":false},{"id":"preserved","size":[60,56]}
+    {"id":"bracket-ref","ink":{}},{"id":"bracket","ink":{"same":"bracket-ref"},"size":[40,56]},
+    {"id":"clipped","ellipsis":false},{"id":"preserved","size":[60,56]},{"id":"no-soft","size":[60,56]}
   ]},
   {"click":"variant","checks":[{"id":"clipped","ellipsis":true}]}
 ]
