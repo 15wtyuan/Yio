@@ -1,0 +1,10 @@
+[
+  {"checks":[
+    {"id":"one","relative":"frame-one","pos":[8,8],"size":[184,52]},
+    {"id":"two","relative":"frame-two","pos":[18,6],"size":[164,56]},
+    {"id":"three","relative":"frame-three","pos":[16,4],"size":[168,54]}]},
+  {"click":"variant","checks":[
+    {"id":"one","relative":"frame-one","pos":[8,8],"size":[244,62]},
+    {"id":"two","relative":"frame-two","pos":[18,6],"size":[224,66]},
+    {"id":"three","relative":"frame-three","pos":[16,4],"size":[228,64]}]}
+]
