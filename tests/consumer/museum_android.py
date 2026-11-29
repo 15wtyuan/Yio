@@ -33,6 +33,7 @@ from museum_android_layout import (
     transition_checks,
 )
 from museum_android_ime import pinyin_checks
+from museum_android_followup import followup_checks, number_keyboard_checks
 
 
 def counter_templates(font):
@@ -83,6 +84,9 @@ def main():
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial", required=True)
+    parser.add_argument("--followup", action="store_true", help="Check the three parity fixes through the installed museum.")
+    parser.add_argument("--ime-panel-only", action="store_true",
+                        help="Run just I03 and require a visible, nonempty Android keyboard window.")
     parser.add_argument(
         "--installed", action="store_true", help="Reuse the installed APK after verifying its SHA-256."
     )
@@ -177,6 +181,14 @@ def main():
         pids.append(adb("shell", "pidof", "org.yio.museum"))
         return result
 
+    def check_runtime_log():
+        logs = "\n".join(adb("logcat", "-d", "--pid", pid, "-s", "godot", "Godot", "AndroidRuntime")
+                         for pid in dict.fromkeys(pids))
+        (args.evidence / "godot.log").write_text(logs, encoding="utf-8")
+        if "OnGodotMainLoopStarted" not in logs or "ERROR:" in logs or "FATAL EXCEPTION" in logs:
+            raise AssertionError("Android runtime errors, see godot.log")
+        return logs
+
     def screen():
         command = ["exec-out", "screencap", "-p"]
         try:
@@ -201,15 +213,14 @@ def main():
 
     with args.apk.open("rb") as package:
         apk_sha256 = hashlib.file_digest(package, "sha256").hexdigest()
-    if args.installed:
-        paths = adb("shell", "pm", "path", "org.yio.museum").splitlines()
-        if len(paths) != 1 or not paths[0].startswith("package:"):
-            raise AssertionError("Expected the installed, single-APK museum package")
-        checksum = adb("shell", "sha256sum", paths[0].removeprefix("package:")).split()
-        if not checksum or checksum[0] != apk_sha256:
-            raise AssertionError("Installed museum APK SHA-256 differs from the supplied file")
-    else:
+    if not args.installed:
         print(adb("install", "-r", args.apk))
+    paths = adb("shell", "pm", "path", "org.yio.museum").splitlines()
+    if len(paths) != 1 or not paths[0].startswith("package:"):
+        raise AssertionError("Expected the installed, single-APK museum package")
+    checksum = adb("shell", "sha256sum", paths[0].removeprefix("package:")).split()
+    if not checksum or checksum[0] != apk_sha256:
+        raise AssertionError("Installed museum APK SHA-256 differs from the supplied file")
     print(cold_start())
     # Both colors appear on the catalog. The full-bleed paper also locates the app inside system letterboxing.
     home = capture("home", lambda frame: color_bounds(frame, "#dfe4d8") and color_bounds(frame, "#f0eee6"), timeout=60)
@@ -284,9 +295,27 @@ def main():
                         sample=point(b["x"]+4,b["y"]+4)
                         capture("filter-"+id_[-1],lambda f:rgb(f,sample)=="285840")
                     elif id_.startswith("open-") and id_ != "open-home":
-                        back=rect("open-home")
+                        parent = id_[5:].partition("_")[0] if "_" in id_ else "home"
+                        back=rect("open-" + parent)
                         edge=point(back["x"] + .5, back["y"] + .5)
                         capture("opened-"+id_[5:],lambda f:rgb(f,edge)=="8a9d8c")
+
+                def capture_home():
+                    assert page.url.endswith("/home.html")
+                    tile = rect("group-I")
+                    probe = point(tile["x"] + 4, tile["y"] + 4)
+                    capture("home-final", lambda f: rgb(f, probe) == "dfe4d8" and rgb(f, point(5, 5)) == "f0eee6")
+
+                if args.ime_panel_only:
+                    result = number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=True)
+                    capture_home()
+                    check_runtime_log()
+                    report = {"serial": args.serial, "model": adb("shell", "getprop", "ro.product.model"),
+                              "api": adb("shell", "getprop", "ro.build.version.sdk"), "viewport": viewport_size,
+                              "apkSha256": apk_sha256, "installedApkSha256": checksum[0], "I03": result}
+                    (args.evidence / "I03-keyboard.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+                    browser.close()
+                    return
 
                 tap("open-S02")
                 observed = {}
@@ -314,6 +343,15 @@ def main():
                 for state in ("initial", "wide", "tall", "filled", "empty", "reset"):
                     if state != "initial":
                         tap("reset" if state == "reset" else "toggle-" + ("filled" if state == "empty" else state))
+                    if state == "reset":
+                        sample = rect("sample")
+                        label = rect("readout")
+                        w, h = desktop[state]["size"]
+                        corner = point(sample["x"] + w - 2, sample["y"] + h - 2)
+                        region = (*point(label["x"] - 3, label["y"] - 3),
+                                  *point(label["x"] + label["width"] + 3, label["y"] + label["height"] + 3))
+                        capture("P04-reset-ready", lambda f: rgb(f, corner) == desktop[state]["colors"][3]
+                                and read_counter(f.crop(region), templates) == "0")
                     tap("count")
                     b = rect("sample")
                     w, h = desktop[state]["size"]
@@ -406,8 +444,30 @@ def main():
                                 row["maxChannelDifference"][key] = worst
                         shader[state] = row
                     check_shader(shader)
+                    if args.followup:
+                        def source_points():
+                            box = rect("mask-a")
+                            return [(box["x"] + x, box["y"] + 50) for x in (30, 120)]
+
+                        rebound = [rgb(frame, point(x, y)) for x, y in source_points()]
+                        for name, expected in (("source", ["4080c0", "f4bd54"]), ("source-restored", rebound)):
+                            tap("shader-source")
+                            reveal("mask-a")
+                            page.evaluate("Promise.all(Array.from(document.images, i => i.decode()))")
+                            coords = source_points()
+                            probes = [point(x, y) for x, y in coords]
+                            other = rect("mask-b")
+                            with Image.open(io.BytesIO(page.screenshot())) as browser_frame:
+                                browser_rgb = browser_frame.convert("RGB")
+                                reference_colors = [rgb(browser_rgb, (int(x), int(y))) for x, y in coords]
+                            assert reference_colors == expected, (name, reference_colors, expected)
+                            frame = capture("H03-" + name, lambda f: [rgb(f, p) for p in probes] == expected
+                                            and colors(f, other) == reference["rebound"]["b"])
+                            shader[name] = {"a": [rgb(frame, p) for p in probes], "b": colors(frame, other)}
                     tap("open-home")
                 extra = {}
+                if args.followup:
+                    extra["followup"] = followup_checks(tap, reveal, rect, point, capture, rgb, adb, page)
                 if args.layout:
                     tap("open-E04")
                     current = reading("MUSEUM_DEVICE ", lambda row: row["marker"] == 0)
@@ -647,17 +707,13 @@ def main():
                     extra["E05"] = profile
                     screen().save(args.evidence / "E05-profile.png")
                     tap("open-home")
+                if args.followup:
+                    capture_home()
                 browser.close()
         finally:
             (args.evidence / "touches.json").write_text(json.dumps(touches, indent=2) + "\n", encoding="utf-8")
             yio("preview", "--stop")
-    logs = "\n".join(
-        adb("logcat", "-d", "--pid", pid, "-s", "godot", "Godot", "AndroidRuntime")
-        for pid in dict.fromkeys(pids)
-    )
-    (args.evidence / "godot.log").write_text(logs, encoding="utf-8")
-    if "OnGodotMainLoopStarted" not in logs or "ERROR:" in logs or "FATAL EXCEPTION" in logs:
-        raise AssertionError("Android runtime errors, see godot.log")
+    logs = check_runtime_log()
     installed = adb("shell", "dumpsys", "package", "org.yio.museum")
     version_code, min_sdk, target_sdk = re.search(
         r"versionCode=(\d+) minSdk=(\d+) targetSdk=(\d+)", installed
@@ -667,11 +723,13 @@ def main():
     gpu = next(
         (line.partition("Using Device: ")[2] for line in logs.splitlines() if "Using Device: " in line), ""
     )
-    is_emulator = (
-        adb("shell", "getprop", "ro.kernel.qemu") == "1" or adb("shell", "getprop", "ro.boot.qemu") == "1"
+    hypervisor = adb("shell", "getprop", "ro.build.hv.platform")
+    is_emulator = hypervisor == "vbox" or any(
+        adb("shell", "getprop", name) == "1" for name in ("ro.kernel.qemu", "ro.boot.qemu")
     )
     report = {
         "apkSha256": apk_sha256,
+        "installedApkSha256": checksum[0],
         "package": {
             "name": "org.yio.museum",
             "versionName": version_name,
@@ -697,6 +755,8 @@ def main():
     }
     if shader:
         report["H03"] = shader
+    if hypervisor:
+        report["hypervisor"] = hypervisor
     (args.evidence / "android.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
 
