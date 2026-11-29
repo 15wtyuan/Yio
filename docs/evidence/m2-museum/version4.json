@@ -1,0 +1,221 @@
+{
+  "androidRuntimeRevision": "b721afb80cad00d75094400ed79ae691151f1aba",
+  "desktopWorkbenchRevision": "9209e263d24c8231f62e1d0da9235c9beb2161eb",
+  "testRevision": "cff1a9302f9e1f3c4e9418a6642a0be276ec0e19",
+  "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "platforms": {
+    "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+    "chromium": "158.0.8127.37"
+  },
+  "states": {
+    "A01": 7,
+    "A02": 5,
+    "A03": 10,
+    "A04": 7,
+    "C01": 2,
+    "C02": 8,
+    "I01": 20,
+    "I02": 8,
+    "I03": 25,
+    "I04": 27,
+    "I05": 25,
+    "I06": 14,
+    "I07": 21,
+    "L01": 4,
+    "L02": 12,
+    "L03": 8,
+    "L04-viewport": 9,
+    "L04": 1,
+    "L05": 18,
+    "P01": 2,
+    "P02": 3,
+    "P03": 2,
+    "P04": 6,
+    "P05": 14,
+    "S01": 4,
+    "S02-states": 5,
+    "S02": 3,
+    "S03": 5,
+    "T01": 6,
+    "T02": 7,
+    "T03": 11,
+    "T04": 3
+  },
+  "reports": {
+    "A01": "A01.json",
+    "A02": "version4/A02.json",
+    "A03": "version4/A03.json",
+    "A04": "version4/A04.json",
+    "C01": "C01.json",
+    "C02": "C02.json",
+    "I01": "I01.json",
+    "I02": "version4/I02.json",
+    "I03": "version4/I03.json",
+    "I04": "I04.json",
+    "I05": "I05.json",
+    "I06": "I06.json",
+    "I07": "I07.json",
+    "L01": "L01.json",
+    "L02": "L02.json",
+    "L03": "L03.json",
+    "L04-viewport": "version4/L04-viewport.json",
+    "L04": "L04.json",
+    "L05": "L05.json",
+    "P01": "P01.json",
+    "P02": "P02.json",
+    "P03": "P03.json",
+    "P04": "P04.json",
+    "P05": "P05.json",
+    "S01": "S01.json",
+    "S02-states": "S02-states.json",
+    "S02": "S02.json",
+    "S03": "S03.json",
+    "T01": "T01.json",
+    "T02": "version4/T02.json",
+    "T03": "T03.json",
+    "T04": "T04.json"
+  },
+  "screenshots": {
+    "godot": 297,
+    "browser": 297
+  },
+  "statesPerTarget": 302,
+  "reportReferences": "已重新执行全部样例。除报告的测试提交字段外，逐字段相同的结果保留历史文件链接。",
+  "hostReadings": "version4/host.json",
+  "safeAreaProbe": {
+    "actualSurface": {
+      "viewport": [
+        3168,
+        1440
+      ],
+      "mode": "fit-width",
+      "scale": 3.3,
+      "requestedLeftInset": 160,
+      "readings": {
+        "godot": {
+          "segmentStartX": 165,
+          "segmentEndX": 325,
+          "physicalWidth": 160,
+          "scanY": 707
+        },
+        "browser": {
+          "segmentStartX": 165,
+          "segmentEndX": 325,
+          "physicalWidth": 160,
+          "scanY": 707
+        }
+      }
+    },
+    "browserModes": {
+      "double-letterbox": {
+        "scale": 1.8333333333333333,
+        "scanY": 822,
+        "firstX": 252,
+        "greenX": 252,
+        "orangePixels": 0,
+        "hitReset": true
+      },
+      "double-fit-width": {
+        "scale": 2.0,
+        "scanY": 835,
+        "firstX": 100,
+        "greenX": 260,
+        "orangePixels": 160,
+        "hitReset": true
+      },
+      "double-fit-height": {
+        "scale": 2.0,
+        "scanY": 835,
+        "firstX": 100,
+        "greenX": 260,
+        "orangePixels": 160,
+        "hitReset": true
+      },
+      "phone-letterbox": {
+        "scale": 2.25,
+        "scanY": 940,
+        "firstX": 697,
+        "greenX": 697,
+        "orangePixels": 0,
+        "hitReset": true
+      },
+      "phone-fit-width": {
+        "scale": 3.3,
+        "scanY": 707,
+        "firstX": 165,
+        "greenX": 325,
+        "orangePixels": 160,
+        "hitReset": true
+      },
+      "phone-fit-height": {
+        "scale": 2.25,
+        "scanY": 985,
+        "firstX": 113,
+        "greenX": 273,
+        "orangePixels": 160,
+        "hitReset": true
+      }
+    },
+    "directChromium": {
+      "flags": [
+        "--force-device-scale-factor=3.3"
+      ],
+      "cssViewport": [
+        960,
+        436
+      ],
+      "observed": {
+        "rect": {
+          "x": 49.99526596069336,
+          "y": 172.01231384277344,
+          "h": 83.9962158203125,
+          "innerX": 98.48011779785156,
+          "innerWidth": 960,
+          "visScale": 1,
+          "dpr": 3.299999952316284,
+          "padding": "48.4848px"
+        },
+        "size": [
+          3168,
+          1439
+        ],
+        "runs": [
+          [
+            5,
+            "1f322d"
+          ],
+          [
+            160,
+            "ef896b"
+          ],
+          [
+            5,
+            "80b6a0"
+          ]
+        ]
+      },
+      "screenshot": "version4/L04-chromium-dpr.png"
+    },
+    "frameScreenshots": {
+      "browser": "version4/L04-browser.png",
+      "godot": "version4/L04-godot.png"
+    }
+  },
+  "workspaceTestsPassed": 1952,
+  "sourceParity": {
+    "productFileChangesBetweenRevisions": [
+      "crates/cli/templates/preview-shell/app.js",
+      "crates/cli/templates/preview-shell/style.css"
+    ],
+    "apkResourcePath": "assets/yio_resources/generations/build-yONzVC/ui/museum.pkg.bin",
+    "deliveredProjectResourcePath": "yio_resources/generations/build-E9iehD/ui/museum.pkg.bin",
+    "nativeSourceIdentical": true,
+    "resourceComparedByteForByte": true,
+    "previewShellInsideApk": false
+  },
+  "fullArchive": {
+    "name": "Yio-Museum-0.2.0-desktop-evidence.zip",
+    "size": 32201941,
+    "sha256": "8d04cddf92f64f326d4c72c187aaf368fac7d339216508211df10a6b5888f200"
+  }
+}

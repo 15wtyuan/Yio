@@ -1,0 +1,543 @@
+{
+  "specimen": "T02",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "cff1a9302f9e1f3c4e9418a6642a0be276ec0e19",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "size": [
+            128,
+            72
+          ]
+        },
+        {
+          "size": [
+            128,
+            48
+          ]
+        },
+        {
+          "size": [
+            128,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              202,
+              225,
+              128,
+              24
+            ],
+            [
+              583.1953,
+              225,
+              128,
+              24
+            ]
+          ],
+          "ellipsis": true
+        },
+        {
+          "size": [
+            128,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              202,
+              255,
+              128,
+              24
+            ],
+            [
+              583.1953,
+              225,
+              128,
+              24
+            ]
+          ],
+          "ellipsis": true
+        },
+        {
+          "size": [
+            128,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              202,
+              285,
+              128,
+              24
+            ],
+            [
+              583.1953,
+              225,
+              128,
+              24
+            ]
+          ],
+          "ellipsis": false
+        },
+        {
+          "size": [
+            128,
+            36
+          ]
+        },
+        {
+          "size": [
+            128,
+            54
+          ]
+        },
+        {
+          "size": [
+            128,
+            36
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            24
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            48
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            24
+          ]
+        },
+        {
+          "size": [
+            128,
+            72
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            248,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              322,
+              225,
+              248,
+              24
+            ],
+            [
+              823.1953,
+              225,
+              248,
+              24
+            ]
+          ],
+          "ellipsis": false
+        },
+        {
+          "size": [
+            248,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              322,
+              255,
+              248,
+              24
+            ],
+            [
+              823.1953,
+              225,
+              248,
+              24
+            ]
+          ],
+          "ellipsis": false
+        }
+      ],
+      [
+        {
+          "text": "远行者的星图手抄本 / Quartermaster Logbook"
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            48
+          ]
+        },
+        {
+          "text": "点击「读取原名」查看完整名称。"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "size": [
+            128,
+            72
+          ]
+        },
+        {
+          "size": [
+            128,
+            48
+          ]
+        },
+        {
+          "size": [
+            128,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              202,
+              225,
+              128,
+              24
+            ],
+            [
+              583.203125,
+              225,
+              128,
+              24
+            ]
+          ],
+          "ellipsis": true
+        },
+        {
+          "size": [
+            128,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              202,
+              255,
+              128,
+              24
+            ],
+            [
+              583.203125,
+              225,
+              128,
+              24
+            ]
+          ],
+          "ellipsis": true
+        },
+        {
+          "size": [
+            128,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              202,
+              285,
+              128,
+              24
+            ],
+            [
+              583.203125,
+              225,
+              128,
+              24
+            ]
+          ],
+          "ellipsis": false
+        },
+        {
+          "size": [
+            128,
+            36
+          ]
+        },
+        {
+          "size": [
+            128,
+            54
+          ]
+        },
+        {
+          "size": [
+            128,
+            36
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            24
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            48
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            24
+          ]
+        },
+        {
+          "size": [
+            128,
+            72
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            248,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              322,
+              225,
+              248,
+              24
+            ],
+            [
+              746,
+              225,
+              248,
+              24
+            ]
+          ],
+          "ellipsis": false
+        },
+        {
+          "size": [
+            248,
+            24
+          ],
+          "glyphBoxes": [
+            [
+              322,
+              255,
+              248,
+              24
+            ],
+            [
+              746,
+              225,
+              248,
+              24
+            ]
+          ],
+          "ellipsis": false
+        }
+      ],
+      [
+        {
+          "text": "远行者的星图手抄本 / Quartermaster Logbook"
+        }
+      ],
+      [
+        {
+          "size": [
+            128,
+            48
+          ]
+        },
+        {
+          "text": "点击「读取原名」查看完整名称。"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "hard",
+          "size": [
+            128,
+            72
+          ]
+        },
+        {
+          "id": "soft",
+          "size": [
+            128,
+            48
+          ]
+        },
+        {
+          "id": "long-cn",
+          "size": [
+            128,
+            24
+          ],
+          "ellipsis": true
+        },
+        {
+          "id": "long-en",
+          "size": [
+            128,
+            24
+          ],
+          "ellipsis": true
+        },
+        {
+          "id": "short-name",
+          "size": [
+            128,
+            24
+          ],
+          "ellipsis": false
+        },
+        {
+          "id": "pre",
+          "size": [
+            128,
+            36
+          ]
+        },
+        {
+          "id": "pre-wrap",
+          "size": [
+            128,
+            54
+          ]
+        },
+        {
+          "id": "pre-line",
+          "size": [
+            128,
+            36
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-split",
+      "checks": [
+        {
+          "id": "soft",
+          "size": [
+            128,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-split",
+      "checks": [
+        {
+          "id": "soft",
+          "size": [
+            128,
+            48
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-unwrapped",
+      "checks": [
+        {
+          "id": "soft",
+          "size": [
+            128,
+            24
+          ]
+        },
+        {
+          "id": "hard",
+          "size": [
+            128,
+            72
+          ]
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "long-cn",
+          "size": [
+            248,
+            24
+          ],
+          "ellipsis": false
+        },
+        {
+          "id": "long-en",
+          "size": [
+            248,
+            24
+          ],
+          "ellipsis": false
+        }
+      ]
+    },
+    {
+      "click": "read-name",
+      "checks": [
+        {
+          "id": "detail",
+          "text": "远行者的星图手抄本 / Quartermaster Logbook"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "soft",
+          "size": [
+            128,
+            48
+          ]
+        },
+        {
+          "id": "detail",
+          "text": "点击「读取原名」查看完整名称。"
+        }
+      ]
+    }
+  ]
+}

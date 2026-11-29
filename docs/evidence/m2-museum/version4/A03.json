@@ -1,0 +1,740 @@
+{
+  "specimen": "A03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "cff1a9302f9e1f3c4e9418a6642a0be276ec0e19",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "pos": [
+            40,
+            3
+          ]
+        },
+        {
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "pos": [
+            130.78555,
+            3
+          ]
+        },
+        {
+          "pos": [
+            145.85785,
+            3
+          ]
+        },
+        {
+          "pos": [
+            75.625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            120,
+            3
+          ]
+        },
+        {
+          "pos": [
+            79.999985,
+            3
+          ]
+        },
+        {
+          "pos": [
+            170.26184,
+            3
+          ]
+        },
+        {
+          "pos": [
+            160.88388,
+            3
+          ]
+        },
+        {
+          "pos": [
+            155.625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            39.999985,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            40,
+            3
+          ]
+        },
+        {
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "pos": [
+            130.78552,
+            3
+          ]
+        },
+        {
+          "pos": [
+            145.85788,
+            3
+          ]
+        },
+        {
+          "pos": [
+            75.62497,
+            3
+          ]
+        },
+        {
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            16,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            40,
+            3
+          ]
+        },
+        {
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "pos": [
+            130.78555,
+            3
+          ]
+        },
+        {
+          "pos": [
+            145.85785,
+            3
+          ]
+        },
+        {
+          "pos": [
+            75.625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            93.33334,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            122.66669,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "text": "开始 / 25% / half / 结束"
+        },
+        {
+          "text": "重复 1"
+        },
+        {
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "pos": [
+            40,
+            3
+          ]
+        },
+        {
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "pos": [
+            130.78558349609375,
+            3
+          ]
+        },
+        {
+          "pos": [
+            145.85791015625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            75.62496948242188,
+            3
+          ]
+        },
+        {
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            120,
+            3
+          ]
+        },
+        {
+          "pos": [
+            80,
+            3
+          ]
+        },
+        {
+          "pos": [
+            170.26190185546875,
+            3
+          ]
+        },
+        {
+          "pos": [
+            160.88385009765625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            155.62493896484375,
+            3
+          ]
+        },
+        {
+          "pos": [
+            40,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            40,
+            3
+          ]
+        },
+        {
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "pos": [
+            130.78558349609375,
+            3
+          ]
+        },
+        {
+          "pos": [
+            145.85791015625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            75.62496948242188,
+            3
+          ]
+        },
+        {
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            16,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            40,
+            3
+          ]
+        },
+        {
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "pos": [
+            130.78558349609375,
+            3
+          ]
+        },
+        {
+          "pos": [
+            145.85791015625,
+            3
+          ]
+        },
+        {
+          "pos": [
+            75.62496948242188,
+            3
+          ]
+        },
+        {
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            84.65359497070312,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            88.01904296875,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ],
+      [
+        {
+          "text": "开始 / 25% / half / 结束"
+        },
+        {
+          "text": "重复 1"
+        },
+        {
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            40.0,
+            3
+          ]
+        },
+        {
+          "id": "split",
+          "relative": "split-rail",
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "id": "back",
+          "relative": "back-rail",
+          "pos": [
+            130.79,
+            3
+          ]
+        },
+        {
+          "id": "elastic",
+          "relative": "elastic-rail",
+          "pos": [
+            145.86,
+            3
+          ]
+        },
+        {
+          "id": "bounce",
+          "relative": "bounce-rail",
+          "pos": [
+            75.62,
+            3
+          ]
+        },
+        {
+          "id": "loop",
+          "relative": "loop-rail",
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            120.0,
+            3
+          ]
+        },
+        {
+          "id": "split",
+          "relative": "split-rail",
+          "pos": [
+            80.0,
+            3
+          ]
+        },
+        {
+          "id": "back",
+          "relative": "back-rail",
+          "pos": [
+            170.26,
+            3
+          ]
+        },
+        {
+          "id": "elastic",
+          "relative": "elastic-rail",
+          "pos": [
+            160.88,
+            3
+          ]
+        },
+        {
+          "id": "bounce",
+          "relative": "bounce-rail",
+          "pos": [
+            155.62,
+            3
+          ]
+        },
+        {
+          "id": "loop",
+          "relative": "loop-rail",
+          "pos": [
+            40,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-reverse",
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            40.0,
+            3
+          ]
+        },
+        {
+          "id": "split",
+          "relative": "split-rail",
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "id": "back",
+          "relative": "back-rail",
+          "pos": [
+            130.79,
+            3
+          ]
+        },
+        {
+          "id": "elastic",
+          "relative": "elastic-rail",
+          "pos": [
+            145.86,
+            3
+          ]
+        },
+        {
+          "id": "bounce",
+          "relative": "bounce-rail",
+          "pos": [
+            75.62,
+            3
+          ]
+        },
+        {
+          "id": "loop",
+          "relative": "loop-rail",
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-finished",
+      "checks": [
+        {
+          "id": "loop",
+          "relative": "loop-rail",
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-released",
+      "checks": [
+        {
+          "id": "loop",
+          "relative": "loop-rail",
+          "pos": [
+            16,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            40.0,
+            3
+          ]
+        },
+        {
+          "id": "split",
+          "relative": "split-rail",
+          "pos": [
+            0,
+            3
+          ]
+        },
+        {
+          "id": "back",
+          "relative": "back-rail",
+          "pos": [
+            130.79,
+            3
+          ]
+        },
+        {
+          "id": "elastic",
+          "relative": "elastic-rail",
+          "pos": [
+            145.86,
+            3
+          ]
+        },
+        {
+          "id": "bounce",
+          "relative": "bounce-rail",
+          "pos": [
+            75.62,
+            3
+          ]
+        },
+        {
+          "id": "loop",
+          "relative": "loop-rail",
+          "pos": [
+            120,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-live",
+      "wait_ms": 240,
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            [
+              64,
+              116
+            ],
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-live",
+      "wait_ms": 300,
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            [
+              65,
+              140
+            ],
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "toggle-live",
+      "wait_ms": 2200,
+      "checks": [
+        {
+          "id": "line",
+          "relative": "line-rail",
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "click": "play-events",
+      "wait_ms": 1100,
+      "checks": [
+        {
+          "id": "events-reading",
+          "text": "开始 / 25% / half / 结束"
+        },
+        {
+          "id": "iteration-reading",
+          "text": "重复 1"
+        },
+        {
+          "id": "event-target",
+          "relative": "events-rail",
+          "pos": [
+            160,
+            3
+          ]
+        }
+      ]
+    }
+  ]
+}
