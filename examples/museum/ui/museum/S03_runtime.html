@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>S03 · 运行时换肤</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .pair { display:flex; flex-direction:row; gap:32px; }
+    .live-plate { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+    .ink { --pigment:var(--ink,var(--backup,#80b6a0)); width:144px; height:40px; background-color:var(--pigment); }
+    .edge { box-sizing:content-box; width:96px; height:10px; border:2px solid #f0eee6; border-width:var(--edge,2px); background-color:var(--ink,var(--backup,#80b6a0)); }
+    .ground { width:60px; height:32px; background-color:#000000; }
+    .mask { width:60px; height:32px; background-color:#ffffff; opacity:var(--alpha,1); clip-path:var(--cut,polygon(0% 0%,100% 0%,100% 100%,0% 100%)); }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-S03">返回变量</button><span class="folio">结构与样式 / S03</span></div>
+  <div class="intro"><div class="heading">运行时换肤</div><div class="caption">在同一份规则上叠加局部变量，逐层撤回。</div></div>
+  <div class="work">
+    <div class="pair">
+      <div class="live-plate" id="plate-a" --ink="gold"><span>A · 缺省薄荷</span><div class="ink" id="ink-a"></div><div class="edge" id="edge-a"></div><div class="ground"><div class="mask" id="mask-a"></div></div></div>
+      <div class="live-plate" id="plate-b" style="--backup:#70aed4"><span>B · 行内备用蓝</span><div class="ink" id="ink-b"></div><div class="edge" id="edge-b"></div><div class="ground"><div class="mask" id="mask-b"></div></div></div>
+    </div>
+    <span id="rules-reading">临时规则 0</span><span id="error-reading">可试写缺少右括号的选择器</span>
+  </div>
+  <div class="controls"><button class="action" id="add-coral">加珊瑚规则</button><button class="link" id="add-gold">加金色规则</button><button class="link" id="undo-rule">撤回末条</button><button class="link" id="clear-rules">清除规则</button></div>
+  <div class="controls"><button class="link" id="apply-vars">设置 A 变量</button><button class="link" id="remove-vars">移除 A 变量</button><button class="link" id="try-invalid">试写错误规则</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>最后加入的颜色会同时改变两张色票。A 的局部覆盖让它变紫，边宽增至 6 px，白块变为半透明圆。清掉规则后 B 回蓝色，移除局部变量后 A 回薄荷色。</div><div class="source">ui/museum/S03_runtime.html · MuseumRuntimeStyles.cs</div></div>
+</div></body></html>

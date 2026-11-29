@@ -40,6 +40,7 @@ public partial class Museum : Godot.Node
         page = next;
         current = name;
         if (name == "home") BindCatalog();
+        if (name == "S03_runtime") BindRuntimeStyles();
         if (name == "I06") BindGestures();
         if (name == "I05")
         {
