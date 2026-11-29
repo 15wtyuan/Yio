@@ -6,11 +6,14 @@ from PIL import Image
 SIZES = {"wide": (960, 540), "narrow": (560, 780), "square": (640, 640)}
 MODES = ("letterbox", "fit-width", "fit-height")
 INSETS = {"left": 24, "top": 18, "right": 12, "bottom": 10}
+SCALED_SIZES = {"double": (1920, 1280), "phone": (3168, 1440)}
 
 
 def browser_adaptation(browser, base, directory):
     presets = [dict(id=name, name=name, w=w, h=h, safe=INSETS, custom=True)
                for name, (w, h) in SIZES.items()]
+    presets.extend(dict(id=name, name=name, w=w, h=h, safe={"left": 160}, custom=True)
+                   for name, (w, h) in SCALED_SIZES.items())
     shell = browser.new_page(viewport={"width": 1500, "height": 980})
     shell.add_init_script("localStorage.setItem('yioPreview.customResolutions', " +
                           json.dumps(json.dumps(presets)) + ")")
@@ -36,15 +39,61 @@ def browser_adaptation(browser, base, directory):
                           outer.right-inner.right,outer.bottom-inner.bottom]};
             }""")
             rects.update(shell.locator("#frame").evaluate("""node => {
-                const cs = getComputedStyle(node);
-                return {origin:[parseFloat(cs.left), parseFloat(cs.top)],
-                    scale:new DOMMatrix(cs.transform).a};
+                const frame = node.getBoundingClientRect(), device = node.parentElement.getBoundingClientRect();
+                return {origin:[frame.left-device.left, frame.top-device.top],
+                    scale:frame.width/parseFloat(node.style.width)};
             }"""))
             key = f"{name}-{mode}"
             readings[key] = rects
             shell.locator("#device").screenshot(path=directory / f"L04-{key}.png")
+    check_scaled_preview(shell, frame, directory / "scale")
     shell.close()
     (directory / "L04-viewport.json").write_text(json.dumps(readings), encoding="utf-8")
+
+
+def check_scaled_preview(shell, frame, directory):
+    directory.mkdir(exist_ok=True)
+    shell.set_viewport_size({"width": 3700, "height": 1660})
+    results = {}
+    for name, (w, h) in SCALED_SIZES.items():
+        shell.locator("#preset").select_option(name)
+        for mode in MODES:
+            shell.locator("#match").select_option(mode)
+            scale = {"fit-width": w / 960, "fit-height": h / 640,
+                     "letterbox": min((w - 160) / 960, h / 640)}[mode]
+            ox, oy = (160 + (w - 160 - 960 * scale) / 2, (h - 640 * scale) / 2) if mode == "letterbox" else (0, 0)
+            box, button = frame.locator("#safe-box").evaluate("""async e => {
+                await document.fonts.ready;
+                const sheet = document.querySelector('.sheet');
+                sheet.scrollTop = sheet.scrollHeight;
+                await new Promise(requestAnimationFrame);
+                return [e, document.getElementById('reset')].map(n => n.getBoundingClientRect().toJSON());
+            }""")
+            key = f"{name}-{mode}"
+            device = shell.locator("#device")
+            device.screenshot(path=directory / (key + ".png"))
+            with Image.open(directory / (key + ".png")) as capture:
+                assert capture.size == (w, h), (key, capture.size)
+                image = capture.convert("RGB")
+                x, y = round(ox + box["x"] * scale), round(oy + (box["y"] + box["height"] / 2) * scale)
+                strip = [image.getpixel((px, y)) for px in range(x - 4, x + 166)]
+                orange, green = (239, 137, 107), (128, 182, 160)
+                expected = 0 if mode == "letterbox" else 160
+                start = strip.index(orange if expected else green)
+                end = strip.index(green, start)
+                assert abs(start - 4) <= 1, (key, start)
+                assert end - start == expected and strip[start:end] == [orange] * expected, (key, start, end)
+            frame.locator("#reset").evaluate("""button => {
+                sessionStorage.removeItem('yioScaleClick');
+                button.addEventListener('click', () => sessionStorage.setItem('yioScaleClick', 'hit'), {capture:true, once:true});
+            }""")
+            bounds = device.bounding_box()
+            shell.mouse.click(bounds["x"] + ox + (button["x"] + button["width"] / 2) * scale,
+                              bounds["y"] + oy + (button["y"] + button["height"] / 2) * scale)
+            assert frame.locator("html").evaluate("() => sessionStorage.getItem('yioScaleClick')") == "hit", key
+            results[key] = dict(scale=scale, scanY=y, firstX=x-4+start, greenX=x-4+end,
+                                orangePixels=end-start, hitReset=True)
+    (directory / "readings.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
 
 
 def compare_adaptation(evidence):

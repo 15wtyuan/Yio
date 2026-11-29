@@ -174,13 +174,14 @@ function layoutDevice() {
   scaler.style.transform = `scale(${fit})`;
   frame.style.width = rootW + "px";
   frame.style.height = rootH + "px";
-  frame.style.transform = `scale(${scale})`;
+  // Zoom lets the iframe paint at the device scale, including fractional safe insets.
+  frame.style.zoom = scale;
 
   const rx = rootW * scale, ry = rootH * scale;
   const rootL = state.matchMode === "letterbox" ? safe.left + Math.max(0, (availW - rx) / 2) : 0;
   const rootT = state.matchMode === "letterbox" ? safe.top + Math.max(0, (availH - ry) / 2) : 0;
-  frame.style.left = rootL + "px";
-  frame.style.top = rootT + "px";
+  frame.style.left = (rootL / scale) + "px";
+  frame.style.top = (rootT / scale) + "px";
 
   $("zoom").textContent = Math.round(scale * 100) + "%";
 
