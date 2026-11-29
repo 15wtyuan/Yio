@@ -1,0 +1,13 @@
+[
+  {"checks":[{"id":"list-identity","text":"未选择记录"},{"id":"list-window","at":[18,13],"color":"ddb05c"},{"id":"list-window","at":[36,13],"color":"f4bd54"},{"id":"list-window","at":[44,13],"color":"263c32"}]},
+  {"tap":["list-window",4,13],"checks":[{"id":"list-selection","text":"选中 · 00000"},{"id":"list-identity","text":"索引 0 · v1 · 点击 1"},{"id":"list-window","at":[3,13],"color":"9c673d"}]},
+  {"click":"list-move","checks":[{"id":"list-identity","text":"索引 3 · v1 · 点击 1"},{"id":"list-window","at":[3,13],"color":"3b6052"},{"id":"list-window","at":[18,13],"color":"66b6c9"},{"id":"list-window","at":[3,103],"color":"9c673d"}]},
+  {"click":"list-batch","checks":[{"id":"list-identity","text":"索引 3 · v2 · 点击 1"},{"id":"list-window","at":[18,13],"color":"38734d"},{"id":"list-window","at":[52,13],"color":"f4bd54"},{"id":"list-window","at":[18,103],"color":"66b6c9"}]},
+  {"click":"list-template","checks":[{"id":"list-templates","text":"全部高行"},{"id":"list-window","at":[3,30],"color":"577869"},{"id":"list-window","at":[3,124],"color":"9c673d"}]},
+  {"click":"list-invalid","checks":[{"id":"list-templates","text":"已拒绝空模板"},{"id":"list-window","at":[3,30],"color":"577869"},{"id":"list-window","at":[3,124],"color":"9c673d"}]},
+  {"click":"list-template","checks":[{"id":"list-templates","text":"每三项一高行"},{"id":"list-window","at":[3,103],"color":"9c673d"}]},
+  {"click":"list-jump","checks":[{"id":"list-identity","text":"索引 3 · v2 · 点击 1"}]},
+  {"click":"list-home","checks":[{"id":"list-window","at":[3,103],"color":"9c673d"},{"id":"list-window","at":[18,103],"color":"66b6c9"}]},
+  {"tap":["list-window",4,103],"checks":[{"id":"list-selection","text":"选中 · 00000"},{"id":"list-identity","text":"索引 3 · v2 · 点击 2"}]},
+  {"click":"list-move","checks":[{"id":"list-identity","text":"索引 0 · v2 · 点击 2"},{"id":"list-window","at":[3,13],"color":"9c673d"}]}
+]

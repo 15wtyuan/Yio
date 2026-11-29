@@ -5,6 +5,10 @@
   .virtual-rows { display:flex; flex-direction:column; width:100%; }
   .spec-row { box-sizing:border-box; display:flex; flex-direction:row; align-items:center; padding:0 12px; height:26px; flex-shrink:0; background-color:#3b6052; color:#ffffff; }
   .spec-row.tall { height:38px; background-color:#577869; }
+  .spec-row { gap:8px; }
+  .record-icon { width:12px; height:12px; flex-shrink:0; }
+  .wear { width:32px; height:8px; background-color:#263c32; }
+  .wear-fill { height:8px; background-color:#f4bd54; }
   .spec-row.picked { background-color:#9c673d; }
   .spec-row.exiting { animation:retire-row .45s linear both; }
   @keyframes retire-row { from { opacity:1; transform:translateX(0px); } to { opacity:0; transform:translateX(60px); } }
@@ -14,11 +18,12 @@
   <div class="intro"><div class="heading">虚拟列表</div><div class="caption">一万个记录共享一个可见窗口，每第三行加高。点击行后再滚动，检查选中身份。</div></div>
   <div class="work"><div class="list-bench">
     <div class="list-window" id="list-window"><div class="virtual-rows" role="list" id="spec-list">
-      <template id="short"><div class="spec-row" role="listitem"><span>记录</span></div></template>
-      <template id="tall"><div class="spec-row tall" role="listitem"><span>记录</span></div></template>
+      <template id="short"><div class="spec-row" role="listitem"><img class="record-icon" src="../reference/amber.png" alt=""><div class="wear"><div class="wear-fill"></div></div><span>记录</span></div></template>
+      <template id="tall"><div class="spec-row tall" role="listitem"><img class="record-icon" src="../reference/moss.png" alt=""><div class="wear"><div class="wear-fill"></div></div><span>记录</span></div></template>
     </div></div>
-    <div class="list-info"><span id="list-total">数据 10000</span><span id="list-range">等待窗口</span><span id="list-pool">等待实例</span><span id="list-selection">选中 · 无</span></div>
+    <div class="list-info"><span id="list-total">数据 10000</span><span id="list-range">等待窗口</span><span id="list-pool">等待实例</span><span id="list-selection">选中 · 无</span><span id="list-identity">未选择记录</span><span id="list-templates">每三项一高行</span></div>
   </div></div>
   <div class="controls"><button class="action" id="list-jump">跳到 8000</button><button class="link" id="list-home">回首项</button><button class="link" id="list-insert">插入首项</button><button class="link" id="list-update">更新首项</button><button class="link" id="list-delete">删除首项</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>滚动轮和触摸可连续滚动。删除时该行滑出，挂载量由窗口决定，滚回选中的记录仍然着色。</div><div class="source">索引从 0 开始。记录编号保持稳定，浏览器与 Godot 分别报告自己的实例池。</div></div>
+  <div class="controls"><button class="action" id="list-move">移动选中项</button><button class="link" id="list-batch">刷新前四项</button><button class="link" id="list-template">切换高行</button><button class="link" id="list-invalid">试用空模板</button></div>
+  <div class="notes"><div>选中首项后移动，它会落在第四位。刷新后记录的图签、耐久条和版本一起改变，滚离再回来仍应选中同一编号。高行模式改变所有行高；试用空模板后原有模式继续有效。</div><div class="source">索引从 0 开始。浏览器与 Godot 分别报告自己的实例池。</div></div>
 </div></body></html>
