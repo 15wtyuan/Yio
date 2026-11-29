@@ -1,0 +1,552 @@
+{
+  "specimen": "A02_channels",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "9cbc2e3412b5539f23d3e11cb8cd9bb903128812",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "size": [
+            120,
+            24
+          ]
+        },
+        {
+          "color": "24382f"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "size": [
+            140.79999,
+            21.333344
+          ]
+        },
+        {
+          "size": [
+            145.45456,
+            24
+          ]
+        },
+        {
+          "color": "9e864f"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "size": [
+            192,
+            32
+          ]
+        },
+        {
+          "size": [
+            160,
+            24
+          ]
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "24382f"
+        }
+      ],
+      [],
+      [
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "size": [
+            120,
+            24
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            124.80002,
+            22
+          ]
+        },
+        {
+          "text": "完成 0"
+        }
+      ],
+      [
+        {
+          "size": [
+            96,
+            22
+          ]
+        },
+        {
+          "text": "完成 1"
+        }
+      ],
+      [
+        {
+          "size": [
+            192,
+            22
+          ]
+        },
+        {
+          "text": "完成 2"
+        }
+      ],
+      [
+        {
+          "size": [
+            186.00003,
+            22
+          ]
+        },
+        {
+          "text": "完成 2"
+        }
+      ],
+      [
+        {
+          "size": [
+            66.00012,
+            22
+          ]
+        },
+        {
+          "text": "完成 2"
+        }
+      ],
+      [
+        {
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "text": "完成 3"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "size": [
+            120,
+            24
+          ]
+        },
+        {
+          "color": "24382f"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "size": [
+            142.796875,
+            21.734375
+          ]
+        },
+        {
+          "size": [
+            146.453125,
+            24
+          ]
+        },
+        {
+          "color": "9f874e"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "size": [
+            192,
+            32
+          ]
+        },
+        {
+          "size": [
+            160,
+            24
+          ]
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "24382f"
+        }
+      ],
+      [],
+      [
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "size": [
+            120,
+            24
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            114.59375,
+            22
+          ]
+        },
+        {
+          "text": "完成 0"
+        }
+      ],
+      [
+        {
+          "size": [
+            96,
+            22
+          ]
+        },
+        {
+          "text": "完成 1"
+        }
+      ],
+      [
+        {
+          "size": [
+            192,
+            22
+          ]
+        },
+        {
+          "text": "完成 2"
+        }
+      ],
+      [
+        {
+          "size": [
+            184.125,
+            22
+          ]
+        },
+        {
+          "text": "完成 2"
+        }
+      ],
+      [
+        {
+          "size": [
+            83.9375,
+            22
+          ]
+        },
+        {
+          "text": "完成 2"
+        }
+      ],
+      [
+        {
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "text": "完成 3"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "area",
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "id": "grow",
+          "size": [
+            120,
+            24
+          ]
+        },
+        {
+          "id": "layers",
+          "at": [
+            45,
+            5
+          ],
+          "color": "24382f"
+        },
+        {
+          "id": "inset",
+          "at": [
+            32,
+            5
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "wait_ms": 380,
+      "checks": [
+        {
+          "id": "area",
+          "size": [
+            [
+              116,
+              164
+            ],
+            [
+              16,
+              27
+            ]
+          ]
+        },
+        {
+          "id": "grow",
+          "size": [
+            [
+              130,
+              157
+            ],
+            24
+          ]
+        },
+        {
+          "id": "fade",
+          "at": [
+            12,
+            12
+          ],
+          "color": [
+            "8b7546",
+            "c69f5b"
+          ]
+        },
+        {
+          "id": "inset",
+          "at": [
+            3,
+            8
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    },
+    {
+      "wait_ms": 800,
+      "checks": [
+        {
+          "id": "area",
+          "size": [
+            192,
+            32
+          ]
+        },
+        {
+          "id": "grow",
+          "size": [
+            160,
+            24
+          ]
+        },
+        {
+          "id": "layers",
+          "at": [
+            45,
+            5
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "inset",
+          "at": [
+            32,
+            5
+          ],
+          "color": "24382f"
+        }
+      ]
+    },
+    {
+      "click": "toggle-instant",
+      "checks": []
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "area",
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "id": "grow",
+          "size": [
+            120,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "click": "tween-long",
+      "wait_ms": 420,
+      "checks": [
+        {
+          "id": "manual",
+          "size": [
+            [
+              84,
+              143
+            ],
+            22
+          ]
+        },
+        {
+          "id": "tween-reading",
+          "text": "完成 0"
+        }
+      ]
+    },
+    {
+      "click": "tween-short",
+      "wait_ms": 1150,
+      "checks": [
+        {
+          "id": "manual",
+          "size": [
+            96,
+            22
+          ]
+        },
+        {
+          "id": "tween-reading",
+          "text": "完成 1"
+        }
+      ]
+    },
+    {
+      "click": "tween-long",
+      "wait_ms": 1150,
+      "checks": [
+        {
+          "id": "manual",
+          "size": [
+            192,
+            22
+          ]
+        },
+        {
+          "id": "tween-reading",
+          "text": "完成 2"
+        }
+      ]
+    },
+    {
+      "click": "tween-return",
+      "wait_ms": 720,
+      "checks": [
+        {
+          "id": "manual",
+          "size": [
+            [
+              164,
+              192
+            ],
+            22
+          ]
+        },
+        {
+          "id": "tween-reading",
+          "text": "完成 2"
+        }
+      ]
+    },
+    {
+      "wait_ms": 600,
+      "checks": [
+        {
+          "id": "manual",
+          "size": [
+            [
+              66,
+              108
+            ],
+            22
+          ]
+        },
+        {
+          "id": "tween-reading",
+          "text": "完成 2"
+        }
+      ]
+    },
+    {
+      "wait_ms": 450,
+      "checks": [
+        {
+          "id": "manual",
+          "size": [
+            48,
+            22
+          ]
+        },
+        {
+          "id": "tween-reading",
+          "text": "完成 3"
+        }
+      ]
+    }
+  ]
+}

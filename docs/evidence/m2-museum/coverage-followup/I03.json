@@ -1,0 +1,1136 @@
+{
+  "specimen": "I03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "9cbc2e3412b5539f23d3e11cb8cd9bb903128812",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "size": [
+            48,
+            20
+          ]
+        },
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "60 / 变化 1 / 提交 0"
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 0"
+        },
+        {
+          "size": [
+            192,
+            20
+          ]
+        },
+        {
+          "pos": [
+            179.20001,
+            -4
+          ]
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 1"
+        }
+      ],
+      [
+        {
+          "text": "70 / 变化 3 / 提交 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "4 / 变化 1"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "4 / 变化 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 100"
+        },
+        {
+          "size": [
+            240,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "不定态"
+        },
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            9.375,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            93.75,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "text": "2 / 变化 0"
+        },
+        {
+          "text": "40 / 100"
+        },
+        {
+          "size": [
+            144,
+            12
+          ]
+        },
+        {
+          "size": [
+            48,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "600 / 1000 · 起点 0"
+        },
+        {
+          "size": [
+            144,
+            12
+          ]
+        },
+        {
+          "size": [
+            144,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "600 / 1000 · 起点 500"
+        },
+        {
+          "size": [
+            48,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "空 / 变化 0"
+        },
+        {
+          "color": "90a195"
+        }
+      ],
+      [
+        {
+          "focus": "locked-number"
+        }
+      ],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "focus": "short-number"
+        }
+      ],
+      [
+        {
+          "text": "1 / 变化 1"
+        }
+      ],
+      [
+        {
+          "text": "1 / 变化 1"
+        }
+      ],
+      [
+        {
+          "text": "12 / 变化 2"
+        },
+        {
+          "color": "edf2e7"
+        }
+      ],
+      [
+        {
+          "text": "12 / 变化 2"
+        }
+      ],
+      [
+        {
+          "text": "1 / 变化 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "空或未完成 / 变化 4"
+        }
+      ],
+      [
+        {
+          "color": "90a195"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "size": [
+            48,
+            20
+          ]
+        },
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "60 / 变化 1 / 提交 0"
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 0"
+        },
+        {
+          "size": [
+            192,
+            20
+          ]
+        },
+        {
+          "pos": [
+            179.1875,
+            -4
+          ]
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 1"
+        }
+      ],
+      [
+        {
+          "text": "70 / 变化 3 / 提交 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "4 / 变化 1"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "4 / 变化 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 100"
+        },
+        {
+          "size": [
+            240,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "不定态"
+        },
+        {
+          "size": [
+            60.00001525878906,
+            12
+          ],
+          "pos": [
+            8.203720092773438,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            87.90255737304688,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "text": "2 / 变化 0"
+        },
+        {
+          "text": "40 / 100"
+        },
+        {
+          "size": [
+            144,
+            12
+          ]
+        },
+        {
+          "size": [
+            48,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "600 / 1000 · 起点 0"
+        },
+        {
+          "size": [
+            144,
+            12
+          ]
+        },
+        {
+          "size": [
+            144,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "600 / 1000 · 起点 500"
+        },
+        {
+          "size": [
+            48,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "空 / 变化 0"
+        },
+        {
+          "color": "839589"
+        }
+      ],
+      [
+        {
+          "focus": "locked-number"
+        }
+      ],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "focus": "short-number"
+        }
+      ],
+      [
+        {
+          "text": "1 / 变化 1"
+        }
+      ],
+      [
+        {
+          "text": "1 / 变化 1"
+        }
+      ],
+      [
+        {
+          "text": "12 / 变化 2"
+        },
+        {
+          "color": "edf2e7"
+        }
+      ],
+      [
+        {
+          "text": "12 / 变化 2"
+        }
+      ],
+      [
+        {
+          "text": "1 / 变化 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "空或未完成 / 变化 4"
+        }
+      ],
+      [
+        {
+          "color": "839589"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "id": "slider-fill",
+          "size": [
+            48,
+            20
+          ]
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "id": "number-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "start",
+        "slider",
+        142,
+        10
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "60 / 变化 1 / 提交 0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "move",
+        "slider",
+        192,
+        10
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "80 / 变化 2 / 提交 0"
+        },
+        {
+          "id": "slider-fill",
+          "size": [
+            192,
+            20
+          ]
+        },
+        {
+          "id": "thumb",
+          "relative": "slider",
+          "pos": [
+            179.2,
+            -4
+          ]
+        }
+      ]
+    },
+    {
+      "touch": [
+        "end",
+        "slider",
+        192,
+        10
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "80 / 变化 2 / 提交 1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        true
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "70 / 变化 3 / 提交 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "End",
+        true
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "End",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "number",
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "4 / 变化 1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "6 / 变化 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "6 / 变化 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowDown",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "4 / 变化 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowDown",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "above-max",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "100 / 100"
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            240,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "below-min",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "0 / 100"
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            0,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "pending",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "不定态"
+        },
+        {
+          "id": "meter-fill",
+          "relative": "progress",
+          "pos": [
+            [
+              0,
+              55
+            ],
+            0
+          ],
+          "size": [
+            60,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "wait_ms": 670,
+      "checks": [
+        {
+          "id": "meter-fill",
+          "relative": "progress",
+          "pos": [
+            [
+              58,
+              128
+            ],
+            0
+          ],
+          "size": [
+            60,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "pending",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "0 / 100"
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            0,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "id": "number-reading",
+          "text": "2 / 变化 0"
+        },
+        {
+          "id": "meter-reading",
+          "text": "40 / 100"
+        },
+        {
+          "id": "zero-fill",
+          "size": [
+            144,
+            12
+          ]
+        },
+        {
+          "id": "offset-fill",
+          "size": [
+            48,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "change-min",
+      "checks": [
+        {
+          "id": "offset-reading",
+          "text": "600 / 1000 · 起点 0"
+        },
+        {
+          "id": "offset-fill",
+          "size": [
+            144,
+            12
+          ]
+        },
+        {
+          "id": "zero-fill",
+          "size": [
+            144,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "change-min",
+      "checks": [
+        {
+          "id": "offset-reading",
+          "text": "600 / 1000 · 起点 500"
+        },
+        {
+          "id": "offset-fill",
+          "size": [
+            48,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "空 / 变化 0"
+        },
+        {
+          "id": "short-number",
+          "at": [
+            32,
+            6
+          ],
+          "color": [
+            "7e9083",
+            "95a799"
+          ]
+        }
+      ]
+    },
+    {
+      "click": "locked-number",
+      "checks": [
+        {
+          "id": "locked-number",
+          "focus": "locked-number"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "locked-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "text_input": "4",
+      "checks": [
+        {
+          "id": "locked-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "wheel": [
+        "locked-number",
+        -1
+      ],
+      "checks": [
+        {
+          "id": "locked-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "click": "short-number",
+      "checks": [
+        {
+          "id": "short-number",
+          "focus": "short-number"
+        }
+      ]
+    },
+    {
+      "text_input": "1",
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "1 / 变化 1"
+        }
+      ]
+    },
+    {
+      "text_input": "a",
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "1 / 变化 1"
+        }
+      ]
+    },
+    {
+      "text_input": "2",
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "12 / 变化 2"
+        },
+        {
+          "id": "short-number",
+          "at": [
+            32,
+            6
+          ],
+          "color": "edf2e7"
+        }
+      ]
+    },
+    {
+      "text_input": "3",
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "12 / 变化 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Backspace",
+        true
+      ],
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "1 / 变化 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Backspace",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Backspace",
+        true
+      ],
+      "checks": [
+        {
+          "id": "short-reading",
+          "text": "空或未完成 / 变化 4"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Backspace",
+        false
+      ],
+      "checks": [
+        {
+          "id": "short-number",
+          "at": [
+            32,
+            6
+          ],
+          "color": [
+            "7e9083",
+            "95a799"
+          ]
+        }
+      ]
+    }
+  ]
+}
