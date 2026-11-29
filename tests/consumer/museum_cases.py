@@ -14,12 +14,15 @@ def browser_cases(page, home, cases, evidence):
     results = {}
     for specimen, steps in cases.items():
         page.goto(home, wait_until="networkidle")
+        page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
         page.locator("#group-" + specimen[0]).click()
         main = specimen.partition("_")[0]
-        page.locator("#open-" + main).click()
+        with page.expect_navigation(wait_until="networkidle"):
+            page.locator("#open-" + main).click()
         if main != specimen:
-            page.locator("#open-" + specimen).click()
-        page.wait_for_load_state("networkidle")
+            page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
+            with page.expect_navigation(wait_until="networkidle"):
+                page.locator("#open-" + specimen).click()
         touch = None
         states = []
         for step in steps:
