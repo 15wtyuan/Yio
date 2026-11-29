@@ -86,6 +86,7 @@ public partial class Museum
                 if (step.TryGetProperty("wait_ms", out var delay))
                     await Frames(Mathf.CeilToInt(delay.GetSingle() * 60 / 1000));
                 await Frames();
+                RenderingServer.ForceDraw(false);
                 using var frame = GetViewport().GetTexture().GetImage();
                 var observations = new List<object>();
                 foreach (var probe in step.GetProperty("checks").EnumerateArray())
