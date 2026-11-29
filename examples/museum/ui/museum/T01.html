@@ -12,6 +12,7 @@
   .heavier .weight { font-weight:700; }
   .relative { line-height:1.5; }
   .absolute { line-height:30px; }
+  .natural { line-height:normal; }
   .sized { font-size:16px; width:148px; background-color:#edf2e7; color:#18382b; }
   .larger .sized { font-size:24px; }
   .left { text-align:left; }
@@ -24,7 +25,7 @@
   <div class="work" id="sample"><div class="rows">
     <div class="column"><span class="work-label">字体与回退</span><div class="cell mixed live" id="mixed">Map 山川 😀</div><div class="cell mixed" id="fallback-symbol">😀</div><div class="cell symbols" id="direct-symbol">😀</div></div>
     <div class="column"><span class="work-label">左 / 中 / 右对齐</span><div class="cell left" id="left">山川</div><div class="cell center" id="center">山川</div><div class="cell right" id="right">山川</div></div>
-    <div class="column"><span class="work-label">父级行高</span><div class="relative"><div class="sized" id="relative-height">倍数 1.5</div></div><div class="absolute"><div class="sized" id="absolute-height">固定 30 px</div></div><div class="cell weight" id="weight">字重</div></div>
+    <div class="column"><span class="work-label">父级行高</span><div class="relative"><div class="sized" id="relative-height">倍数 1.5</div></div><div class="absolute"><div class="sized" id="absolute-height">固定 30 px</div></div><div class="natural"><div class="sized" id="normal-height">字体自然行高</div></div><div class="cell weight" id="weight">字重</div></div>
   </div><span class="reading" id="font-reading">点击「测量山川」读取 24 px 字号下的宽度和行数。</span></div>
   <div class="controls"><button class="action" id="variant">交换主字族</button><button class="link" id="toggle-larger">切换字号</button><button class="link" id="toggle-heavier">切换字重与字距</button><button class="link" id="measure-type">测量山川</button><button class="link" id="reset">复位</button></div>
   <div class="notes"><div>上下两个表情分别经字体回退和直接指定得到。放大字号后，对比倍数行高与固定行高两行。</div><div class="source">ui/museum/T01.html</div></div>
