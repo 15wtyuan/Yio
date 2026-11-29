@@ -257,27 +257,22 @@ pub(crate) fn attr(el: &IrElement, name: &str) -> Option<String> {
         .map(|a| a.value.clone())
 }
 
-pub(crate) const ATTR_STORE_WHITELIST: &[&str] = &[
-    "aria-modal",
-    "data-open-dialog",
-    "data-close-dialog",
-    "aria-controls",
-    "aria-labelledby",
-    "aria-disabled",
-    "hidden",
-    "part",
-    "readonly",
-    "type",
-    "placeholder",
-    "maxlength",
-    "value",
-];
-
 /// 按属性名排序，让相同输入产生相同的包字节。
 pub(crate) fn extract_attrs(el: &IrElement) -> Vec<(String, String)> {
-    let mut attrs: Vec<(String, String)> = ATTR_STORE_WHITELIST
+    let mut attrs: Vec<_> = el
+        .attributes
         .iter()
-        .filter_map(|name| attr(el, name).map(|v| ((*name).to_string(), v)))
+        .filter(|attr| {
+            let name = attr.name.as_str();
+            name.starts_with("data-")
+                || name.starts_with("aria-")
+                || name.starts_with("--")
+                || matches!(
+                    name,
+                    "hidden" | "part" | "readonly" | "type" | "placeholder" | "maxlength" | "value"
+                )
+        })
+        .map(|a| (a.name.clone(), a.value.clone()))
         .collect();
     attrs.sort_by(|a, b| a.0.cmp(&b.0));
     attrs

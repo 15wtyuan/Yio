@@ -1,0 +1,5 @@
+[
+  {"checks":[{"id":"plain","size":[30,14]},{"id":"present","size":[30,14]},{"id":"pressed","size":[30,14]},{"id":"absent","size":[30,14]}]},
+  {"click":"variant","checks":[{"id":"plain","size":[100,14]},{"id":"present","size":[60,14]},{"id":"gold","size":[100,14]},{"id":"tone","size":[100,14]},{"id":"label","size":[100,14]},{"id":"pressed","size":[100,14]},{"id":"released","size":[60,14]},{"id":"absent","size":[30,14]}]},
+  {"click":"variant","checks":[{"id":"plain","size":[30,14]},{"id":"present","size":[30,14]},{"id":"gold","size":[30,14]},{"id":"tone","size":[30,14]},{"id":"label","size":[30,14]},{"id":"pressed","size":[30,14]},{"id":"released","size":[30,14]},{"id":"absent","size":[30,14]}]}
+]

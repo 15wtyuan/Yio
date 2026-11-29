@@ -351,58 +351,44 @@ fn nth_child_matches(scene: &Scene, node_id: NodeId, expr: &NthChildExpr) -> boo
     }
 }
 
-/// 控件状态决定 ARIA 属性的当前值，其余受支持的属性来自节点类型或角色信息。
 fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
     let name = a.name.as_str();
-    if matches!(
-        scene.get(id).map(|n| n.kind),
-        Some(NodeKind::TextField | NodeKind::TextArea)
-    ) {
-        let actual = scene.roles.get(id).and_then(|r| r.attr(name));
-        if matches!(
-            name,
-            "type" | "value" | "placeholder" | "maxlength" | "readonly"
-        ) {
-            return match a.op {
-                AttrOp::Exists => actual.is_some(),
-                AttrOp::Eq if name == "type" => actual
-                    .zip(a.value.as_deref())
-                    .is_some_and(|(actual, expected)| actual.eq_ignore_ascii_case(expected)),
-                AttrOp::Eq => actual.is_some() && actual == a.value.as_deref(),
-            };
+    let authored = scene.roles.get(id).and_then(|r| r.attr(name));
+    let matches_value = |value: Option<&str>| match a.op {
+        AttrOp::Exists => value.is_some(),
+        AttrOp::Eq => value
+            .zip(a.value.as_deref())
+            .is_some_and(|(actual, expected)| {
+                if name == "type" {
+                    actual.eq_ignore_ascii_case(expected)
+                } else {
+                    actual == expected
+                }
+            }),
+    };
+    if let Some(rest) = name.strip_prefix("aria-") {
+        let live = synth_aria_value(scene, id, rest);
+        // 下拉框关闭后会移除活动选项属性，不能再读回模板中的初值。
+        if live.is_some()
+            || (rest == "activedescendant"
+                && matches!(scene.controls.get(id), Some(ControlState::Dropdown { .. })))
+        {
+            return matches_value(live.as_deref());
         }
     }
-    if matches!(
-        name,
-        "hidden" | "aria-disabled" | "aria-modal" | "data-open-dialog" | "data-close-dialog"
-    ) {
-        let value = scene.roles.get(id).and_then(|role| role.attr(name));
-        return match a.op {
-            AttrOp::Exists => value.is_some(),
-            AttrOp::Eq => value.is_some() && value == a.value.as_deref(),
-        };
-    }
-    if let Some(rest) = name.strip_prefix("aria-") {
-        return match a.op {
-            AttrOp::Eq => synth_aria_value(scene, id, rest).as_deref() == a.value.as_deref(),
-            AttrOp::Exists => synth_aria_value(scene, id, rest).is_some(),
-        };
-    }
     match (name, a.op) {
-        ("role", AttrOp::Eq) => scene.roles.role_of(id) == a.value.as_deref(),
-        ("role", AttrOp::Exists) => scene.roles.role_of(id).is_some(),
+        ("role", _) => matches_value(scene.roles.role_of(id)),
         ("data-slot", AttrOp::Eq) => a
             .value
             .as_deref()
             .is_some_and(|v| scene.roles.slot_of(id, v).is_some()),
         ("data-slot", AttrOp::Exists) => scene.roles.get(id).is_some_and(|i| !i.slots.is_empty()),
-        ("type", AttrOp::Eq) => match &a.value {
-            Some(val) => type_matches_nodekind(scene, id, val),
-            None => false,
-        },
-        // 控件变体只提供可比较的类型值。
-        ("type", AttrOp::Exists) => false,
-        _ => false,
+        ("type", AttrOp::Eq) if authored.is_none() => {
+            a.value
+                .as_deref()
+                .is_some_and(|v| type_matches_nodekind(scene, id, v))
+        }
+        _ => matches_value(authored),
     }
 }
 
@@ -411,7 +397,6 @@ fn type_matches_nodekind(scene: &Scene, id: NodeId, val: &str) -> bool {
         return false;
     };
     let expected = match val {
-        "text" => NodeKind::TextField,
         "number" => NodeKind::NumberField,
         "range" => NodeKind::Slider,
         "checkbox" => NodeKind::Toggle,
@@ -2110,6 +2095,13 @@ mod tests {
     #[test]
     fn attr_matches_aria_checked_from_toggle() {
         let (mut s, id) = control_scene(NodeKind::Toggle, ControlState::Toggle { checked: true });
+        s.roles.insert(
+            id,
+            RoleInfo {
+                attrs: vec![("aria-checked".into(), "true".into())],
+                ..Default::default()
+            },
+        );
         let sel_true = hand_selector(r#"[aria-checked="true"]"#);
         let sel_false = hand_selector(r#"[aria-checked="false"]"#);
         assert!(
@@ -2179,6 +2171,29 @@ mod tests {
         );
         let sel_false = hand_selector(r#"[aria-expanded="false"]"#);
         assert!(!compound_matches_node(&sel_false.compound[0], id, &s));
+    }
+
+    #[test]
+    fn closed_dropdown_removes_authored_active_descendant() {
+        let (mut s, id) = control_scene(
+            NodeKind::Dropdown,
+            ControlState::Dropdown {
+                selected_index: 0,
+                open: false,
+                value_lock: false,
+                open_selected_index: None,
+                option_values: vec![],
+            },
+        );
+        s.roles.insert(
+            id,
+            RoleInfo {
+                attrs: vec![("aria-activedescendant".into(), "first".into())],
+                ..Default::default()
+            },
+        );
+        let selector = hand_selector("[aria-activedescendant]");
+        assert!(!compound_matches_node(&selector.compound[0], id, &s));
     }
 
     #[test]
