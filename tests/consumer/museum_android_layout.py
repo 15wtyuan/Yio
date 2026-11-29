@@ -14,16 +14,32 @@ def color_bounds(image, color):
 
 
 def catalog_checks(tap, point, capture, page, scale, project):
-    from_source = sorted(p.stem for p in (project / "ui/museum").glob("[A-Z][0-9][0-9].html"))
+    directory = project / "ui/museum"
+    mains = sorted(path.stem for path in directory.glob("[A-Z][0-9][0-9].html"))
+    details = sorted(path.stem for path in directory.glob("[A-Z][0-9][0-9]_*.html"))
+    assert (len(mains), len(details)) == (39, 31), (mains, details)
+    source = page.evaluate("""sources => Object.fromEntries(Object.entries(sources).map(([id, html]) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        return [id, {
+            title: doc.querySelector(".intro .heading").textContent.trim(),
+            caption: doc.querySelector(".intro .caption").textContent.trim(),
+            links: Array.from(doc.querySelectorAll("button[id^='open-']"), button => button.id.slice(5))
+        }];
+    }))""", {key: (directory / (key + ".html")).read_text(encoding="utf-8") for key in mains + details})
     entries = sorted(page.locator(".entry").evaluate_all("rows => rows.map(row => row.id.slice(5))"))
-    assert entries == from_source, (entries, from_source)
-    titles = {}
-    for id_ in entries:
-        tap("open-" + id_)
-        title = page.locator(".intro .heading").first
-        ref = Image.open(io.BytesIO(title.screenshot())).convert("L").point(lambda v: 255 if v < 135 else 0)
+    assert entries == mains, (entries, mains)
+    for detail in details:
+        parent = detail.partition("_")[0]
+        assert detail in source[parent]["links"] and parent in source[detail]["links"], (parent, detail)
+
+    titles = [record["title"] for record in source.values()]
+    identities = [(record["title"], record["caption"]) for record in source.values()]
+    assert len(set(identities)) == len(source), "Pages with the same heading need distinct captions"
+
+    def match_text(locator):
+        ref = Image.open(io.BytesIO(locator.screenshot())).convert("L").point(lambda v: 255 if v < 135 else 0)
         ref = ref.crop(ref.getbbox())
-        box = title.bounding_box()
+        box = locator.bounding_box()
 
         def same_title(frame):
             region = (
@@ -39,10 +55,33 @@ def catalog_checks(tap, point, capture, page, scale, project):
             ink = ink.resize(ref.size, Image.Resampling.NEAREST)
             return min(mask_coverage(ink, ref), mask_coverage(ref, ink)) > 0.91
 
-        capture("catalog-" + id_, same_title)
-        titles[id_] = title.inner_text()
+        return same_title
+
+    def verify_title(id_, screenshot):
+        assert page.url.partition("?")[0].endswith("/" + id_ + ".html"), (id_, page.url)
+        title = page.locator(".intro .heading").first
+        expected = source[id_]
+        assert title.inner_text().strip() == expected["title"], id_
+        probes = [match_text(title)]
+        if titles.count(expected["title"]) > 1:
+            caption = page.locator(".intro .caption").first
+            assert caption.inner_text().strip() == expected["caption"], id_
+            probes.append(match_text(caption))
+        capture(screenshot, lambda frame: all(probe(frame) for probe in probes))
+        return expected["title"]
+
+    visited = {}
+    for parent in mains:
+        tap("open-" + parent)
+        visited[parent] = verify_title(parent, "catalog-" + parent)
+        for detail in (key for key in details if key.partition("_")[0] == parent):
+            tap("open-" + detail)
+            visited[detail] = verify_title(detail, "catalog-" + detail)
+            tap("open-" + parent)
+            verify_title(parent, "catalog-return-" + detail)
         tap("open-home")
-    return titles
+    assert visited == {key: record["title"] for key, record in source.items()}, (visited.keys(), source.keys())
+    return visited
 
 
 def mask_coverage(mask, reference):
