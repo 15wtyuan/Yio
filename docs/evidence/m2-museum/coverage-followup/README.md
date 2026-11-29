@@ -43,7 +43,7 @@ E05 在同一批 500 个血条上分别改变可见数与投影绑定数，每�
 
 `Yio-Museum-0.2.0-6-android.apk` 为 195,061,829 字节，SHA-256 为 `14f606854b6302feb49cf58dd5110af415015b305b64632d33f13e0d9f35e608`。包名 `org.yio.museum`，版本 `0.2.0 (6)`，minSdk 24，targetSdk 36，使用项目本地验收密钥签名。APK 关闭了调试标记。ARM64 和 x86_64 各有 13 个原生库，均通过 16 KiB 对齐检查，两种架构均包含 .NET 发布清单。[签名与架构校验](release.json)
 
-本工作区在 `target/m2-delivery/` 提供 APK、`Yio-Museum-0.2.0-6-evidence.zip` 和两者各自的 `.sha256`。将 ZIP 解压后，按 `desktop.json` 的相对路径可找到完整场景的操作、预期与两端实测。`android/` 保留 MuMu 的 227 张画面、点击记录和 Godot 日志，`engineering/` 保留编译诊断、资源与工具链专项。
+本工作区在 `target/m2-delivery/` 提供 APK、`Yio-Museum-0.2.0-6-evidence.zip` 和两者各自的 `.sha256`。将 ZIP 解压后，按 `desktop.json` 的相对路径可找到完整场景的操作、预期与两端实测。`android/` 保留 MuMu 的 227 张画面、点击记录和 Godot 日志，`engineering/` 保留编译诊断、资源与工具链专项。[成品校验值](SHA256SUMS)
 
 从 APK 取出的 `museum` 与 `swatch` 两个资源包，均与同提交的桌面 Godot 项目逐字节一致。此次设备为网易 MuMu，Android 15、API 35、x86_64。此前 OPPO Find X8 Ultra 上的 ARM64 实测保留版本 4 的记录。[设备验收](android.json) · [版本 4 真机记录](../../m2-android/handset/README.md)
 
