@@ -18,7 +18,7 @@ $templates = ./tools/install-export-templates.ps1 -Android -TemplateDirectory .t
 ## 构建
 
 ```powershell
-python tools/export-android.py examples/museum target/m2-android/museum.apk --godot $godot --templates $templates --abi arm64-v8a --abi x86_64 --version-code 2
+python tools/export-android.py examples/museum target/m2-android/museum.apk --godot $godot --templates $templates --abi arm64-v8a --abi x86_64 --version-code 4
 ```
 
 脚本先从当前源码构建本机工具和 Android 原生库，确保资源编译器与手机运行时使用同一版包格式。它在独立的游戏副本内初始化 .NET 宿主，执行围栏检查和资源构建，再让 Godot 导出 APK。输出前会校验签名、APK 的 16 KiB 对齐、每个原生库的 ELF 架构和加载段对齐、托管程序集清单与当前资源清单。构建日志保存在 APK 旁边。Android 展示版本沿用游戏项目的 `application/config/version`，发布新包时递增 `--version-code`。
@@ -49,8 +49,10 @@ python tests/consumer/museum_android.py target/m2-android/museum.apk target/m2-a
 
 `--dialogs` 对照 I07 的模态与非模态输入、焦点、确认和取消。API 36 模拟器可另加 `--cutout`，临时启用系统的高刘海，核对 E04 安全区读数与 L04 实际绘制的四边，然后恢复模拟器配置。release 构建的 E05 将每项 120 个原始帧时写入设备日志，验收脚本据此独立复算 P50、P95、P99，并保存 `E05-raw.json`。
 
-I02 的中文输入用横屏 960 × 540、Fcitx 5 Android 0.1.3 和拼音键盘。使用模拟器时，在 AVD 的 `config.ini` 设 `hw.keyboard=no` 和 `kernel.parameters=i8042.nokbd=1`，冷启动后核对输入法已选中。向上面的设备命令添加 `--pinyin`，即可逐键输入 n、i，点选候选「你」，核对单行长度、多行内容与手动换行计数。[输入法配置和对照帧](../evidence/m2-android/input/I02.json)
+I02 的模拟器脚本使用横屏 960 × 540、Fcitx 5 Android 0.1.3 和拼音键盘。在 AVD 的 `config.ini` 设 `hw.keyboard=no` 和 `kernel.parameters=i8042.nokbd=1`，冷启动后核对输入法已选中。向上面的设备命令添加 `--pinyin`，即可逐键输入 n、i，点选候选「你」，核对单行长度、多行内容与手动换行计数。[输入法配置和对照帧](../evidence/m2-android/input/I02.json)
+
+物理手机使用实际分辨率、安全区与系统输入法。进入 I02，在单行框用手机键盘打出拼音并选择「你」，点「读取当前值」确认单行长度为 1。将标本页滚到底，点击多行框第二行末尾右侧的留白，再选一次「你」。第二行应读作「第二行保留。你」，手动换行数仍为 1。在 L04 的原始分辨率截图上量取橙色边带，与 E04 的物理安全区读数核对。例如 PKJ110 横屏时，左边距实测 160 px，切片自 x=165 起连续 160 个橙色像素，x=325 转绿。其余项目按标本编号复跑。[真机八项验收记录](../evidence/m2-android/handset/README.md)
 
 首次模拟器实测使用 Android 36、x86_64、960 × 540 和主机 GPU。记录包含 APK SHA-256、S02 三块色片及 P04 各态的五个色点和计数字形。[读数](../evidence/m2-android/android.json) · [S02 选中](../evidence/m2-android/S02-selected.png) · [P04 填心](../evidence/m2-android/P04-filled.png)
 
-0.2.0 发行配置的 APK 使用本地验收签名，包含 arm64-v8a 和 x86_64。两台 Android 16 x86_64 模拟器完成了正式包的安装、39 页目录、输入、绘制、恢复与压力验收。物理 ARM64 手机仍待复测。[正式包校验值、平台与原始结果](../evidence/m2-android/final/README.md)
+M2 交付 `Yio-Museum-0.2.0-4-android.apk`，版本 0.2.0（4），构建使用 `--release --version-code 4` 与本地验收签名，包含 arm64-v8a 和 x86_64。同一份成品通过 ARM64 手机及两台 Android 16 x86_64 模拟器的验收。[正式包与模拟器](../evidence/m2-android/v4/README.md) · [物理手机](../evidence/m2-android/handset/README.md) · [版本 2 记录](../evidence/m2-android/final/README.md)

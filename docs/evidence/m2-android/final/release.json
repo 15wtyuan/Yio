@@ -59,5 +59,18 @@
       "kernelPageBytes": 4096
     }
   ],
-  "physicalArm64": "pending: no authorized physical device in adb inventory"
+  "physicalArm64": {
+    "model": "PKJ110",
+    "abi": "arm64-v8a",
+    "status": "failed",
+    "specimen": "I02",
+    "observation": "With the outer page scrolled to the bottom, tapping after the second line placed the insertion caret on the first line. The same tap within the field worked at the top of the page.",
+    "fixedInVersionCode": 3,
+    "resultAfterFix": "I02 passed on version 3. L04 failed on version 3. All eight physical checks passed on version 4.",
+    "fixedBuild": "../v3/release.json",
+    "deviceEvidence": "../handset/README.md",
+    "regressionEvidence": "../v3/handset.json",
+    "acceptedVersionCode": 4,
+    "acceptedBuild": "../v4/release.json"
+  }
 }
