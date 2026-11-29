@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>E02 · 图集页冷却</title><link rel="stylesheet" href="museum.css"><style>
+  .samples { display:flex; flex-direction:row; gap:12px; }
+  .sample-box { display:flex; width:64px; height:48px; background-color:#364b59; }
+  .sample-box img { width:64px; height:48px; }
+  .sample-box .off { display:none; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-E02">返回资源</button><span class="folio">工程验收 / E02</span></div>
+  <div class="intro"><div class="heading">图集页冷却</div><div class="caption">左、中两块使用同一张 A 页，右侧单独使用 B 页。Godot 闲置回收宽限设为 0.8 秒。</div></div>
+  <div class="work"><div class="samples">
+    <div class="sample-box" id="box-a1"><img id="image-first-a" src="../cache-samples/a.png" alt="A 页第一份"></div>
+    <div class="sample-box" id="box-a2"><img id="image-second-a" src="../cache-samples/a.png" alt="A 页第二份"></div>
+    <div class="sample-box" id="box-b"><img id="image-only-b" src="../cache-samples/b.png" alt="B 页"></div>
+  </div><span id="visible-sprites">A 可见 2 / B 可见 1</span><span id="cache-reading">浏览器可核对显隐与像素。图集页计数在 Godot 或安卓包内读取。</span></div>
+  <div class="controls"><button class="action" id="first-a">显隐左侧 A</button><button class="link" id="second-a">显隐中间 A</button><button class="link" id="only-b">显隐 B</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>只隐藏一份 A，另一份仍使该页驻留。错开时间隐藏最后一份 A 和 B，两页各自在冷却结束后逐出。重新显示时，图块应恢复原色。</div><div class="source">tests/consumer/museum_host.py · E02Cache · E02Cache.json</div></div>
+</div></body></html>

@@ -57,6 +57,7 @@ public partial class Museum : Godot.Node
         }
         if (name == "E04") BindDeviceSpecimen();
         if (name == "E01_codes") BindDiagnosticCards();
+        if (name == "E02_cache") BindAtlasCache();
         if (name == "P05_masks") BindMaskSpecimen();
         if (name == "I05_tree") BindTreeBranches();
         if (name == "E05") BindPerformanceSpecimen();

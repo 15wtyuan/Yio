@@ -1,0 +1,8 @@
+[
+  {"checks":[{"id":"visible-sprites","text":"A 可见 2 / B 可见 1"},{"id":"box-a1","at":[32,24],"color":"38734d"},{"id":"box-a2","at":[32,24],"color":"38734d"},{"id":"box-b","at":[32,24],"color":"66b6c9"}]},
+  {"click":"first-a","checks":[{"id":"visible-sprites","text":"A 可见 1 / B 可见 1"},{"id":"box-a1","at":[32,24],"color":"364b59"},{"id":"box-a2","at":[32,24],"color":"38734d"}]},
+  {"click":"second-a","checks":[{"id":"visible-sprites","text":"A 可见 0 / B 可见 1"},{"id":"box-a2","at":[32,24],"color":"364b59"}]},
+  {"click":"only-b","checks":[{"id":"visible-sprites","text":"A 可见 0 / B 可见 0"},{"id":"box-b","at":[32,24],"color":"364b59"}]},
+  {"click":"second-a","checks":[{"id":"box-a2","at":[32,24],"color":"38734d"},{"id":"box-b","at":[32,24],"color":"364b59"}]},
+  {"click":"only-b","checks":[{"id":"box-b","at":[32,24],"color":"66b6c9"}]}
+]

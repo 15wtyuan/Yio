@@ -1,0 +1,47 @@
+{
+  "graceSeconds": 0.8,
+  "samples": [
+    {
+      "phase": "both",
+      "resident": 2,
+      "evictions": 0,
+      "time_ms": 3683
+    },
+    {
+      "phase": "one A still visible",
+      "resident": 2,
+      "evictions": 0,
+      "time_ms": 4654
+    },
+    {
+      "phase": "A cooling",
+      "resident": 2,
+      "evictions": 0,
+      "time_ms": 4990
+    },
+    {
+      "phase": "only A evicted",
+      "resident": 1,
+      "evictions": 1,
+      "time_ms": 5474
+    },
+    {
+      "phase": "both evicted",
+      "resident": 0,
+      "evictions": 2,
+      "time_ms": 5807
+    },
+    {
+      "phase": "A reloaded",
+      "resident": 1,
+      "evictions": 2,
+      "time_ms": 5832
+    },
+    {
+      "phase": "both reloaded",
+      "resident": 2,
+      "evictions": 2,
+      "time_ms": 5874
+    }
+  ]
+}

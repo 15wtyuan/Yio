@@ -33,3 +33,5 @@ pwsh -File tests/consumer/resources.ps1 -Cli <yio.exe> -Godot <godot.exe> -Scrat
 ~~~
 
 E02.json 记录输入图片与活动清单的 SHA-256。两版分别访问 `icons/a.png`、`icons/b.png`、`icons/a.png`，每一步记录实际加载数、逐出数、驻留页数和屏幕像素。最后的 hotReload 数组来自同一进程连续加载两份清单。resources-first.png 与 resources-revised.png 对应两次采样的最后一帧。
+
+Godot C# 宿主按页的最近使用时间执行延迟逐出。运行 `python tests/consumer/museum_host.py <开发包目录> <Godot路径> <报告目录> E02Cache`，探针在标本里错峰隐藏 A 和 B，再重新显示。E02Cache.json 记录冷却秒数、各步驻留页与新增逐出，E02Cache-reloaded.png 保存两页重载后的实际帧。馆内 E02 的“图集页冷却”可手工重做这些操作。
