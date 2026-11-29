@@ -41,4 +41,37 @@ public partial class Museum
             repeat.RestartAnimations();
         };
     }
+
+    void BindPlayback()
+    {
+        var motor = page.Get<Yio.Node>("motor");
+        var reading = page.Get<TextElement>("handle-reading");
+        AnimationHandle handle = null;
+        page.Get<Yio.Button>("handle-start").Clicked += () => {
+            handle?.Stop();
+            handle = motor.Play("motion", 2f).OnEnd(() => { reading.TextContent = "结束"; handle = null; });
+            reading.TextContent = "播放中";
+        };
+        page.Get<Yio.Button>("handle-pause").Clicked += () => {
+            if (handle == null) return;
+            handle.Pause();
+            reading.TextContent = "暂停";
+        };
+        page.Get<Yio.Button>("handle-seek").Clicked += () => {
+            if (handle == null) return;
+            handle.Pause();
+            handle.Time = 1.5f;
+            reading.TextContent = "75%";
+        };
+        page.Get<Yio.Button>("handle-resume").Clicked += () => {
+            if (handle == null) return;
+            handle.Resume();
+            reading.TextContent = "播放中";
+        };
+        page.Get<Yio.Button>("handle-stop").Clicked += () => {
+            handle?.Stop();
+            handle = null;
+            reading.TextContent = "停止";
+        };
+    }
 }

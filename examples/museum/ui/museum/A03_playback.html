@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>A03 · 填充与播放句柄</title><link rel="stylesheet" href="museum.css"><style>
+  .bench { display:flex; flex-direction:column; gap:8px; }
+  .row { display:flex; gap:12px; align-items:center; }
+  .label { width:88px; font-size:15px; } .rail { position:relative; width:160px; height:22px; background-color:#364b59; }
+  .tile { position:absolute; left:0; top:3px; width:16px; height:16px; background-color:#80b6a0; transform:translateX(8px); }
+  @keyframes reach { from { transform:translateX(20px); } to { transform:translateX(120px); } }
+  @keyframes ink { from { background-color:#183828; } to { background-color:#98b8a8; } }
+  .fill { animation:reach 1s linear 2s 1 normal none paused; }
+  .forward { animation-fill-mode:forwards; } .backward { animation-fill-mode:backwards; } .both { animation-fill-mode:both; }
+  .variant .fill { animation-delay:-2s; }
+  .dual { animation:reach 1s linear -500ms 1 both paused, ink 1s linear -500ms 1 both paused; }
+  .longhand { animation-name:reach; animation-duration:1s; animation-timing-function:linear; animation-delay:-500ms;
+    animation-iteration-count:1; animation-direction:normal; animation-fill-mode:both; animation-play-state:paused; }
+  .cleared .dual { animation:none; } .cleared .longhand { animation-name:none; }
+  @keyframes motion { from { transform:translateX(0px); animation-timing-function:linear; } to { transform:translateX(120px); } }
+  .motor { transform:none; background-color:#f4bd54; }
+  @keyframes pulse { from { transform:scale(.5); opacity:.25; } to { transform:scale(1); opacity:1; } }
+  @keyframes spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+  @keyframes expand { from { width:20px; height:0px; } to { width:100px; height:16px; } }
+  .loop { animation:pulse 1s linear -500ms infinite alternate both paused; }
+  .spin { width:32px; height:8px; top:7px; animation:spin 1s linear -250ms infinite both paused; }
+  .expand { animation:expand 1s linear -500ms infinite alternate both paused; }
+  .playing .loop, .playing .spin, .playing .expand { animation-play-state:running; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-A03">返回关键帧</button><span class="folio">动效 / A03</span></div>
+  <div class="intro"><div class="heading">填充与播放句柄</div><div class="caption">原位是 8 px，首帧在 20 px，末帧在 120 px。对比延迟中与播放后的停留位置。</div></div>
+  <div class="work bench" id="sample">
+    <div class="row"><span class="label">none</span><div class="rail" id="r-none"><div class="tile fill" id="f-none"></div></div><span class="label">forwards</span><div class="rail" id="r-for"><div class="tile fill forward" id="f-for"></div></div></div>
+    <div class="row"><span class="label">backwards</span><div class="rail" id="r-back"><div class="tile fill backward" id="f-back"></div></div><span class="label">both</span><div class="rail" id="r-both"><div class="tile fill both" id="f-both"></div></div></div>
+    <div class="row"><span class="label">双轨简写</span><div class="rail" id="r-dual"><div class="tile dual" id="dual"></div></div><span class="label">八项长写</span><div class="rail" id="r-long"><div class="tile longhand" id="long"></div></div></div>
+    <div class="row"><span class="label">缩放淡入</span><div class="rail"><div class="tile loop" id="pulse"></div></div><span class="label">旋转 / 展开</span><div class="rail"><div class="tile spin" id="spin"></div></div><div class="rail"><div class="tile expand" id="expand"></div></div></div>
+    <div class="row"><span class="label">播放句柄</span><div class="rail" id="r-motor"><div class="tile motor" id="motor"></div></div><span id="handle-reading">就绪</span></div>
+  </div>
+  <div class="controls"><button class="action" id="variant">延迟中 / 结束后</button><button class="link" id="toggle-cleared">清除双轨与长写</button><button class="link" id="toggle-playing">循环播放 / 暂停</button></div>
+  <div class="controls"><button class="action" id="handle-start">播放</button><button class="link" id="handle-pause">暂停</button><button class="link" id="handle-seek">跳至 75%</button><button class="link" id="handle-resume">继续</button><button class="link" id="handle-stop">停止</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>跳时会冻结在 75% 处；随后可以继续、停止或重新播放。</div><div class="source">ui/museum/A03_playback.html</div></div>
+</div></body></html>
