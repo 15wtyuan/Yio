@@ -5,6 +5,12 @@ use crate::{
 };
 use std::collections::HashMap;
 
+pub(crate) fn local_point(scene: &Scene, id: NodeId, point: (f32, f32)) -> Option<(f32, f32)> {
+    let world = scene.world_transforms.get(id.index())?;
+    let inverse = transform::try_inverse(world)?;
+    Some(transform::apply_point(&inverse, point.0, point.1))
+}
+
 pub(crate) fn point_in_rect((x, y): (f32, f32), rect: Rect) -> bool {
     rect.w > 0.0
         && rect.h > 0.0
@@ -57,12 +63,6 @@ struct Picker<'a> {
 }
 
 impl Picker<'_> {
-    fn local(&self, id: NodeId) -> Option<(f32, f32)> {
-        let world = self.scene.world_transforms.get(id.index())?;
-        let inverse = transform::try_inverse(world)?;
-        Some(transform::apply_point(&inverse, self.point.0, self.point.1))
-    }
-
     fn inside_clip(&self, node: &Node) -> bool {
         if !stacking::screen_node(self.scene, node) {
             return false;
@@ -70,7 +70,7 @@ impl Picker<'_> {
         if node.clip_rect.is_none() && node.style.clip_path.is_none() {
             return true;
         }
-        let Some((x, y)) = self.local(node.id) else {
+        let Some((x, y)) = local_point(self.scene, node.id, self.point) else {
             return false;
         };
         let bounds = node.layout_rect;
@@ -121,7 +121,7 @@ impl Picker<'_> {
         if !node.interaction.touchable {
             return None;
         }
-        let local = self.local(id)?;
+        let local = local_point(self.scene, id, self.point)?;
         let bounds = Rect {
             x: 0.0,
             y: 0.0,

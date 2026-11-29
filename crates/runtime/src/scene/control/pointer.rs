@@ -66,19 +66,11 @@ pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<UiEv
                 set_slider_value(scene, id, v, &mut out);
             }
         }
-        // 文本布局以内容盒为原点，先将世界坐标换算到该坐标系。
         ControlState::TextField(_)
         | ControlState::TextArea(_)
         | ControlState::NumberField { .. } => {
-            if let Some(n) = scene.get(id) {
-                let lr = n.layout_rect;
-                let border_left = crate::render::resolve_lp(n.style.taffy_style.border.left);
-                let padding_left = crate::render::resolve_lp(n.style.taffy_style.padding.left);
-                let border_top = crate::render::resolve_lp(n.style.taffy_style.border.top);
-                let padding_top = crate::render::resolve_lp(n.style.taffy_style.padding.top);
-                let local_x = pos[0] - lr.x - border_left - padding_left;
-                let local_y = pos[1] - lr.y - border_top - padding_top;
-                on_text_pointer_down(scene, id, local_x, local_y);
+            if let Some((x, y)) = text_content_point(scene, id, pos) {
+                on_text_pointer_down(scene, id, x, y);
             }
         }
         ControlState::Progress { .. } => {}
@@ -146,18 +138,21 @@ pub fn on_pointer_move(
         .get(id)
         .is_some_and(|n| n.interaction.flags.contains(NodeFlags::DISABLED));
     if is_mouse && is_text && !disabled {
-        if let Some(n) = scene.get(id) {
-            let lr = n.layout_rect;
-            let border_left = crate::render::resolve_lp(n.style.taffy_style.border.left);
-            let padding_left = crate::render::resolve_lp(n.style.taffy_style.padding.left);
-            let border_top = crate::render::resolve_lp(n.style.taffy_style.border.top);
-            let padding_top = crate::render::resolve_lp(n.style.taffy_style.padding.top);
-            let local_x = pos[0] - lr.x - border_left - padding_left;
-            let local_y = pos[1] - lr.y - border_top - padding_top;
-            on_text_pointer_drag(scene, id, local_x, local_y);
+        if let Some((x, y)) = text_content_point(scene, id, pos) {
+            on_text_pointer_drag(scene, id, x, y);
         }
     }
     out
+}
+
+fn text_content_point(scene: &Scene, id: NodeId, pos: [f32; 2]) -> Option<(f32, f32)> {
+    use crate::render::resolve_lp;
+    let (x, y) = crate::hit::local_point(scene, id, (pos[0], pos[1]))?;
+    let css = &scene.get(id)?.style.taffy_style;
+    Some((
+        x - resolve_lp(css.border.left) - resolve_lp(css.padding.left),
+        y - resolve_lp(css.border.top) - resolve_lp(css.padding.top),
+    ))
 }
 
 pub fn on_pointer_up(scene: &mut Scene, id: NodeId) -> Vec<UiEvent> {

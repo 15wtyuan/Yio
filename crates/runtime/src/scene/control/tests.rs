@@ -1724,6 +1724,8 @@ fn occupies_gesture_text_mouse_only() {
 #[test]
 fn on_pointer_move_text_drag_gated_by_mouse() {
     let (mut scene, id) = make_scene_with_textfield("hello world");
+    scene.roots.push(id);
+    crate::scene::transform::compute_world_transforms(&mut scene);
     on_pointer_down(&mut scene, id, [11.0, 11.0]);
     on_pointer_move(&mut scene, id, [200.0, 11.0], false);
     let after_touch = match scene.controls.get(id) {
@@ -1773,6 +1775,39 @@ fn sync_edit_view_follows_cursor_beyond_content() {
     } else {
         panic!("not TextField");
     }
+}
+
+#[test]
+fn textarea_pointer_maps_through_scrolled_transformed_parent() {
+    let value = "Long first line\nEnd";
+    let (mut scene, id) = make_scene_with_textarea(value);
+    let parent =
+        crate::scene::dynamic::create_root(&mut scene, "div", "overflow-y:scroll").unwrap();
+    append_child(&mut scene, parent, id).unwrap();
+    scene.get_mut(parent).unwrap().style.transform = crate::transform::from_scale(1.5, 1.5).into();
+    scene.get_mut(id).unwrap().layout_rect.y = 160.0;
+    scene.scroll.ensure(parent).scroll_pos = (0.0, 130.0);
+    crate::scene::transform::compute_world_transforms(&mut scene);
+
+    let second = &scene.text_layouts[id.index()].as_ref().unwrap().lines[1];
+    let y = second.y + second.height * 0.5;
+    let matrix = scene.world_transforms[id.index()];
+    let (x_end, y_end) = crate::transform::apply_point(&matrix, 150.0, y);
+    on_pointer_down(&mut scene, id, [x_end, y_end]);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!((edit.anchor, edit.cursor), (value.len(), value.len()));
+
+    let (x_start, y_start) = crate::transform::apply_point(&matrix, 0.0, y);
+    on_pointer_move(&mut scene, id, [x_start, y_start], true);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!(
+        (edit.anchor, edit.cursor),
+        (value.len(), "Long first line\n".len())
+    );
 }
 
 #[test]
@@ -1979,6 +2014,8 @@ fn make_scene_with_textfield_inset(text: &str) -> (Scene, NodeId) {
 #[test]
 fn on_pointer_down_converts_world_to_content_local() {
     let (mut scene, id) = make_scene_with_textfield_inset("hello");
+    scene.roots.push(id);
+    crate::scene::transform::compute_world_transforms(&mut scene);
 
     let layout = scene.text_layouts[id.index()]
         .as_ref()
@@ -2017,7 +2054,7 @@ fn on_pointer_down_converts_world_to_content_local() {
     assert_eq!(
         get_cursor(&scene, id),
         expected,
-        "on_pointer_down 减 layout_rect.xy + border + padding 后命中 content-local x"
+        "on_pointer_down 将命中位置换算到内容盒"
     );
 
     let insensitive = {
