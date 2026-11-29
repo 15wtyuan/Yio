@@ -1,0 +1,133 @@
+旧馆文件	行	旧馆操作	验收入口	证据类型	观察方法
+adapt.html	68	四边安全区	L04	馆内及工程专项	橙边对应进入设计视口的四边距离。真实物理安全区见手机记录，三种适配模式下的换算另有宿主专项。
+adapt.html	74	视口缩放与固定角标	L04	馆内实测	改变窗口比例，核对 25vw × 12vh 标板的四角和中心、四种视口单位标尺，以及 4.5vmin 标题字号。
+adapt.html	88	运行时切三种适配模式	L04	馆内及工程专项	在顶部切换留边、适宽、适高。页面显示模式名，工程专项另读布局尺寸、物理原点和缩放。
+api-infra.html	73	逐帧时钟、停订阅、恢复	C02_clock	馆内实测	暂停逐帧订阅，计数冻结；恢复后计数继续增加。
+api-infra.html	90	CallLater 一次性倒数	C02_clock	馆内实测	启动倒数，到零只结算一次，重复启动可复验。
+api-infra.html	100	CallNextFrame	C02_clock	馆内实测	排入下一帧，先见受理，再见回调次数加一。
+api-infra.html	110	下拉选中值与 option 派生值	I04	馆内实测	选择可用选项，比对选项对象和下拉框提交值。
+api-infra.html	131	标签选中态从父容器派生	I05	馆内实测	分别移动手动、自动组的焦点，读取 Tab.Selected 与面板显示。
+api-infra.html	148	多模板与头部增删	C03	馆内实测	变更列表头部，核对总数、第一条记录及模板高度。
+api-infra.html	154	全强调与空模板选择器	C03	馆内实测	切换全部高行，在首项返回空模板时读取拒绝结果，再核对列表使用此前的模板策略。
+api-infra.html	170	包卸载、旧实例和旧模板句柄	H01	馆内及工程专项	操作独立子包的卸载和重载，检查实例与模板句柄的寿命。
+character.html	46	进度随按钮变化	I03,I03_motion	馆内实测	调当前值，核对数字读数和进度填充宽度。
+character.html	47	相同 600/1000 在不同下限下的填充率	I03	馆内实测	同为 600/1000，起点 0 和 500 的填充各为 144 和 48 px。
+component-lab.html	45	注册类型与连接、逐个销毁、离页断连	C01_lifecycle	馆内及工程专项	逐个挂入和移除临时刻度，并在销毁整个托架后读取剩余子件的断开数。离页断连另见 tests/consumer/managed/ComponentProbe.cs。
+component-lab.html	53	重复注册冲突	C01_lifecycle	馆内实测	对已经注册的组件类型再次注册，核对拒绝结果。
+component-lab.html	54	运行时样式注入 ::part	C01_lifecycle	馆内实测	注入 ::part 样式，核对目标组件与对照实例，再撤销。
+component-lab.html	65	销毁包含组件的整棵虚拟列表	C01_list	馆内及工程专项	销毁含已连接行组件的整张列表，核对断开次数。
+components/item-card.html	9	图标、名称、描述投影与 fallback	C01	馆内实测	分别提供具名槽内容与省略内容，核对投影和兜底。
+components/lifecycle-widget.html	9	具备外露 part 的 typed 组件连接/断开	C01_lifecycle	馆内实测	给外露 part 换色，销毁并重建实例，读取连接与断开次数。
+components/nav-bar.html	4	游戏导航条	home,C01	合并到共享标本	从目录筛选分类、进入标本并返回。组件槽位的实例对照在 C01。
+components/page-top.html	4	共用返回按钮、标题槽	home,C01	合并到共享标本	使用各主标本的返回目录按钮。C01 的三份组件分别展示具名图槽、默认文字槽及其缺省内容。
+components/stat-bar.html	10	组件槽内的 typed 进度控件	C01_lifecycle	馆内实测	改变槽中的进度控件，读填充宽度并取轨道、填充两处像素。
+components/widget-holder.html	7	父组件嵌 typed 子组件，处置父时断联	C01_lifecycle	馆内实测	销毁父组件，核对嵌套子组件各自断开一次。
+effects.html	25	宿主场景嵌入 UI	H01	馆内实测	在宿主场景插槽上解绑、重新挂载，核对画面和绑定数量。
+effects.html	27	控制已挂载场景的播放/暂停	H01	宿主实测和浏览器参照	暂停世界并点击上层，核对运动部件停止、上层仍收到输入。
+form.html	61	单行输入的变化、提交和长度	I02,I02_edit	馆内实测	I02 单行框输入一个表情后达到两个 UTF-16 单元。I02_edit 选择中间两字，输入替换后按 Enter，读取原文、变化及提交次数。
+form.html	62	掩码显示且值保留原文	I02_edit	馆内实测	轮换掩码并选中相同文字，核对字形与原始字符串。
+form.html	64	只读字段和占位文字	I02,I02_edit	馆内实测	尝试编辑 I02 的只读单行框及 I02_edit 的只读多行框。清空可编辑多行框后对照砖红占位字。
+form.html	69	下拉、多单选组	I04	馆内实测	切换开关和互斥组，读取派生值及禁用项。
+form.html	93	可步进滑块	I03	馆内实测	键盘及指针以声明步长移动滑块，检查变化和提交。
+form.html	104	多行、选区与行内换行	I02,I02_edit	馆内实测	在多行框按 Enter、输入和回删。对比手动换行与栏宽变化产生的软折行；I02_edit 另有三单元上限，选择中间两字操作在单行框。
+home.html	52	导航首页与返回	home	合并到共享标本	从任一分类打开主标本，再点返回目录。详情页先返回所属主标本。
+inventory.html	46	虚拟化长列表与行更新	C03	馆内实测	滚过一万条数据，核对可见索引、实例池大小及更新结果。
+inventory.html	49	回收时更新图标、数量和耐久	C03	馆内实测	让同一列表行换绑到其他记录，核对图标、名称和耐久条。
+lab.html	160	#1 主轴 justify 对齐和 grow	L02_axes,L02	馆内实测	在 L02_axes 收窄轨道，比较六种主轴对齐；L02 的伸缩轨道演示子项分享剩余宽度。
+lab.html	168	#1 交叉轴及单项 grow	L02,L02_axes	馆内实测	比较伸缩、单项覆盖和跨两行的交叉轴对齐。
+lab.html	173	#2 px、父宽比例、aspect-ratio	L01	馆内实测	比较定宽盒与父宽 50% 的受限盒，切换尺寸约束后观察最大宽度和宽高比的变化。
+lab.html	183	#3 padding 与各边 margin	L01_spacing	馆内实测	切换容器宽度，读取外边距、内边距各边生成的位置。
+lab.html	191	#4 边线、圆角和九宫格	P03,P03_edges,P04,P04_slices	馆内实测	在 P03 切换虚线与实线，在详情比较各边与圆角。P04 可分别调整九宫格的宽、高和填心。
+lab.html	201	#5 实色、cover/contain、渐变、渐变字	P01,P02,T04	馆内实测	P02 对同一图切换前景与背景，看 cover 和 contain 的边缘；P01 读渐变停点，T04 对照裁成字形的渐变。
+lab.html	213	#6 字体、字距、白空格与溢出	T01,T02	馆内实测	改变字号、字距、空白模式与行宽，核对行数和字形位置。
+lab.html	224	#7 发光、投影、描边、渐变字	T04	馆内实测	给同一组字母叠加、清除发光、投影、描边与渐变。
+lab.html	229	#7 流光渐变字的 background-position 关键帧	E01	围栏外反例	background-position 未列入关键帧通道，E01 提供构建反例。
+lab.html	234	#8 变换、群组透明度和基准滤镜	A01_pivots,A04	馆内实测	旋转、缩放和整组淡出时，核对几何、组内重叠处与实际命中。
+lab.html	241	#8 hue-rotate	A04	馆内实测	给金蓝色样旋转色相，和原色取相同位置的像素。
+lab.html	248	#9 overflow:scroll/auto/hidden 的滚动行为	L05,L05_vertical	馆内实测	在 L05 滚动两扇窗口，核对可见及裁切边缘。纵向详情有三种横向溢出对照，两个方向分别检验吸附停点。
+lab.html	258	#10 命名 slot 与兜底	C01	馆内实测	并列比较两份提供图签和标题的实例，以及一份未传内容的实例，核对命名槽和默认槽的兜底。
+lab.html	267	#11 多层内、外硬影	P03	馆内实测	逐层比较外影、内影的位置与遮挡。
+lab.html	270	#11 软阴影和正负 spread	P03,P03_edges	馆内实测	P03 展示硬影，P03_edges 以相同的 12 px 模糊分别设置 9 px 正扩张和 6 px 负扩张，再清除两份软影。
+lab.html	282	#11 软阴影被圆角祖先裁剪	P03_edges	馆内实测	在圆角窗口的内外对比柔边。清除投影后，窗口内的白色软影消失，窗外继续显示背景。
+lab.html	291	#12 线性渐变停点、透明背景	P01,P01_gradients	馆内实测	在 P01 观察多停点色带、透明白覆盖深绿的过渡。详情中的斜向和默认停点可按同一组位置取样。
+lab.html	301	#12 任意斜向渐变	P01_gradients	馆内实测	对斜向渐变按对角方向取样。
+lab.html	308	#12 具名半径、显式非圆椭圆和离心位置	P01_gradients	馆内实测	在非正方区域比较四种范围、显式椭圆和偏心圆。
+lab.html	321	#14 重叠顺序	L03	馆内实测	点击重叠区，交换层级，核对改变的前景色与接收点击的按钮。
+lab.html	331	#15 长按取消释放点击	I06	馆内实测	长按取消释放点击，再短按一次，检查两种计数。
+lab.html	339	#15 捕获后拖出仍收移动/释放	I06_drag	馆内实测	捕获后拖出旋转板、释放，图标跟随且局部坐标往返吻合。
+lab.html	345	#15 不定态条与确定进度	I03,I03_motion	馆内实测	切换不定态、确定进度，并在补间途中改变目标。
+lab.html	353	#16 分段 timing 和超调曲线	A03,A03_curves	馆内实测	将动画停在固定时刻读阶跃、贝塞尔和超调轨迹。
+lab.html	368	#16 中心和边角旋转原点	A01_pivots	馆内实测	绕中心、左边、百分比或像素轴心转动并点击色条。
+lab.html	373	#16 百分比位移随自身盒重算	A01	馆内实测	改变卡宽，核对负百分比位移始终按本身尺寸计算。
+lab.html	382	#16 程序化 tween 往返与完成回调	A02_channels	馆内实测	点一次自动往返，色条由 48 px 长到 192 px 后自行返回，回程中完成次数不变，回到 48 px 时只增加一次。
+lab.html	393	#17 模板实例独立值、事件和切类	C02	馆内实测	克隆两条模板，分别改值、切类和销毁。
+lab.html	394	#17 动态实例与 nth-child / hover 重算	C02,C02_order	馆内实测	从模板生成两行，悬停第二个按钮看金色顶边。删首行后，同一编号保留悬停和点击，左边随奇偶重算。详情另验移动、交换和摘下再插回。
+lab.html	410	#18 五种白空格与 CJK/英文断词	T02,T02_breaks	馆内实测	改变栏宽、空白和词内断点，比较中英文各自行高和换行。
+lab.html	437	#18 行首不得出现句号、逗号、闭括号	T02_breaks	馆内实测	两字及三字宽下将逗号、句号、右括号逐行与手排版样比较。
+lab.html	457	#18 保留空格和原有换行，但 text-wrap:nowrap	T02_breaks	馆内实测	关闭软折行，保留输入空格及源换行，同栏仍显示两行。
+lab.html	465	#19 行内链接、嵌套字与点击空白	T03	馆内实测	点击链接、嵌套文字及前后普通文字，读取 href 和计数。两组 HHHH 验默认蓝色与下划线、取消下划线，并在移入和移出时核对悬停色。
+lab.html	474	#20 自动手形、禁用箭头、default/pointer/none	I01_cursor	馆内实测	移动到普通、可点、禁用和隐藏指针目标，观察对应指针。
+lab.html	490	#21 可拖、禁用和运行时开关	I06_drag	馆内实测	在禁用和可拖对象间切换，核对拖动、捕获和释放。
+lab.html	518	#22 手动确认和自动激活标签	I05	馆内实测	方向键跳过禁用标签，手动组等待确认，自动组立即切页。
+lab.html	549	#23 长按 Backspace 自动重复	I02_edit	馆内实测	保持退格后松开，读取重复删除次数与停止后的文本。
+layout-anim.html	56	0 到固定高度的折叠面板	A02_sequence	馆内实测	切换高度从 0 到 48 px，途中读取插值，结束读取整高。
+layout-anim.html	74	关键帧循环改变布局宽度	A03_playback	馆内实测	启动往返布局动画，冻结在半程读取 60 × 8 px。
+layout-anim.html	82	flex-grow 侧栏与主栏互让	A02_channels,L02	馆内实测	在 240 px 轨道中把起始权重由 1 调为 3，两栏互让。
+layout-anim.html	96	视口单位宽度过渡	A02_channels	馆内实测	以 10vw 和 20vw 作宽度端点，测中点、终点及关闭过渡后的跳变。
+layout-anim.html	107	阴影添层淡入与 inset 冲突跳变	A02_channels	馆内实测	添层在中间帧淡入；内外类型冲突时立即采用目标阴影。
+layout-anim.html	116	TweenBuilder 改高度	A02_sequence	馆内实测	脚本把高度从 8 px 补间至 48 px，核对中段和回调。
+m2-animation.html	108	位移与透明度联合入场	A02_sequence	馆内实测	同一关键帧中同时改变位移和透明度，核对起点与到达终点的颜色。
+m2-animation.html	114	往返缩放脉冲	A03_playback	馆内实测	半程量得 12 px 色块；启动后按 alternate 往返缩放。
+m2-animation.html	120	无限匀速整周旋转	A03_playback	馆内实测	固定四分之一圈时量得旋转后的 8 × 32 px，启播后连续转动。
+m2-animation.html	126	关键帧往返改变底色	A03_playback	馆内实测	启动循环一次，底色由深绿转成珊瑚色后自行回到深绿。双轨简写另有固定中点色样。
+m2-animation.html	132	nth-child 与 animation-delay 错峰入场	A02_sequence	馆内实测	三个子项以 0、500、1000 ms 延时入场，同一帧比较三条位移。
+m2-animation.html	147	none/forwards/backwards/both 四种填充	A03_playback	馆内实测	延迟中和完成后分别读四个填充方式的停留位置。
+m2-animation.html	159	动画方向	A03	馆内实测	切换正向、反向、交替及交替反向，在确定时间读位置。
+m2-animation.html	169	不同缓动的轨迹	A03_curves	馆内实测	在 25% 和 75% 处测标准曲线、幂函数和三类弹性曲线。
+m2-animation.html	179	由 :hover 触发过渡	A02_sequence	馆内实测	将鼠标移入、移出短条，核对宽度过渡与折返。
+m2-animation.html	185	父 opacity 影响重叠子内容	A04	馆内实测	整组透明度下两个重叠样本像素一致；仅前景淡出则露出底色。
+m2-animation.html	197	命名动画开始、键帧、标记与结束	A03	馆内实测	点击播放事件，读取开始、25%、half、结束的次序，并核对旁边独立循环轨的迭代次数。
+m2-animation.html	207	同一播放句柄 Pause/Resume/Stop/seek	A03_playback	馆内实测	暂停同一播放句柄、跳至 75%、继续、停止并重播。
+m2-animation.html	221	简写与八项动画长写等价	A03_playback	馆内实测	在相同时刻比较简写与八项长写的位置，再分别清除。
+mail.html	41	复用列表行及多行回复	C03,I02_edit	合并到共享标本	滚动和复用列表后，核对新记录，同时在多行输入页复测编辑。
+mini-hud.html	25	第二舞台按钮独占输入	H01	馆内实测	交替选择上下舞台，点击重叠区只增加一个计数。
+runtime-css.html	58	临时添加规则、撤回单个句柄	S03_runtime	馆内实测	注入两条样式并逐条释放，每一步比较两个实例的颜色。
+runtime-css.html	62	等特异性后添加覆盖、Clear 全清	S03_runtime	馆内实测	同权重后加的声明生效，Clear 后两个实例恢复原样。
+runtime-css.html	66	错误样式运行时被拒	S03_runtime	馆内实测	运行时添加不合法声明，检查拒绝后原有样式仍生效。
+runtime-css.html	69	SetVar/RemoveVar 覆盖主题颜色	S03_runtime	馆内实测	设置局部颜色变量再移除，与未改的第二个实例对照。
+runtime-css.html	73	注入变量经过多级 var 引用	S03_runtime	馆内实测	样式规则中的色值经过多级 var 解析后显示在目标实例。
+runtime-css.html	76	SetVar(Length) 与边宽联动	S03_runtime	馆内实测	设置带单位的局部值，用实际边宽核对。
+runtime-css.html	77	SetVar(float) 与透明度联动	S03_runtime	馆内实测	把浮点变量设为 0.5，以叠色像素验证透明度。
+runtime-css.html	80	SetVar(string) 与 fallback	S03_runtime	馆内实测	设置字符串形状变量、移除，再检查 fallback 的命中与外观。
+runtime-css.html	95	行内自定义属性参与消费	S03_runtime	馆内实测	B 的行内 --backup 供缺省色使用。添加临时规则后变色，清除后回到该行内蓝色，与 A 的薄荷色对照。
+settings.html	55	多页签对应显示内容	I05	馆内实测	切换多个页签，核对焦点、选择和对应内容。
+settings.html	69	数值框、滑块与刻度	I03	馆内实测	步进数字框与滑块，读取当前值、变化次数和边界值。
+settings.html	88	分辨率下拉、开关、方案单选	I04	馆内实测	切换单选组、开关与下拉可用项，读实际选中值。
+shape-mask.html	111	A 圆形图像和原矩形	P05_masks	馆内实测	给图片本身加圆遮罩，与原矩形在相同坐标取样。
+shape-mask.html	117	B 凸多边形裁切	P05	馆内实测	在凸多边形顶点附近比较内外颜色。
+shape-mask.html	125	C 实际形状内外命中	P05_masks	馆内实测	点击实际图形内外，核对命中和落空次数。
+shape-mask.html	132	D 滚动圆角祖先内的头像	P05_masks	馆内实测	在有圆角的滚动窗口移动头像，再取窗口边缘像素。
+shape-mask.html	154	E 旋转使裁剪局部坐标跟着旋转	P05_masks	馆内实测	旋转祖先后，用变换后的屏幕位置验证裁剪和命中。
+shape-mask.html	160	F 动态规则和变量换遮罩	P05_masks	馆内实测	同时切换规则与变量两个目标，按相同位置检查掩码命中，第二次点按撤销并复验。
+shape-mask.html	167	G 圆角 overflow:hidden 独立命中	P05_masks	馆内实测	在独立的圆角窗口点左上角和中部，分别命中底层和窗口子按钮。该格只用 border-radius 与 overflow:hidden。
+shape-mask.html	174	H 非方容器的百分比半径	P05_masks	馆内实测	在 116 × 48 色条中对 circle(50%) 的弧内和弧外取样，并点击对应位置。
+shape-mask.html	174	H 偏心及圆心出框后的交集	P05_masks	馆内实测	头像使用框内偏心圆，另一块将圆心放在 116 px 宽的框外。分别点击弧内与被矩形边缘裁掉的位置。
+shop.html	76	购买弹窗确认和取消	I07	合并到共享标本	打开确认框，按确认、取消及键盘返回，核对焦点和底层输入。
+stress.html	25	500 个屏幕投影条与离页清理	E05_compare	宿主实测和浏览器参照	实例化 500 条，核对真实场景节点、画面及离开后的绑定清理。
+stress.html	26	切换世界坐标跟随	E05_compare	宿主实测和浏览器参照	循环切换 500、250、0 个跟随绑定。相机沿同一路径自动移动，可比较跟随条与停留在解绑位置的条。
+stress.html	27	隐藏半数/全显对照	E05_compare	宿主实测和浏览器参照	同一批实例先仅隐藏一半，再改变绑定，对照真实像素条数量。
+swipe.html	65	Instant/smooth 的程序翻页及回调	L05	馆内实测	使用 instant、smooth 翻页，查看滚动偏移及事件回调。
+swipe.html	78	手拖翻页和边界钳制	L05	馆内实测	指针滑动翻页，到两端继续滑动仍停在有效范围。
+swipe.html	92	中心对齐及露相邻卡	L05	馆内实测	比较 start、center、end 停点与相邻页露出的距离。
+texture-lab.html	30	隐藏最后一项引用后真正逐出	E02_cache	馆内及工程专项	最后一次使用图集页后，比较宽限期前后的驻留页数。
+texture-lab.html	31	冷却、按页独立计时和多组错峰	E02_cache	馆内及工程专项	错开两组图集最后绘制时刻，观察各页分别逐出。
+texture-lab.html	38	再显示时重载正确原图	E02_cache	宿主实测和浏览器参照	重新显示后，在宿主读驻留页数从 0 增到 1 再到 2，累计逐出不变。两端分别取同一图块的原色。
+tree.html	62	树形选中、展开和键盘漫游	I05,I05_tree	馆内实测	用方向键在可见树项间漫游，核对当前选中、展开与收起，以及折叠后被跳过的子项。
+tree.html	68	ExpandAll/CollapseAll 改多层	I05_tree	馆内实测	一键展开多个分支再折叠，核对可见行和选中记录。
+tree.html	91	深层分支与被折叠项的可见性	I05_tree	馆内实测	折起深层分支后相应子项不可见，再展开核对。
+world.html	34	目标运动时修改跟随条	H02_depth	宿主实测和浏览器参照	点移动并更新数值，比较三个实际投影标记的位置及填充宽度。
+world.html	36	三个锚定对象上临时上浮、淡出、回收	H02_depth	宿主实测和浏览器参照	三个锚点分别触发上浮标记，观察淡出及回收后的绑定数。
+world.html	41	世界名牌与屏幕标记路线	H02_depth	宿主实测和浏览器参照	比较世界名牌和固定屏幕尺寸的跟随条。
+world.html	41	遮挡墙与透视大小的区别	H02_depth	宿主实测和浏览器参照	移动遮挡墙并改变相机深度，核对被挡世界牌及未被挡屏幕条。
+world.html	45	双舞台切换与输入独占	H01	馆内实测	切换独占输入的舞台，比较各自累积的点击数。
+world.html	52	遮挡区底层探针	H01	馆内实测	点击叠放区域，底层计数只在底层取得输入时增加。
