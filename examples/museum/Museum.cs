@@ -60,14 +60,15 @@ public partial class Museum : Godot.Node
         if (name == "I03") BindNumericSpecimen();
         if (name == "C03") BindListSpecimen();
         if (name == "C02") BindClones();
+        if (name == "C02_order") BindRowOrder();
         if (name == "H01") BindStageSpecimen();
         if (name == "H02") BindProjectionSpecimen();
         if (name == "H03") BindShaderSpecimen();
         if (name == "A03") BindAnimationSpecimen();
         if (name == "L05") BindScrollSpecimen();
         if (name == "I07") BindDialogs();
-        foreach (var button in page.Query<Yio.Button>())
         if (name == "L05_vertical") BindScrollSpecimen(vertical:true);
+        foreach (var button in page.Query<Yio.Button>())
         {
             string id = button.Id;
             if (id.StartsWith("open-", StringComparison.Ordinal))
