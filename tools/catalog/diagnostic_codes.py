@@ -28,7 +28,7 @@ def fixtures():
         "FenceMixedInlineBlock": "<div>inline<div>block</div></div>",
         "FenceSlotInInlineContext": '<div><span><slot name="title"></slot></span></div>',
         "FenceBorderWithoutStyle": '<div style="border-width:2px;border-color:#ff0000"></div>',
-        "FenceCustomPropCycle": '<div style="--a:var(--b);--b:var(--a);color:var(--a,red)"></div>',
+        "FenceCustomPropCycle": '<div style="--a:var(--b);--b:var(--a);color:var(--a,#f00)"></div>',
         "FenceControlWithoutCss": '<div role="slider"><div data-slot="thumb"></div></div>',
         "FenceControlChildWithoutCss": '<style>.meter {width:100px}</style><div role="progressbar" class="meter"><div data-slot="fill"></div></div>',
         "FenceControlStructureCss": '<div role="combobox"><span data-slot="value">A</span><div role="listbox"><div role="option">A</div></div></div>',

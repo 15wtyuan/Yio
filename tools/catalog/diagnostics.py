@@ -115,7 +115,7 @@ def main():
             results.append(dict(form=form, declaration=decl, observed=observed))
             if source != page:
                 source.unlink()
-        page.write_text("\n<style>.swatch { --a:var(--b); --b:var(--a); color:var(--a,blue); }</style><div class='swatch'>x</div>", encoding="utf-8")
+        page.write_text("\n<style>.swatch { --a:var(--b); --b:var(--a); color:var(--a,#00f); }</style><div class='swatch'>x</div>", encoding="utf-8")
         cycle = run("check", True)["diagnostics"]
         if not any(d["code"] == "FenceCustomPropCycle" and d["severity"] == "warning"
                    and Path(d["file"]).name == "main.html" and d["line"] == 2 and d["column"] > 0 for d in cycle):

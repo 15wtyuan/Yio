@@ -83,7 +83,7 @@
     </div>
     <div class="diagnostic" id="case-FenceCustomPropCycle">
       <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
-      <div class="source-input">&lt;div style=&quot;--a:var(--b);--b:var(--a);color:var(--a,red)&quot;&gt;&lt;/div&gt;</div><div class="result">custom property cycle var(--a) -&gt; var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle</div>
+      <div class="source-input">&lt;div style=&quot;--a:var(--b);--b:var(--a);color:var(--a,#f00)&quot;&gt;&lt;/div&gt;</div><div class="result">custom property cycle var(--a) -&gt; var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle</div>
     </div>
     <div class="diagnostic" id="case-FenceDisplayInline">
       <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
@@ -147,7 +147,7 @@
     </div>
     <div class="diagnostic" id="case-FenceTabpanelHiddenByAuthor">
       <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
-      <div class="source-input">&lt;div role=&quot;tabpanel&quot; style=&quot;display:none&quot;&gt;&lt;/div&gt;</div><div class="result">Yio `&lt;div role=&quot;tabpanel&quot;&gt;` declares inline `display:none`. The TabList runtime shows the ACTIVE panel by clearing its own inline display override and falling back to author styles — an author-baked display:none survives that (baked into the packed base style) and keeps the active panel permanently invisible. Hiding inactive panels is the control runtime&#x27;s job (applied on the first frame) — remove the declaration. The `tabpanel` row of the role registry in fence.md states this rule.</div>
+      <div class="source-input">&lt;div role=&quot;tabpanel&quot; style=&quot;display:none&quot;&gt;&lt;/div&gt;</div><div class="result">The active tab panel is hidden by its author styles or hidden attribute. Give the panel a visible display mode. The tab list hides inactive panels.</div>
     </div>
     <div class="diagnostic" id="case-FenceTransitionUnsupportedProp">
       <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
