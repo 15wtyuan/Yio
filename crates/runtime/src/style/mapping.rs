@@ -1246,10 +1246,11 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                     ts.display = taffy::Display::Block;
                     style.display_mode = DisplayMode::Block;
                 }
-                _ => {
+                "flex" | "inline" => {
                     ts.display = taffy::Display::Flex;
                     style.display_mode = DisplayMode::Flex;
                 }
+                _ => return false,
             }
             true
         }

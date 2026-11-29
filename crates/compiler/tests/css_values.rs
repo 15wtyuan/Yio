@@ -140,6 +140,30 @@ fn invalid_numbers_and_lengths_stop_check_and_build() {
 }
 
 #[test]
+fn concrete_variable_values_are_checked_on_matching_nodes_and_states() {
+    for (prop, value) in [("color", "red"), ("display", "grid"), ("width", "abc")] {
+        for src in [
+            format!("<div style=\"--token:{value};{prop}:var(--token)\"></div>"),
+            format!("<style>.card {{ --token:{value} }} .card:hover {{ {prop}:var(--token) }}</style><div class=\"card\"></div>"),
+            format!("<div style=\"--base:{value}\"><div style=\"--alias:var(--base);{prop}:var(--alias)\"></div></div>"),
+            format!("<div style=\"{prop}:var(--outside, {value})\"></div>"),
+        ] {
+            let checked = yio_fence::parse_template(&src, "ui/card.html");
+            assert!(checked.diagnostics.iter().any(|d| d.code == DiagnosticCode::FenceBadCssValue
+                && d.message.contains(prop) && d.message.contains(value)), "{src}: {:?}", checked.diagnostics);
+            assert!(pack_components(&[page(src)]).is_err());
+        }
+    }
+    let src = r#"<style>
+        .color {--token:#234;color:var(--token)}
+        .size {--token:8px;width:var(--token)}
+        .size:hover {--token:12px}
+    </style><div style="--token:outside"><div class="color"></div><div class="size"></div>
+      <div style="color:var(--sdk-color)"></div></div>"#;
+    pack_components(&[page(src.into())]).unwrap();
+}
+
+#[test]
 fn authored_inline_declarations_survive_state_changes_and_keep_their_order() {
     let src = r#"<style>
       .card { flex-grow:1; border-radius:3px; padding:2px 3px; }

@@ -1,3 +1,6 @@
+mod variable_values;
+
+use self::variable_values::{uses_variable, variable_errors};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrElement, IrNodeId, IrTree};
 use crate::selector::MUTABLE_ATTRIBUTES;
@@ -337,6 +340,30 @@ pub fn check_scoped(
     file: &str,
     lines: &LineMap,
 ) -> Vec<Diagnostic> {
+    let mut diagnostics = with_relevant_rules(
+        tree,
+        rules,
+        scopes,
+        |d| clipping_property(&d.prop),
+        |matched, domains| clip_errors(tree, matched, domains, file, lines),
+    );
+    diagnostics.extend(with_relevant_rules(
+        tree,
+        rules,
+        scopes,
+        uses_variable,
+        |matched, domains| variable_errors(tree, matched, domains, file, lines),
+    ));
+    diagnostics
+}
+
+fn with_relevant_rules(
+    tree: &IrTree,
+    rules: &[DynamicRule],
+    scopes: &[(usize, DynamicRuleTable)],
+    interested: impl Fn(&Declaration) -> bool,
+    check: impl FnOnce(&[Vec<Rule>], &Domains) -> Vec<Diagnostic>,
+) -> Vec<Diagnostic> {
     let sheets = std::iter::once((None, rules)).chain(
         scopes
             .iter()
@@ -368,14 +395,14 @@ pub fn check_scoped(
         .flat_map(|(_, rules)| rules)
         .flat_map(|r| &r.declarations)
         .chain(inline.iter().flatten());
-    if !all.clone().any(|d| clipping_property(&d.prop)) {
+    if !all.clone().any(&interested) {
         return Vec::new();
     }
     let mut needed = BTreeSet::new();
     loop {
         let before = needed.len();
         for d in all.clone() {
-            if clipping_property(&d.prop) || needed.contains(d.prop.as_str()) {
+            if interested(d) || needed.contains(d.prop.as_str()) {
                 needed.extend(variable_calls(&d.value).flatten().map(|(name, _)| name));
             }
         }
@@ -383,7 +410,7 @@ pub fn check_scoped(
             break;
         }
     }
-    let relevant = |d: &Declaration| clipping_property(&d.prop) || needed.contains(d.prop.as_str());
+    let relevant = |d: &Declaration| interested(d) || needed.contains(d.prop.as_str());
     let mut ranked: Vec<_> = sheets
         .flat_map(|(owner, rules)| rules.iter().map(move |rule| (owner, rule)))
         .filter_map(|(owner, r)| {
@@ -468,6 +495,16 @@ pub fn check_scoped(
         }
         matched.push(list);
     }
+    check(&matched, &domains)
+}
+
+fn clip_errors(
+    tree: &IrTree,
+    matched: &[Vec<Rule>],
+    domains: &Domains,
+    file: &str,
+    lines: &LineMap,
+) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for (idx, rules) in matched.iter().enumerate() {
         if !rules
@@ -481,7 +518,7 @@ pub fn check_scoped(
                 .map(|id| id.0)
                 .collect();
         path.reverse();
-        let errors = inspect(&path, &matched, &domains, &mut Facts::new(), [true, true]);
+        let errors = inspect(&path, matched, domains, &mut Facts::new(), [true, true]);
         let location = || lines.source_location(tree.nodes[idx].span.start, file.to_owned());
         if errors[0] {
             diagnostics.push(Diagnostic::error(DiagnosticCode::FenceClipPathScrollCombo,
