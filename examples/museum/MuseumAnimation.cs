@@ -3,6 +3,21 @@ using Yio;
 
 public partial class Museum
 {
+    void BindTweenChannels()
+    {
+        var bar = page.Get<Yio.Node>("manual");
+        var reading = page.Get<TextElement>("tween-reading");
+        int completions = 0;
+        void Go(float width) => bar.Tween(TweenChannel.Width)
+            .FromPx(bar.Geometry.WorldRect.Width).ToPx(width).Duration(1f).Ease(EaseKind.Linear)
+            .OnComplete(_ => {
+                bar.Style.Width = Length.Px(width);
+                reading.TextContent = $"完成 {++completions}";
+            }).Start();
+        page.Get<Yio.Button>("tween-long").Clicked += () => Go(192);
+        page.Get<Yio.Button>("tween-short").Clicked += () => Go(96);
+    }
+
     void BindAnimationSpecimen()
     {
         var target = page.Get<Yio.Node>("event-target");

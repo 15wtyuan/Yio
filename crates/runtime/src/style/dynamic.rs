@@ -968,14 +968,19 @@ pub(super) fn emit_transition_requests(
     }
     if wants(TweenProp::BoxShadow) && old.box_shadow != new.box_shadow {
         let start = anim_shadow.unwrap_or_else(|| old.box_shadow.clone());
+        let (duration, delay) = if crate::tween::compatible_shadows(&start, &new.box_shadow) {
+            (ts.duration, ts.delay)
+        } else {
+            (0.0, 0.0)
+        };
         scene.pending_transitions.push(TransitionRequest {
             node,
             prop: TweenProp::BoxShadow,
             start: [0.0; 5],
             end: [0.0; 5],
             ease: ts.ease,
-            delay: ts.delay,
-            duration: ts.duration,
+            delay,
+            duration,
             data: Some(Box::new(crate::tween::TweenData::BoxShadow {
                 start,
                 end: new.box_shadow.clone(),

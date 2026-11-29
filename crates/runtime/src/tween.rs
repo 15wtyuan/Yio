@@ -688,6 +688,13 @@ pub(crate) fn apply(
     }
 }
 
+pub(crate) fn compatible_shadows(
+    start: &[crate::style::resolved::BoxShadow],
+    end: &[crate::style::resolved::BoxShadow],
+) -> bool {
+    start.iter().zip(end).all(|(a, b)| a.inset == b.inset)
+}
+
 /// 较短的列表用同类型的透明阴影补齐。任一对阴影的 inset 不同时整组在中点切换。
 pub fn lerp_shadow_list(
     start: &[crate::style::resolved::BoxShadow],
@@ -695,11 +702,7 @@ pub fn lerp_shadow_list(
     t: f32,
 ) -> Vec<crate::style::resolved::BoxShadow> {
     use crate::style::resolved::BoxShadow;
-    let mismatch = start
-        .iter()
-        .zip(end.iter())
-        .any(|(a, b)| a.inset != b.inset);
-    if mismatch {
+    if !compatible_shadows(start, end) {
         return (if t < 0.5 { start } else { end }).to_vec();
     }
     let n = start.len().max(end.len());
