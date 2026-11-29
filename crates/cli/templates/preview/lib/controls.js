@@ -191,17 +191,46 @@ function wireComboboxes() {
   }
 }
 
+function decimalPlaces(value) {
+  const [mantissa, exponent = '0'] = String(value).split('e');
+  return Math.max(0, (mantissa.split('.')[1]?.length ?? 0) - Number(exponent));
+}
+
+function snapToStep(value, step, origin) {
+  const scale = 10 ** Math.min(100, Math.max(decimalPlaces(step), decimalPlaces(origin)));
+  const unit = Math.round(step * scale), base = Math.round(origin * scale);
+  const scaled = value * scale;
+  const offset = ((scaled % unit - base % unit) % unit + unit) % unit;
+  const delta = offset > unit / 2 || (offset === unit / 2 && scaled >= base) ? unit - offset : -offset;
+  return Math.round(scaled + delta) / scale;
+}
+
 function wireSpinbuttons() {
   for (const field of document.querySelectorAll('[role="spinbutton"]')) {
     const value = () => field.getAttribute('aria-valuenow') ?? '';
     const readonly = () => field.getAttribute('aria-readonly') === 'true';
-    const sync = () => {
+    const constrain = raw => {
+      const lower = Number(field.getAttribute('aria-valuemin') ?? -Infinity);
+      const upper = Number(field.getAttribute('aria-valuemax') ?? Infinity);
+      const lo = Math.min(lower, upper), hi = Math.max(lower, upper);
+      const step = Number(field.getAttribute('data-step'));
+      const bounded = Math.max(lo, Math.min(hi, raw));
+      const snapped = step > 0 ? snapToStep(bounded, step, Number.isFinite(lo) ? lo : 0) : bounded;
+      return Math.max(lo, Math.min(hi, snapped));
+    };
+    const sync = (changes = []) => {
+      if (changes.some(change => ['aria-valuemin', 'aria-valuemax'].includes(change.attributeName))) {
+        const text = value(), raw = Number(text);
+        if (text.trim() && Number.isFinite(raw) && raw !== constrain(raw)) {
+          field.setAttribute('aria-valuenow', String(constrain(raw)));
+        }
+      }
       field.contentEditable = readonly() ? 'false' : 'plaintext-only';
       if (field.textContent !== value()) field.textContent = value();
     };
     if (!field.hasAttribute('tabindex')) field.tabIndex = 0;
     sync();
-    new MutationObserver(sync).observe(field, {attributes:true, attributeFilter:['aria-valuenow','aria-readonly']});
+    new MutationObserver(sync).observe(field, {attributes:true, attributeFilter:['aria-valuenow','aria-readonly','aria-valuemin','aria-valuemax']});
 
     const accept = (text, retained) => {
       const limit = field.getAttribute('data-maxlength');
@@ -251,17 +280,9 @@ function wireSpinbuttons() {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
       event.preventDefault();
       if (readonly()) return;
-      const lower = Number(field.getAttribute('aria-valuemin') ?? -Infinity);
-      const upper = Number(field.getAttribute('aria-valuemax') ?? Infinity);
-      const lo = Math.min(lower, upper), hi = Math.max(lower, upper);
       const step = Number(field.getAttribute('data-step'));
       const amount = step > 0 ? step : 1;
-      let next = Math.max(lo, Math.min(hi, (Number(value()) || 0) + (event.key === 'ArrowUp' ? amount : -amount)));
-      if (step > 0) {
-        const anchor = Number.isFinite(lo) ? lo : 0;
-        const units = (next - anchor) / step;
-        next = Math.max(lo, Math.min(hi, anchor + Math.sign(units) * Math.round(Math.abs(units)) * step));
-      }
+      const next = constrain((Number(value()) || 0) + (event.key === 'ArrowUp' ? amount : -amount));
       const text = String(next);
       if (text === value()) return;
       field.setAttribute('aria-valuenow', text);

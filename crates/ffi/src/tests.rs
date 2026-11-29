@@ -1644,6 +1644,31 @@ fn ffi_set_control_bounds_numberfield() {
 }
 
 #[test]
+fn ffi_number_bounds_keep_valid_values_and_in_progress_edits() {
+    for (initial, step) in [("5", 1.0), ("5", 0.1), ("5.00", 0.1), ("5e", 0.1)] {
+        let (h, node) = make_number_stage(initial, f32::MIN, f32::MAX, 0.0);
+        assert_eq!(yio_stage_set_control_step(h, node, step), 0);
+        assert_eq!(yio_stage_set_control_max(h, node, 100.0), 0);
+        assert_eq!(yio_stage_set_control_min(h, node, 0.0), 0);
+        let mut bytes = [0; 32];
+        let mut len = 0;
+        assert_eq!(
+            yio_stage_get_control_text(h, node, bytes.as_mut_ptr(), bytes.len(), &mut len),
+            0
+        );
+        assert_eq!(&bytes[..len], initial.as_bytes());
+        yio_stage_free(h);
+    }
+
+    let (h, node) = make_number_stage("5.2", f32::MIN, f32::MAX, 0.1);
+    assert_eq!(yio_stage_set_control_min(h, node, 5.05), 0);
+    let mut value = 0.0;
+    assert_eq!(yio_stage_get_number_value(h, node, &mut value), 0);
+    assert_eq!(value, 5.25);
+    yio_stage_free(h);
+}
+
+#[test]
 fn ffi_progress_indeterminate_roundtrip() {
     let (h, p) = make_progress_stage(40.0, 100.0);
     let mut b = 2u8;

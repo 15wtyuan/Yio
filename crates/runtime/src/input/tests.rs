@@ -5629,6 +5629,29 @@ fn number_field_steps_from_zero_without_a_lower_bound_and_reports_partial_edits(
 }
 
 #[test]
+fn fractional_number_steps_keep_the_visible_decimal_value() {
+    for (start, direction, expected) in [
+        ("5", KEY_UP, ["5.1", "5.2"]),
+        ("0.1", KEY_UP, ["0.2", "0.3"]),
+        ("-0.1", KEY_DOWN, ["-0.2", "-0.3"]),
+    ] {
+        let (mut scene, field) = focused_numberfield_scene(start);
+        let Some(ControlState::NumberField { step, .. }) = scene.controls.get_mut(field) else {
+            panic!("expected number field");
+        };
+        *step = 0.1;
+        for text in expected {
+            let mut events = Vec::new();
+            process_keys(&mut scene, &[key_down(direction)], &mut events);
+            assert_eq!(nf_edit(&scene, field).value, text);
+            assert!(events.iter().any(|event| matches!(
+                event.signal, Signal::ValueChanged(value) if value == text.parse::<f32>().unwrap()
+            )));
+        }
+    }
+}
+
+#[test]
 fn number_field_rejects_non_digit_input() {
     let (mut s, nf) = focused_numberfield_scene("");
     let mut out = Vec::new();
