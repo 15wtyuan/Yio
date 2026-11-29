@@ -292,6 +292,24 @@ pub extern "C" fn yio_stage_set_image_texture(h: *mut StageHandle, node: u64, sl
     })
 }
 
+/// Managed setters check a declaration before exposing it through their per-frame write cache.
+#[no_mangle]
+pub extern "C" fn yio_validate_inline_override(css: *const u8, len: usize) -> i32 {
+    ffi_guard(-1, || {
+        if css.is_null() || len == 0 {
+            return -1;
+        }
+        let Ok(css) = std::str::from_utf8(unsafe { std::slice::from_raw_parts(css, len) }) else {
+            return -1;
+        };
+        if dynamic::validate_inline_override(css).is_ok() {
+            0
+        } else {
+            -1
+        }
+    })
+}
+
 /// 行内覆盖的优先级高于规则表。
 #[no_mangle]
 pub extern "C" fn yio_stage_set_inline_override(

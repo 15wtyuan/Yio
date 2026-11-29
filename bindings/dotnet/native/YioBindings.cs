@@ -541,6 +541,12 @@ namespace Yio.Bindings
         internal static extern int yio_stage_set_image_texture(StageHandle* h, ulong node, ulong slot);
 
         /// <summary>
+        ///  Managed setters check a declaration before exposing it through their per-frame write cache.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_validate_inline_override", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_validate_inline_override(byte* css, nuint len);
+
+        /// <summary>
         ///  行内覆盖的优先级高于规则表。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_set_inline_override", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]

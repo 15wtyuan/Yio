@@ -35,6 +35,11 @@ public partial class GameProbe : Godot.Node
             Require(ReferenceEquals(child,extra.GetChildAt(0)), "child reorder");
             extra.RemoveChild(second);
             second.Dispose();
+            VerifyInlineErrors(extra.Style);
+            await Frames(3);
+            Require(Math.Abs(extra.Computed.Opacity - 0.5f) < 0.001f, "apply valid styles after a rejected write");
+            Require(Math.Abs(child.Geometry.WorldRect.X - extra.Geometry.WorldRect.X - 3) < 0.01f,
+                "SDK thickness uses CSS pixel units");
             extra.Dispose();
 
             await Frames(3);
@@ -136,6 +141,25 @@ public partial class GameProbe : Godot.Node
             return;
         }
         throw new InvalidOperationException("Loaded a package with a future format");
+    }
+
+    static void VerifyInlineErrors(NodeStyle style)
+    {
+        style.Gap = Length.Px(4);
+        style.FlexWrap = FlexWrap.Wrap;
+        style.Opacity = 0.5f;
+        style.Padding = new Thickness(3, 4, 5, 6);
+        void Reject(Action write, string property)
+        {
+            try { write(); }
+            catch (ArgumentException error) when (error.ParamName == property) { return; }
+            throw new InvalidOperationException("Expected invalid inline property " + property);
+        }
+        Reject(() => style.Gap = Length.Pct(25), "gap");
+        Reject(() => style.FlexWrap = FlexWrap.WrapReverse, "flex-wrap");
+        Reject(() => style.Opacity = float.NaN, "opacity");
+        Require(style.Gap.Value == 4 && style.FlexWrap == FlexWrap.Wrap && style.Opacity == 0.5f,
+            "rejected writes preserve the last valid inline values");
     }
 
     static void VerifyManifests()
