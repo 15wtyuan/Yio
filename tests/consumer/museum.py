@@ -89,8 +89,8 @@ def browser_measurements(base, browser_exe, evidence, cases):
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(base + home["url"], wait_until="networkidle")
-        catalog = []
         count = page.locator("#matches")
+        catalog = [count.inner_text()]
         page.locator("#search").fill("border-image-slice")
         catalog.append(count.inner_text())
         field = page.locator("#search").bounding_box()
@@ -103,14 +103,12 @@ def browser_measurements(base, browser_exe, evidence, cases):
         page.wait_for_load_state("networkidle")
         page.locator("#open-home").click()
         page.wait_for_load_state("networkidle")
-        page.locator("#mark-difference").click()
-        page.locator("#status-difference").click()
-        catalog.extend([count.inner_text(), page.locator("#mark-P04").inner_text()])
-        for id_ in ("mark-pass", "status-pass", "mark-pending"):
-            page.locator("#"+id_).click()
-            catalog.append(count.inner_text())
+        catalog.append(count.inner_text())
+        page.locator("#group-E").click()
+        catalog.append(count.inner_text())
+        page.locator("#group-all").click()
+        catalog.append(count.inner_text())
         (evidence/"catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
-        page.locator("#status-all").click()
         page.locator("#open-S02").click()
         for state in EXPECTED:
             if state != "initial":
@@ -184,7 +182,10 @@ def main():
             web, web_border, web_cases, browser = browser_measurements(base, args.browser, browser_dir, cases)
         finally:
             yio("preview", "--stop")
-        expected_catalog = ["1 项","无匹配标本","1 项","1 项","有差异","无匹配标本","1 项","无匹配标本"]
+        pages = list((REPO / "examples/museum/ui/museum").glob("[A-Z][0-9][0-9].html"))
+        total = f"{len(pages)} 项"
+        engineering = sum(page.stem.startswith("E") for page in pages)
+        expected_catalog = [total, "1 项", "无匹配标本", "1 项", total, f"{engineering} 项", total]
         text_bands = []
         for platform in (godot_dir, browser_dir):
             assert json.loads((platform/"catalog.json").read_text(encoding="utf-8")) == expected_catalog, platform

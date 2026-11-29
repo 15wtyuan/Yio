@@ -491,7 +491,6 @@ def main():
 
                     def restart_reference():
                         cold_start()
-                        page.evaluate("sessionStorage.clear()")
                         page.goto(base + url, wait_until="networkidle")
                         home_tab = page.locator("#group-S").bounding_box()
                         return point(home_tab["x"] + 4, home_tab["y"] + 4)

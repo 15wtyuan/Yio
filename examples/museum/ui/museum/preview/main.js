@@ -1,5 +1,3 @@
-const currentSpecimen = /^([A-Z]\d{2})\s*·/.exec(document.title);
-if (currentSpecimen) sessionStorage.setItem('yio-museum-last', currentSpecimen[1]);
 for (const button of document.querySelectorAll('button[id]')) {
   if (button.id.startsWith('open-')) {
     button.addEventListener('click', () => location.assign(button.id.slice(5) + '.html'));

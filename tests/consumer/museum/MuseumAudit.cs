@@ -100,6 +100,7 @@ public partial class Museum
     {
         var observed = new List<string>();
         void Count() => observed.Add(page.Get<Yio.TextElement>("matches").TextContent);
+        Count();
         await ClickNode("search");
         foreach (char ch in "border-image-slice") await InputKey(Key.None, ch);
         Count();
@@ -115,15 +116,10 @@ public partial class Museum
         await ClickNode("group-P"); Count();
         await ClickNode("open-P04");
         await ClickNode("open-home");
-        await ClickNode("mark-difference");
-        await ClickNode("status-difference"); Count();
-        observed.Add(page.Get<Yio.TextElement>("mark-P04").TextContent);
-        await ClickNode("mark-pass"); Count();
-        await ClickNode("status-pass"); Count();
-        await ClickNode("mark-pending"); Count();
+        Count();
+        await ClickNode("group-E"); Count();
+        await ClickNode("group-all"); Count();
         File.WriteAllText(Path.Combine(directory, "catalog.json"), JsonSerializer.Serialize(observed));
-        Open("home");
-        await Frames();
     }
 
     async Task AuditBorderImage(string directory)

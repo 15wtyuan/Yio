@@ -39,15 +39,13 @@ def render():
   <div class="sheet">
     <div class="mast"><span class="brand">Yio 标本馆</span><span class="folio">游戏 UI  /  M2</span></div>
     <div class="intro"><div class="heading">能力目录</div><div class="caption">选择标本，在浏览器与游戏中重复同一组操作。</div></div>
-    <div class="lookup"><input type="text" id="search" placeholder="搜索编号、能力或 CSS 属性"></div>
+    <div class="lookup"><input type="text" id="search" placeholder="搜索编号、能力或 CSS 属性"><span id="matches"></span></div>
     <div class="filters">
       <button id="group-all" class="filter chosen">全部</button>''']
     for key, (_, short) in GROUPS.items():
         if key in groups:
             lines.append(f'      <button id="group-{key}" class="filter">{short}</button>')
     lines.extend(['''    </div>
-    <div class="review-bar"><span>本轮人工验收</span><button class="review chosen" id="status-all">全部记录</button><button class="review" id="status-pending">待验</button><button class="review" id="status-difference">有差异</button><button class="review" id="status-pass">通过</button><span id="matches"></span></div>
-    <div id="last-review" class="review-bar"><span id="last-name"></span><button class="review" id="mark-pass">标为通过</button><button class="review" id="mark-difference">标记差异</button><button class="review" id="mark-pending">清除标记</button></div>
     <div class="catalog">'''])
     for key, (title, _) in GROUPS.items():
         if key not in groups:
@@ -56,7 +54,7 @@ def render():
         for id_, name in groups[key]:
             index = escape(" ".join(dict.fromkeys([id_,name]+terms.get(id_, []))))
             lines.append(f'        <button class="entry" id="open-{id_}"><span class="number">{id_}</span>'
-                         f'<span class="entry-name">{escape(name)}</span><span id="mark-{id_}">待验</span>'
+                         f'<span class="entry-name">{escape(name)}</span>'
                          f'<span id="terms-{id_}" hidden>{index}</span></button>')
         lines.append('      </div>')
     lines += ['    </div>', '  </div>', '</body></html>']

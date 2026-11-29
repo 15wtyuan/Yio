@@ -4,7 +4,7 @@
 
 从仓库根目录校验索引，需 Python 3 和仓库指定的 Rust 工具链。
 
-新增页面或变更围栏映射后运行 `python tools/catalog/home.py`，同步首页标题、分类与检索词。首页的通过、待验和差异筛选属于本轮人工验收。返回目录后可标记刚查看的标本。
+新增页面或变更围栏映射后运行 `python tools/catalog/home.py`，同步首页标题、分类与检索词。首页可按标本编号或关键词搜索，再按分类缩小结果。
 
 `python tools/catalog/accepted.py <CLI> <报告目录>` 把每项 CSS 属性、简写与已注册的关键字写成真实工作区页面，分别使用行内、样式表和状态规则，再执行 check 和 build。`python tools/catalog/diagnostics.py <CLI> <报告目录>` 检查反例的退出码、源码位置以及上一份成品的散列。两份报告分别写入 E01-accepted.json 和 E01.json。
 

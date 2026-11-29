@@ -40,7 +40,6 @@ public partial class Museum : Godot.Node
         page = next;
         current = name;
         if (name == "home") BindCatalog();
-        else { lastSpecimen = name; refreshCatalog = null; }
         if (name == "I06") BindGestures();
         if (name == "I05")
         {
@@ -71,8 +70,6 @@ public partial class Museum : Godot.Node
             string id = button.Id;
             if (id.StartsWith("open-", StringComparison.Ordinal))
                 button.Clicked += () => Open(id.Substring(5));
-            else if (id.StartsWith("group-", StringComparison.Ordinal))
-                button.Clicked += () => SelectGroup(id.Substring(6));
             else if (id.StartsWith("log-", StringComparison.Ordinal))
                 button.Clicked += () => page.Get<TextElement>("readout").TextContent = id.Substring(4);
             else if (id == "reset")
