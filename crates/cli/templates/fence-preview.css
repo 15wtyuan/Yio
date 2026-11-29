@@ -37,3 +37,4 @@ textarea { resize: none; }
 }
 
 [role="dialog"][hidden] { display: none !important; }
+[role="treeitem"]:not([aria-expanded="true"]) > [role="treeitem"] { display: none !important; }

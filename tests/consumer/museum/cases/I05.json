@@ -1,0 +1,7 @@
+[
+  {"click":"reset","checks":[]},
+  {"click":"manual-c","checks":[]},
+  {"click":"read-tabs","checks":[{"id":"tab-reading","text":"手动丙 / 自动甲"}]},
+  {"click":"auto-c","checks":[]},
+  {"click":"read-tabs","checks":[{"id":"tab-reading","text":"手动丙 / 自动丙"}]}
+]

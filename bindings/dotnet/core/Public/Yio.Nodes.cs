@@ -2506,7 +2506,9 @@ namespace Yio
                 if (_expandedChangedBacking == null)
                     _expandedChangedBacking = new Dictionary<Action<ExpandChangedEvent>, EventRegistration>();
                 if (_expandedChangedBacking.ContainsKey(value)) return;
-                var reg = On<ControlExpandChangedEvent>(e => value(new ExpandChangedEvent { _item = this, _expanded = e.Expanded }));
+                var reg = On<ControlExpandChangedEvent>(e => {
+                    if (e.Target == this) value(new ExpandChangedEvent { _item = this, _expanded = e.Expanded });
+                });
                 _expandedChangedBacking[value] = reg;
             }
             remove

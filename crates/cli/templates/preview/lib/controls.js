@@ -322,9 +322,9 @@ function wireTrees() {
     return out;
   };
   const branchOf = (item) => directItems(item).length > 0;
-  const setExpanded = (item, expanded) => {
+  const setExpanded = (item, expanded, notify = true) => {
     item.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    directItems(item).forEach((c) => { c.style.display = expanded ? '' : 'none'; });
+    if (notify) item.dispatchEvent(new Event('toggle'));
   };
   const select = (item) => {
     const tree = item.closest('[role="tree"]');
@@ -348,7 +348,7 @@ function wireTrees() {
   });
   document.querySelectorAll('[role="treeitem"]').forEach((item) => {
     if (!item.hasAttribute('tabindex')) item.tabIndex = 0;
-    if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') === 'true');
+    if (branchOf(item)) setExpanded(item, item.getAttribute('aria-expanded') === 'true', false);
     item.addEventListener('click', (e) => {
       e.stopPropagation();
       select(item);
