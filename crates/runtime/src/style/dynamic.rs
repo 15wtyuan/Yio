@@ -277,7 +277,7 @@ pub fn compound_matches_node(c: &Compound, node_id: NodeId, scene: &Scene) -> bo
                 NodeKind::CustomElement => "div",
                 kind => crate::scene::node::kind_to_html_tag(kind),
             });
-        if kind_tag != t.as_str() {
+        if !kind_tag.eq_ignore_ascii_case(t) {
             return false;
         }
     }
