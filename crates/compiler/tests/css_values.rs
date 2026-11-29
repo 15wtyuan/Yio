@@ -1,0 +1,91 @@
+use yio_compiler::build::{pack_components, Component};
+use yio_core::{render::node::NodePayload, stage::Stage};
+use yio_fence::diagnostic::DiagnosticCode;
+
+fn page(src: String) -> Component {
+    Component {
+        name: "card".into(),
+        html_rel: "ui/card.html".into(),
+        src,
+    }
+}
+
+fn assert_rejected(prop: &str, value: &str) {
+    for src in [
+        format!("\n<div style=\"{prop}:{value}\"></div>"),
+        format!("<style>\n.card {{ {prop}:{value} }}\n</style><div class=\"card\"></div>"),
+    ] {
+        let comp = page(src);
+        let checked = yio_fence::parse_template(&comp.src, &comp.html_rel);
+        assert!(
+            checked
+                .diagnostics
+                .iter()
+                .any(|d| d.code == DiagnosticCode::FenceBadCssValue
+                    && d.location.line == 2
+                    && d.message.contains(prop)),
+            "{prop}: {value}: {:?}",
+            checked.diagnostics
+        );
+        let failure = pack_components(&[comp]).expect_err("invalid declaration produced a package");
+        assert!(failure
+            .diagnostics
+            .iter()
+            .any(|d| d.file == "ui/card.html" && d.line == 2 && d.message.contains(prop)));
+    }
+}
+
+#[test]
+fn border_function_colors_reach_the_mesh_with_shorthand_or_longhand() {
+    let color = "rgb(255, 0, 0)";
+    for declaration in [
+        format!("border:2px solid {color}"),
+        format!("border-width:2px;border-style:solid;border-color:{color}"),
+        format!("border-top:{color} 2px solid"),
+        format!("border-right:2px {color} solid"),
+        format!("border-bottom:solid {color} 2px"),
+        format!("border-left:solid 2px {color}"),
+    ] {
+        for src in [
+            format!("<div style=\"color:#001122;width:48px;height:32px;{declaration}\"></div>"),
+            format!("<style>.card {{color:#001122;width:48px;height:32px;{declaration}}}</style><div class=\"card\"></div>"),
+        ] {
+            let packed = pack_components(&[page(src)]).unwrap();
+            let mut stage = Stage::new((80., 60.)).unwrap();
+            let root = stage.create_root("div", "").unwrap();
+            stage.load_package("ui", &packed.bytes).unwrap();
+            let card = stage.instantiate("ui", "card").unwrap();
+            stage.append_child(root, card).unwrap();
+            let frame = stage.tick_and_render();
+            assert!(frame.nodes.iter().any(|node| matches!(&node.payload,
+                NodePayload::Mesh {colors,..} if colors.contains(&[1.,0.,0.,1.]))), "{declaration}");
+        }
+    }
+}
+
+#[test]
+fn malformed_border_shorthands_stop_check_and_build() {
+    for prop in [
+        "border",
+        "border-top",
+        "border-right",
+        "border-bottom",
+        "border-left",
+    ] {
+        for value in [
+            "2px solid banana",
+            "2px solid red",
+            "2px dotted #000",
+            "2px double #000",
+            "2px solid solid",
+            "2px 3px solid",
+            "2px solid #000 #fff",
+            "-2px solid #fff",
+        ] {
+            assert_rejected(prop, value);
+        }
+    }
+    for value in ["2", "-1px", "1px 2px 3px 4px 5px"] {
+        assert_rejected("border-width", value);
+    }
+}

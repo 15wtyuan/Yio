@@ -27,13 +27,19 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
     if matches!(
         prop,
         "border" | "border-left" | "border-top" | "border-right" | "border-bottom"
-    ) && value
-        .split_ascii_whitespace()
-        .any(|v| matches!(v, "dotted" | "double"))
-    {
-        return Some(format!(
-            "unsupported border style in {prop}: {value}; use none, solid or dashed"
-        ));
+    ) {
+        return yio_core::style::mapping::parse_border_value(value).is_none().then(|| {
+            format!("invalid {prop}: {value}; use one width, one line style (none, solid or dashed) and an optional fence color")
+        });
+    }
+    if prop == "border-width" {
+        return yio_core::style::mapping::parse_four(value)
+            .is_none()
+            .then(|| {
+                format!(
+                    "invalid border-width: {value}; use one to four nonnegative px lengths or zero"
+                )
+            });
     }
     if let Some(msg) = length_family_error(prop, value) {
         return Some(msg);

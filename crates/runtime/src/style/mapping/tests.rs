@@ -66,7 +66,8 @@ fn parse_four_rejects_non_px_units() {
     assert_eq!(parse_four("1rem"), None, "padding rem 不支持");
     assert_eq!(parse_four("auto"), None, "padding auto 不支持");
     assert_eq!(parse_four("4px").unwrap(), [4.0; 4]);
-    assert_eq!(parse_four("4").unwrap(), [4.0; 4]);
+    assert_eq!(parse_four("4"), None);
+    assert_eq!(parse_four("0").unwrap(), [0.0; 4]);
 }
 
 #[test]

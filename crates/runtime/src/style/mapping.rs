@@ -171,21 +171,17 @@ fn apply_minmax_decl(
 
 /// 将一至四个像素长度按 CSS 顺序展开为上、右、下、左。
 pub fn parse_four(s: &str) -> Option<[f32; 4]> {
-    let parts: Vec<&str> = s.split_whitespace().collect();
-    let p = |i: usize| -> Option<f32> {
-        parts
-            .get(i)
-            .and_then(|x| x.strip_suffix("px").unwrap_or(x).trim().parse::<f32>().ok())
-    };
-    Some(match parts.len() {
-        1 => {
-            let v = p(0)?;
-            [v, v, v, v]
-        }
-        2 => [p(0)?, p(1)?, p(0)?, p(1)?],
-        3 => [p(0)?, p(1)?, p(2)?, p(1)?],
-        _ => [p(0)?, p(1)?, p(2)?, p(3)?],
-    })
+    let widths: Vec<_> = s
+        .split_ascii_whitespace()
+        .map(parse_border_width)
+        .collect::<Option<_>>()?;
+    match widths.as_slice() {
+        &[a] => Some([a; 4]),
+        &[a, b] => Some([a, b, a, b]),
+        &[a, b, c] => Some([a, b, c, b]),
+        &[a, b, c, d] => Some([a, b, c, d]),
+        _ => None,
+    }
 }
 
 fn parse_px_or_deferred(tok: &str) -> Option<(LengthPercentage, Option<DeferredLength>)> {
@@ -850,43 +846,46 @@ pub fn parse_scroll_snap_align(value: &str) -> Option<SnapAlign> {
     }
 }
 
-fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>)> {
-    let mut w: Option<f32> = None;
-    let mut style: BorderStyle = BorderStyle::None;
-    let mut color: Option<[f32; 4]> = None;
-    for tok in value.split_whitespace() {
-        if color.is_none() {
-            if let Some(c) = parse_color(tok) {
-                color = Some(c);
-                continue;
+fn parse_border_width(token: &str) -> Option<f32> {
+    let number = token
+        .strip_suffix("px")
+        .unwrap_or(token)
+        .parse::<f32>()
+        .ok()?;
+    (number.is_finite() && number >= 0. && (number == 0. || token.ends_with("px")))
+        .then_some(number)
+}
+
+pub fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>)> {
+    let mut width = None;
+    let mut style = None;
+    let mut color = None;
+    for token in split_top_level_ws(value) {
+        match token.as_str() {
+            "solid" if style.is_none() => style = Some(BorderStyle::Solid),
+            "dashed" if style.is_none() => style = Some(BorderStyle::Dashed),
+            "none" if style.is_none() => style = Some(BorderStyle::None),
+            value if value.starts_with('#') || value.contains('(') => {
+                if color.replace(parse_color(value)?).is_some() {
+                    return None;
+                }
             }
-        }
-        match tok {
-            "solid" => {
-                style = BorderStyle::Solid;
-                continue;
-            }
-            "dashed" => {
-                style = BorderStyle::Dashed;
-                continue;
-            }
-            "dotted" | "double" => return None,
-            "none" => {
-                style = BorderStyle::None;
-                continue;
-            }
-            _ => {}
-        }
-        if w.is_none() {
-            if let Some(px) = tok
-                .strip_suffix("px")
-                .and_then(|s| s.trim().parse::<f32>().ok())
-            {
-                w = Some(px);
+            value => {
+                if width.replace(parse_border_width(value)?).is_some() {
+                    return None;
+                }
             }
         }
     }
-    Some((w?, style, color))
+    if width.is_none() && style.is_none() && color.is_none() {
+        return None;
+    }
+    // CSS resets an omitted width to medium (3 px), even when a later rule supplies the line style.
+    Some((
+        width.unwrap_or(3.),
+        style.unwrap_or(BorderStyle::None),
+        color,
+    ))
 }
 
 #[derive(Clone, Copy)]
