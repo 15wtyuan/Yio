@@ -1,0 +1,8 @@
+Stopping: org.yio.museum
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=org.yio.museum }
+Status: ok
+LaunchState: COLD
+Activity: org.yio.museum/com.godot.game.GodotApp
+TotalTime: 220
+WaitTime: 226
+Complete

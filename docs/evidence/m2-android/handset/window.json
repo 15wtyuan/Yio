@@ -1,0 +1,22 @@
+{
+  "package": "org.yio.museum",
+  "source": "adb -d shell dumpsys window displays",
+  "units": "physical display pixels",
+  "rotation": "ROTATION_90",
+  "displayBoundsLTRB": [0, 0, 3168, 1440],
+  "appBoundsLTRB": [0, 0, 3168, 1440],
+  "cutoutBoundsLTRB": [0, 682, 160, 758],
+  "safeInsetsLTRB": [160, 0, 0, 0],
+  "safeRectXYWH": [160, 0, 3008, 1440],
+  "navigationBarsVisible": false,
+  "statusBarsVisible": false,
+  "excerpts": [
+    "mAppBounds=Rect(0, 0 - 3168, 1440)",
+    "DisplayFrames w=3168 h=1440 r=1",
+    "mDisplayFrame=Rect(0, 0 - 3168, 1440)",
+    "mDisplayCutout=DisplayCutout{insets=Rect(160, 0 - 0, 0) waterfall=Insets{left=0, top=0, right=0, bottom=0} boundingRect={Bounds=[Rect(0, 682 - 160, 758), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0), Rect(0, 0 - 0, 0)]}",
+    "type=displayCutout frame=[0,0][160,1440] visible=true flags= sideHint=LEFT",
+    "type=navigationBars frame=[0,1376][3168,1440] visible=false",
+    "type=statusBars frame=[0,0][3168,160] visible=false"
+  ]
+}

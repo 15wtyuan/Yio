@@ -1,0 +1,4 @@
+11-29 12:10:13.013 30635 32544 I godot   : Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+11-29 12:10:13.055 30635 32544 I godot   : OpenGL API OpenGL ES 3.2 V@0800.74 (GIT@a97e8c1cc4, I1c372a512c, 1778232424) (Date:05/08/26) - Compatibility - Using Device: Qualcomm - Adreno (TM) 830
+11-29 12:10:13.388 30635 32544 V Godot   : OnGodotSetupCompleted
+11-29 12:10:13.671 30635 32544 V Godot   : OnGodotMainLoopStarted
