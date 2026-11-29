@@ -7,5 +7,7 @@
   {"click":"handle-seek","wait_ms":180,"checks":[{"id":"handle-reading","text":"75%"},{"id":"motor","relative":"r-motor","pos":[90,3]}]},
   {"click":"handle-resume","wait_ms":750,"checks":[{"id":"handle-reading","text":"结束"}]},
   {"click":"handle-start","checks":[]},{"click":"handle-seek","checks":[]},
-  {"click":"handle-stop","checks":[{"id":"handle-reading","text":"停止"},{"id":"motor","relative":"r-motor","pos":[0,3]}]}
+  {"click":"handle-stop","checks":[{"id":"handle-reading","text":"停止"},{"id":"motor","relative":"r-motor","pos":[0,3]},{"id":"tint","at":[6,6],"color":"246047"}]},
+  {"click":"toggle-playing","wait_ms":1460,"checks":[{"id":"tint","at":[6,6],"color":"ef896b"}]},
+  {"wait_ms":1500,"checks":[{"id":"tint","at":[6,6],"color":"246047"}]}
 ]

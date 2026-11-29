@@ -6,6 +6,7 @@
   .tile { position:absolute; left:0; top:3px; width:16px; height:16px; background-color:#80b6a0; transform:translateX(8px); }
   @keyframes reach { from { transform:translateX(20px); } to { transform:translateX(120px); } }
   @keyframes ink { from { background-color:#183828; } to { background-color:#98b8a8; } }
+  @keyframes tint { 0%, 25% { background-color:#246047; } 75%, 100% { background-color:#ef896b; } }
   .fill { animation:reach 1s linear 2s 1 normal none paused; }
   .forward { animation-fill-mode:forwards; } .backward { animation-fill-mode:backwards; } .both { animation-fill-mode:both; }
   .variant .fill { animation-delay:-2s; }
@@ -21,7 +22,8 @@
   .loop { animation:pulse 1s linear -500ms infinite alternate both paused; }
   .spin { width:32px; height:8px; top:7px; animation:spin 1s linear -250ms infinite both paused; }
   .expand { animation:expand 1s linear -500ms infinite alternate both paused; }
-  .playing .loop, .playing .spin, .playing .expand { animation-play-state:running; }
+  .tint { animation:tint 1.6s linear infinite alternate both paused; }
+  .playing .loop, .playing .spin, .playing .expand, .playing .tint { animation-play-state:running; }
 </style></head><body><div class="sheet">
   <div class="mast"><button class="link" id="open-A03">返回关键帧</button><span class="folio">动效 / A03</span></div>
   <div class="intro"><div class="heading">填充与播放句柄</div><div class="caption">原位是 8 px，首帧在 20 px，末帧在 120 px。对比延迟中与播放后的停留位置。</div></div>
@@ -30,6 +32,7 @@
     <div class="row"><span class="label">backwards</span><div class="rail" id="r-back"><div class="tile fill backward" id="f-back"></div></div><span class="label">both</span><div class="rail" id="r-both"><div class="tile fill both" id="f-both"></div></div></div>
     <div class="row"><span class="label">双轨简写</span><div class="rail" id="r-dual"><div class="tile dual" id="dual"></div></div><span class="label">八项长写</span><div class="rail" id="r-long"><div class="tile longhand" id="long"></div></div></div>
     <div class="row"><span class="label">缩放淡入</span><div class="rail"><div class="tile loop" id="pulse"></div></div><span class="label">旋转 / 展开</span><div class="rail"><div class="tile spin" id="spin"></div></div><div class="rail"><div class="tile expand" id="expand"></div></div></div>
+    <div class="row"><span class="label">底色往返</span><div class="rail"><div class="tile tint" id="tint"></div></div><span>深绿 → 珊瑚 → 深绿</span></div>
     <div class="row"><span class="label">播放句柄</span><div class="rail" id="r-motor"><div class="tile motor" id="motor"></div></div><span id="handle-reading">就绪</span></div>
   </div>
   <div class="controls"><button class="action" id="variant">延迟中 / 结束后</button><button class="link" id="toggle-cleared">清除双轨与长写</button><button class="link" id="toggle-playing">循环播放 / 暂停</button></div>
