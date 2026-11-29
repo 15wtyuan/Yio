@@ -536,25 +536,17 @@ pub fn build_render_nodes_cached(
         .collect();
     scrollbars.sort_by_key(|id| sort_keys[id.index()]);
     for id in scrollbars {
-        let node = scene.get(id).unwrap();
-        let state = scene.scroll.get(id).unwrap();
-        for (mode, content, viewport, flag, rect) in [
+        for (flag, rect) in [
             (
-                node.style.overflow_y,
-                state.content_size.1,
-                state.viewport_size.1,
                 crate::scroll::V_THUMB_FLAG,
                 crate::scroll::v_thumb_rect(scene, id),
             ),
             (
-                node.style.overflow_x,
-                state.content_size.0,
-                state.viewport_size.0,
                 crate::scroll::H_THUMB_FLAG,
                 crate::scroll::h_thumb_rect(scene, id),
             ),
         ] {
-            if let Some(rect) = rect.filter(|_| crate::scroll::effective(mode, content, viewport)) {
+            if let Some(rect) = rect {
                 let mut thumb = thumb_render_node(id.0 | flag, rect, next_key);
                 if let Some(group) = plan.item(id).unwrap().group {
                     plan.composite.owners.insert(thumb.node_id, group.0);
