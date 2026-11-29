@@ -1,0 +1,780 @@
+{
+  "apkSha256": "dec14f28618fd23b68c71362c32421ee82e1b724ecb98f8a807264bc4083bd0c",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 3,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "model": "Android SDK built for x86_64",
+  "emulator": true,
+  "androidRelease": "16",
+  "gpu": "Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)",
+  "kernelPageBytes": 4096,
+  "api": "36",
+  "abi": "x86_64",
+  "screen": [
+    960,
+    540
+  ],
+  "viewportOrigin": [
+    0,
+    0
+  ],
+  "viewport": [
+    960,
+    540
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "center": [
+        "597f63",
+        "97b987",
+        "597f63",
+        "97b987"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "A04": {
+    "initial": [
+      "e04040",
+      "409860",
+      "f8b934"
+    ],
+    "reversed": [
+      "e04040",
+      "409860",
+      "f8b934"
+    ],
+    "mid": [
+      "b74b4b",
+      "55916b",
+      "e5ba60"
+    ],
+    "gray": [
+      "626262",
+      "818181",
+      "bdbdbd"
+    ],
+    "groupOpacity": [
+      "305070",
+      "305070"
+    ],
+    "nestedOpacity": [
+      "584050",
+      "584050"
+    ],
+    "chained": [
+      "7f4040",
+      "407f60",
+      "7f7f34"
+    ]
+  },
+  "A01": [
+    [
+      {
+        "id": "count",
+        "geometry": [
+          -49.0,
+          12.0,
+          100.0,
+          34.0
+        ]
+      },
+      {
+        "id": "state-card",
+        "geometry": [
+          1.0,
+          12.0,
+          100.0,
+          34.0
+        ]
+      },
+      {
+        "id": "frame-card",
+        "geometry": [
+          1.0,
+          12.0,
+          100.0,
+          34.0
+        ]
+      }
+    ],
+    [
+      {
+        "id": "count",
+        "geometry": [
+          -79.0,
+          12.0,
+          160.0,
+          34.0
+        ]
+      }
+    ],
+    [
+      {
+        "id": "state-card",
+        "geometry": [
+          -79.0,
+          12.0,
+          160.0,
+          34.0
+        ]
+      }
+    ],
+    [
+      {
+        "id": "frame-card",
+        "geometry": [
+          -79.0,
+          12.0,
+          160.0,
+          34.0
+        ]
+      }
+    ],
+    [
+      {
+        "id": "count",
+        "geometry": [
+          -68.0,
+          1.0,
+          138.0,
+          56.0
+        ]
+      }
+    ],
+    [
+      {
+        "text": "1"
+      }
+    ],
+    [
+      {
+        "id": "state-card",
+        "geometry": [
+          -49.0,
+          12.0,
+          100.0,
+          34.0
+        ]
+      },
+      {
+        "id": "frame-card",
+        "geometry": [
+          -49.0,
+          12.0,
+          100.0,
+          34.0
+        ]
+      }
+    ]
+  ],
+  "A02": [
+    {
+      "color": "506050",
+      "width": 64.0,
+      "chip": 0.0
+    },
+    {
+      "color": "506050",
+      "width": 64.0,
+      "chip": 19.0
+    },
+    {
+      "color": "798979",
+      "width": 105.0,
+      "chip": 136.0
+    },
+    {
+      "color": "506050",
+      "width": 64.0,
+      "chip": 0.0
+    },
+    {
+      "color": "b0c0b0",
+      "width": 160.0,
+      "chip": 136.0
+    }
+  ],
+  "A03": [
+    {
+      "line": [
+        40.0,
+        3.0
+      ],
+      "split": [
+        0.0,
+        3.0
+      ],
+      "back": [
+        131.0,
+        3.0
+      ],
+      "elastic": [
+        146.0,
+        3.0
+      ],
+      "bounce": [
+        76.0,
+        3.0
+      ],
+      "loop": [
+        120.0,
+        3.0
+      ]
+    },
+    {
+      "line": [
+        120.0,
+        3.0
+      ],
+      "split": [
+        80.0,
+        3.0
+      ],
+      "back": [
+        170.0,
+        3.0
+      ],
+      "elastic": [
+        161.0,
+        3.0
+      ],
+      "bounce": [
+        156.0,
+        3.0
+      ],
+      "loop": [
+        40.0,
+        3.0
+      ]
+    },
+    {
+      "line": [
+        40.0,
+        3.0
+      ],
+      "split": [
+        0.0,
+        3.0
+      ],
+      "back": [
+        131.0,
+        3.0
+      ],
+      "elastic": [
+        146.0,
+        3.0
+      ],
+      "bounce": [
+        76.0,
+        3.0
+      ],
+      "loop": [
+        120.0,
+        3.0
+      ]
+    },
+    {
+      "loop": [
+        160.0,
+        3.0
+      ]
+    },
+    {
+      "loop": [
+        16.0,
+        3.0
+      ]
+    },
+    {
+      "line": [
+        40.0,
+        3.0
+      ],
+      "split": [
+        0.0,
+        3.0
+      ],
+      "back": [
+        131.0,
+        3.0
+      ],
+      "elastic": [
+        146.0,
+        3.0
+      ],
+      "bounce": [
+        76.0,
+        3.0
+      ],
+      "loop": [
+        120.0,
+        3.0
+      ]
+    },
+    {
+      "line": [
+        76.0,
+        3.0
+      ]
+    },
+    {
+      "line": [
+        99.0,
+        3.0
+      ]
+    },
+    {
+      "line": [
+        160.0,
+        3.0
+      ]
+    },
+    {
+      "events-reading": "\u5f00\u59cb / 25% / half / \u7ed3\u675f",
+      "iteration-reading": "\u91cd\u590d 1",
+      "event-target": [
+        160.0,
+        3.0
+      ]
+    }
+  ],
+  "I02": {
+    "ime": "org.fcitx.fcitx5.android/.input.FcitxInputMethodService",
+    "typed": "ni",
+    "candidate": "\u4f60",
+    "singleLineUtf16": 1,
+    "multilineLastLine": "\u7b2c\u4e8c\u884c\u4fdd\u7559\u3002\u4f60",
+    "manualBreaks": 1
+  },
+  "I06": [
+    {
+      "step": 0,
+      "checks": [
+        {
+          "id": "events",
+          "text": "\u6309\u4e0b 1\u3000\u91ca\u653e 0\u3000\u70b9\u51fb 0"
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "checks": [
+        {
+          "id": "events",
+          "text": "\u6309\u4e0b 1\u3000\u91ca\u653e 1\u3000\u70b9\u51fb 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "checks": [
+        {
+          "id": "motion",
+          "text": "\u957f\u6309 0\u3000\u5f00\u59cb 1\u3000\u7ed3\u675f 0"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "checks": [
+        {
+          "id": "events",
+          "text": "\u6309\u4e0b 2\u3000\u91ca\u653e 2\u3000\u70b9\u51fb 1"
+        },
+        {
+          "id": "motion",
+          "text": "\u957f\u6309 0\u3000\u5f00\u59cb 1\u3000\u7ed3\u675f 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "70aed4"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "checks": [
+        {
+          "id": "events",
+          "text": "\u6309\u4e0b 3\u3000\u91ca\u653e 3\u3000\u70b9\u51fb 1"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "checks": [
+        {
+          "id": "motion",
+          "text": "\u957f\u6309 1\u3000\u5f00\u59cb 1\u3000\u7ed3\u675f 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "checks": [
+        {
+          "id": "events",
+          "text": "\u6309\u4e0b 4\u3000\u91ca\u653e 4\u3000\u70b9\u51fb 2"
+        },
+        {
+          "id": "motion",
+          "text": "\u957f\u6309 1\u3000\u5f00\u59cb 1\u3000\u7ed3\u675f 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "checks": [
+        {
+          "id": "keys",
+          "text": "\u6309\u952e 1\u3000\u677e\u952e 0"
+        }
+      ]
+    },
+    {
+      "step": 11,
+      "checks": [
+        {
+          "id": "keys",
+          "text": "\u6309\u952e 2\u3000\u677e\u952e 0"
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "checks": [
+        {
+          "id": "keys",
+          "text": "\u6309\u952e 2\u3000\u677e\u952e 1"
+        }
+      ]
+    },
+    {
+      "step": 13,
+      "checks": [
+        {
+          "id": "events",
+          "text": "\u6309\u4e0b 0\u3000\u91ca\u653e 0\u3000\u70b9\u51fb 0"
+        },
+        {
+          "id": "motion",
+          "text": "\u957f\u6309 0\u3000\u5f00\u59cb 0\u3000\u7ed3\u675f 0"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    }
+  ],
+  "I07": [
+    [
+      {
+        "id": "clicks",
+        "focus": "cancel"
+      },
+      {
+        "id": "tray",
+        "at": [
+          17,
+          11
+        ],
+        "color": "e1e9d9"
+      }
+    ],
+    [
+      {
+        "id": "clicks",
+        "focus": "confirm"
+      }
+    ],
+    [],
+    [
+      {
+        "id": "clicks",
+        "focus": "cancel"
+      }
+    ],
+    [],
+    [
+      {
+        "id": "clicks",
+        "focus": "confirm"
+      }
+    ],
+    [],
+    [
+      {
+        "id": "clicks",
+        "focus": "confirm",
+        "text": "0"
+      }
+    ],
+    [],
+    [
+      {
+        "id": "clicks",
+        "focus": "confirm",
+        "text": "0"
+      }
+    ],
+    [
+      {
+        "id": "ui-keys",
+        "text": "0"
+      },
+      {
+        "id": "host-keys",
+        "text": "0"
+      }
+    ],
+    [
+      {
+        "id": "ui-keys",
+        "text": "0"
+      },
+      {
+        "id": "host-keys",
+        "text": "0"
+      }
+    ],
+    [
+      {
+        "id": "decisions",
+        "focus": "launch",
+        "text": "1"
+      },
+      {
+        "id": "tray",
+        "at": [
+          17,
+          11
+        ],
+        "color": "334740"
+      }
+    ],
+    [
+      {
+        "id": "clicks",
+        "focus": "cancel"
+      }
+    ],
+    [
+      {
+        "id": "clicks",
+        "focus": "launch"
+      },
+      {
+        "id": "tray",
+        "at": [
+          17,
+          11
+        ],
+        "color": "334740"
+      }
+    ],
+    [],
+    [
+      {
+        "id": "clicks",
+        "focus": "close-hud"
+      },
+      {
+        "id": "tray",
+        "at": [
+          17,
+          11
+        ],
+        "color": "e1d4b4"
+      }
+    ],
+    [
+      {
+        "id": "clicks",
+        "focus": "background",
+        "text": "1"
+      }
+    ],
+    [
+      {
+        "id": "ui-keys",
+        "text": "1"
+      },
+      {
+        "id": "host-keys",
+        "text": "1"
+      }
+    ],
+    [
+      {
+        "id": "ui-keys",
+        "text": "1"
+      },
+      {
+        "id": "host-keys",
+        "text": "1"
+      }
+    ],
+    [
+      {
+        "id": "clicks",
+        "focus": "launch-hud"
+      },
+      {
+        "id": "tray",
+        "at": [
+          17,
+          11
+        ],
+        "color": "334740"
+      }
+    ]
+  ]
+}
