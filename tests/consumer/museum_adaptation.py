@@ -83,14 +83,11 @@ def check_scaled_preview(shell, frame, directory):
                 end = strip.index(green, start)
                 assert abs(start - 4) <= 1, (key, start)
                 assert end - start == expected and strip[start:end] == [orange] * expected, (key, start, end)
-            frame.locator("#reset").evaluate("""button => {
-                sessionStorage.removeItem('yioScaleClick');
-                button.addEventListener('click', () => sessionStorage.setItem('yioScaleClick', 'hit'), {capture:true, once:true});
-            }""")
             bounds = device.bounding_box()
-            shell.mouse.click(bounds["x"] + ox + (button["x"] + button["width"] / 2) * scale,
-                              bounds["y"] + oy + (button["y"] + button["height"] / 2) * scale)
-            assert frame.locator("html").evaluate("() => sessionStorage.getItem('yioScaleClick')") == "hit", key
+            with shell.expect_event("framenavigated", predicate=lambda f: f.parent_frame == shell.main_frame):
+                shell.mouse.click(bounds["x"] + ox + (button["x"] + button["width"] / 2) * scale,
+                                  bounds["y"] + oy + (button["y"] + button["height"] / 2) * scale)
+            frame.locator("#safe-box").wait_for()
             results[key] = dict(scale=scale, scanY=y, firstX=x-4+start, greenX=x-4+end,
                                 orangePixels=end-start, hitReset=True)
     (directory / "readings.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
