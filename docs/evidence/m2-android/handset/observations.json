@@ -365,7 +365,41 @@
         0,
         0,
         0
-      ]
+      ],
+      "scanLinesDevicePx": {
+        "25vw": {
+          "y": 22,
+          "xHalfOpen": [
+            325,
+            1117
+          ],
+          "rgb": "80b6a0"
+        },
+        "25vh": {
+          "y": 87,
+          "xHalfOpen": [
+            325,
+            685
+          ],
+          "rgb": "ef896b"
+        },
+        "25vmin": {
+          "y": 206,
+          "xHalfOpen": [
+            325,
+            685
+          ],
+          "rgb": "f0b43c"
+        },
+        "25vmax": {
+          "y": 325,
+          "xHalfOpen": [
+            325,
+            1117
+          ],
+          "rgb": "afa6d1"
+        }
+      }
     },
     "I02": {
       "ime": "com.tencent.wetype/.plugin.hld.WxHldService",
