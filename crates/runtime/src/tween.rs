@@ -265,9 +265,11 @@ impl Ease {
                 } else if p < 0.5 {
                     -(2.0f32.powf(20.0 * p - 10.0))
                         * ((20.0 * p - 11.125) * (std::f32::consts::TAU / 4.5)).sin()
+                        * 0.5
                 } else {
                     2.0f32.powf(-20.0 * p + 10.0)
                         * ((20.0 * p - 11.125) * (std::f32::consts::TAU / 4.5)).sin()
+                        * 0.5
                         + 1.0
                 }
             }
@@ -911,6 +913,16 @@ mod tests {
             max = max.max(e.evaluate(i as f32 / 100.0, 1.0));
         }
         assert!(max > 1.0, "bezier y 越界 overshoot，got max {max}");
+    }
+
+    #[test]
+    fn elastic_in_out_has_symmetric_displacement_and_a_continuous_midpoint() {
+        for time in [0.25, 0.43, 0.49999] {
+            let inward = Ease::ElasticInOut.evaluate(time, 1.0);
+            let outward = Ease::ElasticInOut.evaluate(1.0 - time, 1.0);
+            assert!((inward + outward - 1.0).abs() < 0.0001);
+        }
+        assert!((Ease::ElasticInOut.evaluate(0.49999, 1.0) - 0.5).abs() < 0.001);
     }
 
     #[test]

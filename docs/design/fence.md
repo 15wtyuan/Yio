@@ -401,7 +401,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 - **CSS 标准**：`linear` / `ease` / `ease-in` / `ease-out` / `ease-in-out`（映射到 CSS Easing Functions L1 的**精确 bezier 等价**——早期 Quad/Cubic 幂函数近似已废除，缺省 timing = `ease`）；`cubic-bezier(x1,y1,x2,y2)`（x∈[0,1] 约束，y 可越界表 overshoot）；`step-start` / `step-end`（单步 steps；`steps(n,…)` 多步形不收）。
 - **yio 超集 keyword**（非 CSS 标准，游戏 UI 刚需，命名照 CSS keyword 惯例）：`ease-{in,out,in-out}-back` / `ease-{in,out,in-out}-elastic` / `ease-{in,out,in-out}-bounce`（固定系数；参数化 elastic 不收，要参数用 cubic-bezier 近似）。
-- **运行时专属**（不进 DSL）：`quad-*`/`cubic-*` 幂函数族在运行时 API（ScrollTo 等）可用，DSL 侧不收。
+- **幂函数缓动**。过渡和关键帧接受 `quad-in`、`quad-out`、`quad-in-out`、`cubic-in`、`cubic-out`、`cubic-in-out`。运行时 API 也接受这些值。标本馆 A03 可在 25% 和 75% 处对照六条曲线。
 - 非法值（未知 keyword / bezier x 越界 / 坏参数个数）→ `FenceBadCssValue`。
 
 ### 5.3 简写展开（ShorthandSpec）
