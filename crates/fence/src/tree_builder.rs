@@ -289,8 +289,16 @@ impl TreeBuilder {
         let id = self.tree.push_element(element, span, parent);
 
         let is_void = find_tag(&name).map(|s| s.void).unwrap_or(false);
-        if !is_void && !self_closing {
-            self.stack.push(id);
+        if !is_void {
+            if self_closing {
+                self.diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::UnclosedTag,
+                    format!("<{name}/> needs an explicit </{name}> in HTML"),
+                    self.loc(span.start),
+                ));
+            } else {
+                self.stack.push(id);
+            }
         }
     }
 
@@ -464,6 +472,21 @@ mod tests {
         assert!(diags.is_empty(), "unexpected diags: {diags:?}");
         let p = tree.roots[0];
         assert_eq!(tree.nodes[p.0].children.len(), 3);
+    }
+
+    #[test]
+    fn self_closing_syntax_is_only_valid_on_void_ui_elements() {
+        for tag in ["div", "button", "game-card"] {
+            let html = format!("<div><{tag}/><span>next</span></div>");
+            let (_, diagnostics) = parse_html_to_ir(&html);
+            assert!(diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == DiagnosticCode::UnclosedTag
+                    && diagnostic.message.contains(&format!("</{tag}>"))));
+        }
+        let (_, diagnostics) =
+            parse_html_to_ir("<div><img src='image.png'/><br/><input type='text'/></div>");
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
     }
 
     #[test]
