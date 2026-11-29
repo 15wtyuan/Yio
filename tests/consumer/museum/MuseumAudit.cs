@@ -31,6 +31,8 @@ public partial class Museum
         if (rect.Width <= 0 || !GetViewport().GetVisibleRect().HasPoint(p))
             throw new InvalidOperationException($"Unreachable control {id} at {p}");
         await TapAt(p);
+        if (id.StartsWith("open-", StringComparison.Ordinal) && current != id.Substring(5))
+            throw new InvalidOperationException($"Clicked {id} at {p}, still on {current}");
     }
 
     async Task TapAt(Vector2 p)
@@ -91,6 +93,8 @@ public partial class Museum
         }
         catch (Exception e)
         {
+            using var frame = GetViewport().GetTexture().GetImage();
+            frame.SavePng(Path.Combine(directory, "failure.png"));
             GD.PushError(e.ToString());
             GetTree().Quit(1);
         }
