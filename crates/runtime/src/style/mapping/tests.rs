@@ -885,18 +885,10 @@ fn text_shadow_multiple_comma_separated() {
 }
 
 #[test]
-fn text_shadow_bare_numbers_no_px() {
-    let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "text-shadow", "2 2 4 #000000"));
-    assert_eq!(s.text_effects.len(), 1);
-    match s.text_effects[0] {
-        crate::text::font_effect::FontEffect::Shadow { ox, oy, blur, .. } => {
-            assert!((ox - 2.0).abs() < 1e-4);
-            assert!((oy - 2.0).abs() < 1e-4);
-            assert!((blur - 4.0).abs() < 1e-4);
-        }
-        _ => panic!("expected Shadow"),
-    }
+fn text_shadow_requires_units_on_nonzero_lengths() {
+    let mut style = ResolvedStyle::default();
+    assert!(!apply_decl(&mut style, "text-shadow", "2 2 4 #000"));
+    assert!(apply_decl(&mut style, "text-shadow", "0 0 4px #000"));
 }
 
 #[test]

@@ -295,15 +295,6 @@ fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<Defe
     })
 }
 
-fn parse_number(s: &str) -> Option<f32> {
-    let s = s.trim();
-    if let Some(p) = s.strip_suffix('%') {
-        p.trim().parse::<f32>().ok().map(|v| v / 100.0)
-    } else {
-        s.parse::<f32>().ok()
-    }
-}
-
 pub fn parse_opacity(value: &str) -> Option<f32> {
     let value = value.trim();
     let (number, factor) = value.strip_suffix('%').map_or((value, 1.0), |n| (n, 0.01));
@@ -1726,10 +1717,9 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
         | "animation-fill-mode"
         | "animation-play-state" => apply_animation_longhand(style, prop, value.trim()),
         "text-shadow" => {
-            let shadows = parse_text_shadow(value);
-            if shadows.is_empty() && value.trim() != "none" {
+            let Some(shadows) = parse_text_shadow(value) else {
                 return false;
-            }
+            };
             // 更新文字阴影时保留其他文字效果。
             style
                 .text_effects
@@ -2152,125 +2142,72 @@ pub fn parse_ease(value: &str) -> Option<crate::tween::Ease> {
     css_ease_keyword(v)
 }
 
-fn parse_text_shadow(value: &str) -> Vec<crate::text::font_effect::FontEffect> {
-    value.split(',').filter_map(parse_one_text_shadow).collect()
-}
-
-fn parse_one_text_shadow(spec: &str) -> Option<crate::text::font_effect::FontEffect> {
-    use crate::text::font_effect::FontEffect;
-    let parts: Vec<&str> = spec.split_whitespace().collect();
-    if parts.len() < 2 {
-        return None;
+fn parse_text_shadow(value: &str) -> Option<Vec<crate::text::font_effect::FontEffect>> {
+    if value.trim().eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
     }
-    let ox = parse_number(parts[0].trim_end_matches("px"))?;
-    let oy = parse_number(parts[1].trim_end_matches("px"))?;
-    let (blur, color_idx) = match parts
-        .get(2)
-        .and_then(|s| parse_number(s.trim_end_matches("px")))
-    {
-        Some(b) => (b, 3),
-        None => (0.0, 2),
-    };
-    let color = match parts.get(color_idx).copied() {
-        None => [0.0, 0.0, 0.0, 1.0],
-        Some(c) => parse_color(c)?,
-    };
-    Some(FontEffect::Shadow {
-        ox,
-        oy,
-        blur,
-        color,
-    })
+    split_top_level_commas(value)
+        .into_iter()
+        .map(|spec| {
+            let shadow = parse_shadow_layer(spec, false)?;
+            Some(crate::text::font_effect::FontEffect::Shadow {
+                ox: shadow.ox,
+                oy: shadow.oy,
+                blur: shadow.blur,
+                color: shadow.color,
+            })
+        })
+        .collect()
 }
 
-/// `none` 返回空列表。任何一层无法解析或超出可绘制层数时，整条声明无效。
 pub fn parse_box_shadow(value: &str) -> Option<Vec<BoxShadow>> {
     if value.trim().eq_ignore_ascii_case("none") {
         return Some(Vec::new());
     }
-    let mut layers: Vec<String> = vec![String::new()];
-    let mut depth = 0;
-    for ch in value.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                layers.last_mut().unwrap().push(ch);
-            }
-            ')' => {
-                depth -= 1;
-                layers.last_mut().unwrap().push(ch);
-            }
-            ',' if depth == 0 => layers.push(String::new()),
-            _ => layers.last_mut().unwrap().push(ch),
-        }
-    }
-    let mut out = Vec::new();
-    for layer in &layers {
-        let bs = parse_one_box_shadow(layer.trim())?;
-        out.push(bs);
-    }
-    if out.iter().filter(|s| s.inset).count() > MAX_INSET_SHADOW_LAYERS
-        || out.iter().filter(|s| !s.inset).count() > MAX_OUTER_SHADOW_LAYERS
-    {
-        return None;
-    }
-    Some(out)
+    let shadows = split_top_level_commas(value)
+        .into_iter()
+        .map(|spec| parse_shadow_layer(spec, true))
+        .collect::<Option<Vec<_>>>()?;
+    let inset = shadows.iter().filter(|shadow| shadow.inset).count();
+    (inset <= MAX_INSET_SHADOW_LAYERS && shadows.len() - inset <= MAX_OUTER_SHADOW_LAYERS)
+        .then_some(shadows)
 }
 
-fn parse_one_box_shadow(s: &str) -> Option<BoxShadow> {
-    let mut tokens: Vec<String> = vec![String::new()];
-    let mut depth = 0;
-    for ch in s.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                tokens.last_mut().unwrap().push(ch);
-            }
-            ')' => {
-                depth -= 1;
-                tokens.last_mut().unwrap().push(ch);
-            }
-            c if c.is_whitespace() && depth == 0 => tokens.push(String::new()),
-            _ => tokens.last_mut().unwrap().push(ch),
-        }
-    }
-    let tokens: Vec<&str> = tokens
-        .iter()
-        .map(|t| t.trim())
-        .filter(|t| !t.is_empty())
-        .collect();
+fn parse_shadow_layer(spec: &str, box_shadow: bool) -> Option<BoxShadow> {
+    let mut lengths = Vec::new();
     let mut inset = false;
-    let mut nums: Vec<f32> = Vec::new();
-    let mut color: Option<[f32; 4]> = None;
-    for t in &tokens {
-        if t.eq_ignore_ascii_case("inset") {
-            inset = true;
-            continue;
-        }
-        if let Some(c) = parse_color(t) {
-            color = Some(c);
-            continue;
-        }
-        match t.trim_end_matches("px").parse::<f32>() {
-            Ok(v) => nums.push(v),
-            Err(_) => return None,
+    let mut color = None;
+    let mut lengths_ended = false;
+    for token in split_top_level_ws(spec) {
+        if let Some(length) = parse_px(&token) {
+            if lengths_ended {
+                return None;
+            }
+            lengths.push(length);
+        } else {
+            lengths_ended |= !lengths.is_empty();
+            if box_shadow && token.eq_ignore_ascii_case("inset") && !inset {
+                inset = true;
+            } else if color.is_none() {
+                color = Some(parse_color(&token)?);
+            } else {
+                return None;
+            }
         }
     }
-    if nums.len() < 2 {
-        return None;
-    }
-    let ox = nums[0];
-    let oy = nums[1];
-    let blur = *nums.get(2).unwrap_or(&0.0);
-    let spread = *nums.get(3).unwrap_or(&0.0);
-    let color = color.unwrap_or([0.0, 0.0, 0.0, 0.3]);
+    let (ox, oy, blur, spread) = match *lengths.as_slice() {
+        [x, y] => (x, y, 0., 0.),
+        [x, y, blur] if blur >= 0. => (x, y, blur, 0.),
+        [x, y, blur, spread] if box_shadow && blur >= 0. => (x, y, blur, spread),
+        _ => return None,
+    };
     Some(BoxShadow {
         ox,
         oy,
+        blur,
         spread,
-        blur: blur.max(0.0),
-        color,
         inset,
+        color: color.unwrap_or([0., 0., 0., if box_shadow { 0.3 } else { 1. }]),
     })
 }
 

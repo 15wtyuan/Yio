@@ -303,7 +303,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 > **变换原点**默认在元素中心。`transform-origin:top` 表示顶边中点，`top right` 与 `right top` 都是右上角。单独写水平位置或长度时，垂直方向居中。两个数值依次表示 x、y，可使用 px 或相对元素自身尺寸的百分比。
 
-> **box-shadow 完整语法**：`[inset] <ox> <oy> [blur] [spread] <color>`，逗号分隔多层（括号深度感知切层）；`inset` 位置任意；至少 2 个数值（偏移）；负 blur 静默 clamp 为 0；层叠序按 CSS——先声明的画在最上。层数硬限：inset 最多 8 层、outer 最多 4 层（渲染层合成 id 的编码容量，超限层会撞相邻编码区错渲染）——超限整条声明打包期 `FenceBadCssValue`（inline 走 `apply_decl` 返 false、`<style>` 规则走共享值域门，单一真相源 = core 解析器）。
+> 阴影的 x、y 偏移可为负数；模糊半径必须非负。`box-shadow` 支持两个偏移、可选模糊半径和扩张半径。`inset` 和颜色可放在整组长度之前或之后。逗号可叠加最多 8 层内阴影、4 层外阴影，先声明的绘制在上方。`text-shadow` 支持两个偏移和可选模糊半径。任意一层的颜色、长度或语法无效都会阻断打包。
 
 - `clip-path`（**不继承**，#52 shape mask，fence 子集 = basic shapes 两形）：`none` / `circle(<length|%> [at <length|%> <length|%>])` / `polygon(<x> <y>, ...)`（3..=16 点，`%`/px）。circle 半径 `%` 按 `sqrt(w²+h²)/√2` 解析（CSS 精确语义——`circle(50%)` 在正方形盒恰内切）；polygon 点 `%` 各按宽/高。`at` 位置缺省 `50% 50%`（居心）。域外形态（`ellipse()` / `inset()` / `closest-side` / `farthest-side` / fill-rule 前缀 / geometry-box 关键字 / 裸 `circle()` / 负半径）→ `FenceBadCssValue`（单一真相源 = core `parse_clip_path`）。声明即 clipper：裁自身绘制 + 子树（与 overflow 独立，web 原义），命中测试同形（被裁区域点击穿透）。同元素 `overflow:hidden` + `clip-path` = 交集；`overflow:scroll/auto` + `clip-path` → `FenceClipPathScrollCombo` 硬错；裁剪链（overflow + clip-path 沿祖先链）深度 > 4 → `FenceClipChainTooDeep` 硬错（后端 clip 槽定长）。fill-rule 不收——实现走 crossing number，对简单（非自交）多边形与 web nonzero 一致。硬边语义（SDF/crossing，无羽化——soft clip 是 #113 deferred）。
 

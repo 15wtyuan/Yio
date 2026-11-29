@@ -140,6 +140,38 @@ fn invalid_numbers_and_lengths_stop_check_and_build() {
 }
 
 #[test]
+fn shadow_lists_keep_function_colors_and_reject_the_whole_invalid_list() {
+    for prop in ["text-shadow", "box-shadow"] {
+        for bad in [
+            "nan nan #000",
+            "0 0 -1px #000",
+            "0 0 0 0 0 0 #000",
+            "0 0 #000, 1px broken",
+            "0 #000 1px",
+            "0 0 #fff #000",
+        ] {
+            assert_rejected(prop, bad);
+        }
+    }
+    assert_rejected("box-shadow", "inset 0 0 #fff inset");
+    let src = r#"<div style="text-shadow:rgb(255, 0, 0) -1px 2px, 0 0 3px rgba(0, 255, 0, .5);
+        box-shadow:0 0 2px -1px rgb(255, 0, 0) inset"></div>"#;
+    let checked = yio_fence::parse_template(src, "ui/card.html");
+    let style = &checked.styles[checked.tree.roots[0].0];
+    assert_eq!(style.text_effects.len(), 2);
+    assert!(matches!(
+        style.text_effects[1],
+        yio_core::text::font_effect::FontEffect::Shadow {
+            color: [0., 1., 0., 0.5],
+            ..
+        }
+    ));
+    assert!(style.box_shadow[0].inset);
+    assert_eq!(style.box_shadow[0].spread, -1.);
+    pack_components(&[page(src.into())]).unwrap();
+}
+
+#[test]
 fn transform_origin_keywords_select_their_css_axis() {
     for (value, x, y) in [
         ("top", 50., 0.),
