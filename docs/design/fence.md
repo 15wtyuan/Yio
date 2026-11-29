@@ -576,7 +576,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 **规则**：带必需子角色的控件（见 §2.3 表）若**直接子节点**中缺对应 role / data-slot → `FenceMissingControlChild` error，打包失败。契约：
 
-- `combobox` → 直接子含 `role=listbox`（listbox 再要求含 `role=option`，递归校验）+ `data-slot=value`（选中值显示区——运行时把选中 option 文本写进它内嵌 TextNode，漏写 = 选中值静默无显示）
+- `combobox` 的直接子元素包含 `role=listbox` 和 `data-slot=value`。列表至少含一个 `role=option`。值槽显示选中项的标签，可以留空，也可以在其中用 `span` 设置标签样式。
 - `listbox` → 直接子含 ≥1 个 `role=option`
 - `slider` → 直接子含 `data-slot=thumb`
 - `progressbar` → 直接子含 `data-slot=fill`

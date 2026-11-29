@@ -420,6 +420,24 @@ fn sync_dropdown_shows_selected_option_text_in_value() {
 }
 
 #[test]
+fn empty_dropdown_value_slot_displays_selection_and_reuses_its_text() {
+    let mut scene = Scene::default();
+    let select = make_dropdown_with_options(&mut scene, &["First", "Next"], 0);
+    let slot = find_child_by_slot(&scene, select, SLOT_VALUE).unwrap();
+    let placeholder = scene.get(slot).unwrap().children[0];
+    crate::scene::dynamic::remove_child(&mut scene, slot, placeholder).unwrap();
+    sync_control_visuals(&mut scene, select, 0.0);
+    assert_eq!(value_text(&scene, select), "First");
+    let created = scene.get(slot).unwrap().children.clone();
+    if let Some(ControlState::Dropdown { selected_index, .. }) = scene.controls.get_mut(select) {
+        *selected_index = 1;
+    }
+    sync_control_visuals(&mut scene, select, 0.0);
+    assert_eq!(value_text(&scene, select), "Next");
+    assert_eq!(scene.get(slot).unwrap().children, created);
+}
+
+#[test]
 fn sync_dropdown_value_text_tracks_selected_index_change() {
     let mut scene = Scene::default();
     let sel = make_dropdown_with_options(&mut scene, &["A", "B", "C"], 0);

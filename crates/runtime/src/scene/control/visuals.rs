@@ -2,10 +2,9 @@ use crate::scene::dynamic::{set_inline_override, set_user_transform, unset_inlin
 use crate::scene::node::{ControlState, NodeId, NodeKind, Scene};
 use crate::transform::NodeTransform;
 
-use super::dropdown::nth_option_text;
+use super::dropdown::sync_dropdown_label;
 use super::roles::{
-    find_child_by_role_recursive, find_child_by_slot, ROLE_LISTBOX, ROLE_TAB, SLOT_FILL,
-    SLOT_THUMB, SLOT_VALUE,
+    find_child_by_role_recursive, find_child_by_slot, ROLE_LISTBOX, ROLE_TAB, SLOT_FILL, SLOT_THUMB,
 };
 use super::text_buffer::{display_value_masked, mask_char};
 
@@ -229,18 +228,7 @@ pub fn sync_control_visuals(scene: &mut Scene, id: NodeId, viewport_h: f32) {
                     },
                 );
             }
-            if let Some(value) = find_child_by_slot(scene, id, SLOT_VALUE) {
-                let text = nth_option_text(scene, id, selected_index).unwrap_or_default();
-                if let Some(tn) = scene.get(value).and_then(|n| {
-                    n.children
-                        .iter()
-                        .find(|&&c| scene.get(c).is_some_and(|x| x.kind == NodeKind::TextNode))
-                        .copied()
-                }) {
-                    scene.text_contents.insert(tn, text);
-                    scene.get_mut(tn).unwrap().dirty_text = true;
-                }
-            }
+            sync_dropdown_label(scene, id, selected_index);
         }
         ControlState::NumberField { .. } => {}
         // 面板可以在标签列表之外，须在组件的查找范围内解析 aria-controls。
@@ -277,11 +265,7 @@ pub fn sync_control_visuals(scene: &mut Scene, id: NodeId, viewport_h: f32) {
                 .map(|n| n.children.clone())
                 .unwrap_or_default()
                 .into_iter()
-                .filter(|&c| {
-                    scene
-                        .get(c)
-                        .is_some_and(|n| n.kind == crate::scene::node::NodeKind::TreeItem)
-                })
+                .filter(|&c| scene.get(c).is_some_and(|n| n.kind == NodeKind::TreeItem))
                 .collect();
             for child in child_items {
                 if expanded {

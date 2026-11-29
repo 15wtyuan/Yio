@@ -2,7 +2,7 @@ use crate::asset::{ComponentTemplate, ControlInit, TemplateNode};
 use crate::style::dynamic::{DynamicRuleTable, ScopedRule};
 use crate::style::resolved::{OverflowMode, ResolvedStyle};
 
-use super::control::{reparent_options_into_popup, resolve_tree_initial_selection};
+use super::control::{initialize_dropdown, resolve_tree_initial_selection};
 use super::node::{ControlState, NodeFlags, NodeInteraction, RoleInfo};
 use super::{tree, Node, NodeId, NodeKind, Rect, Scene};
 
@@ -112,7 +112,7 @@ impl Scene {
         // Options and tree selection both refer to descendants, whose live IDs are now available.
         for (source, &id) in template.nodes.iter().zip(&ids) {
             match source.kind {
-                NodeKind::Dropdown => reparent_options_into_popup(self, id),
+                NodeKind::Dropdown => initialize_dropdown(self, id),
                 NodeKind::Tree => resolve_tree_initial_selection(self, id),
                 _ => {}
             }

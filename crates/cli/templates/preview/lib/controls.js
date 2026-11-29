@@ -169,7 +169,16 @@ function wireComboboxes(root = document) {
       list.style.display = expanded ? 'block' : 'none';
       for (const [index, option] of options.entries()) option.setAttribute('aria-selected', String(index === selected));
       const text = options[selected]?.textContent ?? '';
-      if (value && value.textContent !== text) value.textContent = text;
+      if (value && value.textContent !== text) {
+        const walker = document.createTreeWalker(value, NodeFilter.SHOW_TEXT);
+        const leaves = [];
+        while (walker.nextNode()) leaves.push(walker.currentNode);
+        if (!leaves.length) value.append(document.createTextNode(text));
+        else {
+          const target = leaves.find(node => node.data.trim()) || leaves[0];
+          for (const leaf of leaves) leaf.data = leaf === target ? text : '';
+        }
+      }
       if (expanded && options[selected]?.id) cb.setAttribute('aria-activedescendant', options[selected].id);
       else cb.removeAttribute('aria-activedescendant');
     }
