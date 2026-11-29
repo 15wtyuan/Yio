@@ -44,6 +44,7 @@ public partial class Museum : Godot.Node
         if (name == "C01_lifecycle") BindGaugeLifecycle();
         if (name == "S03_runtime") BindRuntimeStyles();
         if (name == "I06") BindGestures();
+        if (name == "I06_drag") BindDrags();
         if (name == "I01_cursor") BindCursor();
         if (name == "I02_edit") BindTextEditing();
         if (name == "I05")

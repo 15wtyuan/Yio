@@ -1,0 +1,21 @@
+[
+  {"click":"child","checks":[{"id":"route-reading","text":"父捕获 / 目标 child / 父冒泡"},{"id":"focus-reading","text":"焦点进入子按钮"}]},
+  {"click":"switch-route","checks":[{"id":"route-reading","text":"子项阻断开"},{"id":"focus-reading","text":"焦点离开子按钮"}]},
+  {"click":"child","checks":[{"id":"route-reading","text":"父捕获 / 目标 child"}]},
+  {"mouse":["down","board",40,43],"checks":[]},
+  {"mouse":["move","board",146,48],"checks":[{"id":"drag-reading","text":"拖动开　开始 1　结束 0　释放 0"},{"id":"token","relative":"board","pos":[[127,132],[27,31]]},{"id":"coordinates","text":"舞台 196,249　板内 144,34　往返误差 0px"}]},
+  {"mouse":["move","board",420,48],"checks":[{"id":"token","relative":"board","pos":[[401,406],[27,31]]}]},
+  {"mouse":["up","board",420,48],"checks":[{"id":"drag-reading","text":"拖动开　开始 1　结束 1　释放 1"}]},
+  {"click":"reset","checks":[]},
+  {"click":"switch-drag","checks":[{"id":"drag-reading","text":"拖动关　开始 0　结束 0　释放 0"}]},
+  {"touch":["start","board",40,43],"checks":[]},
+  {"touch":["move","board",125,45],"checks":[{"id":"token","relative":"board","pos":[[21,25],[22,26]]}]},
+  {"touch":["cancel","board",125,45],"checks":[{"id":"drag-reading","text":"拖动关　开始 0　结束 0　释放 1"}]},
+  {"click":"switch-drag","checks":[]},
+  {"touch":["start","board",40,43],"checks":[]},
+  {"touch":["move","board",146,48],"checks":[{"id":"token","relative":"board","pos":[[127,132],[27,31]]}]},
+  {"touch":["cancel","board",146,48],"checks":[{"id":"drag-reading","text":"拖动开　开始 1　结束 1　释放 2"}]},
+  {"mouse":["down","fixed",30,16],"checks":[]},
+  {"mouse":["move","board",280,70],"checks":[]},
+  {"mouse":["up","board",280,70],"checks":[{"id":"fixed","relative":"board","pos":[[147,152],[31,35]]},{"id":"drag-reading","text":"拖动开　开始 1　结束 1　释放 2"}]}
+]
