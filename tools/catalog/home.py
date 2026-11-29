@@ -29,6 +29,9 @@ def render():
         for value in shlex.split(row["members"]):
             terms[destination].append(value)
     groups = {}
+    for detail in sorted(MUSEUM.glob("[A-Z][0-9][0-9]_*.html")):
+        title = re.search(r"<title[^>]*>(.*?)</title>", detail.read_text(encoding="utf-8")).group(1)
+        terms[detail.stem.partition("_")[0]].extend((detail.stem, unescape(title.partition("·")[-1]).strip()))
     for page in sorted(MUSEUM.glob("[A-Z][0-9][0-9].html")):
         title = re.search(r"<title[^>]*>(.*?)</title>", page.read_text(encoding="utf-8")).group(1)
         name = unescape(title.partition("·")[-1]).strip()

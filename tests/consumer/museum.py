@@ -111,7 +111,7 @@ def browser_measurements(base, browser_exe, evidence, cases):
         page.locator("#group-all").click()
         catalog.append(count.inner_text())
         (evidence/"catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
-        for term, specimen in (("aria-readonly", "I03"), ("dotted", "E01")):
+        for term, specimen in (("aria-readonly", "I03"), ("dotted", "E01"), ("A03_curves", "A03"), ("标点与行首", "T02")):
             page.locator("#search").fill(term)
             assert page.locator(".entry:visible").evaluate_all("(rows) => rows.map(row => row.id)") == ["open-" + specimen]
         page.locator("#search").fill("")
@@ -179,7 +179,7 @@ def main():
         run(["dotnet", "build", "YioGame.csproj", "-p:NuGetAudit=false", "--nologo", "-v:q"], game)
         run([args.godot, "--path", game, "--headless", "--import", "--frame-delay", "1000"], game)
         log = run([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
-                   "--", "--audit", godot_dir], game)
+                   "--", "--audit", godot_dir], game, timeout=max(240, 2 * sum(map(len, cases.values()))))
         if "MUSEUM_AUDIT_OK" not in log:
             raise RuntimeError(log)
         native = json.loads((godot_dir / "S02.json").read_text())
@@ -224,9 +224,10 @@ def main():
         report["chromium"]["observed"] = web_border
         (args.evidence / "P04.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         native_cases = json.loads((godot_dir / "cases.json").read_text())
-        verify_cases(cases, native_cases, "Godot", godot_dir)
-        verify_cases(cases, web_cases, "Chromium", browser_dir)
-        for id_ in cases:
+        (browser_dir / "cases.json").write_text(json.dumps(web_cases, ensure_ascii=False), encoding="utf-8")
+        for id_, steps in cases.items():
+            verify_cases({id_: steps}, {id_: native_cases[id_]}, "Godot", godot_dir)
+            verify_cases({id_: steps}, {id_: web_cases[id_]}, "Chromium", browser_dir)
             report.update(specimen=id_, expected=cases[id_])
             report["godot"]["observed"] = native_cases[id_]
             report["chromium"]["observed"] = web_cases[id_]

@@ -120,6 +120,14 @@ public partial class Museum
         await ClickNode("group-E"); Count();
         await ClickNode("group-all"); Count();
         File.WriteAllText(Path.Combine(directory, "catalog.json"), JsonSerializer.Serialize(observed));
+        await ClickNode("search");
+        foreach (char ch in "A03_curves") await InputKey(Key.None, ch);
+        if (page.Get<Yio.TextElement>("matches").TextContent != "1 项")
+            throw new InvalidOperationException("Detail search did not resolve to its catalog page");
+        await ClickNode("open-A03");
+        await ClickNode("open-A03_curves");
+        await ClickNode("open-A03");
+        await ClickNode("open-home");
     }
 
     async Task AuditBorderImage(string directory)
