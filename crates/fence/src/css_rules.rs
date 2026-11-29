@@ -468,6 +468,11 @@ fn parse_block(
                 continue;
             }
             let Some((body, end_pos)) = find_matching_brace(&stripped, after_open) else {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::FenceBadCssValue,
+                    format!("missing }} after {prelude}"),
+                    loc,
+                ));
                 break;
             };
             pos = end_pos;
@@ -1059,6 +1064,21 @@ mod tests {
                 err.contains(expected),
                 "{raw:?} 报错应点名 {expected:?}，实得 {err:?}"
             );
+        }
+    }
+
+    #[test]
+    fn unterminated_at_rules_block_the_package_at_the_authored_rule() {
+        for css in [
+            "@media screen { .a { color:#fff }",
+            "@keyframes fade { to { opacity:0 }",
+        ] {
+            let html = format!("<style>\n{css}</style><div></div>");
+            let page = crate::parse_template(&html, "screen.html");
+            assert!(page.diagnostics.iter().any(|diagnostic| diagnostic.code
+                == DiagnosticCode::FenceBadCssValue
+                && diagnostic.message.contains("missing }")
+                && diagnostic.location.line == 2));
         }
     }
 
