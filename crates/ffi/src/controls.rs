@@ -757,10 +757,9 @@ pub extern "C" fn yio_stage_set_tablist_selected_index(
         let Some(scene) = sh.stage.scene.as_mut() else {
             return -1;
         };
-        if let Some(ControlState::TabList { selected_index, .. }) =
-            scene.controls.get_mut(NodeId(node_id))
+        if yio_core::scene::control::set_tab_selection(scene, NodeId(node_id), index as usize)
+            .is_some()
         {
-            *selected_index = index as usize;
             0
         } else {
             -1

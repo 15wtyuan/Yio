@@ -1,5 +1,5 @@
 use crate::ir::{IrElement, IrNodeId, IrTree};
-use yio_core::style::dynamic::{AttrOp, Combinator, Compound, DynamicRule, ParsedSelector};
+use yio_core::style::dynamic::{Combinator, Compound, DynamicRule, ParsedSelector};
 
 pub(crate) const MUTABLE_ATTRIBUTES: &[&str] = &[
     "aria-checked",
@@ -9,6 +9,9 @@ pub(crate) const MUTABLE_ATTRIBUTES: &[&str] = &[
     "aria-pressed",
     "aria-valuenow",
     "aria-activedescendant",
+    "class",
+    "disabled",
+    "draggable",
     "hidden",
     "aria-modal",
     "data-open-dialog",
@@ -50,12 +53,12 @@ pub(crate) fn compound_matches_element(c: &Compound, el: &IrElement) -> bool {
             .as_ref()
             .is_none_or(|id| attr("id") == Some(id.as_str()))
         && c.classes.iter().all(|class| {
-            attr("class").is_some_and(|value| value.split_whitespace().any(|word| word == class))
+            attr("class")
+                .is_some_and(|value| value.split_ascii_whitespace().any(|word| word == class))
         })
-        && c.attrs.iter().all(|test| match test.op {
-            AttrOp::Exists => attr(&test.name).is_some(),
-            AttrOp::Eq => attr(&test.name) == Some(test.value.as_deref().unwrap_or("")),
-        })
+        && c.attrs
+            .iter()
+            .all(|test| test.matches_value(attr(&test.name)))
 }
 
 /// 检查标签、属性和祖先关系。控件外观可以来自状态规则，固定布局只接受无条件规则。

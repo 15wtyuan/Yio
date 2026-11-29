@@ -269,7 +269,17 @@ pub(crate) fn extract_attrs(el: &IrElement) -> Vec<(String, String)> {
                 || name.starts_with("--")
                 || matches!(
                     name,
-                    "hidden" | "part" | "readonly" | "type" | "placeholder" | "maxlength" | "value"
+                    "class"
+                        | "disabled"
+                        | "draggable"
+                        | "tabindex"
+                        | "hidden"
+                        | "part"
+                        | "readonly"
+                        | "type"
+                        | "placeholder"
+                        | "maxlength"
+                        | "value"
                 )
         })
         .map(|a| (a.name.clone(), a.value.clone()))
@@ -485,9 +495,15 @@ fn has_nested_treeitem(root_idx: usize, tree: &IrTree) -> bool {
 }
 
 pub(crate) fn extract_classes(el: &IrElement) -> Vec<String> {
-    attr(el, "class")
-        .map(|c| c.split_whitespace().map(String::from).collect())
-        .unwrap_or_default()
+    let mut tokens = Vec::new();
+    if let Some(value) = attr(el, "class") {
+        for token in value.split_ascii_whitespace() {
+            if !tokens.iter().any(|old| old == token) {
+                tokens.push(token.to_owned());
+            }
+        }
+    }
+    tokens
 }
 
 #[cfg(test)]

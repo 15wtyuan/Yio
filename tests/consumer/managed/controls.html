@@ -18,6 +18,15 @@ button,[role=tab],[role=radio] {width:48px}
 .late-row {display:flex;flex-direction:column;width:200px;height:55px;background-color:#263c36}
 .late-row [role=slider] {width:200px}
 [aria-checked=true],[aria-selected=true] {background-color:#946536}
+#attribute-probes {display:none}
+#attribute-probes button {display:block}
+#attribute-opener {position:absolute;bottom:0;right:0;width:12px;height:12px;opacity:0}
+#attribute-dialog {position:absolute;bottom:0;right:0;width:12px;height:12px}
+[data-probe] {letter-spacing:.01px}
+[data-probe=id][id],[data-probe=class][class],[data-probe=disabled][disabled],[data-probe=tab][tabindex],[data-probe=drag][draggable] {letter-spacing:.02px}
+[data-probe=id][id=authored],[data-probe=class][class=hot],[data-probe=disabled][disabled=DISABLED],[data-probe=tab][tabindex="0"],[data-probe=drag][draggable=true] {letter-spacing:.03px}
+[data-probe=class][class=""],[data-probe=disabled][disabled=""],[data-probe=tab][tabindex="-1"],[data-probe=drag][draggable=false] {letter-spacing:.04px}
+[data-probe=tab][tabindex="01"] {letter-spacing:.05px}
 </style>
 <div class="sheet"><div class="col">
 <button id="action">Use</button><input type="text" id="field"><textarea id="memo"></textarea>
@@ -26,13 +35,24 @@ button,[role=tab],[role=radio] {width:48px}
 <div role="progressbar" id="progress" aria-valuenow="25" aria-valuemax="100"><div id="fill" data-slot="fill"></div></div>
 <div role="switch" id="sound" aria-checked="false"></div>
 <div class="row"><div role="radio" id="r1" data-name="side" aria-checked="true"></div><div role="radio" id="r2" data-name="side" aria-checked="false"></div></div>
-</div><div class="col"><div role="tablist" id="tabs"><button role="tab" id="t1" aria-controls="p1">Map</button><button role="tab" id="t2" aria-controls="p2">Bag</button></div>
+</div><div class="col"><div role="tablist" id="tabs"><button role="tab" id="t1" data-probe="tab" aria-controls="p1">Map</button><button role="tab" id="t2" data-probe="tab" aria-controls="p2">Bag</button></div>
 <div role="tabpanel" id="p1">Map panel</div><div role="tabpanel" id="p2" hidden style="display:flex">Bag panel</div>
 <div role="tree" id="tree"><div role="treeitem" id="branch" aria-expanded="false"><div class="branch" id="branch-row">Items</div><div role="treeitem" id="leaf"><div class="branch">Lamp</div></div></div></div>
 <div role="combobox" id="combo"><div id="choice-label" data-slot="value"></div><div role="listbox"><div role="option" id="option1" value="  moss  ">Moss</div><div role="option" id="option2">
     Amber    Ore
 </div></div></div>
 </div><div id="mount"></div>
+<div id="attribute-probes">
+    <div data-probe="id" id="authored"></div><div data-probe="id"></div><div data-probe="id" id="other-id"></div>
+    <div data-probe="class" id="class-missing"></div><div data-probe="class" class=""></div>
+    <div data-probe="class" class="hot"></div><div data-probe="class" id="class-spaced" class=" hot  hot "></div>
+    <button data-probe="disabled" id="disabled-source" disabled="disabled"></button><button data-probe="disabled" id="disabled-missing"></button><button data-probe="disabled" disabled="false"></button>
+    <button data-probe="tab" id="tab-missing"></button><div data-probe="tab" tabindex="0"></div>
+    <div data-probe="tab" tabindex="-1"></div><div data-probe="tab" tabindex="01"></div>
+    <div data-probe="drag" draggable="true"></div><div data-probe="drag" draggable="false"></div><div data-probe="drag" id="drag-missing"></div>
+    <div data-probe="tab" role="switch"></div><div data-probe="tab" role="switch" tabindex="-1"></div>
+</div>
+<button id="attribute-opener" data-open-dialog="attribute-dialog"></button><div role="dialog" aria-modal="true" id="attribute-dialog" data-probe="tab" hidden></div>
 <template id="late-controls"><div role="listitem" class="late-row">
     <div role="slider" id="late-slider"><div data-slot="thumb"></div></div>
     <div role="switch" id="late-switch"></div>

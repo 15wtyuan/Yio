@@ -564,6 +564,9 @@ namespace Yio.Bindings
         [DllImport(__DllName, EntryPoint = "yio_stage_remove_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_remove_class(StageHandle* h, ulong node, byte* name, nuint len);
 
+        [DllImport(__DllName, EntryPoint = "yio_stage_replace_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_stage_replace_class(StageHandle* h, ulong node, byte* old, nuint old_len, byte* @new, nuint new_len);
+
         /// <summary>
         ///  已存在返回 1，缺少类名返回 0，句柄或节点无效返回 -1。
         /// </summary>

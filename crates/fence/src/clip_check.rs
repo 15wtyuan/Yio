@@ -6,9 +6,7 @@ use crate::ir::{IrElement, IrNodeId, IrTree};
 use crate::selector::MUTABLE_ATTRIBUTES;
 use std::collections::{BTreeMap, BTreeSet};
 use yio_core::render::MAX_CLIP_CHAIN;
-use yio_core::style::dynamic::{
-    AttrOp, Combinator, Compound, Declaration, DynamicRule, DynamicRuleTable,
-};
+use yio_core::style::dynamic::{Combinator, Compound, Declaration, DynamicRule, DynamicRuleTable};
 use yio_core::style::mapping::{parse_overflow_axes, parse_overflow_axis};
 use yio_core::style::resolved::OverflowMode;
 use yio_core::style::syntax::DeclarationList;
@@ -98,10 +96,7 @@ fn guard(
     for a in &part.attrs {
         if MUTABLE_ATTRIBUTES.contains(&a.name.as_str()) {
             add(idx, &a.name, a.value.as_deref());
-        } else if !match a.op {
-            AttrOp::Exists => attr(el, &a.name).is_some(),
-            AttrOp::Eq => attr(el, &a.name) == a.value.as_deref(),
-        } {
+        } else if !a.matches_value(attr(el, &a.name)) {
             return None;
         }
     }

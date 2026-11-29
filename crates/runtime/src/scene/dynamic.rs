@@ -204,13 +204,44 @@ pub fn add_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), Stri
         n.classes.push(name.to_string());
     }
     n.dirty_mesh = true;
+    let class = n.classes.join(" ");
+    scene.roles.set_attr(node, "class", Some(&class));
     Ok(())
 }
 
 pub fn remove_class(scene: &mut Scene, node: NodeId, name: &str) -> Result<(), String> {
+    let had_attr = scene
+        .roles
+        .get(node)
+        .is_some_and(|r| r.attr("class").is_some());
     let n = scene.get_mut(node).ok_or("node not live")?;
+    let had_tokens = !n.classes.is_empty();
     n.classes.retain(|c| c != name);
     n.dirty_mesh = true;
+    if had_attr || had_tokens {
+        let class = n.classes.join(" ");
+        scene.roles.set_attr(node, "class", Some(&class));
+    }
+    Ok(())
+}
+
+pub fn replace_class(scene: &mut Scene, node: NodeId, old: &str, new: &str) -> Result<(), String> {
+    let n = scene.get_mut(node).ok_or("node not live")?;
+    let Some(old_index) = n.classes.iter().position(|token| token == old) else {
+        return Ok(());
+    };
+    let new_index = n
+        .classes
+        .iter()
+        .position(|token| token == new)
+        .unwrap_or(old_index);
+    new.clone_into(&mut n.classes[old_index.min(new_index)]);
+    if old_index != new_index {
+        n.classes.remove(old_index.max(new_index));
+    }
+    n.dirty_mesh = true;
+    let class = n.classes.join(" ");
+    scene.roles.set_attr(node, "class", Some(&class));
     Ok(())
 }
 

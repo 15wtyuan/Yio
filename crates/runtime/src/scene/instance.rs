@@ -84,18 +84,7 @@ impl Scene {
         if let Some(href) = &source.href {
             self.link_hrefs.insert(id, href.clone());
         }
-        self.roles.insert(
-            id,
-            RoleInfo {
-                role: source.role.clone(),
-                slots: source
-                    .data_slot
-                    .iter()
-                    .map(|slot| (slot.clone(), String::new()))
-                    .collect(),
-                attrs: source.attrs.clone(),
-            },
-        );
+        self.roles.insert(id, template_roles(source));
         id
     }
 
@@ -162,6 +151,40 @@ fn validate_template(template: &ComponentTemplate) -> Result<(), String> {
         return Err(format!("invalid component scope anchor {index}"));
     }
     Ok(())
+}
+
+fn template_roles(source: &TemplateNode) -> RoleInfo {
+    let mut info = RoleInfo {
+        role: source.role.clone(),
+        slots: source
+            .data_slot
+            .iter()
+            .map(|slot| (slot.clone(), String::new()))
+            .collect(),
+        attrs: source.attrs.clone(),
+    };
+    // Earlier packages retained parsed fields but could not distinguish every empty or absent attribute.
+    if !source.classes.is_empty() && info.attr("class").is_none() {
+        info.attrs.push(("class".into(), source.classes.join(" ")));
+    }
+    if source.disabled && info.attr("disabled").is_none() {
+        info.attrs.push(("disabled".into(), String::new()));
+    }
+    if source.draggable && info.attr("draggable").is_none() {
+        info.attrs.push(("draggable".into(), "true".into()));
+    }
+    if info.attr("tabindex").is_none() {
+        // The preview wires these ARIA controls with an explicit tab stop. Native HTML inputs and buttons use an implicit one.
+        use NodeKind::*;
+        let wired = matches!(
+            source.kind,
+            NumberField | Dropdown | Slider | Toggle | RadioButton | TreeItem
+        );
+        if let Some(index) = source.tabindex.or(wired.then_some(0)) {
+            info.attrs.push(("tabindex".into(), index.to_string()));
+        }
+    }
+    info
 }
 
 fn default_tabindex(kind: NodeKind) -> Option<i32> {

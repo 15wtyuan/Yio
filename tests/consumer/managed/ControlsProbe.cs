@@ -29,6 +29,72 @@ public partial class ControlsProbe : Godot.Node
     string[] Panels() => new[] {"p1", "p2"}
         .Select(id => page.Get<Yio.Container>(id).Computed.Display.ToString().ToLowerInvariant()).ToArray();
 
+    static int ProbeValue(Yio.Node node) => (int)Math.Round(node.Computed.LetterSpacing * 100);
+
+    int[] TabStops() => new[] {"t1", "t2"}.Select(id => ProbeValue(page.Get<Yio.Node>(id))).ToArray();
+
+    int[][] CheckTabStopApi(TabList tabs)
+    {
+        page.Get<Yio.Node>("t2").Focusable = false;
+        stage.Host.Step(0);
+        var overridden = TabStops();
+        tabs.SelectedIndex = 0;
+        stage.Host.Step(0);
+        var first = TabStops();
+        tabs.SelectedIndex = 1;
+        stage.Host.Step(0);
+        return new[] {overridden, first, TabStops()};
+    }
+
+    async Task<int[]> CheckDialogTabStop()
+    {
+        var dialog = page.Get<Yio.Container>("attribute-dialog");
+        int hidden = ProbeValue(dialog);
+        await Click("attribute-opener");
+        int opened = ProbeValue(dialog);
+        await Key(Godot.Key.Escape);
+        return new[] {hidden, opened, ProbeValue(dialog)};
+    }
+
+    object CheckAttributeSelectors()
+    {
+        var children = page.Get<Yio.Container>("attribute-probes").Children.Where(n => n is not TextNode).ToArray();
+        int[] Read() { stage.Host.Step(0); return children.Select(ProbeValue).ToArray(); }
+        var fresh = page.Get<Yio.Node>("class-missing");
+        var spaced = page.Get<Yio.Node>("class-spaced");
+        var disabled = page.Get<Yio.Button>("disabled-source");
+        var enabled = page.Get<Yio.Button>("disabled-missing");
+        var focus = page.Get<Yio.Button>("tab-missing");
+        var drag = page.Get<Yio.Node>("drag-missing");
+        var initial = children.Select(ProbeValue).ToArray();
+        spaced.Classes.Set("hot", true);
+        stage.Host.Step(0);
+        int forced = ProbeValue(spaced);
+        fresh.Classes.Remove("hot");
+        spaced.Classes.Add("hot");
+        disabled.Disabled = true;
+        enabled.Disabled = true;
+        focus.Focusable = false;
+        drag.Draggable = false;
+        var reflected = Read();
+        fresh.Classes.Add("hot");
+        disabled.Disabled = false;
+        enabled.Disabled = false;
+        focus.Focusable = true;
+        drag.Draggable = true;
+        var changed = Read();
+        fresh.Classes.Remove("hot");
+        var removed = Read();
+        fresh.Classes.Replace("missing", "hot");
+        stage.Host.Step(0);
+        int missing = ProbeValue(fresh);
+        fresh.Classes.Toggle("hot");
+        fresh.Classes.Replace("hot", "cold");
+        fresh.Classes.Replace("cold", "hot");
+        stage.Host.Step(0);
+        return new {initial, forced, reflected, changed, removed, missing, replaced=ProbeValue(fresh)};
+    }
+
     unsafe string EditorText(NumberField field) =>
         TextControlFFI.GetControlText((Yio.Bindings.StageHandle*)stage.Host.StagePtr, field._id);
 
@@ -139,6 +205,8 @@ public partial class ControlsProbe : Godot.Node
             var number=page.Get<NumberField>("count");
             stage.Host.Step(0);
             var firstPanels = Panels();
+            var firstStops = TabStops();
+            var attributes = CheckAttributeSelectors();
             var firstLabel = page.Get<Yio.Container>("choice-label").TextContent;
             var firstValue = combo.SelectedValue;
             await Frames(5);
@@ -149,7 +217,8 @@ public partial class ControlsProbe : Godot.Node
             var integerValue = number.Value;
             slider.Classes.Add("skin");progress.Classes.Add("skin");progress.Value=65;await Frames(3);
             await Click("volume",.75f);await Click("sound");await Click("r2");
-            await Click("t2");var secondPanels = Panels();
+            await Click("t2");var secondPanels = Panels();var secondStops = TabStops();
+            var tabApi = CheckTabStopApi(tabs);
             await Click("t1");var restoredPanels = Panels();await Click("t2");
             await Click("branch-row");await Click("combo");await Click("option2");
             var panels = new[] {firstPanels, secondPanels, restoredPanels};
@@ -161,8 +230,10 @@ public partial class ControlsProbe : Godot.Node
                 throw new InvalidOperationException(JsonSerializer.Serialize(new {panels, dropdown}));
             var decimalField = await CheckDecimalField(number);
             var mounted = await CheckDynamicControls();
+            var dialogStop = await CheckDialogTabStop();
             var color=page.Get<Yio.Container>("thumb").Computed.Background.Value;
-            var data=new{panels,dropdown,decimalField,mounted,clicks,disabled=action.Disabled,field=field.Value,memo=memo.Value,number=integerValue,slider=slider.Value,
+            var tabStops = new[] {firstStops,secondStops};
+            var data=new{attributes,tabStops,tabApi,dialogStop,panels,dropdown,decimalField,mounted,clicks,disabled=action.Disabled,field=field.Value,memo=memo.Value,number=integerValue,slider=slider.Value,
                 progress=progress.Value,fill=page.Get<Yio.Container>("fill").Geometry.WorldRect.Width,sound=sound.IsChecked,
                 radio=page.Get<RadioButton>("r2").IsChecked&&!page.Get<RadioButton>("r1").IsChecked,
                 tab=tabs.SelectedIndex,expanded=branch.Expanded,combo=combo.SelectedIndex,skinned=Math.Abs(color.R-238f/255)<.01};

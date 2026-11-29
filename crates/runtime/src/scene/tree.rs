@@ -51,6 +51,9 @@ fn attach(
         .insert(position, child);
     scene.get_mut(child).unwrap().parent = Some(parent);
     scene.roots.retain(|id| *id != child);
+    if scene.roles.role_of(child) == Some(super::control::ROLE_TAB) {
+        super::control::reflect_tab_stops(scene, parent);
+    }
     Ok(())
 }
 
@@ -65,5 +68,8 @@ pub fn remove_child(scene: &mut Scene, parent: NodeId, child: NodeId) -> Result<
         .ok_or("missing child")?;
     siblings.remove(position);
     scene.get_mut(child).unwrap().parent = None;
+    if scene.roles.role_of(child) == Some(super::control::ROLE_TAB) {
+        super::control::reflect_tab_stops(scene, parent);
+    }
     Ok(())
 }

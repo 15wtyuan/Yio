@@ -412,6 +412,32 @@ pub extern "C" fn yio_stage_remove_class(
     })
 }
 
+#[no_mangle]
+pub extern "C" fn yio_stage_replace_class(
+    h: *mut StageHandle,
+    node: u64,
+    old: *const u8,
+    old_len: usize,
+    new: *const u8,
+    new_len: usize,
+) -> i32 {
+    ffi_guard(-1, || {
+        if h.is_null() || old.is_null() || new.is_null() {
+            return -1;
+        }
+        let old = std::str::from_utf8(unsafe { std::slice::from_raw_parts(old, old_len) });
+        let new = std::str::from_utf8(unsafe { std::slice::from_raw_parts(new, new_len) });
+        let (Ok(old), Ok(new)) = (old, new) else {
+            return -1;
+        };
+        unsafe { &mut *h }
+            .stage
+            .replace_class(NodeId(node), old, new)
+            .map(|_| 0)
+            .unwrap_or(-1)
+    })
+}
+
 /// 已存在返回 1，缺少类名返回 0，句柄或节点无效返回 -1。
 #[no_mangle]
 pub extern "C" fn yio_stage_has_class(

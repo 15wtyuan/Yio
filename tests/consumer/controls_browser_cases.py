@@ -88,3 +88,40 @@ def check_dynamic_controls(page):
     return {"initial": initial, "indeterminate": indeterminate, "values": observed,
             "checkedStates": checked, "steppedDrag": stepped_drag, "continuousDrag": continuous_drag,
             "fill": fill, **events}
+
+
+def check_attribute_selectors(page):
+    states = page.evaluate("""() => {
+      const byId = id => document.getElementById(id);
+      const read = () => [...byId('attribute-probes').children].map(node => Math.round(parseFloat(getComputedStyle(node).letterSpacing) * 100));
+      const fresh = byId('class-missing'), spaced = byId('class-spaced');
+      const disabled = byId('disabled-source'), enabled = byId('disabled-missing');
+      const focus = byId('tab-missing'), drag = byId('drag-missing');
+      const initial = read();
+      spaced.classList.toggle('hot', true);
+      const forced = read()[6];
+      fresh.classList.remove('hot');
+      spaced.classList.add('hot');
+      disabled.disabled = true;
+      enabled.disabled = true;
+      focus.tabIndex = -1;
+      drag.draggable = false;
+      const reflected = read();
+      fresh.classList.add('hot');
+      disabled.disabled = false;
+      enabled.disabled = false;
+      focus.tabIndex = 0;
+      drag.draggable = true;
+      const changed = read();
+      fresh.classList.remove('hot');
+      const removed = read();
+      fresh.classList.replace('missing', 'hot');
+      const missing = read()[3];
+      fresh.classList.toggle('hot');
+      fresh.classList.replace('hot', 'cold');
+      fresh.classList.replace('cold', 'hot');
+      return {initial, forced, reflected, changed, removed, missing, replaced:read()[3]};
+    }""")
+    assert states["initial"] == [3,1,2, 1,4,3,2, 3,1,2, 1,3,4,5, 3,4,1, 3,4]
+    assert (states["forced"], states["missing"], states["replaced"]) == (2, 4, 3)
+    return states
