@@ -42,15 +42,15 @@ public partial class Museum : Godot.Node
         if (name == "home") BindCatalog();
         if (name == "S03_runtime") BindRuntimeStyles();
         if (name == "I06") BindGestures();
+        if (name == "I02_edit") BindTextEditing();
         if (name == "I05")
         {
-        if (name == "I02_edit") BindTextEditing();
             int selections = 0;
             page.Get<Yio.Tree>("tree").SelectionChanged += _ =>
                 page.Get<TextElement>("selections").TextContent = (++selections).ToString();
+            page.Get<Yio.Button>("read-tabs").Clicked += ReadSelectedTabs;
         }
         if (name == "E04") BindDeviceSpecimen();
-            page.Get<Yio.Button>("read-tabs").Clicked += ReadSelectedTabs;
         if (name == "P05_masks") BindMaskSpecimen();
         if (name == "I05_tree") BindTreeBranches();
         if (name == "E05") BindPerformanceSpecimen();
