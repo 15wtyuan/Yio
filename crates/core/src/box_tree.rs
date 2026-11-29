@@ -19,8 +19,11 @@ pub struct BoxTree<K, M> {
 
 impl<K, M> Default for BoxTree<K, M> {
     fn default() -> Self {
+        let mut tree = TaffyTree::new();
+        // CSS pixels are scaled by the host. Rounding here moves edges before they reach the display's pixel grid.
+        tree.disable_rounding();
         Self {
-            tree: TaffyTree::new(),
+            tree,
             slots: HashMap::new(),
         }
     }

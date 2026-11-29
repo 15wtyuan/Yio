@@ -163,6 +163,26 @@ fn env_safe_inset_flows_through_layout() {
 }
 
 #[test]
+fn fractional_css_geometry_survives_fit_width_scaling() {
+    let mut s = Stage::new_for_test();
+    let scale = 3168.0 / 960.0;
+    s.set_root_size(960.0, 1440.0 / scale).unwrap();
+    s.set_safe_insets([0.0, 0.0, 0.0, 160.0 / scale]).unwrap();
+    let root = s
+        .create_root("div", "padding-left:env(safe-area-inset-left)")
+        .unwrap();
+    let bar = s.create_node("div", "width:25vh;height:10px").unwrap();
+    s.append_child(root, bar).unwrap();
+    s.tick_and_render();
+    let rect = s.scene.as_ref().unwrap().get(bar).unwrap().layout_rect;
+    assert!(
+        (rect.x * scale - 160.0).abs() < 0.001,
+        "left edge: {rect:?}"
+    );
+    assert!((rect.w * scale - 360.0).abs() < 0.001, "25vh: {rect:?}");
+}
+
+#[test]
 fn root_padding_insets_content_instead_of_overflowing() {
     let mut s = Stage::new_for_test();
     let root = s
