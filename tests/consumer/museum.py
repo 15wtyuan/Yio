@@ -21,6 +21,8 @@ from museum_adaptation import browser_adaptation, compare_adaptation
 
 REPO = Path(__file__).resolve().parents[2]
 CASES = json.loads((REPO / "tests/consumer/museum/cases.json").read_text(encoding="utf-8"))
+for specimen in sorted((REPO / "tests/consumer/museum/cases").glob("*.json")):
+    CASES.setdefault(specimen.stem, []).extend(json.loads(specimen.read_text(encoding="utf-8")))
 EXPECTED = {
     "initial": ["80b6a0", "80b6a0", "80b6a0"],
     "selected": ["f0b43c", "80b6a0", "80b6a0"],

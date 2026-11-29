@@ -7,11 +7,16 @@ def browser_cases(page, home, cases, evidence):
     for specimen, steps in cases.items():
         page.goto(home, wait_until="networkidle")
         page.locator("#group-" + specimen[0]).click()
-        page.locator("#open-" + specimen).click()
+        main = specimen.partition("_")[0]
+        page.locator("#open-" + main).click()
+        if main != specimen:
+            page.locator("#open-" + specimen).click()
         page.wait_for_load_state("networkidle")
         touch = None
         states = []
         for step in steps:
+            if "reveal" in step:
+                page.locator("#" + step["reveal"]).scroll_into_view_if_needed()
             if "mouse" in step:
                 action, id_, x, y = step["mouse"]
                 box = page.locator("#"+id_).bounding_box()
@@ -44,6 +49,8 @@ def browser_cases(page, home, cases, evidence):
                 if shift and shift[0]: page.keyboard.down("Shift")
                 (page.keyboard.down if pressed else page.keyboard.up)(code)
                 if shift and shift[0]: page.keyboard.up("Shift")
+            if "text_input" in step:
+                page.keyboard.insert_text(step["text_input"])
             if "tap" in step:
                 id_, x, y = step["tap"]
                 box = page.locator("#" + id_).bounding_box()

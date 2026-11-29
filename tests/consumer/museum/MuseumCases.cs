@@ -1,6 +1,7 @@
 using Godot;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -18,10 +19,20 @@ public partial class Museum
             Open("home");
             await Frames();
             await ClickNode("group-" + specimen.Name[0]);
-            await ClickNode("open-" + specimen.Name);
+            string main = specimen.Name.Split('_')[0];
+            await ClickNode("open-" + main);
+            if (main != specimen.Name) await ClickNode("open-" + specimen.Name);
             var states = new List<object>();
             foreach (var step in specimen.Value.EnumerateArray())
             {
+                if (step.TryGetProperty("reveal", out var reveal))
+                {
+                    var box = page.Get<Yio.Node>(reveal.GetString()).Geometry.WorldRect;
+                    var scroll = page.ScrollPos;
+                    page.ScrollTo(new Yio.YioVector2(scroll.X, scroll.Y + box.Y - page.Geometry.WorldRect.Y - 100),
+                        Yio.ScrollBehavior.Instant);
+                    await Frames();
+                }
                 if (step.TryGetProperty("mouse", out var mouse))
                 {
                     var box = page.Get<Yio.Node>(mouse[1].GetString()).Geometry.WorldRect;
@@ -69,6 +80,9 @@ public partial class Museum
                     var box = page.Get<Yio.Node>(tap[0].GetString()).Geometry.WorldRect;
                     await TapAt(stage.ToViewport(new Vector2(box.X + tap[1].GetSingle(), box.Y + tap[2].GetSingle())));
                 }
+                if (step.TryGetProperty("text_input", out var input))
+                    foreach (var rune in input.GetString().EnumerateRunes())
+                        await InputKey(Key.None, (uint)rune.Value);
                 if (step.TryGetProperty("wait_ms", out var delay))
                     await Frames(Mathf.CeilToInt(delay.GetSingle() * 60 / 1000));
                 await Frames();
