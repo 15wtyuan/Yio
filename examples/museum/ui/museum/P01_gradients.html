@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>P01 · 色值与渐变半径</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:row; flex-wrap:wrap; gap:14px; }
+    .item { display:flex; flex-direction:column; gap:4px; }
+    .ink { width:120px; height:56px; background-color:#364b59; }
+    .colors { background-color:#203040; }
+    .chip { width:64px; height:30px; }
+    .short { background-color:#6a8; }
+    .long { background-color:#66aa88; }
+    .rgb { background-color:rgb(102,170,136); }
+    .short-alpha { background-color:#6a88; }
+    .long-alpha { background-color:#66aa8888; }
+    .space-alpha { background-color:rgb(102 170 136 / 50%); }
+    .side-near { background-image:radial-gradient(circle closest-side at 24px 16px,#f4bd54 69%,#364b59 71%); }
+    .corner-near { background-image:radial-gradient(circle closest-corner at 24px 16px,#f4bd54 69%,#364b59 71%); }
+    .side-far { background-image:radial-gradient(circle farthest-side at 24px 16px,#f4bd54 69%,#364b59 71%); }
+    .corner-far { background-image:radial-gradient(circle farthest-corner at 24px 16px,#f4bd54 69%,#364b59 71%); }
+    .circle { background-image:radial-gradient(circle 20px at 32px 28px,#80b6a0 96%,#364b59 100%); }
+    .ellipse { background-image:radial-gradient(ellipse 48px 16px at 32px 28px,#80b6a0 96%,#364b59 100%); }
+    .direction { width:121px; background-image:linear-gradient(to right,#f4bd54,#80b6a0,#ef896b); }
+    .angle { background-image:linear-gradient(32deg,#f4bd54 47%,#ef896b 53%); }
+    .variant .ink { background-image:none; }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-P01">返回颜色与渐变</button><span class="folio">图像与绘制  /  P01</span></div>
+  <div class="intro"><div class="heading">色值与渐变半径</div><div class="caption">在同一底色上看透明度，再比较偏心渐变触及边和角的距离。</div></div>
+  <div class="work" id="sample">
+    <div class="work-label">同色的三种写法 · 后三色叠在蓝灰底上</div>
+    <div class="rack colors">
+      <div class="item"><div class="chip short" id="short"></div><span>#RGB</span></div>
+      <div class="item"><div class="chip long" id="long"></div><span>#RRGGBB</span></div>
+      <div class="item"><div class="chip rgb" id="rgb"></div><span>rgb()</span></div>
+      <div class="item"><div class="chip short-alpha" id="short-alpha"></div><span>#RGBA</span></div>
+      <div class="item"><div class="chip long-alpha" id="long-alpha"></div><span>#RRGGBBAA</span></div>
+      <div class="item"><div class="chip space-alpha" id="space-alpha"></div><span>rgb / 50%</span></div>
+    </div>
+    <div class="work-label">相同圆心 (24, 16) · 金色区域占半径的 70%</div>
+    <div class="rack">
+      <div class="item"><div class="ink side-near" id="side-near"></div><span>最近边</span></div>
+      <div class="item"><div class="ink corner-near" id="corner-near"></div><span>最近角</span></div>
+      <div class="item"><div class="ink side-far" id="side-far"></div><span>最远边</span></div>
+      <div class="item"><div class="ink corner-far" id="corner-far"></div><span>最远角</span></div>
+    </div>
+    <div class="rack">
+      <div class="item"><div class="ink circle" id="circle"></div><span>圆 · 20 px</span></div>
+      <div class="item"><div class="ink ellipse" id="ellipse"></div><span>椭圆 · 48 × 16</span></div>
+      <div class="item"><div class="ink direction" id="direction"></div><span>向右 · 默认色标</span></div>
+      <div class="item"><div class="ink angle" id="angle"></div><span>32° 斜向</span></div>
+    </div>
+  </div>
+  <div class="controls"><button class="action" id="variant">清除 / 恢复渐变</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>清除后八个渐变格露出蓝灰底，顶部色片保持原样。再次点按恢复全部渐变。</div></div>
+</div></body></html>
