@@ -4,9 +4,9 @@
 
 ## 验收时看到什么
 
-M2 交付 `Yio-Museum-0.2.0-4-android.apk`。八类标本的双端读数、工程门禁、两台模拟器及 OPPO Find X8 Ultra 的八项真机结果均已归档。[本版验收记录](../evidence/M2.md) · [真机记录](../evidence/m2-android/handset/README.md)
+当前交付为 `Yio-Museum-0.2.0-6-android.apk`。34 件功能标本和 5 项工程验收共带有 31 张详情页。当前的作者写法、旧馆操作、桌面对照和模拟器结果可从同一索引进入。[版本 6 验收](../evidence/m2-museum/coverage-followup/README.md)
 
-验收后的逐项复核列出了每种写法出现在哪个标本、缺少哪些旧馆操作，以及如何复现图片尺寸、属性选择器和只读数字框的跨端差异。I03 的非零下限与 A04 的五种滤镜已补充桌面实测。[覆盖复核及待补案例](../evidence/m2-museum/coverage-audit/README.md)
+版本 4 的 OPPO Find X8 Ultra 实测和首次覆盖复核保留了当时的构建号、画面与三个阻断问题的最小复现。[版本 4 的交付记录](../evidence/M2.md) · [真机记录](../evidence/m2-android/handset/README.md) · [首次覆盖复核](../evidence/m2-museum/coverage-audit/README.md)
 
 标本页先给出可操作对象，旁边保留操作与可观察的预期。选择样本、调整参数、复位时都可以看到当前值。用中性底色、清晰文字和固定测量标记，切线、裁边、遮挡点与命中区域使用容易区分的颜色。同一素材贯穿相关实验。窄屏把操作与读数放在样本下方，保证触控可达。源码入口定位到实际 HTML/CSS 或宿主绑定。
 

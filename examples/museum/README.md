@@ -2,7 +2,7 @@
 
 这是 M2 的验收工作区，包含八类能力的 34 件标本和 5 项工程验收。浏览器、Godot 和 Android 使用同一套 HTML/CSS 与标本编号。每件标本的旧馆出处、操作和预期可在[设计清单](../../docs/design/m2-showcase.md)中查到。
 
-逐项覆盖表记录了目前在哪一页能看到相应写法、需要怎样操作，以及已复现的跨端差异。[标本覆盖与缺例](../../docs/evidence/m2-museum/coverage-audit/README.md)
+39 个入口下有 31 张详情页。搜索详情编号或标题会定位到对应的主标本。逐项表列出每种写法的源文件、可重复的操作和实际测量，也标明独立工程用例所覆盖的 SDK 接口。[版本 6 的覆盖清单与读数](../../docs/evidence/m2-museum/coverage-followup/README.md)
 
 ## 怎么验
 
@@ -37,5 +37,15 @@ $godot = ./tools/install-godot.ps1 -DotNet
 ```powershell
 python tests/consumer/museum.py $kit $godot target/museum-evidence --browser "C:/Program Files/Google/Chrome/Application/chrome.exe"
 ```
+
+在同一提交上另跑 H03 取得作者 shader 参照帧，再将目标 APK 装入已连接的 Android 设备。`$apk` 是成品路径，`$serial` 是 `adb devices` 列出的设备编号。下面的命令对照图片、作者属性、只读与可编辑数字框，并记录 Android 实际调起的输入法、键盘类型、触控画面和运行日志。
+
+```powershell
+$browser = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+python tests/consumer/museum_shader.py $kit $godot target/museum-shader --browser $browser
+python tests/consumer/museum_android.py $apk target/museum-evidence/godot target/museum-android --serial $serial --kit $kit --browser $browser --followup --layout --catalog --engineering --shader-frames target/museum-shader/godot
+```
+
+用 Android 的屏幕键盘单独验 I03 时，可将上述附加选项换成 `--ime-panel-only`。这项检查等待数字面板真正占用屏幕，再读取输入前后的选区并保存原图。
 
 字体许可随资源放在 [ui/fonts](ui/fonts)。
