@@ -65,7 +65,10 @@ fn pack_components_inner(
             src,
             html_rel,
         } = comp;
-        let parsed = yio_fence::parse_template_with_css(src, html_rel, load_css);
+        let mut parsed = yio_fence::parse_template_with_css(src, html_rel, load_css);
+        parsed
+            .diagnostics
+            .extend(registry.unregistered_tags(&parsed, src, html_rel));
         scope_buckets.add_page_tree(&parsed.tree);
         let has_error = parsed
             .diagnostics

@@ -61,6 +61,15 @@ impl ComponentRegistry {
         for (name, src, html_rel) in sources {
             reg.register(name.clone(), src, html_rel, load_css, &mut diagnostics);
         }
+        for (name, src, file) in sources {
+            if let Some(def) = reg.defs.get(name).filter(|def| def.html_rel == *file) {
+                diagnostics.extend(
+                    reg.unregistered_tags(&def.parsed, src, file)
+                        .iter()
+                        .map(|d| crate::diag::PackDiagnostic::from_fence(d, name, file)),
+                );
+            }
+        }
         if diagnostics
             .iter()
             .any(|d| d.severity == crate::diag::Severity::Error)
@@ -71,6 +80,45 @@ impl ComponentRegistry {
             ));
         }
         Ok((reg, diagnostics))
+    }
+
+    pub(crate) fn unregistered_tags(
+        &self,
+        parsed: &ParsedTemplate,
+        source: &str,
+        file: &str,
+    ) -> Vec<yio_fence::diagnostic::Diagnostic> {
+        use yio_fence::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
+        let mut lines = None;
+        parsed
+            .tree
+            .nodes
+            .iter()
+            .filter_map(|node| {
+                let IrNodeKind::Element(element) = &node.kind else {
+                    return None;
+                };
+                if element.semantic != Some(SemanticKind::CustomElement)
+                    || self.defs.contains_key(&element.tag)
+                {
+                    return None;
+                }
+                let tag = &element.tag;
+                let location = lines
+                    .get_or_insert_with(|| LineMap::new(source))
+                    .source_location(node.span.start, file.to_string());
+                Some(
+                    Diagnostic::error(
+                        DiagnosticCode::UnregisteredCustomElement,
+                        format!("Custom element <{tag}> has no registered component."),
+                        location,
+                    )
+                    .with_help(format!(
+                        "Add components/{tag}.html in a package source directory."
+                    )),
+                )
+            })
+            .collect()
     }
 
     /// 无效组件保留诊断并跳过注册，其他组件继续检查。
@@ -932,14 +980,16 @@ mod tests {
     #[test]
     fn unregistered_custom_element_errors() {
         let reg = ComponentRegistry::empty();
-        let err = pack_page_err(
-            &reg,
-            r#"<div style="display:flex"><ghost-widget></ghost-widget></div>"#,
-        );
-        let text = err_text(&err);
-        assert!(
-            text.contains("UnregisteredCustomElement") && text.contains("ghost-widget"),
-            "error should name the tag: {text}"
+        let err = pack_page_err(&reg, "<div>\n  <ghost-widget></ghost-widget>\n</div>");
+        let diagnostic = err
+            .diagnostics
+            .iter()
+            .find(|d| d.code == "UnregisteredCustomElement")
+            .unwrap();
+        assert!(diagnostic.message.contains("ghost-widget"));
+        assert_eq!(
+            (diagnostic.file.as_str(), diagnostic.line, diagnostic.column),
+            ("page.html", 2, 3)
         );
     }
 
