@@ -420,9 +420,9 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
 fn parse_rgb_channels(args: &str) -> Option<[f32; 4]> {
     let (channels, alpha) = if args.contains(',') {
         let parts: Vec<_> = args.split(',').map(str::trim).collect();
-        let (rgb, alpha) = match parts.as_slice() {
-            &[r, g, b] => ([r, g, b], None),
-            &[r, g, b, a] => ([r, g, b], Some(a)),
+        let (rgb, alpha) = match *parts.as_slice() {
+            [r, g, b] => ([r, g, b], None),
+            [r, g, b, a] => ([r, g, b], Some(a)),
             _ => return None,
         };
         if rgb
