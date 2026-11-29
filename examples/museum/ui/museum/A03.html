@@ -26,7 +26,7 @@
 .events { position:absolute; left:0; top:3px; width:14px; height:14px; background-color:#e7b751; }
 .iterating { animation:travel 420ms linear 2; }
 </style></head><body><div class="sheet">
-<div class="mast"><button class="link" id="open-home">返回目录</button><button class="link" id="open-A03_curves">缓动色谱</button><span class="folio">动效 / A03</span></div>
+<div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A03</span></div>
 <div class="intro"><div class="heading">关键帧与缓动</div><div class="caption">让同一段 160 px 的位移停在固定时刻，对照各条曲线。</div></div>
 <div class="work"><div class="work-label">默认停在 25%。第二圈从右往左，基础位置在左端右侧 16 px。</div>
 <div class="bench" id="sample">
@@ -39,6 +39,6 @@
 <div class="row"><span class="label">事件播放</span><div class="rail" id="events-rail"><div class="events" id="event-target"></div></div><div id="iteration-target"><span>循环</span></div></div>
 </div></div>
 <div class="controls"><button class="action" id="variant">25% / 75%</button><button class="link" id="toggle-reverse">反向</button><button class="link" id="toggle-live">线性播放 / 暂停</button></div>
-<div class="controls"><button class="link" id="toggle-finished">跳到结束</button><button class="link" id="toggle-released">取消填充</button><button class="link" id="play-events">播放事件</button><button class="link" id="open-A03_playback">填充与播放句柄</button><button class="link" id="reset">复位</button></div>
+<div class="controls"><button class="link" id="toggle-finished">跳到结束</button><button class="link" id="toggle-released">取消填充</button><button class="link" id="play-events">播放事件</button><button class="link" id="reset">复位</button></div>
 <div class="notes"><div>分段轨道前半程停在起点，到 50% 才跳到右端。后半程按贝塞尔曲线折返。</div><span id="events-reading">尚未播放</span><span id="iteration-reading">重复 0</span><div class="source">ui/museum/A03.html</div></div>
 </div></body></html>

@@ -10,7 +10,7 @@ public partial class Museum
 {
     async Task MeasureSpecimen(string directory)
     {
-        Open("E02_cache");
+        Open("E07");
         await WaitFrames(12);
         var backend = stage.Backend;
         async Task WaitReal(float seconds)

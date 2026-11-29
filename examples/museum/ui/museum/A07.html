@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><title>A02 · 错峰入场与展开</title><link rel="stylesheet" href="museum.css"><style>
+<html lang="zh"><head><meta charset="utf-8"><title>A07 · 错峰入场与展开</title><link rel="stylesheet" href="museum.css"><style>
   .bench { display:flex; flex-direction:column; gap:12px; }
   .row { display:flex; align-items:flex-start; gap:12px; height:50px; }
   .name { width:96px; }
@@ -17,7 +17,7 @@
   .hover { display:flex; width:64px; height:28px; background-color:#80b6a0; transition:width 700ms linear; }
   .hover:hover { width:112px; }
 </style></head><body><div class="sheet">
-  <div class="mast"><button class="link" id="open-A02">返回过渡时序</button><span class="folio">动效 / A02</span></div>
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A07</span></div>
   <div class="intro"><div class="heading">错峰入场与展开</div><div class="caption">三枚金签相隔半秒从左侧淡入。下面分别用 CSS 状态和脚本补间控制面板高度。</div></div>
   <div class="work bench" id="sample">
     <div class="row"><span class="name">错峰入场</span><div class="rack"><div class="place" id="r1"><div class="dot" id="d1"></div></div><div class="place" id="r2"><div class="dot" id="d2"></div></div><div class="place" id="r3"><div class="dot" id="d3"></div></div></div></div>
@@ -25,5 +25,5 @@
     <div class="row"><span class="name">悬停过渡</span><div class="track" id="hover-rail"><div class="hover" id="hover"></div></div></div>
   </div>
   <div class="controls"><button class="action" id="toggle-playing">入场 / 清除</button><button class="link" id="variant">展开 / 收起</button><button class="link" id="height-tween">补间高度</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>把鼠标移到绿色短条上，移出后原路折返。触屏可用上方两个面板比较同一段高度变化。</div><div class="source">ui/museum/A02_sequence.html</div></div>
+  <div class="notes"><div>把鼠标移到绿色短条上，移出后原路折返。触屏可用上方两个面板比较同一段高度变化。</div><div class="source">ui/museum/A07.html</div></div>
 </div></body></html>

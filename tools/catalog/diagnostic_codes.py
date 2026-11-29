@@ -134,7 +134,7 @@ def main():
     (args.evidence / "E01-codes.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if problems:
         raise SystemExit("\n".join(str(item) for item in problems))
-    page = ROOT / "examples/museum/ui/museum/E01_codes.html"
+    page = ROOT / "examples/museum/ui/museum/E06.html"
     rendered = museum_page(observed)
     if args.write_museum:
         page.write_text(rendered, encoding="utf-8")

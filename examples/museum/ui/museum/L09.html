@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><title>L05 · 纵向吸附</title>
+<html lang="zh"><head><meta charset="utf-8"><title>L09 · 纵向吸附</title>
   <link rel="stylesheet" href="museum.css">
   <style>
     .rail { display:flex; flex-direction:column; width:180px; height:80px; overflow-x:hidden; overflow-y:scroll; scroll-snap-type:y mandatory; background-color:#364b59; }
@@ -19,7 +19,7 @@
     .metrics { display:flex; flex-direction:row; gap:18px; }
   </style>
 </head><body><div class="sheet">
-  <div class="mast"><button class="link" id="open-L05">返回滚动</button><span class="folio">布局与适配 / L05</span></div>
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配 / L09</span></div>
   <div class="intro"><div class="heading">纵向吸附</div><div class="caption">三只抽屉依次靠顶、居中、靠底。中间的空档不会停住。</div></div>
   <div class="work">
     <div class="rail" id="rail" data-axis="y"><div class="panel first" id="snap-first">翡翠 · 顶</div><div class="skip"></div><div class="panel middle" id="snap-middle">琥珀 · 中</div><div class="panel last" id="snap-last">紫晶 · 底</div></div>
@@ -28,5 +28,5 @@
     <div class="windows"><div class="window visible" id="visible"><div class="spill"></div></div><div class="window scroll" id="scroll"><div class="spill"></div></div><div class="window auto" id="auto"><div class="spill"></div></div></div>
   </div>
   <div class="controls"><button id="first-page" class="link">回到顶端</button><button id="next-page" class="action">下一页</button><button id="calibrate" class="link">等高 / 异高</button><button id="reset" class="link">复位</button></div>
-  <div class="notes"><div>异高时依次停在 0、100、180 px；等高时为 0、80、160 px。底部三条都超出窗口 16 px，只有第一条伸出右边缘。</div><div class="source">ui/museum/L05_vertical.html</div></div>
+  <div class="notes"><div>异高时依次停在 0、100、180 px；等高时为 0、80、160 px。底部三条都超出窗口 16 px，只有第一条伸出右边缘。</div><div class="source">ui/museum/L09.html</div></div>
 </div></body></html>

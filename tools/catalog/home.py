@@ -23,15 +23,12 @@ def records(name):
 
 
 def render():
-    terms = {r["id"]: [r["title"], r["legacy"]] for r in records("specimens.tsv")}
+    terms = {r["id"]: [r["title"], r["legacy"], r["keywords"]] for r in records("specimens.tsv")}
     for row in records("coverage.tsv"):
         destination = "E01" if row["state"] == "remove" else row["id"]
         for value in shlex.split(row["members"]):
             terms[destination].append(value)
     groups = {}
-    for detail in sorted(MUSEUM.glob("[A-Z][0-9][0-9]_*.html")):
-        title = re.search(r"<title[^>]*>(.*?)</title>", detail.read_text(encoding="utf-8")).group(1)
-        terms[detail.stem.partition("_")[0]].extend((detail.stem, unescape(title.partition("·")[-1]).strip()))
     for page in sorted(MUSEUM.glob("[A-Z][0-9][0-9].html")):
         title = re.search(r"<title[^>]*>(.*?)</title>", page.read_text(encoding="utf-8")).group(1)
         name = unescape(title.partition("·")[-1]).strip()
@@ -56,7 +53,7 @@ def render():
             continue
         lines += [f'      <div id="family-{key}" class="family">', f'        <div class="group">{title}</div>']
         for id_, name in groups[key]:
-            index = escape(" ".join(dict.fromkeys([id_,name]+terms.get(id_, []))))
+            index = escape(" ".join(dict.fromkeys(filter(None, [id_, name, *terms[id_]]))))
             lines.append(f'        <button class="entry" id="open-{id_}"><span class="number">{id_}</span>'
                          f'<span class="entry-name">{escape(name)}</span>'
                          f'<span id="terms-{id_}" hidden>{index}</span></button>')

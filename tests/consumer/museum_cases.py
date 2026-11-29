@@ -16,13 +16,8 @@ def browser_cases(page, home, cases, evidence):
         page.goto(home, wait_until="networkidle")
         page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
         page.locator("#group-" + specimen[0]).click()
-        main = specimen.partition("_")[0]
         with page.expect_navigation(wait_until="networkidle"):
-            page.locator("#open-" + main).click()
-        if main != specimen:
-            page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
-            with page.expect_navigation(wait_until="networkidle"):
-                page.locator("#open-" + specimen).click()
+            page.locator("#open-" + specimen).click()
         touch = None
         states = []
         for step in steps:

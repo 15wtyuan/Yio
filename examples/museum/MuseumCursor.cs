@@ -6,7 +6,7 @@ public partial class Museum
 
     public override void _Input(Godot.InputEvent ev)
     {
-        if (current == "I01_cursor" && ev is Godot.InputEventMouseMotion move)
+        if (current == "I08" && ev is Godot.InputEventMouseMotion move)
             cursorViewport = move.Position;
     }
 

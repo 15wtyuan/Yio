@@ -105,16 +105,38 @@ def browser_measurements(base, browser_exe, evidence, cases):
         page.wait_for_load_state("networkidle")
         page.locator("#open-home").click()
         page.wait_for_load_state("networkidle")
+        assert page.locator("#search").input_value() == "border-image-slice"
+        assert page.locator(".filter.chosen").get_attribute("id") == "group-P"
         catalog.append(count.inner_text())
+        page.locator("#search").fill("")
         page.locator("#group-E").click()
         catalog.append(count.inner_text())
         page.locator("#group-all").click()
         catalog.append(count.inner_text())
         (evidence/"catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
-        for term, specimen in (("aria-readonly", "I03"), ("dotted", "E01"), ("A03_curves", "A03"), ("标点与行首", "T02")):
+        for term, specimen in (("aria-readonly", "I03"), ("dotted", "E01"), ("A08", "A08"),
+                               ("标点与行首", "T05"), ("属性选择器", "S04"), ("[attr=value]", "S04")):
             page.locator("#search").fill(term)
             assert page.locator(".entry:visible").evaluate_all("(rows) => rows.map(row => row.id)") == ["open-" + specimen]
+        page.locator("#open-S04").click()
+        page.wait_for_url("**/S04.html")
+        assert page.locator(".heading").inner_text() == "属性选择器"
+        assert page.locator("button[id^=open-]").evaluate_all("buttons => buttons.map(b => b.id)") == ["open-home"]
+        page.locator("#reset").click()
+        page.locator("#open-home").click()
+        page.wait_for_url("**/home.html")
+        page.wait_for_function("document.getElementById('matches')?.textContent === '1 项'")
+        assert page.locator("#search").input_value() == "[attr=value]"
         page.locator("#search").fill("")
+        page.wait_for_function("document.querySelectorAll('.entry').length === Number.parseInt(document.getElementById('matches').textContent)")
+        sheet = page.locator(".sheet")
+        scroll = sheet.evaluate("el => (el.scrollTop = el.scrollHeight, el.scrollTop)")
+        assert scroll > 1000
+        page.locator("#open-E08").click()
+        page.locator("#open-home").click()
+        page.wait_for_url("**/home.html")
+        page.wait_for_function("document.getElementById('matches')?.textContent.length > 0")
+        assert abs(sheet.evaluate("el => el.scrollTop") - scroll) <= 1
         page.locator("#open-S02").click()
         for state in EXPECTED:
             if state != "initial":
@@ -191,7 +213,7 @@ def main():
         pages = list((REPO / "examples/museum/ui/museum").glob("[A-Z][0-9][0-9].html"))
         total = f"{len(pages)} 项"
         engineering = sum(page.stem.startswith("E") for page in pages)
-        expected_catalog = [total, "1 项", "无匹配标本", "1 项", total, f"{engineering} 项", total]
+        expected_catalog = [total, "2 项", "无匹配标本", "2 项", "2 项", f"{engineering} 项", total]
         text_bands = []
         for platform in (godot_dir, browser_dir):
             assert json.loads((platform/"catalog.json").read_text(encoding="utf-8")) == expected_catalog, platform

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><title>A03 · 填充与播放句柄</title><link rel="stylesheet" href="museum.css"><style>
+<html lang="zh"><head><meta charset="utf-8"><title>A09 · 填充与播放句柄</title><link rel="stylesheet" href="museum.css"><style>
   .bench { display:flex; flex-direction:column; gap:8px; }
   .row { display:flex; gap:12px; align-items:center; }
   .label { width:88px; font-size:15px; } .rail { position:relative; width:160px; height:22px; background-color:#364b59; }
@@ -25,7 +25,7 @@
   .tint { animation:tint 1.6s linear infinite alternate both paused; }
   .playing .loop, .playing .spin, .playing .expand, .playing .tint { animation-play-state:running; }
 </style></head><body><div class="sheet">
-  <div class="mast"><button class="link" id="open-A03">返回关键帧</button><span class="folio">动效 / A03</span></div>
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A09</span></div>
   <div class="intro"><div class="heading">填充与播放句柄</div><div class="caption">原位是 8 px，首帧在 20 px，末帧在 120 px。对比延迟中与播放后的停留位置。</div></div>
   <div class="work bench" id="sample">
     <div class="row"><span class="label">none</span><div class="rail" id="r-none"><div class="tile fill" id="f-none"></div></div><span class="label">forwards</span><div class="rail" id="r-for"><div class="tile fill forward" id="f-for"></div></div></div>
@@ -37,5 +37,5 @@
   </div>
   <div class="controls"><button class="action" id="variant">延迟中 / 结束后</button><button class="link" id="toggle-cleared">清除双轨与长写</button><button class="link" id="toggle-playing">循环播放 / 暂停</button></div>
   <div class="controls"><button class="action" id="handle-start">播放</button><button class="link" id="handle-pause">暂停</button><button class="link" id="handle-seek">跳至 75%</button><button class="link" id="handle-resume">继续</button><button class="link" id="handle-stop">停止</button><button class="link" id="reset">复位</button></div>
-  <div class="notes"><div>跳时会冻结在 75% 处；随后可以继续、停止或重新播放。</div><div class="source">ui/museum/A03_playback.html</div></div>
+  <div class="notes"><div>跳时会冻结在 75% 处；随后可以继续、停止或重新播放。</div><div class="source">ui/museum/A09.html</div></div>
 </div></body></html>

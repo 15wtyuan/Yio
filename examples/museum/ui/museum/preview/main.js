@@ -1,5 +1,14 @@
 for (const button of document.querySelectorAll('button[id]')) {
-  if (button.id.startsWith('open-')) {
+  if (button.id === 'open-home') {
+    const home = new URL('home.html', location.href);
+    const originPage = document.referrer && new URL(document.referrer);
+    const fromCatalog = originPage && originPage.origin === home.origin && originPage.pathname === home.pathname;
+    if (fromCatalog) history.replaceState({ ...history.state, fromMuseumCatalog: true }, '');
+    button.addEventListener('click', () => {
+      if (history.state?.fromMuseumCatalog && history.length > 1) history.back();
+      else location.assign(home);
+    });
+  } else if (button.id.startsWith('open-')) {
     button.addEventListener('click', () => location.assign(button.id.slice(5) + '.html'));
   } else if (button.id.startsWith('log-')) {
     button.addEventListener('click', () => { document.getElementById('readout').textContent = button.id.slice(4); });

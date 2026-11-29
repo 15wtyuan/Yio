@@ -15,9 +15,8 @@ def color_bounds(image, color):
 
 def catalog_checks(tap, point, capture, page, scale, project):
     directory = project / "ui/museum"
-    mains = sorted(path.stem for path in directory.glob("[A-Z][0-9][0-9].html"))
-    details = sorted(path.stem for path in directory.glob("[A-Z][0-9][0-9]_*.html"))
-    assert (len(mains), len(details)) == (39, 31), (mains, details)
+    specimens = sorted(path.stem for path in directory.glob("[A-Z][0-9][0-9].html"))
+    assert "S04" in specimens
     source = page.evaluate("""sources => Object.fromEntries(Object.entries(sources).map(([id, html]) => {
         const doc = new DOMParser().parseFromString(html, "text/html");
         return [id, {
@@ -25,12 +24,10 @@ def catalog_checks(tap, point, capture, page, scale, project):
             caption: doc.querySelector(".intro .caption").textContent.trim(),
             links: Array.from(doc.querySelectorAll("button[id^='open-']"), button => button.id.slice(5))
         }];
-    }))""", {key: (directory / (key + ".html")).read_text(encoding="utf-8") for key in mains + details})
+    }))""", {key: (directory / (key + ".html")).read_text(encoding="utf-8") for key in specimens})
     entries = sorted(page.locator(".entry").evaluate_all("rows => rows.map(row => row.id.slice(5))"))
-    assert entries == mains, (entries, mains)
-    for detail in details:
-        parent = detail.partition("_")[0]
-        assert detail in source[parent]["links"] and parent in source[detail]["links"], (parent, detail)
+    assert entries == specimens, (entries, specimens)
+    assert all(record["links"] == ["home"] for record in source.values())
 
     titles = [record["title"] for record in source.values()]
     identities = [(record["title"], record["caption"]) for record in source.values()]
@@ -71,15 +68,13 @@ def catalog_checks(tap, point, capture, page, scale, project):
         return expected["title"]
 
     visited = {}
-    for parent in mains:
-        tap("open-" + parent)
-        visited[parent] = verify_title(parent, "catalog-" + parent)
-        for detail in (key for key in details if key.partition("_")[0] == parent):
-            tap("open-" + detail)
-            visited[detail] = verify_title(detail, "catalog-" + detail)
-            tap("open-" + parent)
-            verify_title(parent, "catalog-return-" + detail)
+    for key in specimens:
+        tap("open-" + key)
+        visited[key] = verify_title(key, "catalog-" + key)
         tap("open-home")
+        assert page.locator(".filter.chosen").get_attribute("id") == "group-" + key[0]
+        label = page.locator("#open-" + key + " .entry-name")
+        capture("catalog-return-" + key, match_text(label))
     assert visited == {key: record["title"] for key, record in source.items()}, (visited.keys(), source.keys())
     return visited
 

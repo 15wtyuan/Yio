@@ -5,10 +5,11 @@ from PIL import Image
 
 
 def verify_depth(page, evidence):
-    page.locator("#open-H02_depth").click()
+    page.locator("#open-home").click()
+    page.locator("#open-H04").click()
     page.wait_for_load_state("networkidle")
     page.wait_for_function("document.getElementById('pin-a')?.style.width === '52px'")
-    for state in json.loads((evidence / "H02_depth.json").read_bytes()):
+    for state in json.loads((evidence / "H04.json").read_bytes()):
         if state["id"] != "initial":
             page.locator("#" + state["id"]).click()
         screenshot = Image.open(io.BytesIO(page.screenshot(path=evidence / ("H02-browser-depth-"+state["id"]+".png")))).convert("RGB")

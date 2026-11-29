@@ -35,19 +35,24 @@ public partial class Museum : Godot.Node
 
     void Open(string name)
     {
+        if (current == "home")
+        {
+            catalogQuery = page.Get<TextField>("search").Value;
+            catalogScroll = page.ScrollPos;
+        }
         var next = stage.Instantiate("museum", name) ?? throw new InvalidOperationException(name);
         CloseSpecimen();
         page?.Dispose();
         page = next;
         current = name;
         if (name == "home") BindCatalog();
-        if (name == "C01_lifecycle") BindGaugeLifecycle();
-        if (name == "C01_list") BindListComponents();
-        if (name == "S03_runtime") BindRuntimeStyles();
+        if (name == "C04") BindGaugeLifecycle();
+        if (name == "C05") BindListComponents();
+        if (name == "S05") BindRuntimeStyles();
         if (name == "I06") BindGestures();
-        if (name == "I06_drag") BindDrags();
-        if (name == "I01_cursor") BindCursor();
-        if (name == "I02_edit") BindTextEditing();
+        if (name == "I12") BindDrags();
+        if (name == "I08") BindCursor();
+        if (name == "I09") BindTextEditing();
         if (name == "I05")
         {
             int selections = 0;
@@ -56,12 +61,12 @@ public partial class Museum : Godot.Node
             page.Get<Yio.Button>("read-tabs").Clicked += ReadSelectedTabs;
         }
         if (name == "E04") BindDeviceSpecimen();
-        if (name == "E01_codes") BindDiagnosticCards();
-        if (name == "E02_cache") BindAtlasCache();
-        if (name == "P05_masks") BindMaskSpecimen();
-        if (name == "I05_tree") BindTreeBranches();
+        if (name == "E06") BindDiagnosticCards();
+        if (name == "E07") BindAtlasCache();
+        if (name == "P10") BindMaskSpecimen();
+        if (name == "I11") BindTreeBranches();
         if (name == "E05") BindPerformanceSpecimen();
-        if (name == "E05_compare") BindMeterComparison();
+        if (name == "E08") BindMeterComparison();
         if (name == "T03")
         {
             int activations = 0;
@@ -70,24 +75,24 @@ public partial class Museum : Godot.Node
         }
         if (name == "I04") BindChoiceSpecimen();
         if (name == "I03") BindNumericSpecimen();
-        if (name == "I03_motion") BindMeterMotion();
+        if (name == "I10") BindMeterMotion();
         if (name == "C03") BindListSpecimen();
-        if (name == "C03_static") BindStaticList();
+        if (name == "C08") BindStaticList();
         if (name == "C02") BindClones();
-        if (name == "C02_order") BindRowOrder();
-        if (name == "C02_clock") BindSchedule();
+        if (name == "C07") BindRowOrder();
+        if (name == "C06") BindSchedule();
         if (name == "H01") BindStageSpecimen();
         if (name == "H02") BindProjectionSpecimen();
-        if (name == "H02_depth") BindDepthProjection();
+        if (name == "H04") BindDepthProjection();
         if (name == "H03") BindShaderSpecimen();
         if (name == "A03") BindAnimationSpecimen();
-        if (name == "A03_playback") BindPlayback();
-        if (name == "A02_channels") BindTweenChannels();
-        if (name == "A02_sequence") BindHeightTween();
+        if (name == "A09") BindPlayback();
+        if (name == "A06") BindTweenChannels();
+        if (name == "A07") BindHeightTween();
         if (name == "L05") BindScrollSpecimen();
         if (name == "L04") BindAdaptation();
         if (name == "I07") BindDialogs();
-        if (name == "L05_vertical") BindScrollSpecimen(vertical:true);
+        if (name == "L09") BindScrollSpecimen(vertical:true);
         foreach (var button in page.Query<Yio.Button>())
         {
             string id = button.Id;

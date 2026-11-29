@@ -45,6 +45,18 @@ public partial class Museum
         }
     }
 
+    async Task OpenCatalogSpecimen(string id)
+    {
+        if (current != "home") await Touch("open-home");
+        await Touch("group-" + id[0]);
+        var entry = page.Get<Yio.Button>("open-" + id);
+        var y = entry.Geometry.WorldRect.Y - page.Geometry.WorldRect.Y;
+        page.ScrollTo(new Yio.YioVector2(0, page.ScrollPos.Y + y - 150), Yio.ScrollBehavior.Instant);
+        await WaitFrames();
+        await Touch(entry.Id);
+        Check(current == id, "Catalog did not open " + id);
+    }
+
     async Task<Godot.Image> HostImage(string dir, string name)
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);

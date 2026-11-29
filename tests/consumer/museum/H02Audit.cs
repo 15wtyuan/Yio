@@ -53,7 +53,7 @@ public partial class Museum
     {
         Open("H02");
         await WaitFrames();
-        await Touch("open-H02_depth");
+        await OpenCatalogSpecimen("H04");
         await WaitFrames(12);
         var world = GetNode<Node3D>("DepthWorld");
         var camera = world.GetNode<Camera3D>("Camera");
@@ -116,9 +116,9 @@ public partial class Museum
         while (root.Query(".burst").Count!=0 && Time.GetTicksMsec()<deadline) await WaitFrames();
         Check(stage.WorldBindingCount==6 && root.Query(".burst").Count==0,"transient bindings leaked");
         await Touch("burst");
-        await Touch("open-H02");
+        await OpenCatalogSpecimen("H02");
         await WaitFrames(8);
         Check(!GodotObject.IsInstanceValid(world) && stage.WorldBindingCount==2,"leaving during burst retained world");
-        File.WriteAllText(Path.Combine(directory,"H02_depth.json"),JsonSerializer.Serialize(states));
+        File.WriteAllText(Path.Combine(directory,"H04.json"),JsonSerializer.Serialize(states));
     }
 }

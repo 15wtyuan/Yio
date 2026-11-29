@@ -6,11 +6,11 @@
 
 从仓库根目录校验索引，需 Python 3 和仓库指定的 Rust 工具链。
 
-新增页面或变更围栏映射后运行 `python tools/catalog/home.py`，同步首页标题、分类与检索词。首页可按标本编号或关键词搜索，再按分类缩小结果。
+每个独立验收页面在本类取得一个编号，列入首页。标本页只提供一个指回目录的导航按钮。新增页面或变更围栏映射后运行 `python tools/catalog/home.py`，同步首页标题、分类与检索词，例如可以搜 `S04`、属性选择器或 `[attr=value]`。校验会拒绝未列出的页面和标本之间的跳转。
 
 `python tools/catalog/accepted.py <CLI> <报告目录>` 把每项 CSS 属性、简写与已注册的关键字写成真实工作区页面，分别使用行内、样式表和状态规则，再执行 check 和 build。`python tools/catalog/diagnostics.py <CLI> <报告目录>` 检查反例的退出码、源码位置以及上一份成品的散列。两份报告分别写入 E01-accepted.json 和 E01.json。
 
-`python tools/catalog/diagnostic_codes.py <CLI> <报告目录>` 从编译器和围栏的源码枚举诊断码，为每个码建立独立工作区，核对 check 和 build 的严重级别、退出码和文件位置。E01-codes.json 保留源输入和完整诊断。更新注册表或诊断文案时，加上 `--write-museum` 从本次实际输出生成 E01 馆内可检索的卡片。
+`python tools/catalog/diagnostic_codes.py <CLI> <报告目录>` 从编译器和围栏的源码枚举诊断码，为每个码建立独立工作区，核对 check 和 build 的严重级别、退出码和文件位置。E01-codes.json 保留源输入和完整诊断。更新注册表或诊断文案时，加上 `--write-museum` 从本次实际输出生成 E06「诊断码实录」中的卡片。
 
 ~~~powershell
 python tools/catalog/check.py
@@ -34,4 +34,4 @@ pwsh -File tests/consumer/resources.ps1 -Cli <yio.exe> -Godot <godot.exe> -Scrat
 
 E02.json 记录输入图片与活动清单的 SHA-256。两版分别访问 `icons/a.png`、`icons/b.png`、`icons/a.png`，每一步记录实际加载数、逐出数、驻留页数和屏幕像素。最后的 hotReload 数组来自同一进程连续加载两份清单。resources-first.png 与 resources-revised.png 对应两次采样的最后一帧。
 
-Godot C# 宿主按页的最近使用时间执行延迟逐出。运行 `python tests/consumer/museum_host.py <开发包目录> <Godot路径> <报告目录> E02Cache`，探针在标本里错峰隐藏 A 和 B，再重新显示。E02Cache.json 记录冷却秒数、各步驻留页与新增逐出，E02Cache-reloaded.png 保存两页重载后的实际帧。馆内 E02 的“图集页冷却”可手工重做这些操作。
+Godot C# 宿主按页的最近使用时间执行延迟逐出。运行 `python tests/consumer/museum_host.py <开发包目录> <Godot路径> <报告目录> E02Cache`，探针在标本里错峰隐藏 A 和 B，再重新显示。E02Cache.json 记录冷却秒数、各步驻留页与新增逐出，E02Cache-reloaded.png 保存两页重载后的实际帧。首页 E07「图集页冷却」可手工重做这些操作。

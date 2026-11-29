@@ -154,30 +154,25 @@ class CatalogLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         ident = dict(attrs).get("id", "")
-        if tag == "button" and re.fullmatch(r"open-[A-Z]\d\d(?:_[a-z0-9_]+)?", ident):
+        if tag == "button" and ident.startswith("open-"):
             self.targets.append(ident[5:])
 
 
 def check_museum(specimens, require_all):
     directory = ROOT / "examples/museum/ui/museum"
     pages = {path.stem for path in directory.glob("[A-Z][0-9][0-9].html")}
-    details = {path.stem for path in directory.glob("[A-Z][0-9][0-9]_*.html")}
-    destinations = {}
-    for key in pages | details:
-        links = CatalogLinks()
-        links.feed((directory / (key + ".html")).read_text(encoding="utf-8"))
-        destinations[key] = set(links.targets)
     links = CatalogLinks()
     links.feed((directory / "home.html").read_text(encoding="utf-8-sig"))
     navigation = Counter(links.targets)
     errors = [f"{key}: unknown museum specimen" for key in sorted(pages - specimens.keys())]
-    for key, targets in sorted(destinations.items()):
-        for missing in sorted(targets - destinations.keys()):
-            errors.append(f"{key}: navigation target {missing} has no page")
-    for detail in sorted(details):
-        parent = detail.partition("_")[0]
-        if detail not in destinations.get(parent, set()) or parent not in destinations[detail]:
-            errors.append(f"{detail}: missing navigation to or from {parent}")
+    for path in directory.glob("[A-Z][0-9][0-9]*.html"):
+        if path.stem not in pages:
+            errors.append(f"{path.stem}: give the specimen a public catalog ID")
+            continue
+        links = CatalogLinks()
+        links.feed(path.read_text(encoding="utf-8"))
+        if links.targets != ["home"]:
+            errors.append(f"{path.stem}: expected one return to the catalog, got {links.targets}")
     from home import render
     if (directory / "home.html").read_text(encoding="utf-8") != render():
         errors.append("museum directory or search terms are stale; run python tools/catalog/home.py")
@@ -187,7 +182,7 @@ def check_museum(specimens, require_all):
     missing = sorted(specimens.keys() - pages)
     if require_all:
         errors.extend(f"{key}: missing museum page" for key in missing)
-    print(f"{len(pages)} catalog pages, {len(details)} detail pages, {len(missing)} planned pages missing.")
+    print(f"{len(pages)} directly accessible catalog pages, {len(missing)} planned pages missing.")
     return errors
 
 
@@ -208,7 +203,7 @@ def main():
         key = row["id"]
         if not re.fullmatch(r"[SLPTIACHE][0-9]{2}", key) or key in specimens:
             errors.append(f"invalid or duplicate ID: {key}")
-        if not all(row.values()):
+        if not all(row[field] for field in ("id", "title", "legacy", "action", "expected")):
             errors.append(f"incomplete specimen: {key}")
         specimens[key] = row
         legacy.update(set(row["legacy"].split()) - {"—"})

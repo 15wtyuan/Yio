@@ -1,4 +1,4 @@
-"""Compare installed P02, S02 and I03 specimens with the author preview."""
+"""Compare installed P07, S04 and I03 specimens with the author preview."""
 
 import io
 import re
@@ -77,8 +77,7 @@ def followup_checks(tap, reveal, rect, point, capture, rgb, adb, page):
         return [{"id": node, "point": p, "expected": bytes(expected).hex(), "android": rgb(frame, p)}
                 for node, p, expected in probes]
 
-    tap("open-P02")
-    tap("open-P02_sizes")
+    tap("open-P07")
     for name in ("html", "css", "restored"):
         if name != "html":
             tap("variant")
@@ -93,20 +92,17 @@ def followup_checks(tap, reveal, rect, point, capture, rgb, adb, page):
             box = rect(node)
             assert (box["width"], box["height"]) == (width, height), (name, node, box)
             samples[node] = [(4, 4), (width - 3, height - 3), (width + 2, 5), (8, height + 2)]
-        report["P02-" + name] = compare("P02-sizes-" + name, samples)
-    tap("open-P02")
+        report["P07-" + name] = compare("P07-" + name, samples)
     tap("open-home")
 
-    tap("open-S02")
-    tap("open-S02_attributes")
+    tap("open-S04")
     nodes = ("plain", "present", "gold", "tone", "label", "pressed", "released", "absent")
     for name in ("base", "selected", "restored"):
         if name != "base":
             tap("variant")
         reveal("present")
         samples = {node: [(10, 7), (44, 7), (80, 7)] for node in nodes}
-        report["S02-" + name] = compare("S02-attributes-" + name, samples)
-    tap("open-S02")
+        report["S04-" + name] = compare("S04-" + name, samples)
     tap("open-home")
 
     report["I03"] = number_keyboard_checks(tap, rect, point, capture, adb, page)

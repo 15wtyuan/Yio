@@ -4,7 +4,10 @@ const entries = Array.from(document.querySelectorAll('.entry'), row => {
   return { row, group:id[0], terms:document.getElementById('terms-'+id).textContent.toLowerCase() };
 });
 const filters = document.querySelectorAll('.filter');
-let group = 'all';
+const sheet = document.querySelector('.sheet');
+const saved = history.state?.museumCatalog;
+let group = saved?.group ?? 'all';
+search.value = saved?.query ?? '';
 function refresh() {
   let count = 0;
   const groups = new Set();
@@ -23,4 +26,8 @@ function refresh() {
 for (const tab of filters)
   tab.addEventListener('click', () => { group = tab.id.slice(6); refresh(); });
 search.addEventListener('input', refresh);
+document.querySelector('.catalog').addEventListener('click', () => {
+  history.replaceState({ ...history.state, museumCatalog: { group, query: search.value, scroll: sheet.scrollTop } }, '');
+}, true);
 refresh();
+if (saved) sheet.scrollTop = saved.scroll;

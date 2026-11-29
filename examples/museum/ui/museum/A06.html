@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><title>A02 · 过渡通道与接管</title><link rel="stylesheet" href="museum.css"><style>
+<html lang="zh"><head><meta charset="utf-8"><title>A06 · 过渡通道与接管</title><link rel="stylesheet" href="museum.css"><style>
   .bench { --speed:1000ms; display:flex; flex-direction:column; gap:10px; }
   .row { display:flex; flex-direction:row; gap:14px; align-items:center; height:40px; }
   .label { width:140px; font-size:16px; }
@@ -19,7 +19,7 @@
   .instant .area, .instant .grow { transition:none; }
   .manual { width:48px; height:22px; background-color:#f4bd54; }
 </style></head><body><div class="sheet">
-  <div class="mast"><button class="link" id="open-A02">返回过渡时序</button><span class="folio">动效 / A02</span></div>
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A06</span></div>
   <div class="intro"><div class="heading">过渡通道与接管</div><div class="caption">切换同一个状态，观察视口宽度、高度、剩余空间、字色和阴影的中间帧。</div></div>
   <div class="work bench" id="sample">
     <div class="row"><span class="label">宽高 · 10 / 20vw</span><div class="rail"><div id="area" class="area"></div></div></div>
@@ -30,5 +30,5 @@
   </div>
   <div class="controls"><button class="action" id="variant">前进 / 折返</button><button class="link" id="toggle-instant">关闭 / 开启布局过渡</button><button class="link" id="reset">复位</button></div>
   <div class="controls"><button class="link" id="tween-long">补间到 192 px</button><button class="link" id="tween-short">改到 96 px</button><button class="link" id="tween-return">自动往返一次</button></div>
-  <div class="notes"><div>中途改目标时，只有到达终点的补间计入完成。自动往返会从 48 px 长到 192 px，回到 48 px 时计一次完成。</div><div class="source">ui/museum/A02_channels.html</div></div>
+  <div class="notes"><div>中途改目标时，只有到达终点的补间计入完成。自动往返会从 48 px 长到 192 px，回到 48 px 时计一次完成。</div><div class="source">ui/museum/A06.html</div></div>
 </div></body></html>

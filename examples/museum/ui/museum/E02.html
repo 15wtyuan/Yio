@@ -15,7 +15,7 @@
       <div class="work-label">切换构建版本，观察左侧纹理；右侧纹理在两版之间共用。</div>
       <div class="records" id="sample"><img id="first-sprite" class="swatch first" src="../reference/moss.png" alt="初版绿纹理"><img id="revised-sprite" class="swatch second" src="../reference/sky.png" alt="新版蓝纹理"><img id="shared-sprite" class="swatch" src="../reference/amber.png" alt="共用琥珀纹理"><div class="legend"><span class="first">第一版　#38734d</span><span class="second">第二版　#66b6c9</span><span>共用　#ddb05c</span></div></div>
     </div>
-    <div class="controls"><button class="action" id="variant">切换资源版本</button><button class="link" id="reset">复位</button><button class="link" id="open-E02_cache">图集页冷却</button></div>
+    <div class="controls"><button class="action" id="variant">切换资源版本</button><button class="link" id="reset">复位</button></div>
     <div class="notes"><div>工程探针依次读取 A、B、A，三次采样的累计加载应为 1、2、3，逐出为 0、1、2，每次均驻留一页。在同一 Godot 进程切换活动清单后，主字体从 DejaVu Sans 变为 WenQuanYi Micro Hei，驻留先归零，再取 A 后回到一页。</div><div class="source">复跑 tests/consumer/resources.ps1，传入 -Cli、-Scratch、-Godot、-CaptureDirectory。E02.json 记录纹理键、清单散列与计数，同目录保存两个版本的实绘截图。</div></div>
   </div>
 </body></html>

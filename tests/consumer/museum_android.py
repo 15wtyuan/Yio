@@ -295,13 +295,13 @@ def main():
                         sample=point(b["x"]+4,b["y"]+4)
                         capture("filter-"+id_[-1],lambda f:rgb(f,sample)=="285840")
                     elif id_.startswith("open-") and id_ != "open-home":
-                        parent = id_[5:].partition("_")[0] if "_" in id_ else "home"
-                        back=rect("open-" + parent)
+                        back=rect("open-home")
                         edge=point(back["x"] + .5, back["y"] + .5)
                         capture("opened-"+id_[5:],lambda f:rgb(f,edge)=="8a9d8c")
 
                 def capture_home():
                     assert page.url.endswith("/home.html")
+                    tap("group-all")
                     tile = rect("group-I")
                     probe = point(tile["x"] + 4, tile["y"] + 4)
                     capture("home-final", lambda f: rgb(f, probe) == "dfe4d8" and rgb(f, point(5, 5)) == "f0eee6")

@@ -1,14 +1,15 @@
 id	state	family	members
 S01	keep	shell	html head body title meta style link script
 S01	keep	tag	div span
-S01	keep	global	id role data-* aria-*
+S01	keep	global	id role
+S04	keep	global	data-* aria-*
 S02	keep	global	class style
 S02	keep	pseudo	hover active disabled focus nth-child
 S02	remove	pseudo	checked
 S02	keep	api-type	NodeComputedStyle NodeStyle ClassList StyleSheet
 S03	keep	global	--*
 L01	keep	css	width height min-width max-width min-height max-height aspect-ratio padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left
-L01	keep	short	padding margin
+L06	keep	short	padding margin
 L01	keep	length-unit	px %
 L04	keep	length-unit	vw vh vmin vmax
 L04	keep	environment	safe-area-inset-top safe-area-inset-right safe-area-inset-bottom safe-area-inset-left
@@ -21,10 +22,10 @@ L02	keep	keyword:flex-direction	row row-reverse column column-reverse
 L02	keep	keyword:flex-wrap	nowrap wrap
 L02	keep	keyword:justify-content	flex-start center flex-end space-between space-around space-evenly
 L02	keep	keyword:align-items	flex-start center flex-end stretch baseline
-L02	keep	keyword:align-content	flex-start center flex-end stretch space-between space-around space-evenly
+L07	keep	keyword:align-content	flex-start center flex-end stretch space-between space-around space-evenly
 L02	keep	keyword:align-self	auto flex-start center flex-end stretch baseline
 L03	keep	css	position top right bottom left z-index
-L03	keep	short	inset
+L08	keep	short	inset
 L03	keep	keyword:position	absolute relative static
 L03	keep	api-type	AbsolutePanel NodeGeometry
 L04	keep	host	LayoutSize LayoutTransform SafeViewportRect ToDesign ToViewport SetSafeInsets UseDisplaySafeArea SetAdaptMode
@@ -35,10 +36,11 @@ L05	keep	event	ScrollChanged PageChanged
 P01	keep	css	background-color background-image
 P01	keep	short	background
 P01	keep	gradient	linear-gradient radial-gradient
-P01	keep	radial-extent	closest-side farthest-side closest-corner farthest-corner
+P06	keep	radial-extent	closest-side farthest-side closest-corner farthest-corner
 P05	keep	shape	circle polygon
 P02	keep	tag	img
-P02	keep	attr	img:src img:alt img:width img:height
+P02	keep	attr	img:src img:alt
+P07	keep	attr	img:width img:height
 P02	keep	css	background-size background-repeat
 P02	keep	keyword:background-size	100% cover contain
 P02	add	keyword:background-size	auto "100% 100%"
@@ -80,10 +82,11 @@ T04	remove	keyword:-webkit-background-clip	padding-box content-box
 I01	keep	tag	button
 I01	keep	attr	button:disabled
 I01	keep	global	hidden tabindex
-I01	keep	css	pointer-events cursor
+I01	keep	css	pointer-events
+I08	keep	css	cursor
 I01	keep	control-attr	aria-disabled aria-pressed
 I01	keep	keyword:pointer-events	auto none
-I01	keep	keyword:cursor	auto default none pointer
+I08	keep	keyword:cursor	auto default none pointer
 I01	keep	event	Click FocusIn FocusOut KeyDown KeyUp RollOver RollOut
 I01	keep	api-type	Button
 I02	add	tag	input textarea
@@ -94,7 +97,7 @@ I02	keep	global	type
 I02	keep	css	caret-color selection-background selection-color placeholder-color -webkit-text-security resize
 I02	keep	keyword:resize	none
 I02	remove	keyword:resize	both horizontal vertical
-I02	keep	keyword:-webkit-text-security	none disc circle square
+I09	keep	keyword:-webkit-text-security	none disc circle square
 I02	keep	api-type	TextField TextArea
 I02	keep	event	Submitted ChangeCommitted
 I02	keep	host	SetImePreedit
@@ -119,7 +122,8 @@ I06	keep	attr-value	draggable=true draggable=false
 I06	keep	event	Down Up Move DragStart DragMove DragEnd LongPress
 I07	keep	role	dialog
 I07	keep	control-attr	aria-modal data-open-dialog data-close-dialog
-A01	keep	css	transform transform-origin
+A01	keep	css	transform
+A05	keep	css	transform-origin
 A01	keep	transform	translate translateX translateY rotate scale scaleX scaleY
 A01	keep	api-type	NodeTransform
 A02	keep	css	transition
@@ -130,7 +134,7 @@ A02	keep	ease	quad-in quad-out quad-in-out cubic-in cubic-out cubic-in-out
 A03	keep	css	animation animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state
 A03	keep	ease	linear ease ease-in ease-out ease-in-out step-start step-end ease-in-back ease-out-back ease-in-out-back ease-in-elastic ease-out-elastic ease-in-out-elastic ease-in-bounce ease-out-bounce ease-in-out-bounce
 A03	keep	event	AnimationStart AnimationIteration AnimationEnd AnimationKey AnimationHook
-A03	keep	api-type	AnimationHandle
+A09	keep	api-type	AnimationHandle
 A04	keep	css	opacity filter
 A04	keep	transition	filter
 A04	keep	filter	grayscale brightness contrast saturate hue-rotate invert sepia

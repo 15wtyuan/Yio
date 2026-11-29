@@ -49,7 +49,7 @@ public partial class Museum
         Check(lastProfile.After.Nodes == lastProfile.Before.Nodes && lastProfile.After.WorldBindings == 0,"workload did not release");
         File.WriteAllText(Path.Combine(directory,"E05.json"),JsonSerializer.Serialize(lastProfile));
         using var frame = await HostImage(directory,"E05-profile");
-        await Touch("open-E05_compare");
+        await OpenCatalogSpecimen("E08");
         await WaitFrames(10);
         var states = new List<object>();
         foreach (var (action,visible,follows) in new[] {
@@ -83,9 +83,9 @@ public partial class Museum
             Check(CountVisibleBars(screen)==visible,"pixel count "+CountVisibleBars(screen)+" expected "+visible);
             states.Add(new {action,visible,follows,resources,timing=reading.TextContent,previous});
         }
-        await Touch("open-E05");
+        await OpenCatalogSpecimen("E05");
         await WaitFrames(8);
         Check(stage.WorldBindingCount==0 && ReadResources().Nodes==lastProfile.Before.Nodes,"comparison leaked");
-        File.WriteAllText(Path.Combine(directory,"E05_compare.json"),JsonSerializer.Serialize(states));
+        File.WriteAllText(Path.Combine(directory,"E08.json"),JsonSerializer.Serialize(states));
     }
 }

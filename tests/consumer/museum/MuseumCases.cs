@@ -19,9 +19,7 @@ public partial class Museum
             Open("home");
             await Frames();
             await ClickNode("group-" + specimen.Name[0]);
-            string main = specimen.Name.Split('_')[0];
-            await ClickNode("open-" + main);
-            if (main != specimen.Name) await ClickNode("open-" + specimen.Name);
+            await ClickNode("open-" + specimen.Name);
             var states = new List<object>();
             foreach (var step in specimen.Value.EnumerateArray())
             {

@@ -104,6 +104,12 @@ public partial class Museum
     {
         var observed = new List<string>();
         void Count() => observed.Add(page.Get<Yio.TextElement>("matches").TextContent);
+        async Task ClearSearch()
+        {
+            await ClickNode("search");
+            await InputKey(Key.End);
+            foreach (char _ in page.Get<Yio.TextField>("search").Value) await InputKey(Key.Backspace);
+        }
         Count();
         await ClickNode("search");
         foreach (char ch in "border-image-slice") await InputKey(Key.None, ch);
@@ -121,17 +127,29 @@ public partial class Museum
         await ClickNode("open-P04");
         await ClickNode("open-home");
         Count();
+        if (page.Get<Yio.TextField>("search").Value != "border-image-slice" ||
+            !page.Get<Yio.Button>("group-P").Classes.Contains("chosen"))
+            throw new InvalidOperationException("The catalog lost the active filter or search");
+        await ClearSearch();
         await ClickNode("group-E"); Count();
         await ClickNode("group-all"); Count();
         File.WriteAllText(Path.Combine(directory, "catalog.json"), JsonSerializer.Serialize(observed));
         await ClickNode("search");
-        foreach (char ch in "A03_curves") await InputKey(Key.None, ch);
+        foreach (char ch in "属性选择器") await InputKey(Key.None, ch);
         if (page.Get<Yio.TextElement>("matches").TextContent != "1 项")
-            throw new InvalidOperationException("Detail search did not resolve to its catalog page");
-        await ClickNode("open-A03");
-        await ClickNode("open-A03_curves");
-        await ClickNode("open-A03");
+            throw new InvalidOperationException("Expected the attribute selector specimen as the only match");
+        await ClickNode("open-S04");
+        await ClickNode("reset");
         await ClickNode("open-home");
+        if (page.Get<Yio.TextField>("search").Value != "属性选择器") throw new InvalidOperationException("Lost search after reset");
+        await ClearSearch();
+        page.ScrollTo(new Yio.YioVector2(0, 10000), Yio.ScrollBehavior.Instant);
+        await Frames();
+        float scroll = page.ScrollPos.Y;
+        await ClickNode("open-E08");
+        await ClickNode("open-home");
+        if (scroll < 1000 || Math.Abs(page.ScrollPos.Y - scroll) > 1)
+            throw new InvalidOperationException($"Catalog scroll {scroll} returned to {page.ScrollPos.Y}");
     }
 
     async Task AuditBorderImage(string directory)

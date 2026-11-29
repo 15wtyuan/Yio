@@ -2,10 +2,11 @@ import json
 
 
 def verify_meter_comparison(page, evidence):
-    page.locator("#open-E05_compare").click()
+    page.locator("#open-home").click()
+    page.locator("#open-E08").click()
     page.wait_for_function("document.querySelectorAll('#stress-bench .bar').length === 500")
     states = []
-    for native in json.loads((evidence / "E05_compare.json").read_bytes()):
+    for native in json.loads((evidence / "E08.json").read_bytes()):
         if native["action"] != "initial":
             page.locator("#"+native["action"]).click()
         if native["visible"] == 500:
@@ -26,4 +27,4 @@ def verify_meter_comparison(page, evidence):
         assert page.locator("#stress-bench .bar").count() == 500
         assert page.locator("#stress-bench .bar:visible").count() == native["visible"]
         states.append({"timing":reading,"previous":page.locator("#meter-prev").inner_text()})
-    (evidence/"E05_compare-browser.json").write_text(json.dumps(states,ensure_ascii=False,indent=2),encoding="utf-8")
+    (evidence/"E08-browser.json").write_text(json.dumps(states,ensure_ascii=False,indent=2),encoding="utf-8")

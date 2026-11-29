@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh"><head><meta charset="utf-8"><title>I06 · 跟手拖动与事件路由</title><link rel="stylesheet" href="museum.css"><style>
+<html lang="zh"><head><meta charset="utf-8"><title>I12 · 跟手拖动与事件路由</title><link rel="stylesheet" href="museum.css"><style>
   .board { position:relative; width:380px; height:115px; background-color:#29453c; }
   .surface { position:absolute; left:16px; top:8px; width:350px; height:92px; background-color:#496659;
     transform-origin:0px 0px; transform:rotate(4deg) scale(0.92); }
@@ -9,7 +9,7 @@
   .route { display:flex; width:156px; height:48px; align-items:center; justify-content:center; background-color:#70917d; }
   .route button { width:100px; height:32px; color:#20342f; background-color:#d3e0ca; }
 </style></head><body><div class="sheet">
-  <div class="mast"><button id="open-I06" class="link">返回手势与捕获</button><span class="folio">输入与控件  /  I06</span></div>
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I12</span></div>
   <div class="intro"><div class="heading">跟手拖动与事件路由</div><div class="caption">在旋转、缩放后的板上拖动金块。按住移出板外，再松开或取消。</div></div>
   <div class="work">
     <div id="board" class="board"><div id="surface" class="surface"><div id="token" class="token" draggable="true">可拖</div><div id="fixed" class="fixed" draggable="false">固定</div></div></div>
