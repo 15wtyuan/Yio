@@ -6,6 +6,7 @@ import time
 
 from PIL import Image, ImageChops
 
+from museum import CASES
 from museum_android_layout import mask_coverage
 
 
@@ -103,6 +104,19 @@ def followup_checks(tap, reveal, rect, point, capture, rgb, adb, page):
         reveal("present")
         samples = {node: [(10, 7), (44, 7), (80, 7)] for node in nodes}
         report["S04-" + name] = compare("S04-" + name, samples)
+    reveal("field-matrix")
+    matrix, = (step for step in CASES["S04"] if step.get("reveal") == "field-matrix")
+    samples = {}
+    for check in matrix["checks"]:
+        node = check["id"]
+        width, height = check["size"]
+        box = rect(node)
+        assert (box["width"], box["height"]) == (width, height), node
+        samples[node] = [(width - 3, height // 2), (width + 3, height // 2)]
+    probes = compare("S04-field-matrix", samples)
+    assert all(p["expected"] == "3d7657" for p in probes[::2])
+    assert all(p["expected"] == "e1e6da" for p in probes[1::2])
+    report["S04-field-matrix"] = probes
     tap("open-home")
 
     report["I03"] = number_keyboard_checks(tap, rect, point, capture, adb, page)
