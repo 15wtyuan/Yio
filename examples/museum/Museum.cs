@@ -59,6 +59,7 @@ public partial class Museum : Godot.Node
         if (name == "P05_masks") BindMaskSpecimen();
         if (name == "I05_tree") BindTreeBranches();
         if (name == "E05") BindPerformanceSpecimen();
+        if (name == "E05_compare") BindMeterComparison();
         if (name == "T03")
         {
             int activations = 0;

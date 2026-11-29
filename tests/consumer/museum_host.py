@@ -85,6 +85,8 @@ def browser_stage(game, cli, executable, out, specimen):
                     assert len(row["framesMs"]) == 120 and row["p50"] <= row["p95"] <= row["p99"] <= row["max"], row
                 assert report["readings"][0]["nodes"] > 1000 and report["readings"][1]["nodes"] < 200
                 (out/"E05-browser.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+                from museum_meters import verify_meter_comparison
+                verify_meter_comparison(page, out)
             elif specimen == "E04":
                 page.locator("#device-mark").click()
                 page.locator("#device-refresh").click()

@@ -41,28 +41,10 @@ public partial class Museum
             var rows = new List<Timing>();
             var before = ReadResources();
             var bench = page.Get<Yio.Container>("stress-bench");
-            var template = bench.GetTemplate("meter");
-            var box = bench.Geometry.WorldRect;
-            var world = new Node3D();
-            AddChild(world);
-            var camera = new Camera3D { Projection = Camera3D.ProjectionType.Orthogonal, Size = 4, Position = new Vector3(0,0,5), Current = true };
-            world.AddChild(camera);
-            var bindings = new List<IDisposable>();
-            releaseSpecimen = () => {
-                foreach (var binding in bindings) binding.Dispose();
-                if (GodotObject.IsInstanceValid(world)) world.QueueFree();
-            };
-            for (int i=0;i<500;i++) {
-                var anchor = new Node3D();
-                world.AddChild(anchor);
-                var origin = new Vector2(box.X+8+(i%25)*(box.Width-40)/25,box.Y+4+(i/25)*(box.Height-8)/20);
-                anchor.GlobalPosition = camera.ProjectPosition(stage.ToViewport(origin),5);
-                var bar = bench.AddChild(template.Instantiate());
-                bar.Get<Yio.Container>("fill").Style.Width = Length.Px(4+(i*7)%21);
-                bindings.Add(stage.FollowWorld(bar,anchor,camera));
-            }
+            var meters = new ProjectedMeters(this,bench);
+            releaseSpecimen = meters.Dispose;
             page.Get<TextElement>("profile-state").TextContent = "正在测量 500 条血条";
-            rows.Add(await MeasureFrames("500-bars",n => camera.Position = new Vector3(.05f*Mathf.Sin(n*Mathf.Tau/120),0,5)));
+            rows.Add(await MeasureFrames("500-bars",meters.Orbit));
             Open("C03");
             var list = page.Get<ListView>("spec-list");
             rows.Add(await MeasureFrames("C03",n => list.ScrollToItem((n*67)%10000,ScrollBehavior.Instant)));
