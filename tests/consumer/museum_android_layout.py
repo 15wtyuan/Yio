@@ -219,15 +219,19 @@ def layout_checks(tap, reveal, rect, point, capture, rgb, adb, page, scale, size
     for id_, color, expected in units:
         box = rect(id_)
         left, y = point(box["x"] + safe_rect[0] / scale, box["y"] + 2)
+        viewport_left, _ = point(0, 0)
 
-        def width(frame):
-            end = left
-            while end < frame.width and rgb(frame, (end, y)) == color:
-                end += 1
-            return end - left
+        def span(frame):
+            row = frame.crop((viewport_left, y, viewport_left + size[0], y + 1))
+            bounds = color_bounds(row, "#" + color)
+            return (viewport_left + bounds[0], bounds[2] - bounds[0]) if bounds else None
 
-        frame = capture("L04-" + id_, lambda im: abs(width(im) - expected) <= 1)
-        bars[id_] = {"left": left, "width": width(frame), "expected": expected}
+        frame = capture(
+            "L04-" + id_,
+            lambda im: (seen := span(im)) and abs(seen[0] - left) <= 1 and abs(seen[1] - expected) <= 1,
+        )
+        actual_left, width = span(frame)
+        bars[id_] = {"left": actual_left, "expectedLeft": left, "width": width, "expected": expected}
     reveal("reset")
     box = rect("safe-box")
     outer = (*point(box["x"], box["y"]), *point(box["x"] + box["width"], box["y"] + box["height"]))
