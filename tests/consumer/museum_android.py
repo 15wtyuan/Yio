@@ -178,7 +178,11 @@ def main():
         return result
 
     def screen():
-        data = device_command(["exec-out", "screencap", "-p"], timeout=12)
+        command = ["exec-out", "screencap", "-p"]
+        try:
+            data = device_command(command, timeout=12)
+        except subprocess.TimeoutExpired:
+            data = device_command(command, timeout=30)
         return Image.open(io.BytesIO(data)).convert("RGB")
 
     def rgb(frame, point):
