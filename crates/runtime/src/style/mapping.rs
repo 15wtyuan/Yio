@@ -395,7 +395,7 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
         return None;
     }
 
-    let hex = value.strip_prefix('#').unwrap_or(value);
+    let hex = value.strip_prefix('#')?;
     let digits = match hex.len() {
         3 | 4 => 1,
         6 | 8 => 2,
@@ -410,29 +410,53 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
 }
 
 fn parse_rgb_channels(args: &str) -> Option<[f32; 4]> {
-    let (rgb, alpha) = args
-        .split_once('/')
-        .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
-    let mut fields = rgb
-        .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|s| !s.is_empty());
-    let r = parse_color_channel(fields.next()?, 255.0)?;
-    let g = parse_color_channel(fields.next()?, 255.0)?;
-    let b = parse_color_channel(fields.next()?, 255.0)?;
-    let a = match (fields.next(), alpha) {
-        (Some(_), Some(_)) => return None,
-        (Some(value), None) | (None, Some(value)) => parse_color_channel(value, 1.0)?,
-        (None, None) => 1.0,
+    let (channels, alpha) = if args.contains(',') {
+        let parts: Vec<_> = args.split(',').map(str::trim).collect();
+        let (rgb, alpha) = match parts.as_slice() {
+            &[r, g, b] => ([r, g, b], None),
+            &[r, g, b, a] => ([r, g, b], Some(a)),
+            _ => return None,
+        };
+        if rgb
+            .iter()
+            .any(|c| c.ends_with('%') != rgb[0].ends_with('%'))
+        {
+            return None;
+        }
+        (rgb, alpha)
+    } else {
+        let (rgb, alpha) = args
+            .split_once('/')
+            .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
+        let mut parts = rgb.split_ascii_whitespace();
+        let rgb = [parts.next()?, parts.next()?, parts.next()?];
+        if parts.next().is_some() {
+            return None;
+        }
+        (rgb, alpha)
     };
-    fields.next().is_none().then_some([r, g, b, a])
+    let [r, g, b] = channels;
+    Some([
+        parse_color_channel(r, 255.)?,
+        parse_color_channel(g, 255.)?,
+        parse_color_channel(b, 255.)?,
+        match alpha {
+            Some(a) => parse_color_channel(a, 1.)?,
+            None => 1.,
+        },
+    ])
+}
+
+fn finite_number(value: &str) -> Option<f32> {
+    value.parse::<f32>().ok().filter(|v| v.is_finite())
 }
 
 fn parse_color_channel(value: &str, scale: f32) -> Option<f32> {
     let value = value.trim();
     let (number, scale) = value
         .strip_suffix('%')
-        .map_or((value, scale), |v| (v.trim(), 100.0));
-    Some((number.parse::<f32>().ok()? / scale).clamp(0.0, 1.0))
+        .map_or((value, scale), |v| (v, 100.0));
+    Some((finite_number(number)? / scale).clamp(0.0, 1.0))
 }
 
 /// 返回去除 `url()` 包装和可选引号后的图片路径。
@@ -540,7 +564,7 @@ fn linear_dir_angle(tok: &str) -> Option<f32> {
 
 fn stop_pos(tok: &str) -> Option<f32> {
     if let Some(pct) = tok.strip_suffix('%') {
-        return pct.trim().parse::<f32>().ok().map(|v| v / 100.0);
+        return finite_number(pct).map(|v| v / 100.0);
     }
     if tok == "0" {
         return Some(0.0);
@@ -1333,10 +1357,6 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             }
             None => false,
         },
-        "background-color" => {
-            style.background_color = parse_color(value);
-            true
-        }
         "background-image" => {
             if value.trim() == "none" {
                 style.background_image = None;
@@ -1403,10 +1423,6 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 "repeat-y" => crate::style::resolved::BackgroundRepeat::RepeatY,
                 _ => return false,
             };
-            true
-        }
-        "border-color" => {
-            style.border_color = [parse_color(value); 4];
             true
         }
         "border-style" => {
@@ -1491,32 +1507,40 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             None => false,
         },
         "color" => {
-            let norm = value.trim().replace(' ', "").to_lowercase();
-            if norm == "transparent" || norm == "rgba(0,0,0,0)" {
-                style.color = [0.0, 0.0, 0.0, 0.0];
-            } else if let Some(c) = parse_color(value) {
-                style.color = c;
-            }
+            let Some(c) = stop_color(value.trim()) else {
+                return false;
+            };
+            style.color = c;
             true
         }
         "caret-color" => {
             if value.trim() == "auto" {
                 style.caret_color = None;
             } else {
-                style.caret_color = parse_color(value);
+                let Some(c) = parse_color(value) else {
+                    return false;
+                };
+                style.caret_color = Some(c);
             }
             true
         }
-        "selection-background" => {
-            style.selection_background = parse_color(value);
-            true
-        }
-        "selection-color" => {
-            style.selection_color = parse_color(value);
-            true
-        }
-        "placeholder-color" => {
-            style.placeholder_color = parse_color(value);
+        "background-color"
+        | "border-color"
+        | "selection-background"
+        | "selection-color"
+        | "placeholder-color" => {
+            let color = match parse_color(value) {
+                Some(c) => Some(c),
+                None if value.trim() == "transparent" => None,
+                None => return false,
+            };
+            match prop.trim() {
+                "background-color" => style.background_color = color,
+                "border-color" => style.border_color = [color; 4],
+                "selection-background" => style.selection_background = color,
+                "selection-color" => style.selection_color = color,
+                _ => style.placeholder_color = color,
+            }
             true
         }
         "-webkit-text-security" => {

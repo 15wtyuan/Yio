@@ -103,7 +103,8 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
         CssValueParser::Color => {
             let lowered = value.to_ascii_lowercase();
             let ok = yio_core::style::mapping::parse_color(value).is_some()
-                || (prop == "color" && lowered == "transparent");
+                || (prop == "color" && lowered == "transparent")
+                || (prop == "caret-color" && value == "auto");
             if ok {
                 return None;
             }

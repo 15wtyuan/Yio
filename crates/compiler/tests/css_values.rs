@@ -91,6 +91,25 @@ fn malformed_border_shorthands_stop_check_and_build() {
 }
 
 #[test]
+fn invalid_hex_and_function_colors_cannot_reach_the_renderer() {
+    for value in [
+        "cafe",
+        "rgb(nan, 0, 0)",
+        "rgba(0, 2, 3, inf)",
+        "rgb(1,,2,3)",
+        "rgb(0, 1 2)",
+    ] {
+        assert_rejected("color", value);
+        assert_rejected("background-color", value);
+        assert_rejected("border", &format!("2px solid {value}"));
+        assert_rejected(
+            "background-image",
+            &format!("linear-gradient({value}, #fff)"),
+        );
+    }
+}
+
+#[test]
 fn authored_inline_declarations_survive_state_changes_and_keep_their_order() {
     let src = r#"<style>
       .card { flex-grow:1; border-radius:3px; padding:2px 3px; }

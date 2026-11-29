@@ -155,7 +155,8 @@ fn color_functions_check_alpha_arity() {
 
 #[test]
 fn color_hex_rejects_invalid_unicode_boundaries() {
-    assert_eq!(parse_color("AbC8"), parse_color("#aabbcc88"));
+    assert_eq!(parse_color("#AbC8"), parse_color("#aabbcc88"));
+    assert_eq!(parse_color("AbC8"), None);
     for name in ["灰色", "紫", "海蓝色", "#红", "t色"] {
         assert_eq!(parse_color(name), None, "{name}");
     }
@@ -1832,18 +1833,14 @@ fn selection_color_applies() {
 }
 
 #[test]
-fn caret_selection_bad_color_falls_to_none() {
+fn invalid_input_colors_leave_the_previous_declaration_in_place() {
     let mut s = ResolvedStyle::default();
-    assert!(
-        apply_decl(&mut s, "caret-color", "notacolor"),
-        "bad color returns true (same as background-color convention)"
-    );
-    assert!(
-        apply_decl(&mut s, "selection-background", "bogus"),
-        "bad color returns true"
-    );
-    assert!(s.caret_color.is_none(), "bad color → None");
-    assert!(s.selection_background.is_none(), "bad color → None");
+    for prop in ["caret-color", "selection-background"] {
+        assert!(apply_decl(&mut s, prop, "#ff0000"));
+        assert!(!apply_decl(&mut s, prop, "notacolor"));
+    }
+    assert_eq!(s.caret_color, Some([1., 0., 0., 1.]));
+    assert_eq!(s.caret_color, s.selection_background);
 }
 
 #[test]
