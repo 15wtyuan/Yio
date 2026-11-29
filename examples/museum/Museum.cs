@@ -67,6 +67,7 @@ public partial class Museum : Godot.Node
         if (name == "L05") BindScrollSpecimen();
         if (name == "I07") BindDialogs();
         foreach (var button in page.Query<Yio.Button>())
+        if (name == "L05_vertical") BindScrollSpecimen(vertical:true);
         {
             string id = button.Id;
             if (id.StartsWith("open-", StringComparison.Ordinal))
