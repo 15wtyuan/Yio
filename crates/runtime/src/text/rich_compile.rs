@@ -19,10 +19,10 @@ pub fn compile_rich_runs(
         .children
         .iter()
         .rev()
-        .map(|&id| (id, None, None))
+        .map(|&id| (id, None, None, false))
         .collect();
     let mut runs = Vec::new();
-    while let Some((id, span, link)) = work.pop() {
+    while let Some((id, span, link, underlined)) = work.pop() {
         let Some(node) = scene.get(id) else { continue };
         if node.style.taffy_style.display == taffy::Display::None {
             continue;
@@ -32,31 +32,36 @@ pub fn compile_rich_runs(
                 let text = scene.text_contents.get(&id).cloned().unwrap_or_default();
                 let owner = span.unwrap_or(id);
                 let style = &scene.get(owner).unwrap().style;
-                runs.push(run_from_style(
-                    style,
-                    RichKind::Text { text },
-                    link.unwrap_or(owner),
-                    link,
-                ));
+                let mut run =
+                    run_from_style(style, RichKind::Text { text }, link.unwrap_or(owner), link);
+                if underlined {
+                    run.deco.lines = TextDecoLines::UNDERLINE;
+                }
+                runs.push(run);
+            }
+            NodeKind::LineBreak => {
+                runs.push(run_from_style(&node.style, RichKind::Break, id, None));
             }
             NodeKind::Image => {
                 let src = scene.image_srcs.get(&id).cloned().unwrap_or_default();
-                let (w, h) = image_run_dims(image_sizes, &src);
+                let (w, h) = image_run_dims(image_sizes, &src, &node.style);
                 let image = RichKind::Image {
-                    src,
+                    src: crate::scene::dynamic::image_draw_path(src, node.image_texture),
                     w,
                     h,
                     valign: RichVAlign::Baseline,
                 };
-                runs.push(run_from_style(&node.style, image, link.unwrap_or(id), link));
+                runs.push(run_from_style(&node.style, image, id, link));
             }
             NodeKind::TextElement | NodeKind::Link => {
                 let link = link.or((node.kind == NodeKind::Link).then_some(id));
+                let underlined =
+                    underlined || node.style.text_decoration == TextDecoration::Underline;
                 work.extend(
                     node.children
                         .iter()
                         .rev()
-                        .map(|&child| (child, Some(id), link)),
+                        .map(|&child| (child, Some(id), link, underlined)),
                 );
             }
             _ => {}
@@ -82,7 +87,7 @@ fn run_from_style(
         kind,
         color: style.color,
         font_id: 0,
-        size_px: style.font_size as u16,
+        size_px: style.font_size,
         weight: weight_from_font_weight(style.font_weight),
         style: RichStyle::Normal,
         deco,
@@ -92,12 +97,21 @@ fn run_from_style(
     }
 }
 
-fn image_run_dims(image_sizes: &ImageSizeTable, src: &str) -> (f32, f32) {
-    image_sizes
+fn image_run_dims(image_sizes: &ImageSizeTable, src: &str, style: &ResolvedStyle) -> (f32, f32) {
+    use taffy::style::ExpandedDimension::Length;
+    let (w, h) = image_sizes
         .get(src)
         .filter(|(w, h)| *w != 0 && *h != 0)
         .map(|&(w, h)| (w as f32, h as f32))
-        .unwrap_or((64.0, 64.0))
+        .unwrap_or((64.0, 64.0));
+    let ratio = style.taffy_style.aspect_ratio.unwrap_or(w / h);
+    let size = style.taffy_style.size;
+    match (size.width.expand(), size.height.expand()) {
+        (Length(width), Length(height)) => (width, height),
+        (Length(width), _) => (width, width / ratio),
+        (_, Length(height)) => (height * ratio, height),
+        _ => (w, h),
+    }
 }
 
 #[cfg(test)]
@@ -130,7 +144,7 @@ mod tests {
         assert_eq!(runs.len(), 1);
         match &runs[0].kind {
             RichKind::Text { text } => assert_eq!(text, "hello"),
-            RichKind::Image { .. } => panic!("expected Text run"),
+            _ => panic!("expected Text run"),
         }
         assert_eq!(runs[0].source, tn, "直接 TextNode 子的 source=自身");
     }
@@ -164,7 +178,7 @@ mod tests {
         assert_eq!(runs[1].source, span, "span 内文字 run source=span");
         match &runs[1].kind {
             RichKind::Text { text } => assert_eq!(text, "b"),
-            RichKind::Image { .. } => panic!("expected Text run"),
+            _ => panic!("expected Text run"),
         }
     }
 
@@ -227,9 +241,22 @@ mod tests {
                 assert!((*h - 24.0).abs() < 1e-6, "h 查表=24");
                 assert_eq!(*valign, RichVAlign::Baseline);
             }
-            RichKind::Text { .. } => panic!("expected Image run"),
+            _ => panic!("expected Image run"),
         }
         assert_eq!(runs[1].source, img, "Image run source=Image 自己");
+
+        scene.get_mut(img).unwrap().style.taffy_style.size.width = taffy::Dimension::length(64.);
+        let runs = compile_rich_runs(&scene, div, &sizes);
+        assert!(matches!(
+            runs[1].kind,
+            RichKind::Image { w: 64., h: 48., .. }
+        ));
+        scene.get_mut(img).unwrap().style.taffy_style.size.height = taffy::Dimension::length(20.);
+        let runs = compile_rich_runs(&scene, div, &sizes);
+        assert!(matches!(
+            runs[1].kind,
+            RichKind::Image { w: 64., h: 20., .. }
+        ));
     }
 
     // 标签间的纯空白也可能是两个词之间唯一的空格。
@@ -258,7 +285,7 @@ mod tests {
         assert_eq!(runs.len(), 2, "纯空白 TextNode 保留为 run");
         match &runs[0].kind {
             RichKind::Text { text } => assert_eq!(text, " ", "空白原文保留（折叠在 measure 阶段）"),
-            RichKind::Image { .. } => panic!("expected Text run"),
+            _ => panic!("expected Text run"),
         }
         assert_eq!(runs[1].source, span);
     }
@@ -283,7 +310,7 @@ mod tests {
                 assert!((*w - 64.0).abs() < 1e-6, "缺项 w=64 兜底");
                 assert!((*h - 64.0).abs() < 1e-6, "缺项 h=64 兜底");
             }
-            RichKind::Text { .. } => panic!("expected Image run"),
+            _ => panic!("expected Image run"),
         }
     }
 

@@ -1,5 +1,6 @@
 pub mod animation;
 pub mod control;
+pub mod dialog;
 pub mod dynamic;
 mod instance;
 pub mod node;

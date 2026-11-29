@@ -1,0 +1,575 @@
+{
+  "specimen": "T04",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "inkRect": [
+            50,
+            222,
+            154,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        },
+        {
+          "inkRect": [
+            530,
+            222,
+            634,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "solid"
+        },
+        {
+          "inkRect": [
+            530,
+            313,
+            634,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "ink-over"
+        },
+        {
+          "inkRect": [
+            170,
+            222,
+            274,
+            278
+          ],
+          "inkBounds": [
+            23,
+            12,
+            83,
+            43
+          ],
+          "paint": "stroke"
+        },
+        {
+          "inkRect": [
+            290,
+            222,
+            394,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            86,
+            46
+          ],
+          "paint": "shadow"
+        },
+        {
+          "inkRect": [
+            410,
+            222,
+            514,
+            278
+          ],
+          "inkBounds": [
+            20,
+            13,
+            84,
+            49
+          ],
+          "paint": 64
+        },
+        {
+          "inkRect": [
+            50,
+            313,
+            154,
+            369
+          ],
+          "inkBounds": [
+            23,
+            12,
+            82,
+            43
+          ],
+          "paint": "glow"
+        },
+        {
+          "inkRect": [
+            170,
+            313,
+            274,
+            369
+          ],
+          "inkBounds": [
+            25,
+            14,
+            81,
+            42
+          ],
+          "paint": "blur"
+        },
+        {
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "gradient"
+        },
+        {
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            23,
+            12,
+            86,
+            46
+          ],
+          "paint": "combined"
+        },
+        {
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            0,
+            0,
+            104,
+            56
+          ],
+          "paint": "gradient-box"
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "gradient"
+        },
+        {
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            222,
+            154,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "inkRect": [
+            50,
+            222,
+            154,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        },
+        {
+          "inkRect": [
+            530,
+            222,
+            634,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            81,
+            42
+          ],
+          "paint": "solid"
+        },
+        {
+          "inkRect": [
+            530,
+            313,
+            634,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "ink-over"
+        },
+        {
+          "inkRect": [
+            170,
+            222,
+            274,
+            278
+          ],
+          "inkBounds": [
+            23,
+            12,
+            82,
+            43
+          ],
+          "paint": "stroke"
+        },
+        {
+          "inkRect": [
+            290,
+            222,
+            394,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            85,
+            46
+          ],
+          "paint": "shadow"
+        },
+        {
+          "inkRect": [
+            410,
+            222,
+            514,
+            278
+          ],
+          "inkBounds": [
+            20,
+            13,
+            84,
+            48
+          ],
+          "paint": 66
+        },
+        {
+          "inkRect": [
+            50,
+            313,
+            154,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "glow"
+        },
+        {
+          "inkRect": [
+            170,
+            313,
+            274,
+            369
+          ],
+          "inkBounds": [
+            25,
+            14,
+            50,
+            39
+          ],
+          "paint": "blur"
+        },
+        {
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            81,
+            42
+          ],
+          "paint": "gradient"
+        },
+        {
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            23,
+            13,
+            85,
+            46
+          ],
+          "paint": "combined"
+        },
+        {
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            0,
+            0,
+            104,
+            56
+          ],
+          "paint": "gradient-box"
+        }
+      ],
+      [
+        {
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            81,
+            42
+          ],
+          "paint": "gradient"
+        },
+        {
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        },
+        {
+          "inkRect": [
+            50,
+            222,
+            154,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "plain",
+          "ink": {}
+        },
+        {
+          "id": "solid",
+          "ink": {
+            "paint": "solid"
+          }
+        },
+        {
+          "id": "over",
+          "ink": {
+            "paint": "ink-over"
+          }
+        },
+        {
+          "id": "stroke",
+          "ink": {
+            "paint": "stroke"
+          }
+        },
+        {
+          "id": "shadow",
+          "ink": {
+            "paint": "shadow"
+          }
+        },
+        {
+          "id": "line",
+          "ink": {
+            "paint": "line"
+          }
+        },
+        {
+          "id": "glow",
+          "ink": {
+            "paint": "glow"
+          }
+        },
+        {
+          "id": "blur",
+          "ink": {
+            "paint": "blur"
+          }
+        },
+        {
+          "id": "gradient",
+          "ink": {
+            "paint": "gradient"
+          }
+        },
+        {
+          "id": "combined",
+          "ink": {
+            "same": "plain"
+          }
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "combined",
+          "ink": {
+            "paint": "combined"
+          }
+        },
+        {
+          "id": "gradient",
+          "ink": {
+            "paint": "gradient-box"
+          }
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "gradient",
+          "ink": {
+            "paint": "gradient"
+          }
+        },
+        {
+          "id": "combined",
+          "ink": {
+            "same": "plain"
+          }
+        },
+        {
+          "id": "plain",
+          "ink": {}
+        }
+      ]
+    }
+  ]
+}

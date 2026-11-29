@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>P09 · 九宫格切片简写</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:row; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+    .item { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+    .skin { box-sizing:border-box; width:104px; height:72px; background-color:#364b59; border:16px solid #70aed4; border-image-source:url("../reference/panel.png"); }
+    .one { border-image-slice:25%; }
+    .two { border-image-slice:fill 25% 12.5%; }
+    .three { border-image-slice:25% 12.5% 37.5%; }
+    .four { border-image-slice:25% 12.5% 37.5% 25% fill; }
+    .variant .skin { width:128px; height:84px; }
+    .variant .four { border-image-source:none; }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P09</span></div>
+  <div class="intro"><div class="heading">九宫格切片简写</div><div class="caption">96 × 96 源图中的 12.5%、25%、37.5% 分别是 12、24、36 个源像素。</div></div>
+  <div class="work" id="sample">
+    <div class="rack"><img src="../reference/panel.png" alt="九块分色的 96 像素原图"><div class="work-label">原图：上边绿色、下边棕色，左右两侧为青色和紫色，中心有竖纹。</div></div>
+    <div class="rack">
+      <div class="item"><div class="skin one" id="one"></div><span>一值 · 空心</span></div>
+      <div class="item"><div class="skin two" id="two"></div><span>二值 · fill 在前</span></div>
+      <div class="item"><div class="skin three" id="three"></div><span>三值 · 空心</span></div>
+      <div class="item"><div class="skin four" id="four"></div><span>四值 · fill 在后</span></div>
+    </div>
+  </div>
+  <div class="controls"><button class="action" id="variant">放大 / 移除末块皮肤</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>所有面板的显示边宽都是 16 px。放大后前两块左上角保留各自的取样，末块回到蓝色实线与深色底。再点一次恢复。</div></div>
+</div></body></html>

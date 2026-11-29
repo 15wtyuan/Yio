@@ -99,9 +99,6 @@ fn project(
             style.flex_shrink = 0.0;
         }
         let measurement = intrinsic::content(scene, node, &style, images);
-        if matches!(measurement, Some(Intrinsic::Text(_))) && style.min_size.width.is_auto() {
-            style.min_size.width = length(0.0);
-        }
         if visit.parent.is_none() {
             fit_viewport(&mut style, [viewport.0, viewport.1]);
         }
@@ -138,10 +135,10 @@ fn project(
             } else {
                 visit.containing_block
             };
+            let start = pending.len();
             pending.extend(
                 node.children
                     .iter()
-                    .rev()
                     .filter(|&&child| !is_whitespace_only_text(scene, child))
                     .map(|&id| Visit {
                         id,
@@ -150,6 +147,12 @@ fn project(
                         scroll_parent: scrolls,
                     }),
             );
+            let children = &mut pending[start..];
+            if original.display_mode == crate::style::resolved::DisplayMode::Flex {
+                children
+                    .sort_by_key(|child| scene.get_live(child.id, "flex layout order").style.order);
+            }
+            children.reverse();
         }
     }
     for mut parent in boxes {
@@ -828,7 +831,7 @@ mod tests {
         let layout = scene.text_layouts[div.index()]
             .as_ref()
             .expect("rich-text-block solve 应填 text_layouts[div]");
-        let single_line_h = 16.0 * 1.31;
+        let single_line_h = layout.lines[0].height;
         assert!(
             layout.text_height > single_line_h * 2.0,
             "rich text 应换行多行，text_height={:.1} 应 > 2×单行({:.1})",
@@ -1022,7 +1025,7 @@ mod tests {
         let layout = scene.text_layouts[label.index()]
             .as_ref()
             .expect("rich-text-block solve 应填 text_layouts[label]");
-        let single_line_h = 16.0 * 1.31;
+        let single_line_h = layout.lines[0].height;
         assert!(
             layout.text_height <= single_line_h * 1.5,
             "无宽文本在 flex column 居中容器下应单行横排，text_height={:.1} \
@@ -1451,6 +1454,7 @@ mod tests {
             style: ResolvedStyle::default(),
             render_input_version: 0,
             render_hidden: false,
+            image_texture: 0,
             base_style: ResolvedStyle::default(),
             layout_rect: Rect::default(),
             clip_rect: None,
@@ -1463,6 +1467,7 @@ mod tests {
             interaction: crate::scene::node::NodeInteraction {
                 flags: crate::scene::node::NodeFlags::empty(),
                 touchable: true,
+                ignore_host_hit: false,
                 draggable: false,
                 tabindex: None,
             },

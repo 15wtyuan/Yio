@@ -39,7 +39,7 @@ impl<'a> Reader<'a> {
             Err(PkgError::UnexpectedData(label))
         }
     }
-    fn blob(&mut self, label: &'static str) -> Result<&'a [u8], PkgError> {
+    pub(super) fn blob(&mut self, label: &'static str) -> Result<&'a [u8], PkgError> {
         let size = self.u32(label)? as usize;
         self.take(size, label)
     }
@@ -52,7 +52,7 @@ impl<'a> Reader<'a> {
     }
 }
 
-fn unpack<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, PkgError> {
+pub(super) fn unpack<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, PkgError> {
     Ok(bincode::DefaultOptions::new()
         .with_fixint_encoding()
         .with_limit(bytes.len() as u64)

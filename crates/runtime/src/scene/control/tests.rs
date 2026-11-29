@@ -420,6 +420,24 @@ fn sync_dropdown_shows_selected_option_text_in_value() {
 }
 
 #[test]
+fn empty_dropdown_value_slot_displays_selection_and_reuses_its_text() {
+    let mut scene = Scene::default();
+    let select = make_dropdown_with_options(&mut scene, &["First", "Next"], 0);
+    let slot = find_child_by_slot(&scene, select, SLOT_VALUE).unwrap();
+    let placeholder = scene.get(slot).unwrap().children[0];
+    crate::scene::dynamic::remove_child(&mut scene, slot, placeholder).unwrap();
+    sync_control_visuals(&mut scene, select, 0.0);
+    assert_eq!(value_text(&scene, select), "First");
+    let created = scene.get(slot).unwrap().children.clone();
+    if let Some(ControlState::Dropdown { selected_index, .. }) = scene.controls.get_mut(select) {
+        *selected_index = 1;
+    }
+    sync_control_visuals(&mut scene, select, 0.0);
+    assert_eq!(value_text(&scene, select), "Next");
+    assert_eq!(scene.get(slot).unwrap().children, created);
+}
+
+#[test]
 fn sync_dropdown_value_text_tracks_selected_index_change() {
     let mut scene = Scene::default();
     let sel = make_dropdown_with_options(&mut scene, &["A", "B", "C"], 0);
@@ -1014,6 +1032,28 @@ fn dropdown_selected_value_falls_back_to_text_without_values() {
 }
 
 #[test]
+fn fallback_option_values_collapse_only_html_ascii_whitespace() {
+    let mut scene = Scene::default();
+    let select = make_dropdown_with_options(&mut scene, &["\n  Team\t A\u{00a0}B \r\n", "X"], 0);
+    let options = dropdown_option_list(&scene, select);
+    assert_eq!(
+        dropdown_selected_value(&scene, select).as_deref(),
+        Some("Team A\u{00a0}B")
+    );
+    assert_eq!(
+        option_value(&scene, options[0].0).as_deref(),
+        Some("Team A\u{00a0}B")
+    );
+    if let Some(ControlState::Dropdown { option_values, .. }) = scene.controls.get_mut(select) {
+        *option_values = vec![Some("  explicit  ".into())];
+    }
+    assert_eq!(
+        dropdown_selected_value(&scene, select).as_deref(),
+        Some("  explicit  ")
+    );
+}
+
+#[test]
 fn tab_selected_derives_from_parent_tablist() {
     let mut scene = Scene::default();
     let tl = create_node_from_template(
@@ -1429,7 +1469,7 @@ fn make_scene_with_textfield(text: &str) -> (Scene, NodeId) {
             crate::asset::EditInit {
                 value: text.to_string(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1480,7 +1520,7 @@ fn make_scene_with_textarea(text: &str) -> (Scene, NodeId) {
             crate::asset::EditInit {
                 value: text.to_string(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1705,7 +1745,7 @@ fn occupies_gesture_text_mouse_only() {
             crate::asset::EditInit {
                 value: String::new(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1724,6 +1764,8 @@ fn occupies_gesture_text_mouse_only() {
 #[test]
 fn on_pointer_move_text_drag_gated_by_mouse() {
     let (mut scene, id) = make_scene_with_textfield("hello world");
+    scene.roots.push(id);
+    crate::scene::transform::compute_world_transforms(&mut scene);
     on_pointer_down(&mut scene, id, [11.0, 11.0]);
     on_pointer_move(&mut scene, id, [200.0, 11.0], false);
     let after_touch = match scene.controls.get(id) {
@@ -1773,6 +1815,70 @@ fn sync_edit_view_follows_cursor_beyond_content() {
     } else {
         panic!("not TextField");
     }
+}
+
+#[test]
+fn textarea_pointer_maps_through_scrolled_transformed_parent() {
+    let value = "Long first line\nEnd";
+    let (mut scene, id) = make_scene_with_textarea(value);
+    let parent =
+        crate::scene::dynamic::create_root(&mut scene, "div", "overflow-y:scroll").unwrap();
+    append_child(&mut scene, parent, id).unwrap();
+    scene.get_mut(parent).unwrap().style.transform = crate::transform::from_scale(1.5, 1.5).into();
+    scene.get_mut(id).unwrap().layout_rect.y = 160.0;
+    scene.scroll.ensure(parent).scroll_pos = (0.0, 130.0);
+    crate::scene::transform::compute_world_transforms(&mut scene);
+
+    let second = &scene.text_layouts[id.index()].as_ref().unwrap().lines[1];
+    let y = second.y + second.height * 0.5;
+    let matrix = scene.world_transforms[id.index()];
+    let (x_end, y_end) = crate::transform::apply_point(&matrix, 150.0, y);
+    on_pointer_down(&mut scene, id, [x_end, y_end]);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!((edit.anchor, edit.cursor), (value.len(), value.len()));
+
+    let (x_start, y_start) = crate::transform::apply_point(&matrix, 0.0, y);
+    on_pointer_move(&mut scene, id, [x_start, y_start], true);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!(
+        (edit.anchor, edit.cursor),
+        (value.len(), "Long first line\n".len())
+    );
+}
+
+#[test]
+fn textarea_scroll_tracks_the_last_empty_line_and_pointer_hits_the_visible_line() {
+    let value = "One\nTwo\nThree\n";
+    let (mut scene, id) = make_scene_with_textarea(value);
+    let layout = scene.text_layouts[id.index()].as_ref().unwrap();
+    let height = layout.lines.last().unwrap().height;
+    scene.get_mut(id).unwrap().layout_rect.h = height;
+    sync_edit_view(&mut scene);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!(edit.view_y, 0.0);
+    scene.focused_node = Some(id);
+    sync_edit_view(&mut scene);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert!((edit.view_y - 3.0 * height).abs() < 0.01);
+    on_text_pointer_down(&mut scene, id, 0.0, height / 2.0);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get_mut(id) else {
+        panic!()
+    };
+    assert_eq!(edit.cursor, value.len());
+    edit.cursor = 0;
+    sync_edit_view(&mut scene);
+    let Some(ControlState::TextArea(edit)) = scene.controls.get(id) else {
+        panic!()
+    };
+    assert_eq!(edit.view_y, 0.0);
 }
 
 #[test]
@@ -1835,7 +1941,7 @@ fn textfield_click_noop_without_layout_cache() {
             crate::asset::EditInit {
                 value: "hello".into(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1897,7 +2003,7 @@ fn make_scene_with_textfield_inset(text: &str) -> (Scene, NodeId) {
             crate::asset::EditInit {
                 value: text.to_string(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
         )),
@@ -1948,6 +2054,8 @@ fn make_scene_with_textfield_inset(text: &str) -> (Scene, NodeId) {
 #[test]
 fn on_pointer_down_converts_world_to_content_local() {
     let (mut scene, id) = make_scene_with_textfield_inset("hello");
+    scene.roots.push(id);
+    crate::scene::transform::compute_world_transforms(&mut scene);
 
     let layout = scene.text_layouts[id.index()]
         .as_ref()
@@ -1986,7 +2094,7 @@ fn on_pointer_down_converts_world_to_content_local() {
     assert_eq!(
         get_cursor(&scene, id),
         expected,
-        "on_pointer_down 减 layout_rect.xy + border + padding 后命中 content-local x"
+        "on_pointer_down 将命中位置换算到内容盒"
     );
 
     let insensitive = {
@@ -2095,6 +2203,22 @@ fn utf8_boundary_clamp() {
     e.cursor = 3;
     move_cursor(&mut e, NodeKind::TextField, true, false);
     assert_eq!(e.cursor, 6);
+}
+
+#[test]
+fn edits_limit_the_replacement_to_whole_utf16_scalars() {
+    let mut e = EditState::from_init("".into(), "".into(), 2, false);
+    assert!(insert_text(&mut e, NodeKind::TextField, "😀X"));
+    assert_eq!(e.value, "😀");
+    assert!(!insert_text(&mut e, NodeKind::TextField, "x"));
+    e.anchor = 0;
+    assert!(insert_text(&mut e, NodeKind::TextField, "A😀"));
+    assert_eq!(e.value, "A");
+    e.max_length = Some(0);
+    e.anchor = 0;
+    assert!(!insert_text(&mut e, NodeKind::TextField, "新"));
+    assert_eq!(e.value, "A");
+    assert!(delete_selection(&mut e));
 }
 
 #[test]
@@ -2336,7 +2460,7 @@ fn rejected_preedit_leaves_selection_available_for_correction() {
     let mut edit = EditState::from_init("1好".into(), String::new(), 2, false);
     edit.cursor = 1;
     edit.anchor = 4;
-    set_composition(&mut edit, "你好", 1);
+    set_composition(&mut edit, "😀", 1);
     assert!(!commit_composition(&mut edit, NodeKind::TextField));
     assert_eq!((&*edit.value, edit.cursor, edit.anchor), ("1好", 1, 4));
     assert!(edit.composition.is_none());

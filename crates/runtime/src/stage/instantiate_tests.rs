@@ -97,7 +97,7 @@ fn instantiate_focusable_control_gets_default_tabindex_zero() {
             edit: crate::asset::EditInit {
                 value: "42".into(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
             min: 0.0,
@@ -136,7 +136,7 @@ fn instantiate_explicit_tabindex_minus_one_is_respected() {
             edit: crate::asset::EditInit {
                 value: "42".into(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             },
             min: 0.0,

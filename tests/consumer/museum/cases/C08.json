@@ -1,0 +1,5 @@
+[
+  {"checks":[{"id":"static-count","text":"直接子项 3"},{"id":"mint","at":[3,3],"color":"345344"},{"id":"gold","at":[12,16],"color":"f4bd54"},{"id":"coral","at":[12,16],"color":"ef896b"}]},
+  {"tap":["gold",12,16],"checks":[{"id":"picked-swatch","text":"当前色票 gold"},{"id":"gold","at":[3,3],"color":"996942"},{"id":"mint","at":[3,3],"color":"345344"}]},
+  {"tap":["coral",120,12],"checks":[{"id":"picked-swatch","text":"当前色票 coral"},{"id":"coral","at":[3,3],"color":"996942"},{"id":"gold","at":[3,3],"color":"345344"}]}
+]

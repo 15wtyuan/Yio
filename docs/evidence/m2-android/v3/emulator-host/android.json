@@ -1,0 +1,685 @@
+{
+  "apkSha256": "dec14f28618fd23b68c71362c32421ee82e1b724ecb98f8a807264bc4083bd0c",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 3,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "model": "Android SDK built for x86_64",
+  "emulator": true,
+  "androidRelease": "16",
+  "gpu": "Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)",
+  "kernelPageBytes": 4096,
+  "api": "36",
+  "abi": "x86_64",
+  "screen": [
+    960,
+    540
+  ],
+  "viewportOrigin": [
+    0,
+    0
+  ],
+  "viewport": [
+    960,
+    540
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "center": [
+        "597f63",
+        "97b987",
+        "597f63",
+        "97b987"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "L04": {
+    "vw": {
+      "left": 50,
+      "width": 240,
+      "expected": 240.0
+    },
+    "vh": {
+      "left": 50,
+      "width": 135,
+      "expected": 135.0
+    },
+    "vmin": {
+      "left": 50,
+      "width": 135,
+      "expected": 135.0
+    },
+    "vmax": {
+      "left": 50,
+      "width": 240,
+      "expected": 240.0
+    }
+  },
+  "L04-safe-area": {
+    "safeRect": [
+      0,
+      0,
+      960,
+      540
+    ],
+    "outerBox": [
+      50,
+      276,
+      266,
+      360
+    ],
+    "paintedInner": [
+      0,
+      0,
+      216,
+      84
+    ]
+  },
+  "L05": {
+    "short": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    },
+    "long": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    }
+  },
+  "catalog": {
+    "A01": "\u53d8\u6362\u4e0e\u539f\u70b9",
+    "A02": "\u8fc7\u6e21\u65f6\u5e8f",
+    "A03": "\u5173\u952e\u5e27\u4e0e\u7f13\u52a8",
+    "A04": "\u6574\u7ec4\u6ee4\u955c\u4e0e\u900f\u660e\u5ea6",
+    "C01": "\u7ec4\u4ef6\u5b9e\u4f8b\u4e0e\u63d2\u69fd",
+    "C02": "\u6a21\u677f\u514b\u9686\u4e0e\u8282\u70b9\u751f\u547d\u5468\u671f",
+    "C03": "\u865a\u62df\u5217\u8868",
+    "E01": "\u6784\u5efa\u8bca\u65ad\u4e0e\u6210\u54c1\u4fdd\u62a4",
+    "E02": "\u56fe\u96c6\u3001\u5b57\u4f53\u4e0e\u70ed\u8f7d",
+    "E03": "\u5de5\u4f5c\u533a\u3001\u6253\u5305\u5668\u4e0e\u5347\u7ea7",
+    "E04": "Android \u5b89\u88c5\u4e0e\u6062\u590d",
+    "E05": "\u538b\u529b\u4e0e\u6027\u80fd",
+    "H01": "\u821e\u53f0\u4e0e\u539f\u751f\u573a\u666f",
+    "H02": "\u4e16\u754c\u6295\u5f71",
+    "H03": "\u4f5c\u8005\u7740\u8272\u5668",
+    "I01": "\u70b9\u51fb\u7a7f\u900f\u4e0e\u952e\u76d8\u7126\u70b9",
+    "I02": "\u5355\u884c\u4e0e\u591a\u884c\u8f93\u5165",
+    "I03": "\u6570\u503c\u4e0e\u8fdb\u5ea6",
+    "I04": "\u9009\u4e2d\u3001\u5f00\u5173\u4e0e\u4e0b\u62c9",
+    "I05": "\u9875\u7b7e\u4e0e\u6811\u5f62\u9009\u62e9",
+    "I06": "\u624b\u52bf\u3001\u6355\u83b7\u4e0e\u53d6\u6d88",
+    "I07": "\u6a21\u6001\u786e\u8ba4",
+    "L01": "\u5c3a\u5bf8\u4e0e\u76d2\u6a21\u578b",
+    "L02": "Flex \u5bf9\u9f50\u4e0e\u6392\u5217",
+    "L03": "\u5b9a\u4f4d\u4e0e\u5c42\u53e0",
+    "L04": "\u89c6\u53e3\u4e0e\u5b89\u5168\u533a",
+    "L05": "\u5206\u8f74\u6eda\u52a8\u4e0e\u7ffb\u9875",
+    "P01": "\u989c\u8272\u4e0e\u6e10\u53d8",
+    "P02": "\u4f4d\u56fe\u9002\u914d",
+    "P03": "\u56db\u8fb9\u63cf\u8fb9\u4e0e\u9634\u5f71",
+    "P04": "\u4e5d\u5bab\u683c\u76ae\u80a4",
+    "P05": "\u5f62\u72b6\u88c1\u526a\u4e0e\u547d\u4e2d",
+    "S01": "\u6587\u6863\u5916\u58f3\u4e0e\u8282\u70b9",
+    "S02": "\u9009\u62e9\u5668\u4e0e\u5c42\u53e0",
+    "S03": "\u53d8\u91cf\u4e0e\u5c40\u90e8\u8986\u76d6",
+    "T01": "\u5b57\u4f53\u4e0e\u5ea6\u91cf",
+    "T02": "\u65ad\u884c\u4e0e\u7701\u7565",
+    "T03": "\u884c\u5185\u94fe\u63a5",
+    "T04": "\u5b57\u5f62\u4e0e\u7740\u8272"
+  },
+  "L05-snap": [
+    [
+      {
+        "id": "short",
+        "size": [
+          200,
+          96
+        ],
+        "at": [
+          4,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "long",
+        "size": [
+          200,
+          96
+        ],
+        "at": [
+          4,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "snap-page",
+        "text": "\u7b2c 1 / 3 \u9875"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 1 \u6b21"
+      }
+    ],
+    [],
+    [],
+    [],
+    [
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "snap-page",
+        "text": "\u7b2c 2 / 3 \u9875"
+      },
+      {
+        "id": "snap-offset",
+        "text": "180 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 2 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "afa6d1"
+      },
+      {
+        "id": "snap-page",
+        "text": "\u7b2c 3 / 3 \u9875"
+      },
+      {
+        "id": "snap-offset",
+        "text": "360 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 3 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 3 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "snap-page",
+        "text": "\u7b2c 1 / 3 \u9875"
+      },
+      {
+        "id": "snap-offset",
+        "text": "0 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 4 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "snap-page",
+        "text": "\u7b2c 1 / 3 \u9875"
+      },
+      {
+        "id": "snap-offset",
+        "text": "0 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 1 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "snap-first",
+        "relative": "rail",
+        "pos": [
+          0,
+          0
+        ],
+        "size": [
+          120,
+          50
+        ]
+      }
+    ],
+    [
+      {
+        "id": "snap-middle",
+        "relative": "rail",
+        "pos": [
+          50,
+          0
+        ]
+      },
+      {
+        "id": "snap-offset",
+        "text": "150 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 2 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "snap-last",
+        "relative": "rail",
+        "pos": [
+          60,
+          0
+        ]
+      },
+      {
+        "id": "snap-offset",
+        "text": "220 px"
+      },
+      {
+        "id": "snap-page",
+        "text": "\u7b2c 3 / 3 \u9875"
+      },
+      {
+        "id": "snap-events",
+        "text": "\u7ed3\u7b97 3 \u6b21"
+      }
+    ],
+    [
+      {
+        "id": "long",
+        "at": [
+          100,
+          75
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "short",
+        "at": [
+          5,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "sample",
+        "at": [
+          210,
+          24
+        ],
+        "color": "1f322d"
+      }
+    ],
+    [],
+    [],
+    [],
+    [
+      {
+        "id": "short",
+        "at": [
+          100,
+          86
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "long",
+        "at": [
+          100,
+          75
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "sample",
+        "at": [
+          210,
+          24
+        ],
+        "color": "1f322d"
+      }
+    ],
+    [
+      {
+        "id": "long",
+        "at": [
+          5,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "short",
+        "at": [
+          100,
+          86
+        ],
+        "color": "f0b43c"
+      }
+    ]
+  ],
+  "cutout": {
+    "systemInsets": [
+      0,
+      72,
+      0,
+      0
+    ],
+    "viewport": [
+      960,
+      540
+    ],
+    "safeRect": [
+      0,
+      72,
+      960,
+      468
+    ],
+    "outerBox": [
+      50,
+      415,
+      266,
+      499
+    ],
+    "paintedInner": [
+      0,
+      72,
+      216,
+      84
+    ]
+  },
+  "E04": {
+    "before": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+      "marker": 1,
+      "backgroundCount": 0,
+      "resumeCount": 0,
+      "viewport": [
+        960,
+        540
+      ],
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ]
+    },
+    "resumed": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+      "marker": 1,
+      "backgroundCount": 1,
+      "resumeCount": 1,
+      "viewport": [
+        960,
+        540
+      ],
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ]
+    }
+  },
+  "E05": {
+    "before": 41,
+    "after": 41,
+    "remaining": 0,
+    "workloads": [
+      {
+        "Workload": "500-bars",
+        "P50": 16.702,
+        "P95": 20.726,
+        "P99": 29.493,
+        "nodes": 1041,
+        "world": 500,
+        "frames": 120
+      },
+      {
+        "Workload": "C03",
+        "P50": 18.348,
+        "P95": 27.711,
+        "P99": 30.426,
+        "nodes": 87,
+        "world": 0,
+        "frames": 120
+      },
+      {
+        "Workload": "A04",
+        "P50": 16.566,
+        "P95": 19.33,
+        "P99": 21.304,
+        "nodes": 63,
+        "world": 0,
+        "frames": 120
+      }
+    ]
+  },
+  "H03": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    }
+  }
+}

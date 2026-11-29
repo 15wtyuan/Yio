@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L04 · 视口与安全区</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.sheet { background-color:#e5eadf; }
+#viewport-title { font-size:4.5vmin; }
+.ruler { display:flex; flex-direction:column; gap:8px; align-items:flex-start; padding-left:env(safe-area-inset-left); }
+.unit { height:28px; color:#152820; text-align:center; }
+.vw { width:25vw; background-color:#80b6a0; }.vh { width:25vh; background-color:#ef896b; }.vmin { width:25vmin; background-color:#f0b43c; }
+.vmax { width:25vmax; background-color:#afa6d1; }
+.safe-box { display:flex; flex-direction:column; box-sizing:border-box; width:216px; height:84px;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background-color:#ef896b; }
+.safe-inner { flex-grow:1; background-color:#80b6a0; }
+.anchors { position:relative; width:25vw; height:12vh; background-color:#364b59; }
+.pin { position:absolute; width:8px; height:8px; background-color:#f4bd54; }
+.nw { left:0; top:0; } .ne { right:0; top:0; } .sw { left:0; bottom:0; } .se { right:0; bottom:0; }
+.middle { left:50%; top:50%; transform:translate(-50%,-50%); background-color:#80b6a0; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><button class="link" id="mode-letterbox">留边</button><button class="link" id="mode-fit-width">适宽</button><button class="link" id="mode-fit-height">适高</button><span class="folio">L04</span></div>
+    <div class="intro"><div class="heading" id="viewport-title">视口与安全区</div><div class="caption">标题字号为视口短边的 4.5%，随下方标尺一起变化。</div></div>
+    <div class="work">
+      <div class="work-label">切换横屏、竖屏和方屏，观察四条标尺。</div>
+      <div class="ruler" id="sample"><div class="unit vw" id="vw">25vw</div><div class="unit vh" id="vh">25vh</div><div class="unit vmin" id="vmin">25vmin</div><div class="unit vmax" id="vmax">25vmax</div></div>
+      <div class="work-label">安全区切片 · 绿色为可用区域，四边的橙色分别对应四个 env() 值。</div>
+      <div class="safe-box" id="safe-box"><div class="safe-inner" id="safe-inner"></div></div>
+    </div>
+    <div class="controls"><button class="link" id="reset">复位</button><span id="mode-reading">fit-width</span></div>
+    <div class="notes"><div>四角与中心 · 25vw × 12vh</div><div class="anchors" id="anchor-stage"><div class="pin nw" id="nw"></div><div class="pin ne" id="ne"></div><div class="pin sw" id="sw"></div><div class="pin se" id="se"></div><div class="pin middle" id="middle"></div></div></div>
+    <div class="notes"><div>设计视口 960 × 640 时，四条长度依次为 240、160、160、240。等比留边会把整个画面放进安全区，切片全绿；适配宽度或高度时，切片显示进入画面的设备边距。</div><div class="source">ui/museum/L04.html</div></div>
+  </div>
+</body></html>

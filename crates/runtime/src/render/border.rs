@@ -163,6 +163,123 @@ pub fn border_ring(
     (verts, uvs, colors, indices)
 }
 
+pub(super) fn paint_border(
+    rect: &Rect,
+    style: &crate::style::resolved::ResolvedStyle,
+) -> super::mesh::Mesh {
+    use crate::style::resolved::BorderStyle;
+    let raw = style.taffy_style.border;
+    let mut widths = [raw.top, raw.right, raw.bottom, raw.left].map(super::resolve_lp);
+    for (width, kind) in widths.iter_mut().zip(style.border_style) {
+        if kind == BorderStyle::None {
+            *width = 0.;
+        }
+    }
+    let radii = style.border_radius.as_corners(rect.w, rect.h);
+    let colors = style.border_color.map(|c| c.unwrap_or(style.color));
+    let all = BorderWidths {
+        top: widths[0],
+        right: widths[1],
+        bottom: widths[2],
+        left: widths[3],
+    };
+    let ring = border_ring(rect, &radii, all, colors[0]);
+    if ring.3.is_empty() {
+        return ring;
+    }
+    if style.border_style.iter().all(|&s| s != BorderStyle::Dashed)
+        && colors.iter().all(|&c| c == colors[0])
+    {
+        let mut ring = ring;
+        if radii.iter().any(|&(rx, ry)| rx > 0. && ry > 0.) {
+            soften_rounded_border(&mut ring);
+        }
+        return ring;
+    }
+
+    let (outer, inner) = ring.0.split_at(ring.0.len() / 2);
+    let mut sides = Vec::with_capacity(outer.len());
+    let mut lengths = Vec::with_capacity(outer.len());
+    let mut totals = [0f32; 4];
+    for i in 0..outer.len() {
+        let j = (i + 1) % outer.len();
+        let x = (outer[i][0] + outer[j][0]) * 0.5;
+        let y = (outer[i][1] + outer[j][1]) * 0.5;
+        let distances = [
+            y - rect.y,
+            rect.x + rect.w - x,
+            rect.y + rect.h - y,
+            x - rect.x,
+        ];
+        let side = (0..4)
+            .min_by(|&a, &b| distances[a].total_cmp(&distances[b]))
+            .unwrap();
+        let length = ((outer[j][0] - outer[i][0] + inner[j][0] - inner[i][0]) * 0.5)
+            .hypot((outer[j][1] - outer[i][1] + inner[j][1] - inner[i][1]) * 0.5);
+        sides.push(side);
+        lengths.push(length);
+        totals[side] += length;
+    }
+    let continuous =
+        style.border_style == [BorderStyle::Dashed; 4] && widths.iter().all(|&w| w == widths[0]);
+    let perimeter: f32 = totals.iter().sum();
+    // 等宽虚线沿整圈延续；上边与左上圆角相切的位置是图案的起点。
+    let start = (0..sides.len())
+        .find(|&i| {
+            let j = (i + 1) % sides.len();
+            (outer[i][1] - rect.y).abs() < 0.01
+                && (outer[j][1] - rect.y).abs() < 0.01
+                && outer[j][0] > outer[i][0]
+        })
+        .unwrap_or(0);
+    let mut walked = [0f32; 4];
+    let mut out = super::mesh::Mesh::default();
+    for index in start..start + sides.len() {
+        let i = index % sides.len();
+        let j = (i + 1) % sides.len();
+        let side = sides[i];
+        let length = lengths[i];
+        if widths[side] <= 0. || length <= 0. {
+            continue;
+        }
+        let path = if continuous { 0 } else { side };
+        let begin = walked[path];
+        let end = begin + length;
+        walked[path] = end;
+        let mut draw = |a: f32, b: f32| {
+            if a >= b {
+                return;
+            }
+            let at = |p: &[[f32; 2]], d: f32| {
+                let t = (d - begin) / length;
+                [
+                    p[i][0] + (p[j][0] - p[i][0]) * t,
+                    p[i][1] + (p[j][1] - p[i][1]) * t,
+                ]
+            };
+            let base = out.0.len() as u32;
+            out.0
+                .extend([at(outer, a), at(outer, b), at(inner, b), at(inner, a)]);
+            out.1.extend([[0.; 2]; 4]);
+            out.2.extend([colors[side]; 4]);
+            out.3
+                .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+        };
+        if style.border_style[side] == BorderStyle::Dashed {
+            let distance = if continuous { perimeter } else { totals[side] };
+            let cycles = (distance / (3. * widths[side])).round().max(1.);
+            let period = distance / cycles;
+            for k in (begin / period).floor() as usize..=(end / period).floor() as usize {
+                let phase = k as f32 * period;
+                draw(begin.max(phase), end.min(phase + period * 2. / 3.));
+            }
+        } else {
+            draw(begin, end);
+        }
+    }
+    out
+}
+
 pub(super) fn soften_rounded_border(mesh: &mut crate::render::mesh::Mesh) {
     let n = mesh.0.len() / 2;
     let half_width: Vec<_> = mesh.0[..n]

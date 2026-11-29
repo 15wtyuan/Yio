@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L03 · 定位与层叠</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.stack { display:flex; position:relative; height:124px; width:320px; }
+.plate { position:absolute; display:flex; align-items:center; justify-content:center; width:150px; height:84px; color:#173325; }
+.left { top:4px; left:12px; z-index:1; background-color:#80b6a0; }
+.right { top:32px; left:108px; z-index:2; background-color:#f0b43c; }
+.variant .left { z-index:3; }
+.bench {display:flex;flex-direction:column;gap:8px;}
+.plane {position:relative; display:flex; width:300px; height:80px; background-color:#263c34;}
+.frame {position:relative; left:12px; top:4px; width:128px; height:64px; z-index:1; background-color:#364b59;}
+.fixed-flow {position:static; display:flex; width:24px; height:22px;}
+.rear {position:absolute; inset:6px 8px 8px 10px; z-index:-1; background-color:#b6a6c9;}
+.inner {position:absolute; right:8px; bottom:8px; width:42px; height:32px; z-index:60; background-color:#ef896b;}
+.peer {position:absolute; left:88px; top:32px; width:42px; height:32px; z-index:1; background-color:#70aed4;}
+.moved .frame {left:32px; top:8px; z-index:2;}
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L03</span></div>
+    <div class="intro"><div class="heading">定位与层叠</div><div class="caption">同一交叠点的绘制与命中</div></div>
+    <div class="work">
+      <div class="work-label">点击金色与绿色色片相交的位置，然后交换层级再点一次。</div>
+      <div class="bench" id="sample"><div class="stack"><button class="plate left" id="log-A">A</button><button class="plate right" id="log-B">B</button></div>
+      <div class="plane" id="plane"><div class="frame" id="frame"><div class="fixed-flow"><button class="rear" id="log-back"></button><button class="inner" id="log-ink"></button></div></div><button class="peer" id="log-sky"></button></div></div>
+      <span id="readout">等待点击</span>
+    </div>
+    <div class="controls"><button class="action" id="variant">交换层级</button><button class="link" id="toggle-moved">移动并抬升内框</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>金色开始时在上方。交换后绿色遮住交叠处，只有当前可见色片收到点击。第二排的紫片按四边缩进，珊瑚片置于内框右下。移动并抬升内框后，珊瑚片会盖过同级蓝片。</div><div class="source">ui/museum/L03.html</div></div>
+  </div>
+</body></html>

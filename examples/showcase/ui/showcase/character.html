@@ -19,7 +19,7 @@
   .panel {display:flex;flex-direction:column; background-color:rgba(21,36,51,0.72); border-radius:10px; padding:24px; gap:14px; }
   .panel-title { color:#8ec5d8; font-size:16px; font-weight:700; }
   .equip-grid {display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; }
-  .equip {display:flex;flex-direction:column; width:72px; height:72px; background-color:rgba(26,47,69,0.85); border-radius:10px; justify-content:center; align-items:center; transition:filter .15s; }
+  .equip {display:flex;flex-direction:column; width:72px; height:72px; background-color:rgba(26,47,69,0.85); border-radius:10px; justify-content:center; align-items:center; }
   .equip:hover { filter:brightness(1.3); }
   .equip img { width:44px; height:44px; }
   .skill {display:flex; flex-direction:row; align-items:center; gap:14px; padding:10px 0; border-width:0 0 1px 0; border-style:solid; border-color:#1a2f45; transition:background-color .15s; }
@@ -28,7 +28,7 @@
   .skill-icon { width:40px; height:40px; }
   .skill-name { color:#e0e6ec; font-size:15px; flex-grow:1; }
   .skill-lv { color:#d4a44e; font-size:14px; font-weight:700; }
-  @keyframes charge { from{filter:brightness(.7)} to{filter:brightness(1)} }
+  @keyframes charge { from{opacity:.7} to{opacity:1} }
   [role="progressbar"] { animation:charge 2s infinite alternate; background-color:rgba(26,47,69,0.85); border-radius:4px; overflow:hidden; }
   [role="progressbar"] [data-slot="fill"] { background-color:#5fb4d4; height:100%; }
   </style>

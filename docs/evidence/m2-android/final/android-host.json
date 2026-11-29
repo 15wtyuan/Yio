@@ -1,0 +1,621 @@
+{
+  "apkSha256": "8245e78a1b5d78b47d2816e644fe916247b6939532aad05f24566bd3e827786e",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 2,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "model": "Android SDK built for x86_64",
+  "emulator": true,
+  "androidRelease": "16",
+  "gpu": "Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)",
+  "kernelPageBytes": 4096,
+  "api": "36",
+  "abi": "x86_64",
+  "viewport": [
+    960,
+    540
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "L04": {
+    "vw": {
+      "left": 50,
+      "width": 240,
+      "expected": 240.0
+    },
+    "vh": {
+      "left": 50,
+      "width": 135,
+      "expected": 135.0
+    },
+    "vmin": {
+      "left": 50,
+      "width": 135,
+      "expected": 135.0
+    },
+    "vmax": {
+      "left": 50,
+      "width": 240,
+      "expected": 240.0
+    }
+  },
+  "L05": {
+    "short": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    },
+    "long": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    }
+  },
+  "catalog": {
+    "A01": "变换与原点",
+    "A02": "过渡时序",
+    "A03": "关键帧与缓动",
+    "A04": "整组滤镜与透明度",
+    "C01": "组件实例与插槽",
+    "C02": "模板克隆与节点生命周期",
+    "C03": "虚拟列表",
+    "E01": "构建诊断与成品保护",
+    "E02": "图集、字体与热载",
+    "E03": "工作区、打包器与升级",
+    "E04": "Android 安装与恢复",
+    "E05": "压力与性能",
+    "H01": "舞台与原生场景",
+    "H02": "世界投影",
+    "H03": "作者着色器",
+    "I01": "点击穿透与键盘焦点",
+    "I02": "单行与多行输入",
+    "I03": "数值与进度",
+    "I04": "选中、开关与下拉",
+    "I05": "页签与树形选择",
+    "I06": "手势、捕获与取消",
+    "I07": "模态确认",
+    "L01": "尺寸与盒模型",
+    "L02": "Flex 对齐与排列",
+    "L03": "定位与层叠",
+    "L04": "视口与安全区",
+    "L05": "分轴滚动与翻页",
+    "P01": "颜色与渐变",
+    "P02": "位图适配",
+    "P03": "四边描边与阴影",
+    "P04": "九宫格皮肤",
+    "P05": "形状裁剪与命中",
+    "S01": "文档外壳与节点",
+    "S02": "选择器与层叠",
+    "S03": "变量与局部覆盖",
+    "T01": "字体与度量",
+    "T02": "断行与省略",
+    "T03": "行内链接",
+    "T04": "字形与着色"
+  },
+  "L05-snap": [
+    [
+      {
+        "id": "short",
+        "size": [
+          200,
+          96
+        ],
+        "at": [
+          4,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "long",
+        "size": [
+          200,
+          96
+        ],
+        "at": [
+          4,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "snap-page",
+        "text": "第 1 / 3 页"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 1 次"
+      }
+    ],
+    [],
+    [],
+    [],
+    [
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "snap-page",
+        "text": "第 2 / 3 页"
+      },
+      {
+        "id": "snap-offset",
+        "text": "180 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 2 次"
+      }
+    ],
+    [
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "afa6d1"
+      },
+      {
+        "id": "snap-page",
+        "text": "第 3 / 3 页"
+      },
+      {
+        "id": "snap-offset",
+        "text": "360 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 3 次"
+      }
+    ],
+    [
+      {
+        "id": "snap-events",
+        "text": "结算 3 次"
+      }
+    ],
+    [
+      {
+        "id": "rail",
+        "at": [
+          3,
+          3
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "snap-page",
+        "text": "第 1 / 3 页"
+      },
+      {
+        "id": "snap-offset",
+        "text": "0 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 4 次"
+      }
+    ],
+    [
+      {
+        "id": "snap-page",
+        "text": "第 1 / 3 页"
+      },
+      {
+        "id": "snap-offset",
+        "text": "0 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 1 次"
+      }
+    ],
+    [
+      {
+        "id": "snap-first",
+        "relative": "rail",
+        "pos": [
+          0,
+          0
+        ],
+        "size": [
+          120,
+          50
+        ]
+      }
+    ],
+    [
+      {
+        "id": "snap-middle",
+        "relative": "rail",
+        "pos": [
+          50,
+          0
+        ]
+      },
+      {
+        "id": "snap-offset",
+        "text": "150 px"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 2 次"
+      }
+    ],
+    [
+      {
+        "id": "snap-last",
+        "relative": "rail",
+        "pos": [
+          60,
+          0
+        ]
+      },
+      {
+        "id": "snap-offset",
+        "text": "220 px"
+      },
+      {
+        "id": "snap-page",
+        "text": "第 3 / 3 页"
+      },
+      {
+        "id": "snap-events",
+        "text": "结算 3 次"
+      }
+    ],
+    [
+      {
+        "id": "long",
+        "at": [
+          100,
+          75
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "short",
+        "at": [
+          5,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "sample",
+        "at": [
+          210,
+          24
+        ],
+        "color": "1f322d"
+      }
+    ],
+    [],
+    [],
+    [],
+    [
+      {
+        "id": "short",
+        "at": [
+          100,
+          86
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "long",
+        "at": [
+          100,
+          75
+        ],
+        "color": "f0b43c"
+      },
+      {
+        "id": "sample",
+        "at": [
+          210,
+          24
+        ],
+        "color": "1f322d"
+      }
+    ],
+    [
+      {
+        "id": "long",
+        "at": [
+          5,
+          4
+        ],
+        "color": "80b6a0"
+      },
+      {
+        "id": "short",
+        "at": [
+          100,
+          86
+        ],
+        "color": "f0b43c"
+      }
+    ]
+  ],
+  "cutout": {
+    "systemInsets": [
+      0,
+      72,
+      0,
+      0
+    ],
+    "viewport": [
+      960,
+      540
+    ],
+    "safeRect": [
+      0,
+      72,
+      960,
+      468
+    ],
+    "outerBox": [
+      50,
+      415,
+      266,
+      499
+    ],
+    "paintedInner": [
+      0,
+      72,
+      216,
+      84
+    ]
+  },
+  "E04": {
+    "before": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+      "marker": 1,
+      "backgroundCount": 0,
+      "resumeCount": 0,
+      "viewport": [
+        960,
+        540
+      ],
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ]
+    },
+    "resumed": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+      "marker": 1,
+      "backgroundCount": 1,
+      "resumeCount": 1,
+      "viewport": [
+        960,
+        540
+      ],
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ]
+    }
+  },
+  "E05": {
+    "before": 41,
+    "after": 41,
+    "remaining": 0,
+    "workloads": [
+      {
+        "Workload": "500-bars",
+        "P50": 16.521,
+        "P95": 19.009,
+        "P99": 20.82,
+        "nodes": 1041,
+        "world": 500,
+        "frames": 120
+      },
+      {
+        "Workload": "C03",
+        "P50": 16.936,
+        "P95": 22.914,
+        "P99": 29.049,
+        "nodes": 87,
+        "world": 0,
+        "frames": 120
+      },
+      {
+        "Workload": "A04",
+        "P50": 16.695,
+        "P95": 18.667,
+        "P99": 19.59,
+        "nodes": 63,
+        "world": 0,
+        "frames": 120
+      }
+    ]
+  },
+  "H03": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0,
+      "maxChannelDifference": {
+        "a": 1,
+        "b": 1
+      }
+    }
+  }
+}

@@ -21,7 +21,7 @@
   .field-hint { color:#6c7080; font-size:13px; margin-top:3px; }
   .field-control {display:flex; flex-direction:row; align-items:center; gap:12px; }
   .val { color:#8ec5d8; font-size:14px; min-width:48px; text-align:right; }
-  [role="textbox"], [role="spinbutton"], [role="combobox"] { background-color:rgba(21,36,51,0.72); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:8px 12px; border-radius:4px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); width:214px; }
+  input, textarea, [role="spinbutton"], [role="combobox"] { background-color:rgba(21,36,51,0.72); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:8px 12px; border-radius:4px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); width:214px; }
   [role="combobox"] { position:relative; display:block; width:174px; height:20px; }
   [role="combobox"] [data-slot="value"] { position:absolute; left:12px; right:12px; top:0; height:100%; display:flex; align-items:center; color:#e0e6ec; font-size:15px; }
   [role="combobox"] [role="listbox"] { display:none; position:absolute; left:0; top:100%; width:198px; background-color:rgba(15,24,36,0.96); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; border-radius:4px; padding:4px 0; }
@@ -110,7 +110,7 @@
         </div>
         <div class="field">
           <div class="field-copy"><span class="field-label">自定义按键</span><div class="field-hint">textbox</div></div>
-          <div class="field-control"><div role="textbox" id="key-custom" aria-placeholder="按键序列"></div></div>
+          <div class="field-control"><input type="text" id="key-custom" placeholder="按键序列"></div>
         </div>
       </div>
       <div role="tabpanel" id="panel-account" class="panel">
@@ -118,11 +118,11 @@
         <div class="page-desc">textbox · switch</div>
         <div class="field">
           <div><span class="field-label">账号名</span></div>
-          <div class="field-control"><div role="textbox" id="acc-name" aria-placeholder="账号"></div></div>
+          <div class="field-control"><input type="text" id="acc-name" placeholder="账号"></div>
         </div>
         <div class="field">
           <div><span class="field-label">密码</span></div>
-          <div class="field-control"><div role="textbox" id="acc-pwd" aria-placeholder="密码"></div></div>
+          <div class="field-control"><input type="text" id="acc-pwd" placeholder="密码"></div>
         </div>
         <div class="field">
           <div><span class="field-label">记住账号</span></div>
@@ -134,7 +134,7 @@
         <div class="page-desc">textbox（search 语义折叠进 textbox）</div>
         <div class="field">
           <div><span class="field-label">搜索设置项</span></div>
-          <div class="field-control"><div role="textbox" id="set-search" aria-placeholder="输入关键词"></div></div>
+          <div class="field-control"><input type="text" id="set-search" placeholder="输入关键词"></div>
         </div>
       </div>
     </div>

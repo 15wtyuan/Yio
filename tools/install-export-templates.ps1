@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([Parameter(Mandatory)][string]$TemplateDirectory,[string]$Archive)
+param([Parameter(Mandatory)][string]$TemplateDirectory,[string]$Archive,[switch]$Android)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $version=(Get-Content (Join-Path $repo '.godot-version') -Raw).Trim()
@@ -15,10 +15,11 @@ $zip=[IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Archive).Pat
 try{
     $out=[IO.Directory]::CreateDirectory((Join-Path $TemplateDirectory "$version.stable.mono")).FullName
     $names=if($IsWindows){@('windows_debug_x86_64.exe','windows_release_x86_64.exe','windows_debug_x86_64_console.exe','windows_release_x86_64_console.exe')}else{@('linux_debug.x86_64','linux_release.x86_64')}
+    if($Android){$names=@('android_source.zip')}
     foreach($file in @('version.txt')+$names){
         $target=Join-Path $out $file
         [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry("templates/$file"),$target,$true)
-        if($IsLinux -and $file -ne 'version.txt'){chmod +x $target}
+        if($IsLinux -and -not $Android -and $file -ne 'version.txt'){chmod +x $target}
     }
     $out
 }finally{$zip.Dispose()}

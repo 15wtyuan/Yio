@@ -1,4 +1,5 @@
 use super::*;
+use crate::style::color_filter;
 use taffy::style::LengthPercentage;
 #[test]
 fn parse_length_px_pct_auto() {
@@ -25,43 +26,24 @@ fn inset_declares_px_percent_auto() {
     assert_eq!(s.taffy_style.inset.top, LengthPercentageAuto::auto());
 }
 #[test]
-fn parse_transform_trs_decomposes_supported_functions() {
-    let trs = parse_transform_trs("translate(10px,20px) scale(2,.5) rotate(90deg)")
-        .expect("TRS transform");
-    let px = |v: f32| crate::transform::LenPct { px: v, pct: 0.0 };
-    assert_eq!(trs.translate, Some([px(10.0), px(20.0)]));
-    assert_eq!(trs.scale, Some([2.0, 0.5]));
-    assert!((trs.rotate.unwrap() - std::f32::consts::FRAC_PI_2).abs() < 1e-6);
-    assert_eq!(
-        parse_transform_trs("translateY(20px)").unwrap().translate,
-        Some([
-            crate::transform::LenPct::ZERO,
-            crate::transform::LenPct { px: 20.0, pct: 0.0 }
-        ])
-    );
-    assert_eq!(parse_transform_trs("none"), Some(Default::default()));
+fn transform_chains_keep_translation_relative_to_the_border_box() {
+    let transform = parse_transform("rotate(90deg) translateX(50%) translateY(10px)").unwrap();
+    let m = transform.resolve(200.0, 40.0);
+    assert!((m[4] + 10.0).abs() < 0.0001 && (m[5] - 100.0).abs() < 0.0001);
+    assert!(!transform.is_identity());
 }
 
 #[test]
-fn parse_transform_trs_accepts_percent_translate() {
-    let pct = |v: f32| crate::transform::LenPct { px: 0.0, pct: v };
-    let trs = parse_transform_trs("translateX(-50%)").expect("百分比形不再拒");
-    assert_eq!(
-        trs.translate,
-        Some([pct(-50.0), crate::transform::LenPct::ZERO])
-    );
-    let trs = parse_transform_trs("translate(50%, 10px)").unwrap();
-    assert_eq!(
-        trs.translate,
-        Some([pct(50.0), crate::transform::LenPct { px: 10.0, pct: 0.0 }])
-    );
-    assert_eq!(parse_transform_trs("translate(50%%)"), None);
-}
-
-#[test]
-fn parse_transform_trs_rejects_non_trs_functions() {
-    assert_eq!(parse_transform_trs("skewX(10deg)"), None);
-    assert_eq!(parse_transform_trs("matrix(1,0,0,1,0,0)"), None);
+fn invalid_transform_functions_reject_the_entire_declaration() {
+    for value in [
+        "translate(50%%)",
+        "rotate(0deg) skewX(10deg)",
+        "translateX(1%, 2%)",
+        "translate(50%",
+        "scale(2) garbage",
+    ] {
+        assert!(parse_transform(value).is_none(), "{value}");
+    }
 }
 
 #[test]
@@ -84,7 +66,8 @@ fn parse_four_rejects_non_px_units() {
     assert_eq!(parse_four("1rem"), None, "padding rem 不支持");
     assert_eq!(parse_four("auto"), None, "padding auto 不支持");
     assert_eq!(parse_four("4px").unwrap(), [4.0; 4]);
-    assert_eq!(parse_four("4").unwrap(), [4.0; 4]);
+    assert_eq!(parse_four("4"), None);
+    assert_eq!(parse_four("0").unwrap(), [0.0; 4]);
 }
 
 #[test]
@@ -172,7 +155,8 @@ fn color_functions_check_alpha_arity() {
 
 #[test]
 fn color_hex_rejects_invalid_unicode_boundaries() {
-    assert_eq!(parse_color("AbC8"), parse_color("#aabbcc88"));
+    assert_eq!(parse_color("#AbC8"), parse_color("#aabbcc88"));
+    assert_eq!(parse_color("AbC8"), None);
     for name in ["灰色", "紫", "海蓝色", "#红", "t色"] {
         assert_eq!(parse_color(name), None, "{name}");
     }
@@ -318,7 +302,7 @@ fn order_is_stored() {
     assert!(apply_decl(&mut s, "order", "2"));
     assert_eq!(s.order, 2);
     let mut s2 = ResolvedStyle::default();
-    assert!(apply_decl(&mut s2, "order", "abc"));
+    assert!(!apply_decl(&mut s2, "order", "abc"));
     assert_eq!(s2.order, 0);
     let mut s3 = ResolvedStyle::default();
     assert!(apply_decl(&mut s3, "order", "-1"));
@@ -389,15 +373,24 @@ fn overflow_xy_longhand_y_axis() {
 }
 
 #[test]
-fn overflow_unknown_value_silently_ignored() {
+fn invalid_overflow_preserves_both_axes() {
     let mut s = ResolvedStyle::default();
     s.overflow_x = OverflowMode::Scroll;
     s.overflow_y = OverflowMode::Auto;
-    assert!(apply_decl(&mut s, "overflow", "bogus"));
-    assert_eq!(s.overflow_x, OverflowMode::Scroll, "未知 overflow 不动 x");
-    assert_eq!(s.overflow_y, OverflowMode::Auto, "未知 overflow 不动 y");
-    assert!(apply_decl(&mut s, "overflow-x", "nonsense"));
-    assert_eq!(s.overflow_x, OverflowMode::Scroll, "未知 overflow-x 不动 x");
+    for (prop, value) in [
+        ("overflow", "bogus"),
+        ("overflow", "hidden bogus"),
+        ("overflow", "visible hidden auto"),
+        ("overflow", ""),
+        ("overflow-x", "hidden auto"),
+        ("overflow-y", "hidden auto"),
+    ] {
+        assert!(!apply_decl(&mut s, prop, value));
+        assert_eq!(
+            (s.overflow_x, s.overflow_y),
+            (OverflowMode::Scroll, OverflowMode::Auto)
+        );
+    }
 }
 
 use super::parse_transform;
@@ -405,7 +398,7 @@ use crate::transform::Affine2Ext;
 
 #[test]
 fn parse_single_translate() {
-    let t = parse_transform("translate(10px, 20px)");
+    let t = parse_transform("translate(10px, 20px)").unwrap();
     let (x, y) = t.matrix.apply_point(0.0, 0.0);
     assert_eq!((x, y), (10.0, 20.0));
     assert!(t.matrix.is_pure_translation(), "纯 translate 是纯平移");
@@ -413,7 +406,7 @@ fn parse_single_translate() {
 
 #[test]
 fn parse_single_rotate_radians() {
-    let t = parse_transform("rotate(90deg)");
+    let t = parse_transform("rotate(90deg)").unwrap();
     let (x, y) = t.matrix.apply_point(1.0, 0.0);
     assert!(
         x.abs() < 1e-5 && (y - 1.0).abs() < 1e-5,
@@ -423,25 +416,18 @@ fn parse_single_rotate_radians() {
 
 #[test]
 fn parse_single_scale_uniform() {
-    let t = parse_transform("scale(2)");
+    let t = parse_transform("scale(2)").unwrap();
     let (x, y) = t.matrix.apply_point(1.0, 1.0);
     assert_eq!((x, y), (2.0, 2.0), "scale(2) 双轴");
 }
 
 #[test]
 fn parse_scale_non_uniform_compose_with_rotate_is_skew() {
-    let t = parse_transform("scale(2, 1) rotate(45deg)");
+    let t = parse_transform("scale(2, 1) rotate(45deg)").unwrap();
     assert!(
         !t.matrix.is_pure_translation(),
         "非均匀缩放∘旋转 = 剪切，非纯平移"
     );
-}
-
-#[test]
-fn parse_unknown_functions_silently_skipped() {
-    let t = parse_transform("translate(5px, 0px) skew(10deg)");
-    let (x, y) = t.matrix.apply_point(0.0, 0.0);
-    assert_eq!((x, y), (5.0, 0.0), "skew 被跳过，translate 生效");
 }
 
 #[test]
@@ -452,7 +438,7 @@ fn apply_decl_transform_sets_style() {
     let applied = super::apply_decl(&mut s, "transform", "rotate(45deg)");
     assert!(applied, "transform 被识别");
     assert!(
-        !s.transform.matrix.is_pure_translation(),
+        !s.transform.compose().matrix.is_pure_translation(),
         "rotate 写进 style.transform"
     );
 }
@@ -502,16 +488,18 @@ fn apply_background_image_sets_field() {
         "url(icons/home.png)"
     ));
     assert_eq!(s.background_image.as_deref(), Some("icons/home.png"));
-    assert_eq!(s.background_size, BackgroundSize::Stretch);
+    assert_eq!(s.background_size, BackgroundSize::Auto);
 }
 
 #[test]
-fn apply_background_size_three_modes() {
+fn apply_background_size_modes() {
     use crate::style::resolved::BackgroundSize;
     for (val, mode) in [
         ("cover", BackgroundSize::Cover),
         ("contain", BackgroundSize::Contain),
-        ("100%", BackgroundSize::Stretch),
+        ("100%", BackgroundSize::Width),
+        ("auto", BackgroundSize::Auto),
+        ("100%  100%", BackgroundSize::Stretch),
     ] {
         let mut s = ResolvedStyle::default();
         assert!(
@@ -530,19 +518,14 @@ fn apply_background_size_three_modes() {
 #[test]
 fn apply_background_size_invalid_ignored() {
     use crate::style::resolved::BackgroundSize;
-    for val in ["auto", "50px", "100% 50%", "cover contain"] {
+    for val in ["stretch", "50px", "100% 50%", "cover contain"] {
         let mut s = ResolvedStyle::default();
         assert!(
             !apply_decl(&mut s, "background-size", val),
             "{} 围栏外 → false",
             val
         );
-        assert_eq!(
-            s.background_size,
-            BackgroundSize::Stretch,
-            "{} 不改默认",
-            val
-        );
+        assert_eq!(s.background_size, BackgroundSize::Auto, "{} 不改默认", val);
     }
 }
 
@@ -652,16 +635,16 @@ fn apply_border_radius_invalid_returns_false() {
 fn apply_decl_filter_grayscale_sets_matrix() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "grayscale(1)"));
-    let m = s.color_filter.expect("filter 设了 color_filter");
-    assert!((m[0] - 0.299).abs() < 1e-4);
-    assert!((m[1] - 0.587).abs() < 1e-4);
-    assert!((m[2] - 0.114).abs() < 1e-4);
+    let m = s.color_filter.expect("filter 设了 color_filter").matrix();
+    assert!((m[0] - 0.2126).abs() < 1e-4);
+    assert!((m[1] - 0.7152).abs() < 1e-4);
+    assert!((m[2] - 0.0722).abs() < 1e-4);
 }
 
 #[test]
 fn apply_decl_filter_none_clears() {
     let mut s = ResolvedStyle::default();
-    s.color_filter = Some(crate::style::color_filter::IDENTITY);
+    s.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     assert!(apply_decl(&mut s, "filter", "none"));
     assert!(s.color_filter.is_none(), "filter:none 清除 color_filter");
 }
@@ -670,11 +653,11 @@ fn apply_decl_filter_none_clears() {
 fn apply_decl_filter_multi_function_concat() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "grayscale(1) brightness(1.2)"));
-    let m = s.color_filter.expect("multi filter");
+    let m = s.color_filter.expect("multi filter").matrix();
     assert!(m[4].abs() < 1e-4, "brightness 乘法无 offset → m[4]=0");
     assert!(
-        (m[0] - 0.3588).abs() < 1e-4,
-        "m[0] = grayscale luma × brightness = 0.299×1.2"
+        (m[0] - 0.25512).abs() < 1e-4,
+        "m[0] = grayscale luma × brightness = 0.2126×1.2"
     );
 }
 
@@ -687,7 +670,7 @@ fn apply_decl_filter_multi_function_concat_order_matches_css() {
         "filter",
         "saturate(0.5) hue-rotate(90deg)"
     ));
-    let got = s.color_filter.expect("multi filter");
+    let got = s.color_filter.expect("multi filter").matrix();
 
     let sat = color_filter::saturate(0.5);
     let hue = color_filter::hue_rotate(90.0);
@@ -713,26 +696,34 @@ fn apply_decl_filter_multi_function_concat_order_matches_css() {
 fn apply_decl_border_image_slice_four_values() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border-image-slice", "10 20 30 40"));
-    let sl = s.border_image_slice.expect("slice 设了");
-    assert_eq!(sl.top, 10.0);
-    assert_eq!(sl.right, 20.0);
-    assert_eq!(sl.bottom, 30.0);
-    assert_eq!(sl.left, 40.0);
-}
-
-#[test]
-fn apply_decl_border_image_slice_percent() {
-    let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "border-image-slice", "25%"));
-    let sl = s.border_image_slice.expect("slice 设了");
-    assert!((sl.top - 0.25).abs() < 1e-4, "25% 存 0.25，渲染期 resolve");
+    assert_eq!(
+        s.border_image_slice.source_pixels(100., 100.),
+        [10., 20., 30., 40.]
+    );
+    assert!(!s.border_image_slice.fill);
+    assert!(apply_decl(&mut s, "border-image-slice", "25% 0.5 fill"));
+    assert_eq!(
+        s.border_image_slice.source_pixels(96., 80.),
+        [20., 0.5, 20., 0.5]
+    );
+    assert!(s.border_image_slice.fill);
+    for bad in [
+        "fill",
+        "4px",
+        "-2",
+        "2 fill 4",
+        "NaN",
+        "10% 20% 30% 40% 50%",
+    ] {
+        assert!(!apply_decl(&mut s, "border-image-slice", bad), "{bad}");
+    }
 }
 
 #[test]
 fn apply_border_shorthand_sets_width_and_color() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border", "1px solid #3a3f55"));
-    let c = s.border_color.expect("border 简写须解析 color");
+    let c = s.border_color[0].expect("border 简写须解析 color");
     assert_eq!(c[0], 0x3a as f32 / 255.0);
     assert_eq!(c[1], 0x3f as f32 / 255.0);
     assert_eq!(c[2], 0x55 as f32 / 255.0);
@@ -754,7 +745,7 @@ fn apply_border_shorthand_token_order_and_optional_color() {
         "border 简写四边同宽"
     );
     assert!(
-        s.border_color.is_none(),
+        s.border_color[0].is_none(),
         "无 color token → 不设 border_color"
     );
 
@@ -765,14 +756,14 @@ fn apply_border_shorthand_token_order_and_optional_color() {
         LengthPercentage::length(3.0),
         "color 在前时 width 仍解析"
     );
-    let c = s2.border_color.expect("color 在前也解析");
+    let c = s2.border_color[0].expect("color 在前也解析");
     assert_eq!(c, [1.0, 0.0, 0.0, 1.0]);
 }
 
 #[test]
 fn apply_border_longhand_width_leaves_color_untouched() {
     let mut s = ResolvedStyle::default();
-    s.border_color = Some([0.5; 4]);
+    s.border_color = [Some([0.5; 4]); 4];
     assert!(apply_decl(&mut s, "border-width", "4px"));
     assert_eq!(
         s.taffy_style.border.top,
@@ -780,7 +771,7 @@ fn apply_border_longhand_width_leaves_color_untouched() {
         "border-width 设四边"
     );
     assert_eq!(
-        s.border_color,
+        s.border_color[0],
         Some([0.5; 4]),
         "border-width 不覆盖 border_color"
     );
@@ -796,15 +787,16 @@ fn apply_border_width_four_values_sets_all_four_sides() {
     assert_eq!(ts.bottom, LengthPercentage::length(3.0), "bottom=3");
     assert_eq!(ts.left, LengthPercentage::length(4.0), "left=4");
     assert!(
-        s.border_color.is_none(),
+        s.border_color[0].is_none(),
         "border-width 只设 width，不碰 border_color"
     );
 }
 
 #[test]
-fn transition_empty_value_is_none() {
+fn transition_none_clears_and_empty_is_invalid() {
     let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "transition", ""));
+    assert!(!apply_decl(&mut s, "transition", ""));
+    assert!(apply_decl(&mut s, "transition", "none"));
     assert!(
         s.transition.is_empty(),
         "空 transition 值 → 空 Vec，不设为默认 spec"
@@ -893,18 +885,10 @@ fn text_shadow_multiple_comma_separated() {
 }
 
 #[test]
-fn text_shadow_bare_numbers_no_px() {
-    let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "text-shadow", "2 2 4 #000000"));
-    assert_eq!(s.text_effects.len(), 1);
-    match s.text_effects[0] {
-        crate::text::font_effect::FontEffect::Shadow { ox, oy, blur, .. } => {
-            assert!((ox - 2.0).abs() < 1e-4);
-            assert!((oy - 2.0).abs() < 1e-4);
-            assert!((blur - 4.0).abs() < 1e-4);
-        }
-        _ => panic!("expected Shadow"),
-    }
+fn text_shadow_requires_units_on_nonzero_lengths() {
+    let mut style = ResolvedStyle::default();
+    assert!(!apply_decl(&mut style, "text-shadow", "2 2 4 #000"));
+    assert!(apply_decl(&mut style, "text-shadow", "0 0 4px #000"));
 }
 
 #[test]
@@ -1288,17 +1272,16 @@ fn text_stroke_single_with_color() {
 }
 
 #[test]
-fn text_stroke_bare_number_no_px() {
+fn text_stroke_requires_a_length_and_clears_with_zero() {
     let mut s = ResolvedStyle::default();
-    assert!(apply_decl(&mut s, "-webkit-text-stroke", "3 #ff0000"));
-    assert_eq!(s.text_effects.len(), 1);
-    match s.text_effects[0] {
-        crate::text::font_effect::FontEffect::Stroke { w, color } => {
-            assert!((w - 3.0).abs() < 1e-4);
-            assert_eq!(color, [1.0, 0.0, 0.0, 1.0]);
-        }
-        _ => panic!("expected Stroke"),
-    }
+    assert!(!apply_decl(&mut s, "-webkit-text-stroke", "3 #ff0000"));
+    assert!(apply_decl(
+        &mut s,
+        "-webkit-text-stroke",
+        "3px rgb(255, 0, 0)"
+    ));
+    assert!(apply_decl(&mut s, "-webkit-text-stroke", "0 transparent"));
+    assert!(s.text_effects.is_empty());
 }
 
 #[test]
@@ -1332,6 +1315,28 @@ fn text_stroke_and_shadow_can_coexist() {
         s.text_effects[1],
         crate::text::font_effect::FontEffect::Stroke { .. }
     ));
+}
+
+#[test]
+fn clearing_a_glyph_effect_preserves_the_other_paint_layers() {
+    let mut style = ResolvedStyle::default();
+    assert!(apply_decl(&mut style, "-webkit-text-stroke", "2px #abc"));
+    assert!(apply_decl(
+        &mut style,
+        "font-effect",
+        "glow(3px rgba(255, 0, 0, 0.5)), blur(2px)"
+    ));
+    assert!(apply_decl(&mut style, "text-shadow", "2px 3px #333"));
+    assert_eq!(style.text_effects.len(), 4);
+    let before = style.text_effects.clone();
+    for invalid in ["blur(-1px)", "glow(3px bad-color)", "blur(2px), typo(4px)"] {
+        assert!(!apply_decl(&mut style, "font-effect", invalid));
+        assert_eq!(style.text_effects, before);
+    }
+    assert!(apply_decl(&mut style, "font-effect", "none"));
+    assert!(apply_decl(&mut style, "text-shadow", "none"));
+    assert_eq!(style.text_effects.len(), 1);
+    assert_eq!(style.text_effects[0].property(), "-webkit-text-stroke");
 }
 
 #[test]
@@ -1485,7 +1490,10 @@ fn font_effect_bare_number_no_px() {
 fn filter_invert_partial_produces_non_identity_matrix() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "invert(0.3)"));
-    let m = s.color_filter.expect("invert(0.3) 设了 color_filter");
+    let m = s
+        .color_filter
+        .expect("invert(0.3) 设了 color_filter")
+        .matrix();
 
     let x = 0.3;
     let expected_diag = 1.0 - 2.0 * x;
@@ -1503,7 +1511,10 @@ fn filter_invert_partial_produces_non_identity_matrix() {
 fn filter_invert_full_produces_full_invert() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "invert(1)"));
-    let m = s.color_filter.expect("invert(1) 设了 color_filter");
+    let m = s
+        .color_filter
+        .expect("invert(1) 设了 color_filter")
+        .matrix();
 
     assert_eq!(m[0], -1.0, "全反相 diag r = -1");
     assert_eq!(m[6], -1.0, "全反相 diag g = -1");
@@ -1515,7 +1526,10 @@ fn filter_invert_full_produces_full_invert() {
 fn filter_invert_zero_is_identity() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "filter", "invert(0)"));
-    let m = s.color_filter.expect("invert(0) 设了 color_filter");
+    let m = s
+        .color_filter
+        .expect("invert(0) 设了 color_filter")
+        .matrix();
 
     assert_eq!(m[0], 1.0, "diag = 1");
     assert_eq!(m[4], 0.0, "offset = 0");
@@ -1565,7 +1579,7 @@ fn apply_border_side_longhands_set_one_side_only() {
     assert_eq!(ts.top, LengthPercentage::length(0.0), "top 不动（默认 0）");
     assert_eq!(ts.left, LengthPercentage::length(0.0));
     assert_eq!(ts.right, LengthPercentage::length(0.0));
-    let c = s.border_color.expect("单边 color 解析");
+    let c = s.border_color[2].expect("单边 color 解析");
     assert_eq!(c[0], 0x3a as f32 / 255.0);
 
     assert!(apply_decl(&mut s, "border-top", "4px solid #e0e0e0"));
@@ -1586,16 +1600,16 @@ fn apply_border_side_longhand_rejects_non_px() {
         LengthPercentage::length(0.0),
         "失败不设值"
     );
-    assert!(s.border_color.is_none(), "失败不设 color");
+    assert!(s.border_color[0].is_none(), "失败不设 color");
 }
 
 #[test]
 fn apply_border_side_longhand_optional_color() {
     let mut s = ResolvedStyle::default();
-    s.border_color = Some([0.5; 4]);
+    s.border_color = [Some([0.5; 4]); 4];
     assert!(apply_decl(&mut s, "border-bottom", "1px"));
     assert_eq!(s.taffy_style.border.bottom, LengthPercentage::length(1.0));
-    assert_eq!(s.border_color, Some([0.5; 4]), "无 color token 不覆盖");
+    assert_eq!(s.border_color[0], Some([0.5; 4]), "无 color token 不覆盖");
 }
 
 #[test]
@@ -1603,7 +1617,7 @@ fn apply_border_style_longhand() {
     use crate::style::resolved::BorderStyle;
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border-style", "solid"));
-    assert_eq!(s.border_style, BorderStyle::Solid);
+    assert_eq!(s.border_style[0], BorderStyle::Solid);
 }
 
 #[test]
@@ -1611,8 +1625,8 @@ fn apply_border_shorthand_captures_style() {
     use crate::style::resolved::BorderStyle;
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border", "2px solid #ff0000"));
-    assert_eq!(s.border_style, BorderStyle::Solid);
-    assert_eq!(s.border_color, Some([1.0, 0.0, 0.0, 1.0]));
+    assert_eq!(s.border_style[0], BorderStyle::Solid);
+    assert_eq!(s.border_color[0], Some([1.0, 0.0, 0.0, 1.0]));
     let bw = &s.taffy_style.border;
     assert!((resolve_lp_for_test(bw.left) - 2.0).abs() < 0.01);
 }
@@ -1622,7 +1636,7 @@ fn apply_border_no_style_keeps_none() {
     use crate::style::resolved::BorderStyle;
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "border", "2px #ff0000"));
-    assert_eq!(s.border_style, BorderStyle::None);
+    assert_eq!(s.border_style[0], BorderStyle::None);
 }
 
 #[test]
@@ -1767,17 +1781,13 @@ fn row_gap_longhand_applies() {
 }
 
 #[test]
-fn row_column_gap_accept_bare_number() {
+fn row_column_gap_accept_unitless_zero_and_px() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "row-gap", "0"), "row-gap:0 应被接受");
     assert!((resolve_lp_for_test(s.taffy_style.gap.height) - 0.0).abs() < 0.01);
 
     let mut s = ResolvedStyle::default();
-    assert!(
-        apply_decl(&mut s, "column-gap", "10"),
-        "column-gap:10 应被接受"
-    );
-    assert!((resolve_lp_for_test(s.taffy_style.gap.width) - 10.0).abs() < 0.01);
+    assert!(!apply_decl(&mut s, "column-gap", "10"));
 
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "column-gap", "10px"));
@@ -1811,18 +1821,14 @@ fn selection_color_applies() {
 }
 
 #[test]
-fn caret_selection_bad_color_falls_to_none() {
+fn invalid_input_colors_leave_the_previous_declaration_in_place() {
     let mut s = ResolvedStyle::default();
-    assert!(
-        apply_decl(&mut s, "caret-color", "notacolor"),
-        "bad color returns true (same as background-color convention)"
-    );
-    assert!(
-        apply_decl(&mut s, "selection-background", "bogus"),
-        "bad color returns true"
-    );
-    assert!(s.caret_color.is_none(), "bad color → None");
-    assert!(s.selection_background.is_none(), "bad color → None");
+    for prop in ["caret-color", "selection-background"] {
+        assert!(apply_decl(&mut s, prop, "#ff0000"));
+        assert!(!apply_decl(&mut s, prop, "notacolor"));
+    }
+    assert_eq!(s.caret_color, Some([1., 0., 0., 1.]));
+    assert_eq!(s.caret_color, s.selection_background);
 }
 
 #[test]
@@ -1972,10 +1978,9 @@ fn z_index_parses_integer_and_falls_back_to_zero() {
     assert_eq!(s.z_index, 5);
     assert!(apply_decl(&mut s, "z-index", "-3"));
     assert_eq!(s.z_index, -3);
-    assert!(apply_decl(&mut s, "z-index", "auto"));
-    assert_eq!(s.z_index, 0);
-    assert!(apply_decl(&mut s, "z-index", "bogus"));
-    assert_eq!(s.z_index, 0);
+    assert!(!apply_decl(&mut s, "z-index", "auto"));
+    assert!(!apply_decl(&mut s, "z-index", "bogus"));
+    assert_eq!(s.z_index, -3);
 }
 
 #[test]
@@ -2281,9 +2286,10 @@ fn parse_clip_path_valid_forms() {
         Some(ClipPathDecl::Polygon { points }) => assert_eq!(points.len(), 4),
         other => panic!("polygon 解析形错：{other:?}"),
     }
-    assert!(parse_clip_path("polygon(0 0, 10 10, 0 10)").is_some());
+    assert!(parse_clip_path("polygon(0 0, 10px 10px, 0 10px)").is_some());
+    assert!(parse_clip_path("polygon(0 0, 10 10, 0 10)").is_none());
     let pts17 = (0..17)
-        .map(|i| format!("{i} {i}"))
+        .map(|i| format!("{i}px {i}px"))
         .collect::<Vec<_>>()
         .join(", ");
     assert!(

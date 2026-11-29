@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mint"]
+shading_mode = 0
+albedo_color = Color(0.216, 0.592, 0.435, 1)
+
+[sub_resource type="BoxMesh" id="Block"]
+material = SubResource("Mint")
+size = Vector3(1.45, 1.12, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="Gold"]
+shading_mode = 0
+albedo_color = Color(0.933, 0.702, 0.333, 1)
+
+[sub_resource type="BoxMesh" id="Band"]
+material = SubResource("Gold")
+size = Vector3(0.24, 1.22, 0.9)
+
+[node name="Section" type="Node3D"]
+
+[node name="Piece" type="MeshInstance3D" parent="."]
+rotation = Vector3(-0.22, 0.34, -0.14)
+mesh = SubResource("Block")
+
+[node name="Stripe" type="MeshInstance3D" parent="Piece"]
+position = Vector3(0.27, 0, 0)
+mesh = SubResource("Band")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 0, 3)
+projection = 1
+size = 1.95
+current = true

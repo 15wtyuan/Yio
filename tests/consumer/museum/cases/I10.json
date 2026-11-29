@@ -1,0 +1,7 @@
+[
+  {"checks":[{"id":"fill","size":[0,24]}]},
+  {"click":"run","checks":[{"id":"motion-state","text":"向上限移动"},{"id":"motion-target","text":"目标 50"}]},
+  {"wait_ms":1150,"checks":[{"id":"fill","size":[0,24]},{"id":"motion-state","text":"从中段折返，已到下限"},{"id":"motion-target","text":"目标 -50"}]},
+  {"click":"upper","checks":[{"id":"motion-target","text":"目标 50"}]},
+  {"wait_ms":650,"checks":[{"id":"fill","size":[240,24]},{"id":"motion-state","text":"改往上限"}]}
+]

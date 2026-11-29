@@ -21,6 +21,7 @@ pub enum TweenProp {
     FlexGrow = 9,
     /// 阴影列表独立保存，可变长度的载荷不占用定长数值缓冲区。
     BoxShadow = 10,
+    Filter = 11,
 }
 
 impl TweenProp {
@@ -37,6 +38,7 @@ impl TweenProp {
             8 => Some(Self::Height),
             9 => Some(Self::FlexGrow),
             10 => Some(Self::BoxShadow),
+            11 => Some(Self::Filter),
             _ => None,
         }
     }
@@ -48,7 +50,7 @@ pub fn prop_value_size(prop: TweenProp) -> u8 {
         TweenProp::Translate | TweenProp::Scale | TweenProp::Width | TweenProp::Height => 2,
         TweenProp::BgColor | TweenProp::TextColor => 4,
         TweenProp::Transform => 5,
-        TweenProp::BoxShadow => 0,
+        TweenProp::BoxShadow | TweenProp::Filter => 0,
     }
 }
 
@@ -263,9 +265,11 @@ impl Ease {
                 } else if p < 0.5 {
                     -(2.0f32.powf(20.0 * p - 10.0))
                         * ((20.0 * p - 11.125) * (std::f32::consts::TAU / 4.5)).sin()
+                        * 0.5
                 } else {
                     2.0f32.powf(-20.0 * p + 10.0)
                         * ((20.0 * p - 11.125) * (std::f32::consts::TAU / 4.5)).sin()
+                        * 0.5
                         + 1.0
                 }
             }
@@ -367,7 +371,7 @@ pub struct TweenSpec {
     pub repeat: u32,
     /// 奇数次重播时反向。
     pub yoyo: bool,
-    pub shadow: Option<Box<ShadowPair>>,
+    pub data: Option<Box<TweenData>>,
 }
 
 impl TweenSpec {
@@ -382,15 +386,25 @@ impl TweenSpec {
             tag: 0,
             repeat: 0,
             yoyo: false,
-            shadow: None,
+            data: None,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ShadowPair {
-    pub start: Vec<crate::style::resolved::BoxShadow>,
-    pub end: Vec<crate::style::resolved::BoxShadow>,
+pub enum TweenData {
+    Filter {
+        start: crate::style::color_filter::FilterList,
+        end: crate::style::color_filter::FilterList,
+    },
+    BoxShadow {
+        start: Vec<crate::style::resolved::BoxShadow>,
+        end: Vec<crate::style::resolved::BoxShadow>,
+    },
+    Transform {
+        start: crate::style::transform_list::TransformList,
+        end: crate::style::transform_list::TransformList,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -403,7 +417,7 @@ pub struct TransitionRequest {
     pub ease: Ease,
     pub delay: f32,
     pub duration: f32,
-    pub shadow: Option<Box<ShadowPair>>,
+    pub data: Option<Box<TweenData>>,
 }
 
 use crate::event::UiEvent;
@@ -415,6 +429,48 @@ pub(crate) struct Tween {
     pub(crate) node: NodeId,
     spec: TweenSpec,
     elapsed: f32,
+    reversal: Option<Reversal>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum TransitionValue {
+    Filter(crate::style::color_filter::FilterList),
+    Numbers(TweenValue),
+    Shadows(Vec<crate::style::resolved::BoxShadow>),
+    Transform(crate::style::transform_list::TransformList),
+}
+
+impl TweenSpec {
+    fn endpoint(&self, at_end: bool) -> TransitionValue {
+        match self.data.as_deref() {
+            Some(TweenData::Filter { start, end }) => {
+                TransitionValue::Filter(if at_end { end } else { start }.clone())
+            }
+            Some(TweenData::BoxShadow { start, end }) => {
+                TransitionValue::Shadows(if at_end { end } else { start }.clone())
+            }
+            Some(TweenData::Transform { start, end }) => {
+                TransitionValue::Transform(if at_end { end } else { start }.clone())
+            }
+            None => TransitionValue::Numbers(if at_end { self.end } else { self.start }),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Reversal {
+    start: TransitionValue,
+    factor: f32,
+}
+
+fn transition_progress(spec: &TweenSpec, elapsed: f32) -> f32 {
+    use crate::playback::{position, Phase};
+    let cursor = position(elapsed, spec.delay, spec.duration, Some(1));
+    match cursor.phase {
+        Phase::Before => 0.0,
+        Phase::Playing => spec.ease.evaluate(cursor.fraction, 1.0),
+        Phase::Finished => 1.0,
+    }
 }
 
 #[derive(Debug, Default)]
@@ -447,7 +503,10 @@ impl TweenManager {
     pub fn tween(&mut self, node: NodeId, spec: TweenSpec) {
         if !spec.duration.is_finite()
             || !spec.delay.is_finite()
-            || (spec.prop == TweenProp::BoxShadow && spec.shadow.is_none())
+            || (spec.prop == TweenProp::BoxShadow
+                && !matches!(spec.data.as_deref(), Some(TweenData::BoxShadow { .. })))
+            || (spec.prop == TweenProp::Filter
+                && !matches!(spec.data.as_deref(),Some(TweenData::Filter { start, end }) if start.compatible(end)))
         {
             return;
         }
@@ -456,6 +515,72 @@ impl TweenManager {
             node,
             spec,
             elapsed: 0.0,
+            reversal: None,
+        });
+    }
+
+    pub(crate) fn cancel_unlisted_transitions(&mut self, scene: &mut Scene) {
+        self.active.retain(|t| {
+            if t.reversal.is_none() {
+                return true;
+            }
+            let keep = scene.get(t.node).is_some_and(|n| {
+                n.style
+                    .transition
+                    .iter()
+                    .any(|spec| spec.prop.is_none_or(|p| p == t.spec.prop))
+            });
+            if !keep {
+                scene.anim.clear_prop(t.node, t.spec.prop);
+            }
+            keep
+        });
+    }
+
+    pub(crate) fn transition(&mut self, scene: &mut Scene, node: NodeId, mut spec: TweenSpec) {
+        let old = self
+            .active
+            .iter()
+            .find(|t| t.node == node && t.spec.prop == spec.prop);
+        let end = spec.endpoint(true);
+        let mut reversal = Reversal {
+            start: spec.endpoint(false),
+            factor: 1.0,
+        };
+        if let Some((old, previous)) = old.and_then(|t| Some((t, t.reversal.as_ref()?))) {
+            if previous.start == end {
+                // CSS Transitions 1, §3.1: repeated reversals keep the distance already traveled.
+                reversal.factor = (transition_progress(&old.spec, old.elapsed) * previous.factor
+                    + 1.0
+                    - previous.factor)
+                    .abs()
+                    .min(1.0);
+                reversal.start = old.spec.endpoint(true);
+                spec.duration *= reversal.factor;
+                if spec.delay < 0.0 {
+                    spec.delay *= reversal.factor;
+                }
+            }
+        }
+        self.kill(node, spec.prop);
+        if spec.duration + spec.delay <= 0.0 || spec.endpoint(false) == end {
+            scene.anim.clear_prop(node, spec.prop);
+            return;
+        }
+        apply(
+            &mut scene.anim,
+            node,
+            spec.prop,
+            &spec.start,
+            &spec.end,
+            spec.data.as_deref(),
+            transition_progress(&spec, 0.0),
+        );
+        self.active.push(Tween {
+            node,
+            spec,
+            elapsed: 0.0,
+            reversal: Some(reversal),
         });
     }
 
@@ -491,10 +616,13 @@ impl TweenManager {
                 spec.prop,
                 &spec.start,
                 &spec.end,
-                spec.shadow.as_deref(),
+                spec.data.as_deref(),
                 value,
             );
             if finished {
+                if t.reversal.is_some() {
+                    scene.anim.clear_prop(t.node, spec.prop);
+                }
                 out.push(UiEvent::new(
                     t.node,
                     Signal::TweenComplete {
@@ -514,18 +642,26 @@ pub(crate) fn apply(
     prop: TweenProp,
     start: &TweenValue,
     end: &TweenValue,
-    shadow: Option<&ShadowPair>,
+    data: Option<&TweenData>,
     n: f32,
 ) {
     let a = anim.ensure(node);
     let v = lerp_n(start, end, n, prop_value_size(prop) as usize);
     match prop {
         TweenProp::Opacity => a.opacity = Some(v[0]),
-        TweenProp::Translate => a.transform = Some(transform::from_translate(v[0], v[1])),
-        TweenProp::Scale => a.transform = Some(transform::from_scale(v[0], v[1])),
-        TweenProp::Rotation => a.transform = Some(transform::from_rotate(v[0])),
+        TweenProp::Filter => {
+            if let Some(TweenData::Filter { start, end }) = data {
+                a.filter = Some(start.interpolate(end, n));
+            }
+        }
+        TweenProp::Translate => a.transform = Some(transform::from_translate(v[0], v[1]).into()),
+        TweenProp::Scale => a.transform = Some(transform::from_scale(v[0], v[1]).into()),
+        TweenProp::Rotation => a.transform = Some(transform::from_rotate(v[0]).into()),
         TweenProp::Transform => {
-            a.transform = Some(transform::from_trs(v[0], v[1], v[2], v[3], v[4]))
+            a.transform = Some(match data {
+                Some(TweenData::Transform { start, end }) => start.interpolate(end, n).compose(),
+                _ => transform::from_trs(v[0], v[1], v[2], v[3], v[4]).into(),
+            })
         }
         TweenProp::BgColor => a.bg_color = Some([v[0], v[1], v[2], v[3]]),
         TweenProp::TextColor => a.text_color = Some([v[0], v[1], v[2], v[3]]),
@@ -545,11 +681,18 @@ pub(crate) fn apply(
         }
         TweenProp::FlexGrow => a.flex_grow = Some(v[0]),
         TweenProp::BoxShadow => {
-            if let Some(pair) = shadow {
-                a.box_shadow = Some(lerp_shadow_list(&pair.start, &pair.end, n));
+            if let Some(TweenData::BoxShadow { start, end }) = data {
+                a.box_shadow = Some(lerp_shadow_list(start, end, n));
             }
         }
     }
+}
+
+pub(crate) fn compatible_shadows(
+    start: &[crate::style::resolved::BoxShadow],
+    end: &[crate::style::resolved::BoxShadow],
+) -> bool {
+    start.iter().zip(end).all(|(a, b)| a.inset == b.inset)
 }
 
 /// 较短的列表用同类型的透明阴影补齐。任一对阴影的 inset 不同时整组在中点切换。
@@ -559,11 +702,7 @@ pub fn lerp_shadow_list(
     t: f32,
 ) -> Vec<crate::style::resolved::BoxShadow> {
     use crate::style::resolved::BoxShadow;
-    let mismatch = start
-        .iter()
-        .zip(end.iter())
-        .any(|(a, b)| a.inset != b.inset);
-    if mismatch {
+    if !compatible_shadows(start, end) {
         return (if t < 0.5 { start } else { end }).to_vec();
     }
     let n = start.len().max(end.len());
@@ -636,7 +775,7 @@ mod tests {
             tag: 0,
             repeat: 0,
             yoyo: false,
-            shadow: None,
+            data: None,
         }
     }
 
@@ -777,6 +916,16 @@ mod tests {
             max = max.max(e.evaluate(i as f32 / 100.0, 1.0));
         }
         assert!(max > 1.0, "bezier y 越界 overshoot，got max {max}");
+    }
+
+    #[test]
+    fn elastic_in_out_has_symmetric_displacement_and_a_continuous_midpoint() {
+        for time in [0.25, 0.43, 0.49999] {
+            let inward = Ease::ElasticInOut.evaluate(time, 1.0);
+            let outward = Ease::ElasticInOut.evaluate(1.0 - time, 1.0);
+            assert!((inward + outward - 1.0).abs() < 0.0001);
+        }
+        assert!((Ease::ElasticInOut.evaluate(0.49999, 1.0) - 0.5).abs() < 0.001);
     }
 
     #[test]
@@ -929,7 +1078,7 @@ mod tests {
                 tag: 7
             }
         );
-        let m = s.anim.0.get(&nid).unwrap().transform.unwrap();
+        let m = s.anim.0.get(&nid).unwrap().transform.unwrap().matrix;
         assert!(
             (m[0] - 2.0).abs() < 1e-5 && (m[3] - 3.0).abs() < 1e-5,
             "末值 scale(2,3)"
@@ -1012,7 +1161,7 @@ mod tests {
         );
         let mut out = Vec::new();
         mgr.update(0.5, &mut s, &mut out);
-        let m = s.anim.0.get(&nid).unwrap().transform.unwrap();
+        let m = s.anim.0.get(&nid).unwrap().transform.unwrap().matrix;
         let (sn, cs) = std::f32::consts::FRAC_PI_4.sin_cos();
         assert!((m[0] - cs * 1.5).abs() < 1e-5, "a {m:?}");
         assert!((m[1] - sn * 1.5).abs() < 1e-5, "b {m:?}");
@@ -1283,7 +1432,7 @@ mod tests {
         mgr.tween(
             nid,
             TweenSpec {
-                shadow: Some(Box::new(ShadowPair {
+                data: Some(Box::new(TweenData::BoxShadow {
                     start: vec![shadow(0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, false)],
                     end: vec![shadow(0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, false)],
                 })),

@@ -1,0 +1,11 @@
+{
+  "engine": "158.0.8127.37",
+  "observed": [
+    {
+      "state": "completed",
+      "screenshot": "E05-00-completed.png",
+      "report": "E05-browser.json",
+      "reading": "浏览器 · 离页后 DOM 节点 29，基线 29"
+    }
+  ]
+}

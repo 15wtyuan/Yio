@@ -144,15 +144,30 @@ mod pointer;
 pub use pointer::PointerState;
 
 fn ancestors(scene: &Scene, start: Option<NodeId>) -> impl Iterator<Item = &crate::scene::Node> {
-    std::iter::successors(start.and_then(|id| scene.get(id)), |node| {
+    let root = crate::scene::dialog::active(scene);
+    std::iter::successors(start.and_then(|id| scene.get(id)), move |node| {
+        if Some(node.id) == root {
+            return None;
+        }
         scene.get(node.parent?)
     })
 }
 
+pub(crate) fn activation_disabled(scene: &Scene, id: NodeId) -> bool {
+    ancestors(scene, Some(id)).any(|node| {
+        node.interaction.flags.contains(NodeFlags::DISABLED)
+            || scene
+                .roles
+                .get(node.id)
+                .and_then(|role| role.attr("aria-disabled"))
+                == Some("true")
+    })
+}
+
 fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
-    crate::scene::stacking::on_screen(scene, id)
-        && ancestors(scene, Some(id))
-            .all(|node| !node.interaction.flags.contains(NodeFlags::DISABLED))
+    crate::scene::dialog::permits(scene, id)
+        && crate::scene::stacking::on_screen(scene, id)
+        && !activation_disabled(scene, id)
 }
 
 fn close_outside_dropdowns(scene: &mut Scene, hit: Option<NodeId>) {
@@ -172,10 +187,22 @@ fn close_outside_dropdowns(scene: &mut Scene, hit: Option<NodeId>) {
 
 /// 切换焦点时，先通知旧节点失焦，再通知新节点获焦。
 pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<UiEvent>) {
+    if let Some(root) = crate::scene::dialog::active(scene) {
+        if new.is_none_or(|id| !crate::scene::dialog::permits(scene, id)) {
+            if scene
+                .focused_node
+                .is_some_and(|id| crate::scene::dialog::permits(scene, id))
+            {
+                return;
+            }
+            return focus_node(scene, Some(root), out);
+        }
+    }
     let old = scene.focused_node;
     if old == new {
         return;
     }
+    scene.space_pressed_button = None;
     if let Some(o) = old {
         if let Some(n) = scene.get_mut(o) {
             n.interaction.flags.remove(NodeFlags::FOCUSED);
@@ -192,9 +219,16 @@ pub(crate) fn focus_node(scene: &mut Scene, new: Option<NodeId>, out: &mut Vec<U
 }
 
 pub(crate) fn build_tab_chain(scene: &Scene) -> Vec<NodeId> {
+    let roots = crate::scene::dialog::active(scene)
+        .map(|id| vec![id])
+        .unwrap_or_else(|| scene.roots.iter().rev().copied().collect());
+    build_tab_chain_from(scene, roots)
+}
+
+pub(crate) fn build_tab_chain_from(scene: &Scene, mut work: Vec<NodeId>) -> Vec<NodeId> {
     let mut ordered = Vec::new();
     let mut natural = Vec::new();
-    let mut work: Vec<_> = scene.roots.iter().rev().copied().collect();
+
     while let Some(id) = work.pop() {
         let Some(node) = scene.get(id) else { continue };
         if !crate::scene::stacking::screen_node(scene, node)
@@ -202,7 +236,24 @@ pub(crate) fn build_tab_chain(scene: &Scene) -> Vec<NodeId> {
         {
             continue;
         }
-        match node.interaction.tabindex {
+        let tabindex = if let Some((owner, index)) = crate::scene::control::tab_index(scene, id) {
+            match scene
+                .focused_node
+                .and_then(|focused| crate::scene::control::tab_index(scene, focused))
+            {
+                Some((focused_owner, focused_index)) if focused_owner == owner => {
+                    // In manual mode, Tab leaves relative to the focused tab even before activation.
+                    (focused_index == index).then_some(0)
+                }
+                _ => node
+                    .interaction
+                    .tabindex
+                    .filter(|_| crate::scene::control::tab_selected(scene, id) == Some(true)),
+            }
+        } else {
+            node.interaction.tabindex
+        };
+        match tabindex {
             Some(0) => natural.push(id),
             Some(index) if index > 0 => ordered.push((index, id)),
             _ => {}
@@ -252,6 +303,24 @@ pub(crate) fn process_keys_with_clipboard(
     clipboard: &dyn crate::scene::control::Clipboard,
 ) {
     for ke in keys {
+        let modal = crate::scene::dialog::active(scene);
+        if ke.is_down {
+            if let Some(root) = modal {
+                scene.modal_key_owners.insert(ke.key_code, root);
+            }
+        } else if scene
+            .modal_key_owners
+            .remove(&ke.key_code)
+            .is_some_and(|root| modal != Some(root))
+        {
+            continue;
+        }
+        if ke.is_down && ke.key_code == KEY_ESCAPE {
+            if let Some(root) = crate::scene::dialog::active(scene) {
+                crate::scene::dialog::close(scene, root, out);
+                continue;
+            }
+        }
         let focused = scene.focused_node;
         if ke.is_down && ke.key_code == KEY_TAB {
             let chain = build_tab_chain(scene);
@@ -263,9 +332,23 @@ pub(crate) fn process_keys_with_clipboard(
             focus_node(scene, next, out);
             continue;
         }
+        if focused.is_some_and(|id| activation_disabled(scene, id)) {
+            scene.space_pressed_button = None;
+            continue;
+        }
+        if focused.is_some_and(|id| {
+            crate::scene::control::on_choice_key(scene, id, ke.key_code, ke.is_down, out)
+        }) {
+            continue;
+        }
         if ke.is_down {
             if let Some(fid) = focused {
                 let kind = scene.get(fid).map(|n| n.kind);
+                if kind == Some(NodeKind::Slider)
+                    && crate::scene::control::on_slider_key(scene, fid, ke.key_code, out)
+                {
+                    continue;
+                }
                 if matches!(ke.key_code, KEY_UP | KEY_DOWN) {
                     if let Some(state @ ControlState::NumberField { .. }) =
                         scene.controls.get_mut(fid)
@@ -278,7 +361,14 @@ pub(crate) fn process_keys_with_clipboard(
                             let delta = if ke.key_code == KEY_UP { step } else { -step };
                             let value = edit.value.parse::<f32>().unwrap_or(0.0) + delta;
                             if crate::scene::control::set_number_value(state, value) == Some(true) {
-                                crate::scene::control::emit_value_changed(out, fid);
+                                if let ControlState::NumberField { edit, .. } = state {
+                                    crate::scene::control::emit_edit_changed(
+                                        out,
+                                        fid,
+                                        NodeKind::NumberField,
+                                        edit,
+                                    );
+                                }
                             }
                         }
                         continue;
@@ -432,24 +522,19 @@ pub(crate) fn process_keys_with_clipboard(
                             }
                             _ => {}
                         }
+                        if changed {
+                            crate::scene::control::emit_edit_changed(out, fid, editor_kind, e);
+                        }
                     }
                     if !routed && ke.key_code == KEY_ESCAPE {
                         focus_node(scene, None, out);
                         routed = true;
                     }
-                    if changed {
-                        crate::scene::control::emit_value_changed(out, fid);
-                    }
                     if routed {
                         continue;
                     }
                 }
-                let is_open_dropdown = matches!(
-                    scene.controls.get(fid),
-                    Some(ControlState::Dropdown { open: true, .. })
-                );
-                if ke.is_down
-                    && is_open_dropdown
+                if kind == Some(NodeKind::Dropdown)
                     && crate::scene::control::on_dropdown_key(scene, fid, ke.key_code, out)
                 {
                     continue;
@@ -484,6 +569,34 @@ pub(crate) fn process_keys_with_clipboard(
                     modifiers: ke.modifiers,
                 },
             ));
+            if scene
+                .get(n)
+                .is_some_and(|node| node.kind == NodeKind::Button)
+                && crate::scene::stacking::on_screen(scene, n)
+            {
+                let activate = match (ke.key_code, ke.is_down) {
+                    (KEY_RETURN, true) => true,
+                    (KEY_SPACE, true) => {
+                        scene.space_pressed_button = Some(n);
+                        false
+                    }
+                    (KEY_SPACE, false) => scene.space_pressed_button.take() == Some(n),
+                    _ => false,
+                };
+                if activate {
+                    out.push(UiEvent::new(
+                        n,
+                        Signal::Pointer(
+                            crate::event::Gesture::Click,
+                            crate::event::PointerSample {
+                                contact: -1,
+                                ..Default::default()
+                            },
+                        ),
+                    ));
+                    crate::scene::dialog::activate(scene, n, out);
+                }
+            }
         }
     }
 }
@@ -494,6 +607,9 @@ pub(crate) fn process_text_input(scene: &mut Scene, codepoints: &[u32], out: &mu
     let Some(node) = scene.focused_node else {
         return;
     };
+    if activation_disabled(scene, node) {
+        return;
+    }
     let Some((kind, edit)) = scene
         .controls
         .get_mut(node)
@@ -510,6 +626,6 @@ pub(crate) fn process_text_input(scene: &mut Scene, codepoints: &[u32], out: &mu
         .filter_map(char::from_u32)
         .collect();
     if crate::scene::control::insert_text(edit, kind, &text) {
-        crate::scene::control::emit_value_changed(out, node);
+        crate::scene::control::emit_edit_changed(out, node, kind, edit);
     }
 }

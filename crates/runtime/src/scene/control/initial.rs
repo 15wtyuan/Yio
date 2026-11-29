@@ -3,7 +3,7 @@ use crate::scene::node::{ControlState, EditState};
 
 impl From<&EditInit> for EditState {
     fn from(init: &EditInit) -> Self {
-        Self::from_init(
+        Self::with_limit(
             init.value.clone(),
             init.placeholder.clone(),
             init.max_length,

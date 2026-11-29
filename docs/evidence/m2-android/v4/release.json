@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "b721afb80cad00d75094400ed79ae691151f1aba",
+  "artifact": "Yio-Museum-0.2.0-4-android.apk",
+  "sizeBytes": 194882879,
+  "sha256": "862a47ab9a3e474b08e8feddbb9e4a490ba360e1e82c5b0061c447f32c4a0983",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 4,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "signing": {
+    "purpose": "local acceptance key",
+    "signatureSchemes": [
+      "v2"
+    ],
+    "certificateSha256": [
+      "4e248f7c596fbb3973e194d7ba7ba57550416a3753c2bcdc6e87a1d53649d264"
+    ]
+  },
+  "zipAlignmentBytes": 16384,
+  "abis": {
+    "arm64-v8a": {
+      "nativeLibraries": 13,
+      "minimumLoadAlignmentBytes": 16384,
+      "yioSha256": {
+        "libyio_ffi_c.so": "dc5f152391c204f178048b2b95ff143e2f7de2f0c3745fd8a5c86bef57e21f9b",
+        "libyio_godot.so": "7d0cb873ac1a130c3452f3c984280b24892eb480f1404899a5ecb4ee43d5228e"
+      }
+    },
+    "x86_64": {
+      "nativeLibraries": 13,
+      "minimumLoadAlignmentBytes": 16384,
+      "yioSha256": {
+        "libyio_ffi_c.so": "6fe2e05fa3e308f537aca96540ff1ac73e8ab52ef6cd90f61d4b75a379734702",
+        "libyio_godot.so": "5b9921a87e2907b0dc18201c42a88215e7965a1f0690ead64ab166d27deb4933"
+      }
+    }
+  },
+  "uiPackageSha256": {
+    "museum": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6"
+  }
+}

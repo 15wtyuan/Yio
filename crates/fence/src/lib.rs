@@ -1,4 +1,5 @@
 pub mod annotate;
+pub mod clip_check;
 pub mod component_scope_check;
 pub mod consistency_check;
 pub mod control_css_check;
@@ -19,6 +20,8 @@ mod selector;
 pub mod snap_check;
 mod static_display;
 pub mod structural;
+mod text_paint_check;
+mod transition_vars;
 pub mod tree_builder;
 pub mod value_check;
 pub mod var_check;

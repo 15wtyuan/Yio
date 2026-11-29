@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>C02 · 模板克隆与节点生命周期</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.rack { display:flex; flex-direction:column; gap:4px; min-height:110px; }
+.clone { display:flex; flex-direction:row; align-items:center; gap:12px; height:32px; }
+.pick { display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:84px; height:32px; border:4px solid #506b60; background-color:#80b6a0; color:#21342a; }
+.clone:nth-child(even) .pick { border-left:4px solid #70aed4; }
+.pick:hover { border-top:4px solid #f4bd54; }
+.clone.selected .pick { background-color:#f4bd54; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">组件与动态数据  /  C02</span></div>
+    <div class="intro"><div class="heading">模板克隆与节点生命周期</div><div class="caption">从一个行模板生成独立实例，增删后观察顺序和事件</div></div>
+    <div class="work">
+      <div class="work-label">生成两行，点击行内的“选择”，然后移除第一行并继续生成。</div>
+      <template id="blueprint"><div role="listitem" class="clone"><button id="pick" class="pick">选择</button><span id="serial">编号</span></div></template>
+      <div id="rack" class="rack"></div><span id="order">无实例</span><span id="readout">点击 0</span>
+    </div>
+    <div class="controls"><button class="action" id="clone-row">生成一行</button><button class="link" id="remove-row">移除首行</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>偶数行按钮的左边为蓝色。鼠标移到按钮上时，顶边变金色。移除首行后，旧第二行编号不变，左边恢复深绿，悬停和点击仍然有效。</div><div class="source">ui/museum/C02.html</div></div>
+  </div>
+</body></html>

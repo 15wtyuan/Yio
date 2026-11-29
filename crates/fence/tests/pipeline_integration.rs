@@ -157,3 +157,28 @@ fn inline_bad_gradient_reported() {
         "inline conic-gradient 应报 FenceBadCssValue"
     );
 }
+#[test]
+fn document_wrappers_cannot_hide_styles_or_selectors_from_the_game() {
+    let html = "<html lang='zh'><body class='theme' style='color:#fff'><div></div></body></html>";
+    let parsed = parse_template(html, "screen.html");
+    let attrs: Vec<_> = parsed
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.code == DiagnosticCode::FenceUnknownAttr)
+        .collect();
+    assert_eq!(attrs.len(), 2);
+    assert!(attrs
+        .iter()
+        .all(|diagnostic| diagnostic.location.file == "screen.html"));
+    for selector in ["BODY", "html.theme > div", "body .item"] {
+        let source = format!("<style>{selector}{{color:#fff}}</style><div></div>");
+        let parsed = parse_template(&source, "screen.html");
+        assert!(parsed.diagnostics.iter().any(|diagnostic| diagnostic.code
+            == DiagnosticCode::FenceBadCssValue
+            && diagnostic.message.contains("document wrapper")));
+    }
+    let allowed = "<html lang='zh'><body><style>.theme{color:#fff}</style><div class='theme'></div></body></html>";
+    assert!(parse_template(allowed, "screen.html")
+        .diagnostics
+        .is_empty());
+}

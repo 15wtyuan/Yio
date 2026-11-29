@@ -1,7 +1,7 @@
 use crate::ir::{IrElement, IrNodeId, IrTree};
-use yio_core::style::dynamic::{AttrOp, Combinator, Compound, DynamicRule, ParsedSelector};
+use yio_core::style::dynamic::{Combinator, Compound, DynamicRule, ParsedSelector};
 
-const MUTABLE_ATTRIBUTES: &[&str] = &[
+pub(crate) const MUTABLE_ATTRIBUTES: &[&str] = &[
     "aria-checked",
     "aria-expanded",
     "aria-selected",
@@ -9,7 +9,13 @@ const MUTABLE_ATTRIBUTES: &[&str] = &[
     "aria-pressed",
     "aria-valuenow",
     "aria-activedescendant",
+    "class",
+    "disabled",
+    "draggable",
     "hidden",
+    "aria-modal",
+    "data-open-dialog",
+    "data-close-dialog",
     "tabindex",
 ];
 
@@ -47,12 +53,12 @@ pub(crate) fn compound_matches_element(c: &Compound, el: &IrElement) -> bool {
             .as_ref()
             .is_none_or(|id| attr("id") == Some(id.as_str()))
         && c.classes.iter().all(|class| {
-            attr("class").is_some_and(|value| value.split_whitespace().any(|word| word == class))
+            attr("class")
+                .is_some_and(|value| value.split_ascii_whitespace().any(|word| word == class))
         })
-        && c.attrs.iter().all(|test| match test.op {
-            AttrOp::Exists => attr(&test.name).is_some(),
-            AttrOp::Eq => attr(&test.name) == Some(test.value.as_deref().unwrap_or("")),
-        })
+        && c.attrs
+            .iter()
+            .all(|test| test.matches_value(attr(&test.name)))
 }
 
 /// 检查标签、属性和祖先关系。控件外观可以来自状态规则，固定布局只接受无条件规则。
@@ -61,7 +67,16 @@ pub(crate) fn selector_matches_node(
     tree: &IrTree,
     index: usize,
 ) -> bool {
-    fn matches(tree: &IrTree, id: IrNodeId, chain: &[Compound]) -> bool {
+    selector_matches_in_scope(selector, tree, index, None)
+}
+
+pub(crate) fn selector_matches_in_scope(
+    selector: &ParsedSelector,
+    tree: &IrTree,
+    index: usize,
+    scope: Option<usize>,
+) -> bool {
+    fn matches(tree: &IrTree, id: IrNodeId, chain: &[Compound], scope: Option<usize>) -> bool {
         let Some((current, prefix)) = chain.split_last() else {
             return false;
         };
@@ -74,12 +89,12 @@ pub(crate) fn selector_matches_node(
         if prefix.is_empty() {
             return true;
         }
-        let parent = tree.nodes[id.0].parent;
+        let parent = |id: IrNodeId| tree.nodes[id.0].parent.filter(|_| Some(id.0) != scope);
         match current.combinator {
-            Combinator::Child => parent.is_some_and(|p| matches(tree, p, prefix)),
-            Combinator::Descendant => std::iter::successors(parent, |p| tree.nodes[p.0].parent)
-                .any(|p| matches(tree, p, prefix)),
+            Combinator::Child => parent(id).is_some_and(|p| matches(tree, p, prefix, scope)),
+            Combinator::Descendant => std::iter::successors(parent(id), |p| parent(*p))
+                .any(|p| matches(tree, p, prefix, scope)),
         }
     }
-    matches(tree, IrNodeId(index), &selector.compound)
+    matches(tree, IrNodeId(index), &selector.compound, scope)
 }

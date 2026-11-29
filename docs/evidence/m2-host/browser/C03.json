@@ -1,0 +1,87 @@
+{
+  "engine": "158.0.8127.37",
+  "observed": [
+    {
+      "state": "initial",
+      "screenshot": "C03-00-initial.png",
+      "first": "0",
+      "label": "[0] 记录 00000 / v1",
+      "picked": false,
+      "pool": "实例 6 / 复用 0",
+      "visibleNodes": 6,
+      "selection": "选中 · 无",
+      "total": "数据 10000"
+    },
+    {
+      "state": "pick",
+      "screenshot": "C03-01-pick.png",
+      "first": "0",
+      "label": "[0] 记录 00000 / v1",
+      "picked": true,
+      "pool": "实例 6 / 复用 0",
+      "visibleNodes": 6,
+      "selection": "选中 · 00000",
+      "total": "数据 10000"
+    },
+    {
+      "state": "list-jump",
+      "screenshot": "C03-02-list-jump.png",
+      "first": "8000",
+      "label": "[8000] 记录 08000 / v1",
+      "picked": false,
+      "pool": "实例 6 / 复用 6",
+      "visibleNodes": 6,
+      "selection": "选中 · 00000",
+      "total": "数据 10000"
+    },
+    {
+      "state": "list-home",
+      "screenshot": "C03-03-list-home.png",
+      "first": "0",
+      "label": "[0] 记录 00000 / v1",
+      "picked": true,
+      "pool": "实例 6 / 复用 12",
+      "visibleNodes": 6,
+      "selection": "选中 · 00000",
+      "total": "数据 10000"
+    },
+    {
+      "state": "list-insert",
+      "screenshot": "C03-04-list-insert.png",
+      "first": "0",
+      "label": "[0] 记录 10000 / v1",
+      "picked": false,
+      "pool": "实例 6 / 复用 18",
+      "visibleNodes": 6,
+      "selection": "选中 · 00000",
+      "total": "数据 10001"
+    },
+    {
+      "state": "list-update",
+      "screenshot": "C03-05-list-update.png",
+      "first": "0",
+      "label": "[0] 记录 10000 / v2",
+      "picked": false,
+      "pool": "实例 6 / 复用 18",
+      "visibleNodes": 6,
+      "selection": "选中 · 00000",
+      "total": "数据 10001"
+    },
+    {
+      "state": "list-delete",
+      "screenshot": "C03-06-list-delete.png",
+      "first": "0",
+      "label": "[0] 记录 00000 / v1",
+      "picked": true,
+      "pool": "实例 6 / 复用 24",
+      "visibleNodes": 6,
+      "selection": "选中 · 00000",
+      "total": "数据 10000"
+    },
+    {
+      "state": "pool-returned",
+      "screenshot": "C03-07-pool-returned.png",
+      "pool": "实例 6 / 复用 36"
+    }
+  ]
+}

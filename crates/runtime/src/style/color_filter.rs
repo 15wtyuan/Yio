@@ -1,8 +1,139 @@
-//! CSS 滤镜使用行主序 4×5 RGBA 矩阵，末列为颜色偏移。算法源自 FairyGUI ColorFilter。
+//! 按 CSS Filter Effects 的函数顺序插值，再生成绘制用的 4×5 RGBA 矩阵。
 
-const LUMA_R: f32 = 0.299;
-const LUMA_G: f32 = 0.587;
-const LUMA_B: f32 = 0.114;
+use serde::{Deserialize, Serialize};
+
+const LUMA_R: f32 = 0.2126;
+const LUMA_G: f32 = 0.7152;
+const LUMA_B: f32 = 0.0722;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+enum Function {
+    Grayscale,
+    Brightness,
+    Contrast,
+    Saturate,
+    HueRotate,
+    Invert,
+    Sepia,
+}
+
+impl Function {
+    fn identity(self) -> f32 {
+        match self {
+            Self::Brightness | Self::Contrast | Self::Saturate => 1.0,
+            _ => 0.0,
+        }
+    }
+
+    fn matrix(self, value: f32) -> [f32; 20] {
+        let mix = |end: [f32; 20]| {
+            std::array::from_fn(|i| IDENTITY[i] + value.clamp(0.0, 1.0) * (end[i] - IDENTITY[i]))
+        };
+        match self {
+            Self::Grayscale => mix(grayscale()),
+            Self::Brightness => brightness(value.max(0.0)),
+            Self::Contrast => contrast(value.max(0.0)),
+            Self::Saturate => saturate(value.max(0.0)),
+            Self::HueRotate => hue_rotate(value),
+            Self::Invert => mix(invert()),
+            Self::Sepia => mix(sepia()),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FilterList(Vec<(Function, f32)>);
+
+impl FilterList {
+    pub fn parse(value: &str) -> Option<Self> {
+        let mut rest = value.trim();
+        if rest.eq_ignore_ascii_case("none") {
+            return Some(Self::default());
+        }
+        if rest.is_empty() {
+            return None;
+        }
+        let mut ops = Vec::new();
+        while !rest.is_empty() {
+            let (name, tail) = rest.split_once('(')?;
+            let (raw, after) = tail.split_once(')')?;
+            let arg = raw.trim();
+            let function = match name {
+                "grayscale" => Function::Grayscale,
+                "brightness" => Function::Brightness,
+                "contrast" => Function::Contrast,
+                "saturate" => Function::Saturate,
+                "hue-rotate" => Function::HueRotate,
+                "invert" => Function::Invert,
+                "sepia" => Function::Sepia,
+                _ => return None,
+            };
+            let amount = if function == Function::HueRotate {
+                if arg.is_empty() || arg == "0" {
+                    0.0
+                } else {
+                    let (number, factor) = [
+                        ("deg", 1.0),
+                        ("grad", 0.9),
+                        ("rad", 180.0 / std::f32::consts::PI),
+                        ("turn", 360.0),
+                    ]
+                    .into_iter()
+                    .find_map(|(unit, m)| arg.strip_suffix(unit).map(|n| (n, m)))?;
+                    number.parse::<f32>().ok()? * factor
+                }
+            } else if arg.is_empty() {
+                1.0
+            } else {
+                let (n, factor) = arg.strip_suffix('%').map_or((arg, 1.0), |n| (n, 0.01));
+                let n = n.parse::<f32>().ok()? * factor;
+                if n < 0.0 {
+                    return None;
+                }
+                n
+            };
+            if !amount.is_finite() {
+                return None;
+            }
+            ops.push((function, amount));
+            rest = after.trim_start();
+        }
+        Some(Self(ops))
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    #[cfg(test)]
+    pub fn matrix(&self) -> [f32; 20] {
+        self.matrices()
+            .fold(IDENTITY, |matrix, op| concat(&op, &matrix))
+    }
+    pub fn matrices(&self) -> impl Iterator<Item = [f32; 20]> + '_ {
+        self.0
+            .iter()
+            .map(|(function, amount)| function.matrix(*amount))
+    }
+
+    pub fn compatible(&self, other: &Self) -> bool {
+        self.0.iter().zip(&other.0).all(|(a, b)| a.0 == b.0)
+    }
+
+    pub fn interpolate(&self, other: &Self, t: f32) -> Self {
+        let ops = (0..self.0.len().max(other.0.len()))
+            .map(|i| {
+                let start = self.0.get(i);
+                let end = other.0.get(i);
+                let function = start.or(end).unwrap().0;
+                let a = start.map_or(function.identity(), |op| op.1);
+                let b = end.map_or(function.identity(), |op| op.1);
+                (function, a + (b - a) * t)
+            })
+            .collect();
+        Self(ops)
+    }
+}
 
 /// 不改变输入颜色的矩阵。
 pub const IDENTITY: [f32; 20] = [
@@ -49,7 +180,7 @@ pub fn brightness(n: f32) -> [f32; 20] {
 
 pub fn contrast(n: f32) -> [f32; 20] {
     let s = n;
-    let o = 128.0 / 255.0 * (1.0 - s);
+    let o = 0.5 * (1.0 - s);
     let mut m = IDENTITY;
     m[0] = s;
     m[6] = s;
@@ -137,13 +268,13 @@ mod tests {
     }
 
     #[test]
-    fn grayscale_matches_fgui_saturation_neg1() {
+    fn grayscale_uses_srgb_luminance() {
         let m = grayscale();
-        assert!((m[0] - 0.299).abs() < 1e-4, "grayscale[0]=LUMA_R");
-        assert!((m[1] - 0.587).abs() < 1e-4, "grayscale[1]=LUMA_G");
-        assert!((m[2] - 0.114).abs() < 1e-4, "grayscale[2]=LUMA_B");
-        assert!((m[5] - 0.299).abs() < 1e-4);
-        assert!((m[10] - 0.299).abs() < 1e-4);
+        assert!((m[0] - 0.2126).abs() < 1e-4, "grayscale[0]=LUMA_R");
+        assert!((m[1] - 0.7152).abs() < 1e-4, "grayscale[1]=LUMA_G");
+        assert!((m[2] - 0.0722).abs() < 1e-4, "grayscale[2]=LUMA_B");
+        assert!((m[5] - 0.2126).abs() < 1e-4);
+        assert!((m[10] - 0.2126).abs() < 1e-4);
         assert_eq!(m[18], 1.0);
     }
 

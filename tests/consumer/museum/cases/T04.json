@@ -1,0 +1,5 @@
+[
+  {"click":"reset","checks":[{"id":"double-shadow","ink":{"paint":"two-shadows"}}]},
+  {"click":"toggle-cleared","checks":[{"id":"plain","ink":{}},{"id":"double-shadow","ink":{"same":"plain"}},{"id":"stroke","ink":{"same":"plain"}},{"id":"glow","ink":{"same":"plain"}}]},
+  {"click":"variant","checks":[{"id":"gradient","ink":{"paint":"gradient-box"}},{"id":"solid","at":[3,3],"color":"00645e"}]}
+]

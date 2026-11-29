@@ -1,0 +1,5 @@
+[
+  {"checks":[{"id":"natural","size":[160,80]},{"id":"width-only","size":[112,56]},{"id":"height-only","size":[72,36]},{"id":"both","size":[111,83]},{"id":"inline","size":[84,44]},{"id":"inline-line","at":[76,12],"color":"ef896b"},{"id":"inline-line","at":[95,12],"color":"f4bd54"},{"id":"inline-line","at":[115,12],"color":"70aed4"}]},
+  {"click":"variant","checks":[{"id":"both","size":[64,32]},{"id":"inline","size":[84,42]},{"id":"width-only","size":[112,56]}]},
+  {"click":"variant","checks":[{"id":"both","size":[111,83]},{"id":"inline","size":[84,44]}]}
+]

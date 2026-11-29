@@ -1,10 +1,9 @@
 use crate::annotate::annotate;
 use crate::consistency_check::check_consistency;
 use crate::css_resolve::resolve_inline_styles_with_diags;
-use crate::css_rules::{parse_style_block_named, KeyframesRule};
+use crate::css_rules::{parse_template_sheet, KeyframesRule};
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::fence_gate::run_fence_gate;
-use crate::inline_context_check;
 use crate::ir::{IrNodeKind, IrTree};
 use crate::rich_text_classify;
 use crate::structural::run_structural;
@@ -48,11 +47,30 @@ pub fn parse_template_with_css(
 
     let mut dynamic_rules = Vec::new();
     let mut keyframes = Vec::new();
+    let mut vars = Vec::new();
+    for (idx, style) in styles.iter().enumerate() {
+        if let Some(d) = style
+            .deferred_inline
+            .iter()
+            .rev()
+            .find(|d| d.prop == "transition")
+            .filter(|d| crate::var_check::value_has_var(&d.value))
+        {
+            vars.push((
+                d.value.clone(),
+                line_map.source_location(tree.nodes[idx].span.start, file.to_owned()),
+            ));
+        }
+    }
     for sheet in raw.stylesheets {
         let (mut rules, frames, errors) = match sheet {
             crate::tree_builder::StyleSource::Embedded(span) => {
+                let start = vars.len();
                 let (rules, frames, mut errors) =
-                    parse_style_block_named(&html[span.start..span.end], file);
+                    parse_template_sheet(&html[span.start..span.end], file, &mut vars);
+                for (_, loc) in &mut vars[start..] {
+                    *loc = line_map.source_location(span.start + loc.offset, file.to_owned());
+                }
                 for error in &mut errors {
                     error.location = line_map
                         .source_location(span.start + error.location.offset, file.to_owned());
@@ -67,7 +85,7 @@ pub fn parse_template_with_css(
                         line_map.source_location(span.start, file.to_owned())));
                     continue;
                 };
-                let (mut rules, frames, errors) = parse_style_block_named(&css, &css_rel);
+                let (mut rules, frames, errors) = parse_template_sheet(&css, &css_rel, &mut vars);
                 rewrite_bg_urls_to_html_base(&mut rules, &css_rel, file);
                 (rules, frames, errors)
             }
@@ -77,6 +95,14 @@ pub fn parse_template_with_css(
         diagnostics.extend(errors);
     }
 
+    let expansions = crate::transition_vars::check(
+        vars,
+        dynamic_rules
+            .iter()
+            .flat_map(|r| &r.declarations)
+            .chain(styles.iter().flat_map(|s| &s.deferred_inline)),
+        &mut diagnostics,
+    );
     let struct_diags = run_structural(&tree, file, &line_map);
     diagnostics.extend(struct_diags);
 
@@ -85,15 +111,8 @@ pub fn parse_template_with_css(
     // 链接与行内尺寸检查都依赖富文本分类结果。
     let display = crate::static_display::resolve(&tree, &styles, &dynamic_rules);
     let (rich_text_blocks, rich_diags) =
-        rich_text_classify::classify_with_display(&tree, &display, file, &line_map);
+        rich_text_classify::check_layout(&tree, &display, file, &line_map);
     diagnostics.extend(rich_diags);
-    diagnostics.extend(crate::rich_text_classify::check_links(
-        &tree,
-        &rich_text_blocks,
-        &display,
-        file,
-        &line_map,
-    ));
     crate::rich_text_classify::warn_inline_sizing(
         &tree,
         &rich_text_blocks,
@@ -103,14 +122,6 @@ pub fn parse_template_with_css(
         &mut diagnostics,
     );
 
-    diagnostics.extend(inline_context_check::check_with_display(
-        &tree,
-        &display,
-        &rich_text_blocks,
-        file,
-        &line_map,
-    ));
-
     crate::projected_check::warn_projected_only_rules(
         &tree,
         &dynamic_rules,
@@ -119,7 +130,20 @@ pub fn parse_template_with_css(
         &mut diagnostics,
     );
 
-    diagnostics.extend(check_consistency(&tree, &styles, file, &line_map));
+    diagnostics.extend(crate::text_paint_check::check(
+        &tree,
+        &styles,
+        &dynamic_rules,
+        file,
+        &line_map,
+    ));
+    diagnostics.extend(check_consistency(
+        &tree,
+        &styles,
+        &dynamic_rules,
+        file,
+        &line_map,
+    ));
 
     diagnostics.extend(crate::paint_order_check::check_with_display(
         &tree,
@@ -164,6 +188,7 @@ pub fn parse_template_with_css(
             &tree,
             &styles,
             &dynamic_rules,
+            &expansions,
             file,
             &line_map,
         ),
@@ -174,7 +199,9 @@ pub fn parse_template_with_css(
     ));
 
     diagnostics.extend(
-        crate::control_structure_check::check_tabpanel_author_hidden(&tree, file, &line_map),
+        crate::control_structure_check::check_tabpanel_author_hidden(
+            &tree, &display, file, &line_map,
+        ),
     );
 
     let referenced_sprites = extract_sprites(&tree);
@@ -238,8 +265,10 @@ fn rewrite_bg_urls_to_html_base(rules: &mut [DynamicRule], css_rel: &str, html_r
     let html_dir = parent_dir(html_rel);
     for r in rules.iter_mut() {
         for d in r.declarations.iter_mut() {
-            if (d.prop == "background-image" || d.prop == "background")
-                && !d.value.trim().starts_with("linear-gradient(")
+            if matches!(
+                d.prop.as_str(),
+                "background-image" | "background" | "border-image-source"
+            ) && !d.value.trim().starts_with("linear-gradient(")
             {
                 if let Some(path) = parse_url(&d.value) {
                     let ws = lexical_join(css_dir, &path);

@@ -1,0 +1,247 @@
+{
+  "specimen": "S03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "color": "f0b43c"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "color": "f0b43c"
+        },
+        {
+          "color": "f0b43c"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "color": "f0b43c"
+        },
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "color": "f0b43c"
+        },
+        {
+          "color": "f0b43c"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "inherited",
+          "at": [
+            4,
+            4
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "local",
+          "at": [
+            4,
+            4
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "id": "fallback",
+          "at": [
+            4,
+            4
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "inherited",
+          "at": [
+            4,
+            4
+          ],
+          "color": "f0b43c"
+        },
+        {
+          "id": "local",
+          "at": [
+            4,
+            4
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "id": "fallback",
+          "at": [
+            4,
+            4
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "click": "local-override",
+      "checks": [
+        {
+          "id": "inherited",
+          "at": [
+            3,
+            3
+          ],
+          "color": "f0b43c"
+        },
+        {
+          "id": "local",
+          "at": [
+            3,
+            3
+          ],
+          "color": "f0b43c"
+        },
+        {
+          "id": "cycle",
+          "at": [
+            3,
+            3
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "fallback",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "local",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "click": "local-override",
+      "checks": [
+        {
+          "id": "local",
+          "at": [
+            3,
+            3
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "id": "inherited",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    }
+  ]
+}

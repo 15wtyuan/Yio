@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>P10 · 局部坐标与动态图形</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:row; flex-wrap:wrap; gap:14px; }
+    .item { display:flex; flex-direction:column; gap:4px; }
+    .item span { position:relative; z-index:0; }
+    .well { position:relative; display:flex; width:132px; height:80px; }
+    .base { position:absolute; left:0; top:0; width:132px; height:80px; background-color:#364b59; }
+    .ink { position:absolute; left:0; top:0; width:116px; height:80px; background-color:#80b6a0; }
+    .rotor { position:absolute; display:flex; left:34px; top:16px; width:48px; height:48px; pointer-events:none; }
+    .triangle { width:48px; height:48px; background-color:#80b6a0; clip-path:polygon(0px 0px,48px 0px,0px 48px); pointer-events:auto; }
+    .variant .rotor { transform:rotate(180deg); }
+    .band { top:16px; height:48px; clip-path:circle(50%); }
+    .away { overflow:hidden; clip-path:circle(38px at 124px 40px); }
+    .round { position:absolute; display:flex; left:0; top:8px; width:96px; height:64px; border-radius:20px; overflow:hidden; }
+    .round-hit { width:96px; height:64px; background-color:#80b6a0; }
+    .port { position:absolute; left:0; top:8px; width:104px; height:64px; display:flex; flex-direction:column; overflow-y:auto; border-radius:24px; background-color:#10251e; }
+    .avatar { display:flex; width:104px; height:80px; flex-shrink:0; clip-path:circle(52px at 24px 40px); }
+    .avatar img { pointer-events:none; }
+    .runtime-mask { clip-path:none; background-color:#ef896b; }
+    .variable-mask { --cut:circle(22px at 32px 40px); clip-path:var(--cut); background-color:#70aed4; }
+    .portraits { background-color:#364b59; }
+    .portrait { position:absolute; left:0; top:10px; width:60px; height:60px; clip-path:circle(50%); }
+    .square { left:68px; clip-path:none; }
+    .controls { flex-wrap:wrap; }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P10</span></div>
+  <div class="intro"><div class="heading">局部坐标与动态图形</div><div class="caption">点色块及其被裁去的角，读数显示实际接到点击的图层。</div></div>
+  <div class="work" id="sample">
+    <div class="rack">
+      <div class="item"><div class="well" id="turn"><button class="base" id="log-turn-base"></button><div class="rotor"><button class="triangle" id="log-triangle"></button></div></div><span>旋转祖先</span></div>
+      <div class="item"><div class="well" id="band"><button class="base" id="log-band-base"></button><button class="ink band" id="log-band"></button></div><span>116 × 48 · 50% 圆</span></div>
+      <div class="item"><div class="well" id="away"><button class="base" id="log-away-base"></button><button class="ink away" id="log-arc"></button></div><span>圆心在框外</span></div>
+      <div class="item"><div class="well" id="round"><button class="base" id="log-round-base"></button><div class="round"><button class="round-hit" id="log-round"></button></div></div><span>圆角窗口</span></div>
+    </div>
+    <div class="rack">
+      <div class="item"><div class="well" id="scroll"><button class="base" id="log-scroll-base"></button><div class="port" id="port"><button class="avatar" id="log-moss"><img src="../reference/moss.png" width="104" height="80" alt="苔绿色头像"></button><button class="avatar" id="log-amber"><img src="../reference/amber.png" width="104" height="80" alt="琥珀色头像"></button></div></div><span>滚动圆角窗口</span></div>
+      <div class="item"><div class="well" id="runtime"><button class="base" id="log-runtime-base"></button><button class="ink runtime-mask" id="log-rule"></button></div><span>运行时规则</span></div>
+      <div class="item"><div class="well" id="variable"><button class="base" id="log-variable-base"></button><button class="ink variable-mask" id="log-variable"></button></div><span>运行时变量</span></div>
+      <div class="item"><div class="well portraits" id="portraits"><img class="portrait" src="../reference/wide.png" alt="圆形裁剪"><img class="portrait square" src="../reference/wide.png" alt="完整方图"></div><span>同图 · 圆与方</span></div>
+    </div>
+    <span id="readout">等待点击</span>
+  </div>
+  <div class="controls"><button class="action" id="variant">旋转三角形</button><button class="link" id="change-masks">切换规则与变量</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>旋转会把可点三角从左上移到右下。滚动头像窗口可露出琥珀色，外框四角仍露出底层。最后两格可一起换形，再点一次恢复。</div></div>
+</div></body></html>

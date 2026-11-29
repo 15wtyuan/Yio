@@ -55,14 +55,8 @@ pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<UiEv
         return out;
     };
     match state {
-        ControlState::Toggle { checked } => {
-            scene
-                .controls
-                .ensure(id, ControlState::Toggle { checked: !checked });
-            out.push(UiEvent::new(id, Signal::Checked(!checked)));
-        }
-        ControlState::Radio { name, .. } => {
-            select_radio(scene, id, name, &mut out);
+        ControlState::Toggle { .. } | ControlState::Radio { .. } => {
+            activate_checked(scene, id, &mut out)
         }
         ControlState::Slider { .. } => {
             if let Some(ControlState::Slider { dragging, .. }) = scene.controls.get_mut(id) {
@@ -72,19 +66,11 @@ pub fn on_pointer_down(scene: &mut Scene, id: NodeId, pos: [f32; 2]) -> Vec<UiEv
                 set_slider_value(scene, id, v, &mut out);
             }
         }
-        // 文本布局以内容盒为原点，先将世界坐标换算到该坐标系。
         ControlState::TextField(_)
         | ControlState::TextArea(_)
         | ControlState::NumberField { .. } => {
-            if let Some(n) = scene.get(id) {
-                let lr = n.layout_rect;
-                let border_left = crate::render::resolve_lp(n.style.taffy_style.border.left);
-                let padding_left = crate::render::resolve_lp(n.style.taffy_style.padding.left);
-                let border_top = crate::render::resolve_lp(n.style.taffy_style.border.top);
-                let padding_top = crate::render::resolve_lp(n.style.taffy_style.padding.top);
-                let local_x = pos[0] - lr.x - border_left - padding_left;
-                let local_y = pos[1] - lr.y - border_top - padding_top;
-                on_text_pointer_down(scene, id, local_x, local_y);
+            if let Some((x, y)) = text_content_point(scene, id, pos) {
+                on_text_pointer_down(scene, id, x, y);
             }
         }
         ControlState::Progress { .. } => {}
@@ -152,18 +138,21 @@ pub fn on_pointer_move(
         .get(id)
         .is_some_and(|n| n.interaction.flags.contains(NodeFlags::DISABLED));
     if is_mouse && is_text && !disabled {
-        if let Some(n) = scene.get(id) {
-            let lr = n.layout_rect;
-            let border_left = crate::render::resolve_lp(n.style.taffy_style.border.left);
-            let padding_left = crate::render::resolve_lp(n.style.taffy_style.padding.left);
-            let border_top = crate::render::resolve_lp(n.style.taffy_style.border.top);
-            let padding_top = crate::render::resolve_lp(n.style.taffy_style.padding.top);
-            let local_x = pos[0] - lr.x - border_left - padding_left;
-            let local_y = pos[1] - lr.y - border_top - padding_top;
-            on_text_pointer_drag(scene, id, local_x, local_y);
+        if let Some((x, y)) = text_content_point(scene, id, pos) {
+            on_text_pointer_drag(scene, id, x, y);
         }
     }
     out
+}
+
+fn text_content_point(scene: &Scene, id: NodeId, pos: [f32; 2]) -> Option<(f32, f32)> {
+    use crate::render::resolve_lp;
+    let (x, y) = crate::hit::local_point(scene, id, (pos[0], pos[1]))?;
+    let css = &scene.get(id)?.style.taffy_style;
+    Some((
+        x - resolve_lp(css.border.left) - resolve_lp(css.padding.left),
+        y - resolve_lp(css.border.top) - resolve_lp(css.padding.top),
+    ))
 }
 
 pub fn on_pointer_up(scene: &mut Scene, id: NodeId) -> Vec<UiEvent> {
@@ -221,16 +210,17 @@ pub fn on_text_pointer_drag(scene: &mut Scene, id: NodeId, local_x: f32, local_y
 }
 
 fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) -> Option<usize> {
-    let (view_x, value) = match scene.controls.get(id) {
+    let (view_x, view_y, value) = match scene.controls.get(id) {
         Some(
             ControlState::TextField(e)
             | ControlState::TextArea(e)
             | ControlState::NumberField { edit: e, .. },
-        ) => (e.view_x, e.value.clone()),
+        ) => (e.view_x, e.view_y, e.value.clone()),
         _ => return None,
     };
     // 加上已滚出视口的部分，才得到布局中的字形位置。
     let local_x = local_x + view_x;
+    let local_y = local_y + view_y;
     let layout = scene.text_layouts[id.index()].as_ref().cloned()?;
     // 掩码字符和输入法预编辑串可能改变字节长度，命中结果须换算回原值。
     let display = {
@@ -253,25 +243,101 @@ fn text_hit_offset(scene: &mut Scene, id: NodeId, local_x: f32, local_y: f32) ->
     Some(value.floor_char_boundary(offset))
 }
 
-/// 同名单选按钮跨父节点互斥，只有刚选中的按钮发送状态变化事件。
-fn select_radio(scene: &mut Scene, id: NodeId, name: String, out: &mut Vec<UiEvent>) {
-    let others: Vec<NodeId> = scene
-        .controls
-        .iter()
-        .filter_map(|(nid, s)| match s {
-            ControlState::Radio { name: n, .. } if nid != id && n == &name => Some(nid),
-            _ => None,
-        })
-        .collect();
-    for oid in others {
-        if let Some(ControlState::Radio { checked, .. }) = scene.controls.get_mut(oid) {
-            *checked = false;
+/// 同名单选的互斥对用户操作和宿主写入都生效。
+pub fn set_checked(scene: &mut Scene, id: NodeId, value: bool) -> Option<bool> {
+    let (previous, group) = match scene.controls.get(id)? {
+        ControlState::Toggle { checked } => (*checked, None),
+        ControlState::Radio { checked, name } => (*checked, value.then(|| name.clone())),
+        _ => return None,
+    };
+    if let Some(group) = group {
+        for (other, state) in scene.controls.0.iter_mut() {
+            if *other != id {
+                if let ControlState::Radio { name, checked } = state {
+                    if *name == group {
+                        *checked = false;
+                    }
+                }
+            }
         }
     }
-    if let Some(ControlState::Radio { checked, .. }) = scene.controls.get_mut(id) {
-        *checked = true;
+    match scene.controls.get_mut(id)? {
+        ControlState::Toggle { checked } | ControlState::Radio { checked, .. } => *checked = value,
+        _ => return None,
     }
-    out.push(UiEvent::new(id, Signal::Checked(true)));
+    Some(previous != value)
+}
+
+fn activate_checked(scene: &mut Scene, id: NodeId, out: &mut Vec<UiEvent>) {
+    let value = match scene.controls.get(id) {
+        Some(ControlState::Toggle { checked }) => !checked,
+        Some(ControlState::Radio { .. }) => true,
+        _ => return,
+    };
+    if set_checked(scene, id, value) == Some(true) {
+        out.push(UiEvent::new(id, Signal::Checked(value)));
+    }
+}
+
+pub(crate) fn on_choice_key(
+    scene: &mut Scene,
+    id: NodeId,
+    key: u32,
+    down: bool,
+    out: &mut Vec<UiEvent>,
+) -> bool {
+    use crate::input::{
+        activation_disabled, focus_node, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_UP,
+    };
+    if !matches!(
+        scene.controls.get(id),
+        Some(ControlState::Toggle { .. } | ControlState::Radio { .. })
+    ) {
+        return false;
+    }
+    if key == KEY_SPACE {
+        if down {
+            scene.space_pressed_button = Some(id);
+        } else if scene.space_pressed_button.take() == Some(id) {
+            activate_checked(scene, id, out);
+        }
+        return true;
+    }
+    let Some(ControlState::Radio { name, .. }) = scene.controls.get(id) else {
+        return false;
+    };
+    if !down || !matches!(key, KEY_DOWN | KEY_UP | KEY_RIGHT | KEY_LEFT) {
+        return false;
+    }
+    let mut radios = Vec::new();
+    let mut pending: Vec<_> = scene.roots.iter().rev().copied().collect();
+    while let Some(candidate) = pending.pop() {
+        let Some(node) = scene.get(candidate) else {
+            continue;
+        };
+        if !crate::scene::stacking::screen_node(scene, node)
+            || activation_disabled(scene, candidate)
+        {
+            continue;
+        }
+        if matches!(scene.controls.get(candidate), Some(ControlState::Radio { name: group, .. }) if group == name)
+        {
+            radios.push(candidate);
+        }
+        pending.extend(node.children.iter().rev().copied());
+    }
+    if let Some(index) = radios.iter().position(|candidate| *candidate == id) {
+        let len = radios.len();
+        let offset = if matches!(key, KEY_UP | KEY_LEFT) {
+            len - 1
+        } else {
+            1
+        };
+        let next = radios[(index + offset) % len];
+        focus_node(scene, Some(next), out);
+        activate_checked(scene, next, out);
+    }
+    true
 }
 
 fn slider_pos_to_value(scene: &Scene, slider: NodeId, pos: [f32; 2]) -> Option<f32> {
@@ -307,6 +373,39 @@ fn slider_pos_to_value(scene: &Scene, slider: NodeId, pos: [f32; 2]) -> Option<f
         raw
     };
     Some(v.clamp(min, max))
+}
+
+pub(crate) fn on_slider_key(
+    scene: &mut Scene,
+    id: NodeId,
+    key: u32,
+    out: &mut Vec<UiEvent>,
+) -> bool {
+    use crate::input::{KEY_DOWN, KEY_END, KEY_HOME, KEY_LEFT, KEY_RIGHT, KEY_UP};
+    let Some(ControlState::Slider {
+        value,
+        min,
+        max,
+        step,
+        ..
+    }) = scene.controls.get(id)
+    else {
+        return false;
+    };
+    let increment = if *step > 0.0 { *step } else { 1.0 };
+    let next = match key {
+        KEY_LEFT | KEY_DOWN => *value - increment,
+        KEY_RIGHT | KEY_UP => *value + increment,
+        KEY_HOME => *min,
+        KEY_END => *max,
+        _ => return false,
+    };
+    let next = next.clamp(min.min(*max), min.max(*max));
+    if next != *value {
+        set_slider_value(scene, id, next, out);
+        out.push(UiEvent::new(id, Signal::ValueCommitted(next)));
+    }
+    true
 }
 
 fn set_slider_value(scene: &mut Scene, id: NodeId, value: f32, out: &mut Vec<UiEvent>) {

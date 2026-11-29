@@ -1,0 +1,185 @@
+id	state	family	members
+S01	keep	shell	html head body title meta style link script
+S01	keep	tag	div span
+S01	keep	global	id role
+S04	keep	global	data-* aria-*
+S02	keep	global	class style
+S02	keep	pseudo	hover active disabled focus nth-child
+S02	remove	pseudo	checked
+S02	keep	api-type	NodeComputedStyle NodeStyle ClassList StyleSheet
+S03	keep	global	--*
+L01	keep	css	width height min-width max-width min-height max-height aspect-ratio padding-top padding-right padding-bottom padding-left margin-top margin-right margin-bottom margin-left
+L06	keep	short	padding margin
+L01	keep	length-unit	px %
+L04	keep	length-unit	vw vh vmin vmax
+L04	keep	environment	safe-area-inset-top safe-area-inset-right safe-area-inset-bottom safe-area-inset-left
+L01	add	css	box-sizing
+L01	add	keyword:box-sizing	content-box border-box
+L02	keep	css	display flex-direction flex-wrap justify-content align-items align-content align-self flex-grow flex-shrink flex-basis gap row-gap column-gap order
+L02	keep	short	flex
+L02	keep	keyword:display	block flex none inline
+L02	keep	keyword:flex-direction	row row-reverse column column-reverse
+L02	keep	keyword:flex-wrap	nowrap wrap
+L02	keep	keyword:justify-content	flex-start center flex-end space-between space-around space-evenly
+L02	keep	keyword:align-items	flex-start center flex-end stretch baseline
+L07	keep	keyword:align-content	flex-start center flex-end stretch space-between space-around space-evenly
+L02	keep	keyword:align-self	auto flex-start center flex-end stretch baseline
+L03	keep	css	position top right bottom left z-index
+L08	keep	short	inset
+L03	keep	keyword:position	absolute relative static
+L03	keep	api-type	AbsolutePanel NodeGeometry
+L04	keep	host	LayoutSize LayoutTransform SafeViewportRect ToDesign ToViewport SetSafeInsets UseDisplaySafeArea SetAdaptMode
+L05	keep	css	overflow-x overflow-y scroll-snap-type scroll-snap-align
+L05	keep	short	overflow
+L05	keep	keyword:scroll-snap-align	none start center end
+L05	keep	event	ScrollChanged PageChanged
+P01	keep	css	background-color background-image
+P01	keep	short	background
+P01	keep	gradient	linear-gradient radial-gradient
+P06	keep	radial-extent	closest-side farthest-side closest-corner farthest-corner
+P05	keep	shape	circle polygon
+P02	keep	tag	img
+P02	keep	attr	img:src img:alt
+P07	keep	attr	img:width img:height
+P02	keep	css	background-size background-repeat
+P02	keep	keyword:background-size	100% cover contain
+P02	add	keyword:background-size	auto "100% 100%"
+P02	remove	keyword:background-size	stretch
+P02	keep	keyword:background-repeat	repeat no-repeat repeat-x repeat-y
+P02	keep	api-type	Image
+P02	add	css	object-fit
+P02	add	keyword:object-fit	fill contain cover
+P03	keep	css	border-style border-color border-radius box-shadow
+P03	keep	short	border border-width border-top border-right border-bottom border-left
+P03	keep	keyword:border-style	none solid dashed
+P03	remove	keyword:border-style	dotted double
+P04	keep	css	border-image-slice
+P04	add	css	border-image-source
+P05	keep	css	clip-path
+T01	keep	css	color font-family font-size font-weight line-height letter-spacing text-align
+T01	keep	keyword:text-align	left center right
+T01	keep	api-type	TextMetrics TextNode TextElement
+T02	keep	css	white-space overflow-wrap word-break text-wrap
+T02	keep	keyword:white-space	normal nowrap pre pre-wrap pre-line
+T02	keep	keyword:overflow-wrap	normal break-word
+T02	keep	keyword:word-break	normal break-all keep-all
+T02	keep	keyword:text-wrap	nowrap
+T02	add	keyword:text-wrap	wrap
+T02	remove	keyword:text-wrap	normal
+T02	add	diagnostic	FenceBreakOutsideRich
+T02	add	tag	br
+T02	add	css	text-overflow
+T02	add	keyword:text-overflow	clip ellipsis
+T03	keep	tag	a
+T03	keep	attr	a:href
+T03	keep	api-type	Link
+T04	keep	css	text-decoration text-shadow -webkit-text-stroke font-effect background-clip -webkit-background-clip
+T04	keep	keyword:text-decoration	none underline
+T04	keep	keyword:background-clip	border-box text
+T04	remove	keyword:background-clip	padding-box content-box
+T04	keep	keyword:-webkit-background-clip	border-box text
+T04	remove	keyword:-webkit-background-clip	padding-box content-box
+I01	keep	tag	button
+I01	keep	attr	button:disabled
+I01	keep	global	hidden tabindex
+I01	keep	css	pointer-events
+I08	keep	css	cursor
+I01	keep	control-attr	aria-disabled aria-pressed
+I01	keep	keyword:pointer-events	auto none
+I08	keep	keyword:cursor	auto default none pointer
+I01	keep	event	Click FocusIn FocusOut KeyDown KeyUp RollOver RollOut
+I01	keep	api-type	Button
+I02	add	tag	input textarea
+I02	remove	role	textbox
+I02	add	attr	input:type input:value input:placeholder input:readonly input:maxlength input:disabled textarea:placeholder textarea:readonly textarea:maxlength textarea:disabled
+I02	add	attr-value	input:type=text
+I02	keep	global	type
+I02	keep	css	caret-color selection-background selection-color placeholder-color -webkit-text-security resize
+I02	keep	keyword:resize	none
+I02	remove	keyword:resize	both horizontal vertical
+I09	keep	keyword:-webkit-text-security	none disc circle square
+I02	keep	api-type	TextField TextArea
+I02	keep	event	Submitted ChangeCommitted
+I02	keep	host	SetImePreedit
+I03	keep	role	slider spinbutton progressbar
+I03	keep	control-attr	aria-valuenow aria-valuemax aria-valuemin data-step data-slot aria-placeholder aria-readonly data-maxlength
+I03	keep	child	slider:data-slot=thumb progressbar:data-slot=fill
+I03	keep	api-type	Slider NumberField ProgressBar
+I03	keep	event	ValueChanged
+I04	keep	role	switch radio combobox listbox option
+I04	keep	control-attr	data-name aria-checked aria-activedescendant
+I04	keep	child	combobox:role=listbox combobox:data-slot=value listbox:role=option
+I04	keep	attr	OptionItem:value
+I04	keep	api-type	Toggle RadioButton Dropdown OptionItem
+I04	keep	event	CheckedChanged
+I05	keep	role	tablist tab tabpanel tree treeitem
+I05	keep	control-attr	aria-selected aria-expanded aria-controls aria-labelledby data-activation
+I05	keep	child	tablist:role=tab tree:role=treeitem
+I05	keep	api-type	TabList Tab Tree TreeItem TreeSelectionChangedEvent ExpandChangedEvent
+I05	keep	event	ExpandChanged SelectionChanged
+I06	keep	global	draggable
+I06	keep	attr-value	draggable=true draggable=false
+I06	keep	event	Down Up Move DragStart DragMove DragEnd LongPress
+I07	keep	role	dialog
+I07	keep	control-attr	aria-modal data-open-dialog data-close-dialog
+A01	keep	css	transform
+A05	keep	css	transform-origin
+A01	keep	transform	translate translateX translateY rotate scale scaleX scaleY
+A01	keep	api-type	NodeTransform
+A02	keep	css	transition
+A02	keep	transition	background-color color opacity transform width height flex-grow box-shadow
+A02	keep	event	TransitionEnd TransitionSnap TweenComplete
+A02	keep	api-type	TweenBuilder
+A02	keep	ease	quad-in quad-out quad-in-out cubic-in cubic-out cubic-in-out
+A03	keep	css	animation animation-name animation-duration animation-timing-function animation-delay animation-iteration-count animation-direction animation-fill-mode animation-play-state
+A03	keep	ease	linear ease ease-in ease-out ease-in-out step-start step-end ease-in-back ease-out-back ease-in-out-back ease-in-elastic ease-out-elastic ease-in-out-elastic ease-in-bounce ease-out-bounce ease-in-out-bounce
+A03	keep	event	AnimationStart AnimationIteration AnimationEnd AnimationKey AnimationHook
+A09	keep	api-type	AnimationHandle
+A04	keep	css	opacity filter
+A04	keep	transition	filter
+A04	keep	filter	grayscale brightness contrast saturate hue-rotate invert sepia
+C01	keep	tag	template slot
+C01	keep	global	slot part
+C01	keep	attr	slot:name
+C01	keep	api-type	UITemplate CustomElement Slot
+C02	keep	api-type	Node Container
+C03	keep	role	list listitem
+C03	keep	child	list:role=listitem
+C03	keep	api-type	ListView ListItem
+H01	keep	host	Host Backend BundlesRoot DiagnosticReadouts _Ready _Process _Input _Notification _ExitTree Instantiate StageOrder AcceptsInput
+H01	keep	api-type	UIContext UIPackage
+H02	keep	host	WorldBindingCount BindNativeScene MountInWorld FollowWorld
+H03	keep	host	ShaderBindingCount BindCanvasShader
+H03	keep	api-type	GodotCanvasShader
+H03	keep	api-member	GodotCanvasShader.Material GodotCanvasShader.Dispose
+E01	keep	diagnostic	FenceUnknownTag FenceUnknownAttr FenceUnknownCssProp FenceBadCssValue FenceBadAttrValue DuplicateId UnclosedTag InvalidContentModel UnregisteredCustomElement InvalidAriaRelation TokenizerError FenceInlineElementInBlockContext FenceMixedInlineBlock FenceSlotInInlineContext FenceBorderWithoutStyle FenceCustomPropCycle FenceControlWithoutCss FenceControlChildWithoutCss FenceControlStructureCss FenceMissingControlChild FenceUnknownRole FenceStylesheetNotFound FenceDisplayInline FenceLayoutTransitionEndpoint FenceTransitionUnsupportedProp FenceInlineSizing FencePageRuleProjectedOnly FenceSliderThumbPositioned FenceComponentRuleOutOfScope FenceTabpanelHiddenByAuthor FenceLinkHrefRequired FenceLinkOutsideRich FenceLinkInvalidChild FenceZIndexOnStatic FenceMixedPaintOrder FenceClipPathScrollCombo FenceClipChainTooDeep FenceSnapNoEffect
+E02	keep	host	ReadTextFile ReadBytesFile
+E01	keep	pack-diagnostic	DuplicateComponentName ComponentNameRequiresHyphen ComponentMultipleRoots ComponentKeyframesNameCollision FontFileMissing SpriteMissingFromAtlas SpriteAtlasConflict AtlasImageOverflow PackError ConfigInvalid PreviewDataFillWithoutSim
+E02	keep	cli	atlas atlas/list atlas/set atlas/remove font font/list font/set font/remove
+E03	keep	cli	help verify version init package package/set package/remove scaffold upgrade new list show design check build preview
+A01	keep	api-member	Node.Transform NodeTransform.Origin NodeTransform.Position NodeTransform.Rotation NodeTransform.Scale
+A02	keep	api-member	Node.Tween TweenBuilder.Delay TweenBuilder.Duration TweenBuilder.Ease TweenBuilder.EaseBezier TweenBuilder.From TweenBuilder.FromPct TweenBuilder.FromPx TweenBuilder.FromShadow TweenBuilder.FromVw TweenBuilder.OnComplete TweenBuilder.Repeat TweenBuilder.Start TweenBuilder.Tag TweenBuilder.To TweenBuilder.ToPct TweenBuilder.ToPx TweenBuilder.ToShadow TweenBuilder.ToVw
+A03	keep	api-member	AnimationHandle.IsPlaying AnimationHandle.Name AnimationHandle.OnEnd AnimationHandle.OnHook AnimationHandle.OnKey AnimationHandle.OnStart AnimationHandle.Pause AnimationHandle.Resume AnimationHandle.Stop AnimationHandle.Time Container.RestartAnimations Node.Play
+A04	keep	api-member	NodeStyle.Opacity
+C01	keep	api-member	Container.GetTemplate CustomElement.Tag UIContext.RegisterComponent UIPackage.GetTemplate UITemplate.Instantiate UITemplate.Name
+C02	keep	api-member	Container.AddChild Container.ChildCount Container.Children Container.GetChildAt Container.GetChildIndex Container.InsertChild Container.RemoveChild Container.SetChildIndex Container.SwapChildren Container.SwapChildrenAt Node.Context Node.Dispose Node.Get Node.IsDisposed Node.On Node.OnUpdate Node.Query Node.RemoveFromParent Node.TryGet UIContext.CallAfterLayout UIContext.CallLater UIContext.CallNextFrame UIContext.Create UIContext.PumpRemovedNodes
+C03	keep	api-member	ListItem.Index ListView.BindItem ListView.ChildCount ListView.Children ListView.ItemCount ListView.ItemExitClass ListView.ItemTemplate ListView.NotifyInserted ListView.NotifyMoved ListView.NotifyRemoved ListView.RefreshItem ListView.RefreshItems ListView.ScrollToItem ListView.TemplateSelector
+H01	keep	api-member	UIContext.LoadPackage UIContext.Root UIContext.UnloadPackage UIPackage.Instantiate UIPackage.Name
+I01	keep	api-member	Button.Clicked Button.Disabled Node.Blur Node.Focus Node.Focusable Node.Touchable UIContext.FocusedNode UIContext.IsPointerOnUI UIContext.Pick
+I02	keep	api-member	TextArea.Disabled TextArea.MaxLength TextArea.Placeholder TextArea.ReadOnly TextArea.Selection TextArea.Value TextArea.ValueChanged TextField.Disabled TextField.MaxLength TextField.Placeholder TextField.ReadOnly TextField.Selection TextField.Submitted TextField.Value TextField.ValueChanged
+I03	keep	api-member	NumberField.Disabled NumberField.Max NumberField.Min NumberField.ReadOnly NumberField.Step NumberField.Value NumberField.ValueChanged ProgressBar.AnimateValue ProgressBar.IsIndeterminate ProgressBar.Max ProgressBar.Min ProgressBar.Value Slider.ChangeCommitted Slider.Disabled Slider.Max Slider.Min Slider.Step Slider.Value Slider.ValueChanged
+I04	keep	api-member	Dropdown.Disabled Dropdown.IsOpen Dropdown.SelectedIndex Dropdown.SelectedValue Dropdown.SelectionChanged OptionItem.Disabled OptionItem.Index OptionItem.Selected OptionItem.Value RadioButton.CheckedChanged RadioButton.Disabled RadioButton.IsChecked RadioButton.Name Toggle.CheckedChanged Toggle.Disabled Toggle.IsChecked
+I05	keep	api-member	ExpandChangedEvent.Expanded ExpandChangedEvent.Item Tab.Disabled Tab.Selected TabList.Activation TabList.Disabled TabList.SelectedIndex TabList.SelectionChanged Tree.CollapseAll Tree.ExpandAll Tree.SelectedItem Tree.SelectionChanged TreeItem.Expanded TreeItem.ExpandedChanged TreeItem.IsBranch TreeItem.Level TreeItem.Select TreeItem.Selected TreeSelectionChangedEvent.SelectedItem TreeSelectionChangedEvent.Tree
+I06	keep	api-member	Node.CancelClick Node.Draggable Node.SetPointerCapture
+L01	keep	api-member	NodeStyle.Height NodeStyle.Margin NodeStyle.MaxHeight NodeStyle.MaxWidth NodeStyle.MinHeight NodeStyle.MinWidth NodeStyle.Padding NodeStyle.Width
+L02	keep	api-member	NodeStyle.AlignItems NodeStyle.Display NodeStyle.FlexDirection NodeStyle.FlexWrap NodeStyle.Gap NodeStyle.JustifyContent
+L03	keep	api-member	Node.Geometry NodeGeometry.GlobalToLocal NodeGeometry.LayoutRect NodeGeometry.LocalToGlobal NodeGeometry.WorldRect NodeStyle.Bottom NodeStyle.Left NodeStyle.Position NodeStyle.Right NodeStyle.Top NodeStyle.ZIndex
+L05	keep	api-member	Container.PageChanged Container.PageIndex Container.ScrollPos Container.ScrollTo Container.ScrollToPage Container.Scrolled NodeStyle.OverflowX NodeStyle.OverflowY
+P01	keep	api-member	NodeStyle.BackgroundColor
+P02	keep	api-member	Image.Src
+P03	keep	api-member	NodeStyle.BorderWidth
+S01	keep	api-member	Node.Id Node.Parent
+S02	keep	api-member	ClassList.Add ClassList.Contains ClassList.Remove ClassList.Replace ClassList.Set ClassList.Toggle Node.Classes Node.Computed Node.Style NodeComputedStyle.Background NodeComputedStyle.Border NodeComputedStyle.Color NodeComputedStyle.Display NodeComputedStyle.FlexDirection NodeComputedStyle.FontSize NodeComputedStyle.FontWeight NodeComputedStyle.LetterSpacing NodeComputedStyle.LineHeight NodeComputedStyle.Opacity NodeComputedStyle.OverflowX NodeComputedStyle.OverflowY NodeComputedStyle.TextAlign StyleSheet.Add StyleSheet.Clear UIContext.StyleSheet
+S03	keep	api-member	NodeStyle.RemoveVar NodeStyle.SetVar
+T01	keep	api-member	Container.TextContent NodeStyle.TextColor NodeStyle.YioColor TextMetrics.H TextMetrics.LineCount TextMetrics.W TextNode.Text UIContext.MeasureText
+T03	keep	api-member	Link.Clicked Link.Href

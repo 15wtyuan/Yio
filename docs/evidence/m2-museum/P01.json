@@ -1,0 +1,240 @@
+{
+  "specimen": "P01",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "ccbb6e"
+        },
+        {
+          "color": "1f322d"
+        },
+        {
+          "color": "8f9996"
+        },
+        {
+          "color": "ffffff"
+        }
+      ],
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "ef896b"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "ccbb6e"
+        },
+        {
+          "color": "1f322d"
+        },
+        {
+          "color": "8f9996"
+        },
+        {
+          "color": "ffffff"
+        }
+      ],
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "ef896b"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "solid",
+          "at": [
+            8,
+            8
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "linear",
+          "at": [
+            6,
+            40
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "linear",
+          "at": [
+            56,
+            40
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "linear",
+          "at": [
+            104,
+            40
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "radial",
+          "at": [
+            28,
+            40
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "radial",
+          "at": [
+            106,
+            40
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "linear",
+          "at": [
+            26,
+            40
+          ],
+          "color": [
+            "caba6c",
+            "cebc70"
+          ]
+        },
+        {
+          "id": "alpha",
+          "at": [
+            5,
+            40
+          ],
+          "color": "1f322d"
+        },
+        {
+          "id": "alpha",
+          "at": [
+            56,
+            40
+          ],
+          "color": [
+            "8e9895",
+            "909a97"
+          ]
+        },
+        {
+          "id": "alpha",
+          "at": [
+            106,
+            40
+          ],
+          "color": "ffffff"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "linear",
+          "at": [
+            56,
+            4
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "linear",
+          "at": [
+            56,
+            76
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "radial",
+          "at": [
+            84,
+            40
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "radial",
+          "at": [
+            6,
+            40
+          ],
+          "color": "ef896b"
+        }
+      ]
+    }
+  ]
+}

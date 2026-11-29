@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L02 · Flex 对齐与排列</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.rail { display:flex; flex-direction:row; align-items:center; gap:12px; height:80px; background-color:#364b42; }
+.variant .rail { align-items:flex-end; }
+.mark { width:72px; height:20px; text-align:center; background-color:#80b6a0; color:#152820; align-self:auto; }
+.fixed { align-self:flex-start; background-color:#edbe60; }
+.bench {display:flex;flex-direction:column;gap:12px;}
+.loom {display:flex; flex-direction:row; width:260px; height:84px; column-gap:12px; row-gap:8px; align-items:flex-start; align-content:space-between; background-color:#364b42;}
+.tile {height:22px; color:#182820; text-align:center;}
+.one {flex:1 1 60px; background-color:#80b6a0;}
+.two {flex:0 1 70px; background-color:#edbe60;}
+.three {flex:0 1 94px; background-color:#b6a6c9;}
+.wrap .loom {width:180px; flex-wrap:wrap;}
+.flip .loom {flex-direction:row-reverse;}
+.flip .three {order:-1;}
+.tight .loom {width:168px;}
+.tight .tile {flex:0 1 80px;}
+.column .loom {flex-direction:column-reverse; align-items:flex-end;}
+.column .tile {flex:0 0 16px; width:48px; min-height:0;}
+.spread .loom {width:276px; justify-content:space-evenly;}
+.spread .tile {flex:0 0 36px;}
+.actions {display:flex; flex-direction:row; gap:6px; flex-wrap:wrap;}
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L02</span></div>
+    <div class="intro"><div class="heading">Flex 对齐与排列</div><div class="caption">父级对齐、子项 auto 和显式覆盖</div></div>
+    <div class="work">
+      <div class="work-label">轨道高 80px，三个色块高 20px。横轴上的间隔保持 12px。</div>
+      <div id="sample" class="bench"><div class="rail"><div class="mark" id="follow">A</div><div class="mark fixed" id="fixed">B</div><div class="mark">C</div></div>
+      <div class="loom" id="loom"><div class="tile one" id="one">1</div><div class="tile two" id="two">2</div><div class="tile three" id="three">3</div></div></div>
+    </div>
+    <div class="controls actions"><button class="action" id="variant">切换父级对齐</button><button class="link" id="toggle-wrap">换行</button><button class="link" id="toggle-tight">收缩</button><button class="link" id="toggle-flip">排序反向</button><button class="link" id="toggle-column">反向纵列</button><button class="link" id="toggle-spread">均匀分布</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>切换后 A、C 从居中落到底边，距顶边从 30px 变为 60px；B 始终贴顶。下轨三块各有独立基础宽度，切换换行、收缩或反向排列可直接比对位置。</div><div class="source">ui/museum/L02.html</div></div>
+  </div>
+</body></html>

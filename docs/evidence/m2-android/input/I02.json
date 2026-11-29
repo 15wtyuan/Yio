@@ -1,0 +1,77 @@
+{
+  "specimen": "I02",
+  "apkSha256": "2671fe7ac2cd98871431ed8093db503c581dd55d2781c88ef7a5359dd1ab4e82",
+  "androidApi": 36,
+  "abi": "x86_64",
+  "device": "Android Emulator",
+  "viewport": [
+    960,
+    540
+  ],
+  "inputMethod": "AOSP LatinIME",
+  "hardwareKeyboard": "nokeys",
+  "operations": [
+    {
+      "action": "Tap the empty single-line field",
+      "imeShown": true,
+      "servedView": "GodotEditText"
+    },
+    {
+      "action": "Touch Q, Q, E on LatinIME",
+      "visibleText": "qq",
+      "caretAboveKeyboard": true,
+      "image": "single-line.png"
+    },
+    {
+      "action": "Tap the readonly field while the canvas is shifted",
+      "imeShown": false,
+      "canvasReturned": true
+    },
+    {
+      "action": "Tap the second line and touch the IME return key",
+      "imeShown": true,
+      "inputTypeHex": "0x20001",
+      "image": "multi-line.png"
+    },
+    {
+      "action": "Dismiss with Android Back, then tap the readout button",
+      "inputUtf16Length": 2,
+      "memoNewlineCount": 2,
+      "readonlyValue": "校对本",
+      "image": "readout.png"
+    }
+  ],
+  "museumBaseCommit": "cb2f37b",
+  "museumDispatchCorrection": "7f06b8b",
+  "avdConfig": {
+    "hw.keyboard": "no",
+    "kernel.parameters": "i8042.nokbd=1"
+  },
+  "androidConfigCheck": "adb shell am get-config must report nokeys for this soft keyboard test",
+  "chineseIme": {
+    "engine": "Fcitx 5 for Android 0.1.3-0-g048f581c, Pinyin",
+    "apkSha256": "aaeb569fc3e9e8ec532b0ea33be39ce77b143c8add824d172f17356ddc3b9ed2",
+    "package": "org.fcitx.fcitx5.android",
+    "source": "https://github.com/fcitx5-android/fcitx5-android/releases/tag/0.1.3",
+    "typed": [
+      "n",
+      "i"
+    ],
+    "beforeCommit": [
+      "pinyin-n.png",
+      "pinyin-ni.png"
+    ],
+    "candidate": "你",
+    "singleLine": {
+      "value": "你",
+      "utf16Length": 1,
+      "image": "pinyin-single-result.png"
+    },
+    "multiLine": {
+      "composing": "pinyin-multi-compose.png",
+      "lastLine": "第二行保留。你",
+      "manualBreaks": 1,
+      "image": "pinyin-multi-result.png"
+    }
+  }
+}

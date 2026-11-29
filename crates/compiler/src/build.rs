@@ -5,7 +5,6 @@ use std::path::Path;
 use yio_core::asset::{try_write_package, ComponentScopeInput, PackageInput, TemplateNode};
 use yio_core::scene::KeyframesRule;
 use yio_core::style::dynamic::DynamicRuleTable;
-use yio_core::style::resolved::BorderStyle;
 
 pub struct Component {
     pub name: String,
@@ -66,7 +65,10 @@ fn pack_components_inner(
             src,
             html_rel,
         } = comp;
-        let parsed = yio_fence::parse_template_with_css(src, html_rel, load_css);
+        let mut parsed = yio_fence::parse_template_with_css(src, html_rel, load_css);
+        parsed
+            .diagnostics
+            .extend(registry.unregistered_tags(&parsed, src, html_rel));
         scope_buckets.add_page_tree(&parsed.tree);
         let has_error = parsed
             .diagnostics
@@ -81,7 +83,7 @@ fn pack_components_inner(
         if has_error {
             continue;
         }
-        let out = match bridge_with_components(&parsed, html_rel, registry) {
+        let mut out = match bridge_with_components(&parsed, html_rel, registry) {
             Ok(out) => out,
             Err(e) => {
                 diagnostics.push(PackDiagnostic::synthetic_error(
@@ -96,6 +98,38 @@ fn pack_components_inner(
                 ));
             }
         };
+        if let Some(tree) = &out.expanded_tree {
+            let lines = yio_fence::diagnostic::LineMap::new(src);
+            let (rich, mut errors) = yio_fence::rich_text_classify::check_expanded(
+                tree,
+                out.nodes.iter().map(|n| &n.style),
+                &parsed.dynamic_rules,
+                &out.scopes,
+                html_rel,
+                &lines,
+            );
+            errors.extend(yio_fence::clip_check::check_scoped(
+                tree,
+                &parsed.dynamic_rules,
+                &out.scopes,
+                html_rel,
+                &lines,
+            ));
+            if !errors.is_empty() {
+                diagnostics.extend(
+                    errors
+                        .iter()
+                        .map(|d| PackDiagnostic::from_fence(d, name, html_rel)),
+                );
+                continue;
+            }
+            for node in &mut out.nodes {
+                node.rich_text_block = false;
+            }
+            for idx in rich {
+                out.nodes[idx].rich_text_block = true;
+            }
+        }
         // 展开的组件图片路径已经按各自的源文件解析。
         let mut keyframes = translate_keyframes(&parsed.keyframes);
         for kf in out.extra_keyframes {
@@ -112,44 +146,6 @@ fn pack_components_inner(
                         kf.name
                     ),
                 )),
-            }
-        }
-        for tn in &out.nodes {
-            let s = &tn.style;
-            let border_renderable = s.border_style != BorderStyle::None
-                && s.border_color.is_some()
-                && [
-                    &s.taffy_style.border.top,
-                    &s.taffy_style.border.right,
-                    &s.taffy_style.border.bottom,
-                    &s.taffy_style.border.left,
-                ]
-                .iter()
-                .any(|e| {
-                    let cl = e.into_raw();
-                    cl.tag() == taffy::style::CompactLength::LENGTH_TAG && cl.value() > 0.0
-                });
-            let has_image = s.background_image.is_some();
-            let has_slice = s.border_image_slice.is_some();
-            let use_gradient = !has_image
-                && !has_slice
-                && !s.background_clip_text
-                && s.background_gradient.is_some();
-            if border_renderable && (has_image || use_gradient) {
-                let where_ = match &tn.id_attr {
-                    Some(id) => format!("#{id}"),
-                    None => format!("{:?}", tn.kind),
-                };
-                diagnostics.push(PackDiagnostic::synthetic_warning(
-                    code::BORDER_BG_EXCLUSIVE,
-                    name,
-                    html_rel,
-                    format!(
-                        "节点 {where_} 的彩色边框与 background-{} 共存——互斥渲染，边框不会画出\
-                         （改纯色背景或去掉边框）",
-                        if has_image { "image" } else { "gradient" },
-                    ),
-                ));
             }
         }
         let mut dynamic_rules = DynamicRuleTable {
@@ -257,14 +253,23 @@ pub(crate) fn normalize_bg_rules(
     refs: &mut Vec<String>,
 ) {
     for r in table.rules.iter_mut() {
-        for d in r.declarations.iter_mut() {
-            if (d.prop == "background-image" || d.prop == "background")
-                && !d.value.trim().starts_with("linear-gradient(")
-            {
-                if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
-                    let norm = normalize_bg_ref(html_rel, &path, refs);
-                    d.value = format!("url(\"{norm}\")");
-                }
+        normalize_bg_declarations(&mut r.declarations, html_rel, refs);
+    }
+}
+
+pub(crate) fn normalize_bg_declarations(
+    declarations: &mut [yio_core::style::dynamic::Declaration],
+    html_rel: &str,
+    refs: &mut Vec<String>,
+) {
+    for d in declarations {
+        if matches!(
+            d.prop.as_str(),
+            "background-image" | "background" | "border-image-source"
+        ) {
+            if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
+                let norm = normalize_bg_ref(html_rel, &path, refs);
+                d.value = format!("url(\"{norm}\")");
             }
         }
     }

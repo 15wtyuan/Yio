@@ -16,16 +16,25 @@ kit, godot, evidence = map(lambda x: Path(x).resolve(), sys.argv[1:])
 repo = Path(__file__).resolve().parents[2]
 evidence.mkdir(exist_ok=True, parents=True)
 u = ctypes.windll.user32
+kernel = ctypes.windll.kernel32
 u.SetProcessDPIAware()
 u.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 u.FindWindowW.restype = wintypes.HWND
 u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 u.GetForegroundWindow.restype = wintypes.HWND
-u.GetAncestor.restype = wintypes.HWND
-u.WindowFromPoint.argtypes = [wintypes.POINT]
-u.WindowFromPoint.restype = wintypes.HWND
-u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
-                           ctypes.c_int, ctypes.c_int, wintypes.UINT]
+u.SetForegroundWindow.argtypes = [wintypes.HWND]
+u.SetActiveWindow.argtypes = [wintypes.HWND]
+u.SetActiveWindow.restype = wintypes.HWND
+u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+u.WaitForInputIdle.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+kernel.OpenProcess.restype = wintypes.HANDLE
+kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+u.FindWindowExW.restype = wintypes.HWND
+u.GetFocus.restype = wintypes.HWND
+u.GetKeyState.restype = ctypes.c_short
+input_methods = set()
 
 def until(get, description, seconds=18):
     start = time.monotonic()
@@ -36,45 +45,82 @@ def until(get, description, seconds=18):
     raise RuntimeError(description)
 
 
-def focus_packer(hwnd):
-    if u.GetForegroundWindow() == hwnd:
-        return
-    until(lambda: u.IsWindowVisible(hwnd), "Packer window is not visible")
-    if u.SetForegroundWindow(hwnd) and u.GetForegroundWindow() == hwnd:
-        return
-
-    # Windows can decline programmatic focus. Click only the packer's verified title bar.
-    keep_geometry = 0x0001 | 0x0002 | 0x0010  # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
-    u.SetWindowPos(hwnd, -1, 0, 0, 0, 0, keep_geometry)  # HWND_TOPMOST
+def activate_packer(hwnd):
+    # A one-file PyInstaller executable starts a child process that owns the Tk window.
+    pid = wintypes.DWORD()
+    target_thread = u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    process = kernel.OpenProcess(0x100000 | 0x0400, False, pid.value)  # SYNCHRONIZE | PROCESS_QUERY_INFORMATION
+    if not process:
+        raise ctypes.WinError()
     try:
-        bounds = wintypes.RECT()
-        if not u.GetWindowRect(hwnd, ctypes.byref(bounds)):
-            raise RuntimeError("Could not locate packer window")
-        title = wintypes.POINT((bounds.left + bounds.right) // 2,
-                               bounds.top + u.GetSystemMetrics(4) // 2 + u.GetSystemMetrics(33))
-        point = (title.x & 0xffff) | ((title.y & 0xffff) << 16)
-        until(lambda: u.WindowFromPoint(title) == hwnd and
-              u.SendMessageW(hwnd, 0x0084, 0, point) == 2, "Packer title bar is covered", 3)
-        previous = wintypes.POINT()
-        if not u.GetCursorPos(ctypes.byref(previous)) or not u.SetCursorPos(title.x, title.y):
-            raise RuntimeError("Could not reach packer title bar")
-        try:
-            if u.WindowFromPoint(title) == hwnd:
-                u.mouse_event(0x0002, 0, 0, 0, 0)
-                u.mouse_event(0x0004, 0, 0, 0, 0)
-            until(lambda: u.GetForegroundWindow() == hwnd, "Could not focus packer", 3)
-        finally:
-            u.SetCursorPos(previous.x, previous.y)
+        if u.WaitForInputIdle(process, 5000) != 0:
+            raise RuntimeError("The packer window did not become ready for keyboard input")
     finally:
-        u.SetWindowPos(hwnd, -2, 0, 0, 0, 0, keep_geometry)  # HWND_NOTOPMOST
+        kernel.CloseHandle(process)
+
+    caller = kernel.GetCurrentThreadId()
+    foreground = u.GetForegroundWindow()
+    foreground_thread = u.GetWindowThreadProcessId(foreground, None) if foreground else 0
+    attached = []
+    try:
+        for thread in {foreground_thread, target_thread} - {0, caller}:
+            if u.AttachThreadInput(caller, thread, True):
+                attached.append(thread)
+        u.SetForegroundWindow(hwnd)
+        u.SetActiveWindow(hwnd)
+    finally:
+        for thread in reversed(attached):
+            u.AttachThreadInput(caller, thread, False)
+    time.sleep(.6)
+
+
+def window_key(hwnd, vk, ctrl):
+    thread = u.GetWindowThreadProcessId(hwnd, None)
+    caller = kernel.GetCurrentThreadId()
+    if not u.AttachThreadInput(caller, thread, True):
+        raise RuntimeError("Could not attach to the test packer's input queue")
+    state = (ctypes.c_ubyte * 256)()
+    try:
+        if not u.GetKeyboardState(state):
+            raise RuntimeError("Could not read the packer's keyboard state")
+        keys = (ctypes.c_ubyte * 256).from_buffer_copy(state)
+        # Tk binds lowercase Ctrl+d/s/b. Clear Shift, Ctrl, Alt and Caps Lock only in this input queue.
+        for modifier in (0x10, 0x11, 0x12, 0x14, *range(0xA0, 0xA6)):
+            keys[modifier] = 0
+        if ctrl:
+            keys[0x11] = keys[0xA2] = 0x80
+        u.SetKeyboardState(keys)
+        target = u.GetFocus() or u.FindWindowExW(hwnd, None, "TkChild", None) or hwnd
+        if u.GetWindowThreadProcessId(target, None) != thread:
+            target = hwnd
+        scan = u.MapVirtualKeyW(vk, 0) << 16
+        u.PostMessageW(target, 0x0100, vk, scan | 1)
+        time.sleep(.11)
+        u.PostMessageW(target, 0x0101, vk, scan | 0xc0000001)
+        time.sleep(.08)
+    finally:
+        u.SetKeyboardState(state)
+        u.AttachThreadInput(caller, thread, False)
 
 
 def key(hwnd, vk, ctrl=False):
-    focus_packer(hwnd)
+    if u.GetForegroundWindow() != hwnd:
+        u.SetForegroundWindow(hwnd)
+    if u.GetForegroundWindow() != hwnd or u.GetKeyState(0x14) & 1:
+        input_methods.add("window messages")
+        window_key(hwnd, vk, ctrl)
+        return
+    input_methods.add("foreground keyboard")
     if ctrl: u.keybd_event(0x11, 0, 0, 0)
     u.keybd_event(vk, 0, 0, 0); u.keybd_event(vk, 0, 2, 0)
     if ctrl: u.keybd_event(0x11, 0, 2, 0)
     time.sleep(.09)
+
+
+def focus_design_width(hwnd):
+    key(hwnd, ord("D"), True)
+    # Tk applies the focus and selection after its shortcut callback returns.
+    time.sleep(.4)
 
 
 def digest_tree(folder):
@@ -83,7 +129,9 @@ def digest_tree(folder):
 
 
 with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
-    root=Path(tmp); game=root/"harbor"; game.mkdir()
+    root = Path(tmp)
+    game = Path(tempfile.mkdtemp(prefix="harbor-", dir=root))
+    window_title = f"Yio 资源打包器 · {game.name}"
     (game/"project.godot").write_text('config_version=5\n[application]\nrun/main_scene="res://probe.tscn"\n[display]\nwindow/size/viewport_width=320\nwindow/size/viewport_height=100\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
     (game/"probe.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node2D"]\nscript = ExtResource("1")\n')
     script=(repo/"tests/consumer/asset_probe.gd").read_text(encoding="utf-8")
@@ -111,17 +159,19 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
                           cwd=root,env=dict(os.environ,YIO_PACKER_STATE=str(root/"recent.json")))
     hwnd=None
     try:
-        hwnd=until(lambda:u.FindWindowW(None,"Yio 资源打包器 · harbor"),"Standalone packer did not open")
-        key(hwnd,ord("D"),True)
+        hwnd=until(lambda:u.FindWindowW(None,window_title),"Standalone packer did not open")
+        activate_packer(hwnd)
+        focus_design_width(hwnd)
         for char in "360": key(hwnd,ord(char))
         key(hwnd,ord("S"),True)
         until(lambda:cli("list")["design"]["w"]==360, "GUI design did not reach CLI")
         u.PostMessageW(hwnd,0x10,0,0);proc.wait(timeout=8);hwnd=None
         proc=subprocess.Popen([kit/"yio-packer.exe","--import-image",root/"lantern.png","--log-file",log],
                               cwd=root,env=dict(os.environ,YIO_PACKER_STATE=str(root/"recent.json")))
-        hwnd=until(lambda:u.FindWindowW(None,"Yio 资源打包器 · harbor"),"Recent workspace did not reopen")
+        hwnd=until(lambda:u.FindWindowW(None,window_title),"Recent workspace did not reopen")
         until(lambda:(icons/"lantern.png").is_file(),"GUI image import")
         assert (icons/"lantern.png").read_bytes()==(root/"lantern.png").read_bytes()
+        activate_packer(hwnd)
         key(hwnd,ord("B"),True)
         until(lambda:log.exists() and '"command": "build"' in log.read_text(encoding="utf-8"),"GUI build")
         assert json.loads(log.read_text(encoding="utf-8").splitlines()[-1])["exit"]==0
@@ -132,12 +182,15 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
         after=run_game("after")
         assert before["samples"][0]["pixel"]!=after["samples"][0]["pixel"]
         cli("design","400","100","letterbox")
-        key(hwnd,0x74);key(hwnd,ord("D"),True)
-        rect=wintypes.RECT();u.GetWindowRect(hwnd,ctypes.byref(rect))
-        ImageGrab.grab((rect.left,rect.top,rect.right,rect.bottom),all_screens=True).save(evidence/"desktop.png")
-        report={"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
+        key(hwnd,0x74)
+        focus_design_width(hwnd)
+        ImageGrab.grab(window=hwnd).save(evidence/"desktop.png")
+        recent = Path(json.loads((root/"recent.json").read_text(encoding="utf-8"))[0])
+        same_workspace = recent.samefile(game)
+        assert same_workspace, (recent, game)
+        report={"input":sorted(input_methods),"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
                 "matchingFiles":len(gui),"before":before["samples"][0]["pixel"],"after":after["samples"][0]["pixel"],
-                "font":after["font"],"recent":json.loads((root/"recent.json").read_text(encoding="utf-8"))[0].endswith("harbor")}
+                "font":after["font"],"recent":same_workspace,"recentPaths":{"saved":str(recent),"opened":str(game)}}
         (evidence/"desktop.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("YIO_DESKTOP_OK",report)
     finally:

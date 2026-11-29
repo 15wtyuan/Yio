@@ -1,0 +1,8 @@
+[
+  {"checks":[{"id":"snap-page","text":"第 1 / 3 页"},{"id":"snap-first","relative":"rail","pos":[0,0]},{"id":"visible","at":[110,5],"color":"ef896b"},{"id":"scroll","at":[110,5],"color":"1f322d"},{"id":"auto","at":[110,5],"color":"1f322d"}]},
+  {"click":"next-page","wait_ms":800,"checks":[{"id":"snap-page","text":"第 2 / 3 页"},{"id":"snap-offset","text":"100 px"},{"id":"snap-middle","relative":"rail","pos":[0,20]}]},
+  {"click":"next-page","wait_ms":800,"checks":[{"id":"snap-page","text":"第 3 / 3 页"},{"id":"snap-offset","text":"180 px"},{"id":"snap-last","relative":"rail","pos":[0,-20]}]},
+  {"click":"first-page","wait_ms":180,"checks":[{"id":"snap-offset","text":"0 px"}]},
+  {"click":"calibrate","checks":[]},
+  {"click":"next-page","wait_ms":800,"checks":[{"id":"snap-offset","text":"80 px"},{"id":"snap-middle","relative":"rail","pos":[0,0]}]}
+]

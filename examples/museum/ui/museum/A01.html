@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>A01 · 变换与原点</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.bench { display:flex; flex-direction:column; gap:12px; }
+.track { position:relative; display:flex; height:58px; background-color:#32463f; }
+.axis { position:absolute; left:50%; top:0; bottom:0; width:2px; background-color:#b5cdb7; transform:translateX(-50%); }
+.card { position:absolute; top:50%; left:50%; width:100px; height:34px; display:flex; align-items:center; justify-content:center; color:#162e26; background-color:#80b6a0; transform:translate(-50%, -50%); }
+.variant .card { width:160px; }
+.state-card, .frame-card { transform:translateY(-50%); }
+.selected .state-card { transform:translate(-50%, -50%); }
+.playing .frame-card { animation:center-card 480ms ease-out both; }
+@keyframes center-card { from { transform:translate(0, -50%); } to { transform:translate(-50%, -50%); } }
+.pivot { position:absolute; left:50%; top:50%; width:6px; height:6px; background-color:#f0b43c; transform:translate(-50%, -50%); pointer-events:none; }
+.turned .static-card { transform-origin:center center; transform:translate(-50%, -50%) rotate(-12deg) scale(.85); }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效  /  A01</span></div>
+    <div class="intro"><div class="heading">变换与原点</div><div class="caption">卡片宽度变化时，百分比位移随自身边框盒重新计算。</div></div>
+    <div class="work">
+      <div class="work-label">竖线标出每条轨道的中点。第一张卡可点击，金点标出旋转原点。</div>
+      <div class="bench" id="sample">
+        <div class="track" id="static-track"><div class="axis" id="static-axis"></div><button id="count" class="card static-card">静态</button><div class="pivot"></div></div>
+        <div class="track" id="state-track"><div class="axis" id="state-axis"></div><div id="state-card" class="card state-card">状态</div></div>
+        <div class="track" id="frame-track"><div class="axis" id="frame-axis"></div><div id="frame-card" class="card frame-card">关键帧</div></div>
+      </div>
+    </div>
+    <div class="controls"><button class="action" id="variant">100 / 160 px</button><button class="link" id="toggle-turned">旋转与缩放</button></div>
+    <div class="controls"><button class="link" id="toggle-selected">状态居中</button><button class="link" id="toggle-playing">关键帧居中</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>第二、三张卡分别以状态和动画移至中线。切换宽度后，已居中的卡仍以中线为中心。</div><div class="mast"><span>静态卡命中次数</span><span id="readout">0</span></div><div class="source">ui/museum/A01.html</div></div>
+  </div>
+</body></html>

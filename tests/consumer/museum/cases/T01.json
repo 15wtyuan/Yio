@@ -1,0 +1,4 @@
+[
+  {"click":"reset","checks":[{"id":"normal-height","size":[148,[17,25]]},{"id":"relative-height","size":[148,24]}]},
+  {"click":"toggle-larger","checks":[{"id":"normal-height","size":[148,[26,36]]},{"id":"relative-height","size":[148,36]},{"id":"absolute-height","size":[148,30]}]}
+]

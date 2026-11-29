@@ -1,0 +1,6 @@
+[
+  {"checks":[{"id":"default-link","ink":{"link":{"color":"0000ee","underline":true}}},{"id":"plain-link","ink":{"link":{"color":"0000ee","underline":false}}}]},
+  {"mouse":["move","default-link",8,16],"checks":[{"id":"default-link","ink":{"link":{"color":"b44032","underline":true}}},{"id":"plain-link","ink":{"link":{"color":"0000ee","underline":false}}}]},
+  {"mouse":["move","plain-link",8,16],"checks":[{"id":"default-link","ink":{"link":{"color":"0000ee","underline":true}}},{"id":"plain-link","ink":{"link":{"color":"b44032","underline":false}}}]},
+  {"tap":["plain-link",8,16],"checks":[{"id":"link-reading","text":"1 / sample/plain"}]}
+]

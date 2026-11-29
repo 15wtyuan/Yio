@@ -32,6 +32,7 @@ pub enum DisplayDefault {
 pub enum SemanticKind {
     Container,
     TextElement,
+    LineBreak,
     Button,
     Image,
     TextField,
@@ -86,47 +87,23 @@ pub const ROLE_TO_SEMANTIC: &[(&str, SemanticKind)] = &[
     ("treeitem", SemanticKind::TreeItem),
 ];
 
-/// 显式 role 优先于标签。textbox 通过 aria-multiline 选择单行或多行控件。
-pub fn resolve_semantic(
-    tag: &str,
-    role: Option<&str>,
-    aria_multiline: bool,
-) -> Option<SemanticKind> {
+pub fn resolve_semantic(tag: &str, role: Option<&str>) -> Option<SemanticKind> {
     if let Some(r) = role {
-        if r == "textbox" {
-            return Some(if aria_multiline {
-                SemanticKind::TextArea
-            } else {
-                SemanticKind::TextField
-            });
-        }
         if let Some((_, kind)) = ROLE_TO_SEMANTIC.iter().find(|(k, _)| *k == r) {
             return Some(*kind);
         }
     }
-    match tag {
-        "div" => Some(SemanticKind::Container),
-        "span" => Some(SemanticKind::TextElement),
-        "button" => Some(SemanticKind::Button),
-        "img" => Some(SemanticKind::Image),
-        "a" => Some(SemanticKind::Link),
-        "template" => Some(SemanticKind::Template),
-        "slot" => Some(SemanticKind::Slot),
-        _ if tag.contains('-') => Some(SemanticKind::CustomElement),
-        _ => None,
-    }
+    find_tag(tag)
+        .map(|spec| spec.semantic)
+        .or_else(|| tag.contains('-').then_some(SemanticKind::CustomElement))
 }
 
 pub fn is_known_role(role: &str) -> bool {
-    role == "textbox"
-        || role == "tabpanel"
-        || role == "dialog"
-        || ROLE_TO_SEMANTIC.iter().any(|(r, _)| *r == role)
+    role == "tabpanel" || role == "dialog" || ROLE_TO_SEMANTIC.iter().any(|(r, _)| *r == role)
 }
 
 pub fn known_roles_list() -> String {
     let mut roles: Vec<&str> = ROLE_TO_SEMANTIC.iter().map(|(r, _)| *r).collect();
-    roles.push("textbox");
     roles.push("tabpanel");
     roles.push("dialog");
     roles.join(", ")
@@ -142,6 +119,40 @@ pub fn is_shell_tag(name: &str) -> bool {
 }
 
 pub static TAGS: &[TagSpec] = &[
+    TagSpec {
+        name: "br",
+        semantic: SemanticKind::LineBreak,
+        display: DisplayDefault::Inline,
+        category: Category::Void,
+        content: ContentModel::None,
+        void: true,
+        structural_attrs: &[],
+        content_attrs: &[],
+    },
+    TagSpec {
+        name: "input",
+        semantic: SemanticKind::TextField,
+        display: DisplayDefault::Inline,
+        category: Category::Void,
+        content: ContentModel::None,
+        void: true,
+        structural_attrs: &[AttrSpec {
+            name: "type",
+            values: super::attr::AttrValueDomain::Enum(&["text"]),
+            required: false,
+        }],
+        content_attrs: &["value", "placeholder", "readonly", "maxlength", "disabled"],
+    },
+    TagSpec {
+        name: "textarea",
+        semantic: SemanticKind::TextArea,
+        display: DisplayDefault::Inline,
+        category: Category::Phrasing,
+        content: ContentModel::Text,
+        void: false,
+        structural_attrs: &[],
+        content_attrs: &["placeholder", "readonly", "maxlength", "disabled"],
+    },
     TagSpec {
         name: "div",
         semantic: SemanticKind::Container,
@@ -225,71 +236,62 @@ mod tests {
     #[test]
     fn resolve_semantic_role_driven() {
         assert_eq!(
-            resolve_semantic("div", Some("combobox"), false),
+            resolve_semantic("div", Some("combobox")),
             Some(SemanticKind::Dropdown)
         );
         assert_eq!(
-            resolve_semantic("div", Some("slider"), false),
+            resolve_semantic("div", Some("slider")),
             Some(SemanticKind::Slider)
         );
         assert_eq!(
-            resolve_semantic("div", Some("spinbutton"), false),
+            resolve_semantic("div", Some("spinbutton")),
             Some(SemanticKind::NumberField)
         );
         assert_eq!(
-            resolve_semantic("div", Some("switch"), false),
+            resolve_semantic("div", Some("switch")),
             Some(SemanticKind::Toggle)
         );
         assert_eq!(
-            resolve_semantic("div", Some("progressbar"), false),
+            resolve_semantic("div", Some("progressbar")),
             Some(SemanticKind::ProgressBar)
         );
         assert_eq!(
-            resolve_semantic("div", Some("list"), false),
+            resolve_semantic("div", Some("list")),
             Some(SemanticKind::ListView)
         );
         assert_eq!(
-            resolve_semantic("div", Some("textbox"), false),
+            resolve_semantic("input", None),
             Some(SemanticKind::TextField)
         );
         assert_eq!(
-            resolve_semantic("div", Some("textbox"), true),
+            resolve_semantic("textarea", None),
             Some(SemanticKind::TextArea)
         );
         assert_eq!(
-            resolve_semantic("button", Some("slider"), false),
+            resolve_semantic("button", Some("slider")),
             Some(SemanticKind::Slider)
         );
+        assert_eq!(resolve_semantic("div", None), Some(SemanticKind::Container));
         assert_eq!(
-            resolve_semantic("div", None, false),
-            Some(SemanticKind::Container)
-        );
-        assert_eq!(
-            resolve_semantic("span", None, false),
+            resolve_semantic("span", None),
             Some(SemanticKind::TextElement)
         );
-        assert_eq!(
-            resolve_semantic("button", None, false),
-            Some(SemanticKind::Button)
-        );
-        assert_eq!(
-            resolve_semantic("img", None, false),
-            Some(SemanticKind::Image)
-        );
+        assert_eq!(resolve_semantic("button", None), Some(SemanticKind::Button));
+        assert_eq!(resolve_semantic("img", None), Some(SemanticKind::Image));
     }
 
     #[test]
     fn resolve_semantic_tablist_tab() {
         assert_eq!(
-            resolve_semantic("div", Some("tablist"), false),
+            resolve_semantic("div", Some("tablist")),
             Some(SemanticKind::TabList)
         );
         assert_eq!(
-            resolve_semantic("button", Some("tab"), false),
+            resolve_semantic("button", Some("tab")),
             Some(SemanticKind::Tab)
         );
         assert_eq!(
-            resolve_semantic("div", Some("tabpanel"), false),
+            resolve_semantic("div", Some("tabpanel")),
             Some(SemanticKind::Container)
         );
     }
@@ -297,22 +299,24 @@ mod tests {
     #[test]
     fn resolve_semantic_unknown_role_falls_back_and_unknown_tag_is_none() {
         assert_eq!(
-            resolve_semantic("div", Some("totally-made-up"), false),
+            resolve_semantic("div", Some("totally-made-up")),
             Some(SemanticKind::Container)
         );
-        assert_eq!(resolve_semantic("video", None, false), None);
+        assert_eq!(resolve_semantic("video", None), None);
         assert_eq!(
-            resolve_semantic("my-widget", None, false),
+            resolve_semantic("my-widget", None),
             Some(SemanticKind::CustomElement)
         );
     }
 
     #[test]
     fn all_runtime_tags_present() {
-        let expected = ["div", "span", "button", "img", "a", "template", "slot"];
+        let expected = [
+            "input", "textarea", "div", "span", "button", "img", "br", "a", "template", "slot",
+        ];
         for removed in [
-            "p", "header", "nav", "ol", "canvas", "strong", "em", "br", "label", "input",
-            "textarea", "select", "option", "progress", "ul", "li",
+            "p", "header", "nav", "ol", "canvas", "strong", "em", "label", "select", "option",
+            "progress", "ul", "li",
         ] {
             assert!(find_tag(removed).is_none(), "<{removed}> 应已从围栏移除");
         }

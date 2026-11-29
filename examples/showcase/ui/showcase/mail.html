@@ -22,7 +22,7 @@
   .loot { color:#d4a44e; font-weight:700; }
   .sys { color:#5fb4d4; font-weight:700; }
   .enemy { color:#c2605a; font-weight:700; }
-  [role="textbox"][aria-multiline="true"] { height:76px; resize:none; font-family:inherit; background-color:rgba(14,22,32,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:10px 14px; border-radius:6px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); }
+  textarea { height:76px; resize:none; font-family:inherit; background-color:rgba(14,22,32,0.85); border-width:0 0 0 2px; border-style:solid; border-color:#2a5a75; color:#e0e6ec; font-size:15px; padding:10px 14px; border-radius:6px; caret-color:#5fb4d4; selection-background:rgba(95,180,212,0.45); }
   .reply-row {display:flex; flex-direction:row; gap:12px; align-items:flex-end; }
   .reply-btn { padding:10px 20px; border-radius:8px; background-color:#d4a44e; color:#0e1620; font-size:14px; font-weight:700; white-space:nowrap; }
   @keyframes breathe { 0%,100%{opacity:1} 50%{opacity:.4} }
@@ -56,7 +56,7 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;border-width:1px 0 0 0;border-style:solid;border-color:#1a2f45;padding-top:18px">
           <span style="color:#e0e6ec;font-size:15px;font-weight:700">回复（textarea · 多行编辑）</span>
-          <div role="textbox" id="mail-reply" aria-multiline="true" aria-placeholder="写下你的回复..." data-maxlength="200"></div>
+          <textarea id="mail-reply" placeholder="写下你的回复..." maxlength="200"></textarea>
           <div class="reply-row"><button id="mail-send" class="reply-btn">发送回复</button><span id="mail-status" style="color:#8ec5d8;font-size:13px">等待回复</span></div>
         </div>
       </div>

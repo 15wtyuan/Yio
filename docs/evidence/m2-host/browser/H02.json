@@ -1,0 +1,62 @@
+{
+  "engine": "158.0.8127.37",
+  "observed": [
+    {
+      "state": "initial",
+      "screenshot": "H02-00-initial.png",
+      "visible": true,
+      "rectangle": {
+        "x": 474,
+        "y": 244,
+        "width": 12,
+        "height": 12
+      },
+      "reading": "初始 · 标记 (474, 244) · 绑定 2"
+    },
+    {
+      "state": "move-camera",
+      "screenshot": "H02-01-move-camera.png",
+      "visible": true,
+      "rectangle": {
+        "x": 387.59375,
+        "y": 244,
+        "width": 12,
+        "height": 12
+      },
+      "reading": "相机移动 · 标记 (388, 244) · 绑定 2"
+    },
+    {
+      "state": "target-out",
+      "screenshot": "H02-02-target-out.png",
+      "visible": false,
+      "rectangle": null,
+      "reading": "屏外 · 标记隐藏 · 绑定 2"
+    },
+    {
+      "state": "target-behind",
+      "screenshot": "H02-03-target-behind.png",
+      "visible": false,
+      "rectangle": null,
+      "reading": "镜后 · 标记隐藏 · 绑定 2"
+    },
+    {
+      "state": "return",
+      "screenshot": "H02-04-return.png",
+      "visible": true,
+      "rectangle": {
+        "x": 474,
+        "y": 244,
+        "width": 12,
+        "height": 12
+      },
+      "reading": "相机移动 · 标记 (474, 244) · 绑定 2"
+    },
+    {
+      "state": "target-destroy",
+      "screenshot": "H02-05-target-destroy.png",
+      "visible": false,
+      "rectangle": null,
+      "reading": "销毁 · 标记隐藏 · 绑定 0"
+    }
+  ]
+}

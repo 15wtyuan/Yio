@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>L08 · 四边定位</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:column; gap:10px; }
+    .row { display:flex; flex-direction:row; align-items:center; gap:16px; }
+    .label { width:124px; }
+    .frame { position:relative; width:200px; height:68px; background-color:#364b59; }
+    .variant .frame { width:260px; height:78px; }
+    .plate { position:absolute; background-color:#80b6a0; }
+    .one { inset:8px; }
+    .two { inset:6px 18px; }
+    .three { inset:4px 16px 10px; }
+  </style>
+</head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配 / L08</span></div>
+  <div class="intro"><div class="heading">四边定位</div><div class="caption">绿色片不指定宽高，由最近定位祖先和四条偏移确定边界。</div></div>
+  <div class="work"><div class="rack" id="sample">
+    <div class="row"><span class="label">8</span><div id="frame-one" class="frame"><div id="one" class="plate one"></div></div></div>
+    <div class="row"><span class="label">6 / 18</span><div id="frame-two" class="frame"><div id="two" class="plate two"></div></div></div>
+    <div class="row"><span class="label">4 / 16 / 10</span><div id="frame-three" class="frame"><div id="three" class="plate three"></div></div></div>
+  </div></div>
+  <div class="controls"><button id="variant" class="action">放大 / 还原外框</button><button id="reset" class="link">复位</button></div>
+  <div class="notes"><div>最后一行的上、右、下、左空隙依次为 4、16、10、16 px。放大外框后，绿色片增加同样的宽高。</div><div class="source">ui/museum/L08.html</div></div>
+</div></body></html>

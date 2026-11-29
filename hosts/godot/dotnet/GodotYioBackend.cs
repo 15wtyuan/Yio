@@ -94,8 +94,20 @@ namespace Yio
                 msg => GD.PrintErr($"[GodotYioBackend] {msg}"));
         }
 
-        internal void SetMount(uint slot, Rid canvas) => _pool.SetMountContainer(slot, canvas);
-        internal void ClearMount(uint slot) => _pool.ClearMountContainer(slot, _canvas, _mirror);
+        internal void SetCompositeTarget(Rid canvas, Rid viewport, Vector2 offset, float scale, Vector2I size) =>
+            _mirror.Groups.SetTarget(canvas,viewport,offset,scale,size);
+
+        internal void SetMount(uint slot, SubViewport view)
+        {
+            var canvas = view.World2D.Canvas;
+            _pool.SetMountContainer(slot, canvas);
+            SetCompositeTarget(canvas,view.GetViewportRid(),Vector2.Zero,1,view.Size);
+        }
+        internal void ClearMount(uint slot, Rid canvas)
+        {
+            _pool.ClearMountContainer(slot, _canvas, _mirror);
+            _mirror.Groups.RemoveTarget(canvas);
+        }
 
         public int ResidentAtlasPages => Sprites.PagesAlive;
         public int AtlasEvictions => Sprites.PagesEvictedTotal;

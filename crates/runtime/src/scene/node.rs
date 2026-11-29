@@ -25,6 +25,7 @@ bitflags::bitflags! {
 pub struct NodeInteraction {
     pub flags: NodeFlags,
     pub touchable: bool,
+    pub ignore_host_hit: bool,
     pub draggable: bool,
     pub tabindex: Option<i32>,
 }
@@ -103,6 +104,37 @@ pub enum NodeKind {
     Tree,
     /// 叶子项也持有控件状态，点击叶子时才不会落到上层分支。
     TreeItem,
+    LineBreak,
+}
+
+/// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
+pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
+    match k {
+        NodeKind::LineBreak => "br",
+        NodeKind::Container => "div",
+        NodeKind::TextNode => "#text",
+        NodeKind::TextElement => "span",
+        NodeKind::Button => "button",
+        NodeKind::Image => "img",
+        NodeKind::TextField
+        | NodeKind::NumberField
+        | NodeKind::Slider
+        | NodeKind::Toggle
+        | NodeKind::RadioButton => "input",
+        NodeKind::TextArea => "textarea",
+        NodeKind::Dropdown => "select",
+        NodeKind::OptionItem => "option",
+        NodeKind::ProgressBar => "progress",
+        NodeKind::ListView => "ul",
+        NodeKind::ListItem => "li",
+        NodeKind::Slot => "slot",
+        NodeKind::CustomElement => "custom",
+        NodeKind::Template => "template",
+        NodeKind::TabList => "div",
+        NodeKind::Tab => "button",
+        NodeKind::Tree | NodeKind::TreeItem => "div",
+        NodeKind::Link => "a",
+    }
 }
 
 impl NodeKind {
@@ -133,6 +165,7 @@ impl NodeKind {
             21 => Some(NodeKind::Link),
             22 => Some(NodeKind::Tree),
             23 => Some(NodeKind::TreeItem),
+            24 => Some(NodeKind::LineBreak),
             _ => None,
         }
     }
@@ -207,6 +240,7 @@ const _: () = {
             | NodeKind::Tab
             | NodeKind::Tree
             | NodeKind::TreeItem
+            | NodeKind::LineBreak
             | NodeKind::Link => {}
         }
     }
@@ -237,6 +271,8 @@ pub struct Node {
     pub render_input_version: u32,
     /// 隐藏该节点的绘制行。子树、布局与输入仍有效。
     pub render_hidden: bool,
+    /// A nonzero host texture replaces only the drawn pixels of an image.
+    pub image_texture: u64,
     /// 重新匹配运行时样式时使用的编译期基准。
     pub base_style: ResolvedStyle,
     pub classes: Vec<String>,
@@ -267,6 +303,7 @@ impl Default for Node {
             dirty_text: false,
             render_input_version: 0,
             render_hidden: false,
+            image_texture: 0,
             base_style: ResolvedStyle::default(),
             classes: Vec::new(),
             id_attr: None,
@@ -274,6 +311,7 @@ impl Default for Node {
             interaction: NodeInteraction {
                 flags: NodeFlags::empty(),
                 touchable: true,
+                ignore_host_hit: false,
                 draggable: false,
                 tabindex: None,
             },
@@ -290,7 +328,8 @@ impl Default for Node {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct NodeAnim {
     pub opacity: Option<f32>,
-    pub transform: Option<crate::transform::Affine2>,
+    pub filter: Option<crate::style::color_filter::FilterList>,
+    pub transform: Option<crate::style::LocalTransform>,
     pub bg_color: Option<[f32; 4]>,
     pub text_color: Option<[f32; 4]>,
     pub width: Option<crate::scene::animation::AnimLen>,
@@ -302,6 +341,7 @@ pub struct NodeAnim {
 impl NodeAnim {
     pub fn is_empty(&self) -> bool {
         self.opacity.is_none()
+            && self.filter.is_none()
             && self.transform.is_none()
             && self.bg_color.is_none()
             && self.text_color.is_none()
@@ -337,6 +377,7 @@ impl AnimTable {
         use crate::tween::TweenProp;
         match prop {
             TweenProp::Opacity => a.opacity = None,
+            TweenProp::Filter => a.filter = None,
             TweenProp::Translate
             | TweenProp::Scale
             | TweenProp::Rotation
@@ -367,15 +408,15 @@ pub struct EditState {
     pub cursor: usize,
     pub anchor: usize, // 选区固定端。可移动端为 cursor。
     pub composition: Option<Composition>,
-    pub max_length: usize, // 最大字符数，0 表示不限制。
+    pub max_length: Option<usize>, // HTML maxlength 以 UTF-16 码元计数。
     pub readonly: bool,
     pub cursor_visible: bool,
     pub cursor_timer: f32,
     pub ideal_cursor_x: f32, // 垂直移动光标时维持的横坐标。
     /// 横向移动或修改文本后，须重新计算目标横坐标。
     pub ideal_cursor_valid: bool,
-    /// 单行输入框可见内容左缘的设计像素偏移。
     pub view_x: f32,
+    pub view_y: f32,
 }
 
 impl EditState {
@@ -383,6 +424,20 @@ impl EditState {
         value: String,
         placeholder: String,
         max_length: usize,
+        readonly: bool,
+    ) -> Self {
+        Self::with_limit(
+            value,
+            placeholder,
+            (max_length != 0).then_some(max_length),
+            readonly,
+        )
+    }
+
+    pub(crate) fn with_limit(
+        value: String,
+        placeholder: String,
+        max_length: Option<usize>,
         readonly: bool,
     ) -> Self {
         let cursor = value.len();
@@ -399,6 +454,7 @@ impl EditState {
             ideal_cursor_x: 0.0,
             ideal_cursor_valid: false,
             view_x: 0.0,
+            view_y: 0.0,
         }
     }
 
@@ -499,7 +555,7 @@ impl ControlTable {
     }
 }
 
-/// 保存控件的 ARIA 属性及视觉部件标记。普通节点可以没有此记录。
+/// 普通节点仅在带有可查询的 HTML 属性时需要此记录。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RoleInfo {
     pub role: Option<String>,
@@ -522,33 +578,61 @@ impl RoleInfo {
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct RoleTable(std::collections::HashMap<NodeId, RoleInfo>);
+pub struct RoleTable {
+    entries: std::collections::HashMap<NodeId, RoleInfo>,
+    dialogs: Vec<NodeId>,
+}
 
 impl RoleTable {
     pub fn get(&self, id: NodeId) -> Option<&RoleInfo> {
-        self.0.get(&id)
+        self.entries.get(&id)
     }
     pub fn get_mut(&mut self, id: NodeId) -> Option<&mut RoleInfo> {
-        self.0.get_mut(&id)
+        self.entries.get_mut(&id)
     }
+    pub(crate) fn set_attr(&mut self, id: NodeId, name: &str, value: Option<&str>) {
+        if let Some(value) = value {
+            let attrs = &mut self.entries.entry(id).or_default().attrs;
+            if let Some((_, old)) = attrs.iter_mut().find(|(key, _)| key == name) {
+                value.clone_into(old);
+            } else {
+                attrs.push((name.to_owned(), value.to_owned()));
+            }
+        } else if let Some(info) = self.entries.get_mut(&id) {
+            info.attrs.retain(|(key, _)| key != name);
+            if info.is_empty() {
+                self.entries.remove(&id);
+            }
+        }
+    }
+    pub(crate) fn dialogs(&self) -> &[NodeId] {
+        &self.dialogs
+    }
+
     pub fn insert(&mut self, id: NodeId, info: RoleInfo) {
+        self.dialogs.retain(|node| *node != id);
+        if info.role.as_deref() == Some("dialog") {
+            self.dialogs.push(id);
+        }
         if !info.is_empty() {
-            self.0.insert(id, info);
+            self.entries.insert(id, info);
         }
     }
     pub fn remove(&mut self, id: NodeId) {
-        self.0.remove(&id);
+        self.entries.remove(&id);
+        self.dialogs.retain(|node| *node != id);
     }
     pub fn role_of(&self, id: NodeId) -> Option<&str> {
-        self.0.get(&id).and_then(|i| i.role.as_deref())
+        self.entries.get(&id).and_then(|i| i.role.as_deref())
     }
     pub fn slot_of(&self, id: NodeId, slot: &str) -> Option<&str> {
-        self.0
+        self.entries
             .get(&id)
             .and_then(|i| i.slots.get(slot).map(|s| s.as_str()))
     }
     pub fn clear(&mut self) {
-        self.0.clear();
+        self.entries.clear();
+        self.dialogs.clear();
     }
 }
 
@@ -569,6 +653,9 @@ pub struct Scene {
     /// 节点上由游戏设置的 CSS 变量优先于样式表声明。
     pub node_vars: std::collections::HashMap<NodeId, Vec<(String, String)>>,
     pub focused_node: Option<NodeId>,
+    pub(crate) modal_key_owners: std::collections::HashMap<u32, NodeId>,
+    pub(crate) open_dialogs: Vec<super::dialog::OpenDialog>,
+    pub(crate) space_pressed_button: Option<NodeId>,
     /// 按 NodeId 的槽位下标索引。
     pub world_transforms: Vec<crate::transform::Affine2>,
     /// 合批前的绘制顺序，命中测试使用同一顺序。
@@ -607,6 +694,13 @@ pub struct Scene {
 }
 
 impl Scene {
+    pub(crate) fn reflect_tab_stop(&mut self, id: NodeId, focusable: bool) {
+        if let Some(node) = self.get_mut(id) {
+            node.interaction.tabindex = Some(if focusable { 0 } else { -1 });
+            self.roles
+                .set_attr(id, "tabindex", Some(if focusable { "0" } else { "-1" }));
+        }
+    }
     pub(crate) fn alloc_node_slot(&mut self, id: NodeId, kind: NodeKind) {
         let need = self.nodes.capacity() + 1;
         if self.text_layouts.len() < need {
@@ -973,11 +1067,12 @@ mod repr_tests {
             NodeKind::Link,
             NodeKind::Tree,
             NodeKind::TreeItem,
+            NodeKind::LineBreak,
         ];
         for &k in &all {
             assert_eq!(NodeKind::from_u8(k as u8), Some(k));
         }
-        assert_eq!(NodeKind::from_u8(24), None);
+        assert_eq!(NodeKind::from_u8(25), None);
         assert_eq!(NodeKind::from_u8(255), None);
     }
 

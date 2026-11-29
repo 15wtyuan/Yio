@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>C05 · 销毁组件列表</title><link rel="stylesheet" href="museum.css"><style>
+  .window { width:220px; height:168px; overflow-y:auto; background-color:#263c32; }
+  .rows { display:flex; flex-direction:column; }
+  .row { display:flex; align-items:flex-start; height:56px; background-color:#263c32; }
+  museum-gauge { display:flex; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">组件与动态数据 / C05</span></div>
+  <div class="intro"><div class="heading">销毁组件列表</div><div class="caption">三条数据使用同一个行模板，每行内都有独立的刻度组件。</div></div>
+  <div class="work"><div class="window" id="list-window"><div id="component-list" class="rows" role="list"><template id="row-source"><div class="row" role="listitem"><museum-gauge id="row-gauge"><span id="row-name" slot="name">行</span></museum-gauge></div></template></div></div>
+    <span id="list-life">等待绑定</span><span id="list-sampling">尚未采样</span>
+  </div>
+  <div class="controls"><button class="action" id="sample-list">采样行回调</button><button class="link" id="dispose-list">销毁列表</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>三行都应绘出组件模板中的薄荷刻度。销毁列表后，所有已绑定行一起断开；连续采样两次，计数应停止。</div><div class="source">ui/museum/C05.html · MuseumComponents.cs</div></div>
+</div></body></html>

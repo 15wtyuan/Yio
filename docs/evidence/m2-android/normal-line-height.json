@@ -1,0 +1,148 @@
+{
+  "apkSha256": "8c612f8b9252b4bb6bd43861e1a9d8138cf0215dfd078ff95e3379422c98ea83",
+  "model": "Android SDK built for x86_64",
+  "emulator": true,
+  "api": "36",
+  "abi": "x86_64",
+  "viewport": [
+    960,
+    540
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "H03": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 1.0
+    }
+  }
+}

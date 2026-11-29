@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>L05 · 分轴滚动</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.ports { display:flex; flex-direction:row; gap:20px; }
+.port { width:200px; height:96px; background-color:#3b5248; }
+.short { overflow:hidden auto; }.long { overflow-x:hidden; overflow-y:auto; }
+.scroll-body { width:246px; height:192px; position:relative; }
+.start,.end { position:absolute; width:196px; height:42px; left:0; display:flex; align-items:center; color:#173325; }
+.start { top:0; background-color:#80b6a0; }.end { bottom:0; background-color:#f0b43c; }
+.spill { position:absolute; left:211px; top:0; width:30px; height:190px; background-color:#ff5656; }
+.rail { display:flex; flex-direction:row; width:180px; height:50px; overflow:scroll hidden; scroll-snap-type:x mandatory; }
+.panel { display:flex; align-items:center; justify-content:center; width:180px; height:50px; flex-shrink:0;
+  scroll-snap-align:start; color:#173325; }
+.skip { width:0; height:50px; flex-shrink:0; scroll-snap-align:none; }
+.calibrated .first { width:120px; }.calibrated .middle { width:80px; scroll-snap-align:center; }
+.calibrated .last { width:120px; scroll-snap-align:end; }.calibrated .gap { width:80px; }.calibrated .tail { width:100px; }
+.first { background-color:#80b6a0; }.middle { background-color:#f0b43c; }.last { background-color:#afa6d1; }
+.metrics { display:flex; flex-direction:row; gap:16px; align-items:center; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">布局与适配  /  L05</span></div>
+    <div class="intro"><div class="heading">分轴滚动与翻页</div><div class="caption">分轴裁切、横向吸附和翻页事件</div></div>
+    <div class="work">
+      <div class="work-label">在两扇同样的窗口内分别滚动或斜向拖动。</div>
+      <div id="sample" class="ports"><div id="short" class="port short"><div class="scroll-body"><div class="start">双值简写</div><div class="end">终点</div><div class="spill"></div></div></div><div id="long" class="port long"><div class="scroll-body"><div class="start">分轴长写</div><div class="end">终点</div><div class="spill"></div></div></div></div>
+      <div class="work-label">横向划动下方色卡。松手后吸附至整页，读数记录滚动距离和换页事件。</div>
+      <div class="rail" id="rail"><div class="panel first" id="snap-first">一 · 翡翠</div><div class="skip gap"></div><div class="panel middle" id="snap-middle">二 · 琥珀</div><div class="panel last" id="snap-last">三 · 紫晶</div><div class="skip tail"></div></div>
+      <div class="metrics"><span id="snap-page">第 1 / 3 页</span><span id="snap-offset">0 px</span><span id="snap-events">结算 0 次</span></div>
+    </div>
+    <div class="controls"><button class="link" id="first-page">跳到首页</button><button class="action" id="next-page">平滑下一页</button><button class="link" id="calibrate">等宽 / 对齐切片</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>两列都能滚到金色终点，右侧红条始终被裁切。等宽页停在 0、180、360px。切换为窄色卡后，三张卡分别靠左、居中、靠右，停在 0、150、220px。空白不吸附。初始页结算一次，停到新页再记一次。</div><div class="source">ui/museum/L05.html</div></div>
+  </div>
+</body></html>

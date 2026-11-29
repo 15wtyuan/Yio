@@ -32,31 +32,44 @@ fn display_caret(edit: &EditState, display: &str, range: Option<(usize, usize)>)
     }
 }
 
+pub(crate) fn single_line_inset(node: &crate::scene::Node, layout: &TextLayout) -> f32 {
+    if node.kind != crate::scene::node::NodeKind::TextField {
+        return 0.0;
+    }
+    let css = &node.style.taffy_style;
+    let edges: f32 = [
+        css.border.top,
+        css.border.bottom,
+        css.padding.top,
+        css.padding.bottom,
+    ]
+    .into_iter()
+    .map(crate::render::resolve_lp)
+    .sum();
+    ((node.layout_rect.h - edges - layout.text_height) * 0.5).max(0.0)
+}
+
 pub(crate) fn caret_rect(
     edit: &EditState,
     layout: &TextLayout,
     display: &str,
     range: Option<(usize, usize)>,
-    style: &crate::style::resolved::ResolvedStyle,
-    width: f32,
+    node: &crate::scene::Node,
 ) -> Option<crate::scene::Rect> {
     use crate::render::resolve_lp;
-    use crate::style::resolved::TextAlign;
     let ranges = line_byte_ranges(layout, display);
     let (x, index) = cursor_pixel_x(layout, &ranges, display_caret(edit, display, range));
     let line = layout.lines.get(index)?;
+    let style = &node.style;
     let css = &style.taffy_style;
     let left = resolve_lp(css.border.left) + resolve_lp(css.padding.left);
-    let right = resolve_lp(css.border.right) + resolve_lp(css.padding.right);
-    let remaining = (width - left - right - line.width).max(0.0);
-    let aligned = match style.text_align {
-        TextAlign::Left => 0.0,
-        TextAlign::Center => remaining * 0.5,
-        TextAlign::Right => remaining,
-    };
     Some(crate::scene::Rect {
-        x: left + aligned + x - edit.view_x,
-        y: resolve_lp(css.border.top) + resolve_lp(css.padding.top) + line.y,
+        x: left + x - edit.view_x,
+        y: resolve_lp(css.border.top)
+            + resolve_lp(css.padding.top)
+            + single_line_inset(node, layout)
+            + line.y
+            - edit.view_y,
         w: 1.0,
         h: line.height,
     })
@@ -84,25 +97,45 @@ fn scroll_to_caret(edit: &EditState, layout: &TextLayout, mask: Option<char>, wi
 pub fn sync_edit_view(scene: &mut Scene) {
     use crate::render::resolve_lp;
     for (&id, state) in &mut scene.controls.0 {
-        let (ControlState::TextField(edit) | ControlState::NumberField { edit, .. }) = state else {
+        let Some((kind, edit)) = state.editor_mut() else {
             continue;
         };
         let Some(node) = scene.nodes.get(id.to_key()) else {
             continue;
         };
-        let style = &node.style.taffy_style;
-        let width = node.layout_rect.w
-            - resolve_lp(style.border.left)
-            - resolve_lp(style.border.right)
-            - resolve_lp(style.padding.left)
-            - resolve_lp(style.padding.right);
-        edit.view_x = scene
-            .text_layouts
-            .get(id.index())
-            .and_then(Option::as_ref)
-            .map_or(0.0, |layout| {
-                scroll_to_caret(edit, layout, node.style.text_security.map(mask_char), width)
-            });
+        let Some(layout) = scene.text_layouts.get(id.index()).and_then(Option::as_ref) else {
+            continue;
+        };
+        let css = &node.style.taffy_style;
+        let mask = node.style.text_security.map(mask_char);
+        if kind == NodeKind::TextArea {
+            let height = (node.layout_rect.h
+                - resolve_lp(css.border.top)
+                - resolve_lp(css.border.bottom)
+                - resolve_lp(css.padding.top)
+                - resolve_lp(css.padding.bottom))
+            .max(0.0);
+            let max_scroll = (layout.text_height - height).max(0.0);
+            if scene.focused_node == Some(id) && max_scroll > 0.0 {
+                let (display, preedit) = display_value_masked(edit, mask);
+                let ranges = line_byte_ranges(layout, &display);
+                let (_, line) =
+                    cursor_pixel_x(layout, &ranges, display_caret(edit, &display, preedit));
+                if let Some(line) = layout.lines.get(line) {
+                    edit.view_y = edit
+                        .view_y
+                        .clamp(line.y - (height - line.height).max(0.0), line.y);
+                }
+            }
+            edit.view_y = edit.view_y.clamp(0.0, max_scroll);
+        } else {
+            let width = node.layout_rect.w
+                - resolve_lp(css.border.left)
+                - resolve_lp(css.border.right)
+                - resolve_lp(css.padding.left)
+                - resolve_lp(css.padding.right);
+            edit.view_x = scroll_to_caret(edit, layout, mask, width);
+        }
     }
 }
 
@@ -188,6 +221,45 @@ pub fn line_home_end(edit: &mut EditState, ctx: &TextNavCtx<'_>, home: bool, ext
     );
 }
 
+pub fn bounded_number(raw: f32, min: f32, max: f32, step: f32) -> Option<f32> {
+    if !raw.is_finite() {
+        return None;
+    }
+    let (lo, hi) = (min.min(max), min.max(max));
+    let value = raw.clamp(lo, hi);
+    if step <= 0.0 || !step.is_finite() {
+        return Some(value);
+    }
+    // The SDK stores f32, but authors enter decimal steps. Work in whole decimal units.
+    fn decimal(value: f32) -> (f64, usize) {
+        let text = value.to_string();
+        let places = text
+            .split_once('.')
+            .map_or(0, |(_, fraction)| fraction.len());
+        (text.parse().expect("finite decimal"), places)
+    }
+    let origin = if lo.is_finite() && lo != f32::MIN {
+        lo
+    } else {
+        0.0
+    };
+    let (origin, origin_places) = decimal(origin);
+    let (step, step_places) = decimal(step);
+    let (value, value_places) = decimal(value);
+    let scale = 10_f64.powi(origin_places.max(step_places).max(value_places) as i32);
+    let origin = (origin * scale).round();
+    let step = (step * scale).round();
+    let value = (value * scale).round();
+    let remainder = (value % step - origin % step).rem_euclid(step);
+    let delta = if remainder > step / 2.0 || (remainder == step / 2.0 && value >= origin) {
+        step - remainder
+    } else {
+        -remainder
+    };
+    let snapped = (((value + delta) / scale) as f32).clamp(lo, hi);
+    Some(if snapped == 0.0 { 0.0 } else { snapped })
+}
+
 pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     let ControlState::NumberField {
         edit,
@@ -198,17 +270,7 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     else {
         return None;
     };
-    if !raw.is_finite() {
-        return None;
-    }
-    let (lo, hi) = (min.min(*max), min.max(*max));
-    let anchor = if lo.is_finite() { lo } else { 0.0 };
-    let value = raw.clamp(lo, hi);
-    let value = if *step > 0.0 {
-        (anchor + ((value - anchor) / *step).round() * *step).clamp(lo, hi)
-    } else {
-        value
-    };
+    let value = bounded_number(raw, *min, *max, *step)?;
     let new_text = value.to_string();
     if new_text == edit.value {
         return Some(false);
@@ -219,15 +281,21 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
     Some(true)
 }
 
-pub fn emit_value_changed(out: &mut Vec<UiEvent>, node: NodeId) {
-    out.push(UiEvent::new(node, Signal::ValueChanged(0.0)));
+pub fn emit_edit_changed(out: &mut Vec<UiEvent>, node: NodeId, kind: NodeKind, edit: &EditState) {
+    let value = if kind == NodeKind::NumberField {
+        // An empty buffer or a partial exponent is valid while the user is editing.
+        edit.value.parse().unwrap_or(f32::NAN)
+    } else {
+        0.0
+    };
+    out.push(UiEvent::new(node, Signal::ValueChanged(value)));
 }
 
 pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<UiEvent>, node: NodeId) {
     match kind {
         NodeKind::TextArea => {
             if insert_text(e, kind, "\n") {
-                emit_value_changed(out, node);
+                emit_edit_changed(out, node, kind, e);
             }
         }
         _ => {

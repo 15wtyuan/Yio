@@ -59,6 +59,23 @@ pub struct AttrSelector {
     pub value: Option<String>,
 }
 
+impl AttrSelector {
+    pub fn matches_value(&self, value: Option<&str>) -> bool {
+        match self.op {
+            AttrOp::Exists => value.is_some(),
+            AttrOp::Eq => value
+                .zip(self.value.as_deref())
+                .is_some_and(|(actual, expected)| {
+                    if matches!(self.name.as_str(), "type" | "disabled") {
+                        actual.eq_ignore_ascii_case(expected)
+                    } else {
+                        actual == expected
+                    }
+                }),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Specificity(pub u32, pub u32, pub u32); // 依次为 ID、类和标签的计数。
 
@@ -78,6 +95,7 @@ pub(super) const INH_WHITE_SPACE: u64 = 1 << 7;
 // 继承属性与行内覆盖共享位图，新增属性须使用尚未分配的位。
 pub(super) const INH_OVERFLOW_WRAP: u64 = 1 << 33;
 pub(super) const INH_WORD_BREAK: u64 = 1 << 34;
+pub(super) const INH_POINTER_EVENTS: u64 = 1 << 61;
 pub(super) const INH_TEXT_WRAP: u64 = 1 << 35;
 
 /// 返回该可继承属性在声明位图中的位置。
@@ -94,6 +112,7 @@ pub fn inherited_bit(prop: &str) -> Option<u64> {
         "overflow-wrap" => Some(INH_OVERFLOW_WRAP),
         "word-break" => Some(INH_WORD_BREAK),
         "text-wrap" => Some(INH_TEXT_WRAP),
+        "pointer-events" => Some(INH_POINTER_EVENTS),
         _ => None,
     }
 }
@@ -112,7 +131,8 @@ pub const INH_ALL_MASK: u64 = INH_FONT_SIZE
     | INH_WHITE_SPACE
     | INH_OVERFLOW_WRAP
     | INH_WORD_BREAK
-    | INH_TEXT_WRAP;
+    | INH_TEXT_WRAP
+    | INH_POINTER_EVENTS;
 
 pub const INLINE_WIDTH: u64 = 1 << 8;
 pub const INLINE_HEIGHT: u64 = 1 << 9;
@@ -141,6 +161,24 @@ pub const INLINE_OPACITY: u64 = 1 << 31;
 pub const INLINE_Z_INDEX: u64 = 1 << 32;
 pub const INLINE_TEXT_DECORATION: u64 = 1 << 36;
 pub const INLINE_CURSOR: u64 = 1 << 37;
+pub const INLINE_BORDER_IMAGE_SOURCE: u64 = 1 << 40;
+pub const INLINE_BORDER_IMAGE_SLICE: u64 = 1 << 41;
+pub const INLINE_TEXT_OVERFLOW: u64 = 1 << 62;
+pub const INLINE_OBJECT_FIT: u64 = 1 << 42;
+pub const INLINE_BACKGROUND_IMAGE: u64 = 1 << 43;
+pub const INLINE_BACKGROUND_SIZE: u64 = 1 << 44;
+pub const INLINE_BACKGROUND_REPEAT: u64 = 1 << 45;
+pub const INLINE_BOX_SIZING: u64 = 1 << 38;
+pub const INLINE_ALIGN_SELF: u64 = 1 << 39;
+pub const INLINE_TRANSFORM: u64 = 1 << 46;
+pub const INLINE_TRANSITION: u64 = 1 << 47;
+pub const INLINE_FILTER: u64 = 1 << 48;
+
+const BORDER_SIDE_WIDTH: u64 = 1 << 49;
+const BORDER_SIDE_COLOR: u64 = 1 << 53;
+const BORDER_SIDE_STYLE: u64 = 1 << 57;
+const BORDER_COLORS: u64 = 15 * BORDER_SIDE_COLOR;
+const BORDER_STYLES: u64 = 15 * BORDER_SIDE_STYLE;
 
 /// 返回可单独写入或撤销的行内属性位。
 pub fn inline_bit(prop: &str) -> Option<u64> {
@@ -148,6 +186,10 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         return Some(b);
     }
     match prop.trim() {
+        "box-sizing" => Some(INLINE_BOX_SIZING),
+        "transform" => Some(INLINE_TRANSFORM),
+        "transition" => Some(INLINE_TRANSITION),
+        "filter" => Some(INLINE_FILTER),
         "width" => Some(INLINE_WIDTH),
         "height" => Some(INLINE_HEIGHT),
         "min-width" => Some(INLINE_MIN_WIDTH),
@@ -159,15 +201,31 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "margin" => Some(INLINE_MARGIN),
         "margin-top" | "margin-right" | "margin-bottom" | "margin-left" => Some(INLINE_MARGIN),
         "border-width" => Some(INLINE_BORDER_WIDTH),
-        "border-top" | "border-right" | "border-bottom" | "border-left" => {
-            Some(INLINE_BORDER_WIDTH)
-        }
+        "border" => Some(
+            INLINE_BORDER_WIDTH
+                | BORDER_COLORS
+                | BORDER_STYLES
+                | INLINE_BORDER_IMAGE_SOURCE
+                | INLINE_BORDER_IMAGE_SLICE,
+        ),
+        "border-color" => Some(BORDER_COLORS),
+        "border-style" => Some(BORDER_STYLES),
+        "border-top" => Some(BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE),
+        "border-right" => Some((BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE) << 1),
+        "border-bottom" => Some((BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE) << 2),
+        "border-left" => Some((BORDER_SIDE_WIDTH | BORDER_SIDE_COLOR | BORDER_SIDE_STYLE) << 3),
+        "border-image-source" => Some(INLINE_BORDER_IMAGE_SOURCE),
+        "border-image-slice" => Some(INLINE_BORDER_IMAGE_SLICE),
+        "text-overflow" => Some(INLINE_TEXT_OVERFLOW),
+        "object-fit" => Some(INLINE_OBJECT_FIT),
         "gap" => Some(INLINE_GAP),
         "flex-direction" => Some(INLINE_FLEX_DIRECTION),
         "flex-wrap" => Some(INLINE_FLEX_WRAP),
         "justify-content" => Some(INLINE_JUSTIFY_CONTENT),
         "align-items" => Some(INLINE_ALIGN_ITEMS),
+        "align-self" => Some(INLINE_ALIGN_SELF),
         "display" => Some(INLINE_DISPLAY),
+        "overflow" => Some(INLINE_OVERFLOW_X | INLINE_OVERFLOW_Y),
         "overflow-x" => Some(INLINE_OVERFLOW_X),
         "overflow-y" => Some(INLINE_OVERFLOW_Y),
         "position" => Some(INLINE_POSITION),
@@ -176,6 +234,15 @@ pub fn inline_bit(prop: &str) -> Option<u64> {
         "right" => Some(INLINE_RIGHT),
         "bottom" => Some(INLINE_BOTTOM),
         "background-color" => Some(INLINE_BACKGROUND_COLOR),
+        "background-size" => Some(INLINE_BACKGROUND_SIZE),
+        "background-image" => Some(INLINE_BACKGROUND_IMAGE),
+        "background-repeat" => Some(INLINE_BACKGROUND_REPEAT),
+        "background" => Some(
+            INLINE_BACKGROUND_COLOR
+                | INLINE_BACKGROUND_IMAGE
+                | INLINE_BACKGROUND_SIZE
+                | INLINE_BACKGROUND_REPEAT,
+        ),
         "opacity" => Some(INLINE_OPACITY),
         "z-index" => Some(INLINE_Z_INDEX),
         "text-decoration" => Some(INLINE_TEXT_DECORATION),
@@ -220,35 +287,14 @@ use crate::scene::node::{ControlState, NodeKind};
 pub fn compound_matches_node(c: &Compound, node_id: NodeId, scene: &Scene) -> bool {
     let node = scene.get_live(node_id, "dynamic/compound_matches_node");
     if let Some(t) = &c.tag {
-        // 优先使用保留的自定义标签名，其余节点按宿主 HTML 元素匹配。
-        let kind_tag = match node.custom_tag.as_deref() {
-            Some(tag) => tag,
-            None => match node.kind {
-                NodeKind::Container => "div",
-                NodeKind::Button => "button",
-                NodeKind::Image => "img",
-                NodeKind::TextNode | NodeKind::TextElement => "span",
-                NodeKind::TextArea => "textarea",
-                NodeKind::Dropdown => "select",
-                NodeKind::OptionItem => "option",
-                NodeKind::ListItem => "li",
-                NodeKind::ListView => "ul",
-                NodeKind::Slot => "slot",
-                NodeKind::Template => "template",
-                NodeKind::TabList => "div",
-                NodeKind::Tab => "button",
-                NodeKind::Tree | NodeKind::TreeItem => "div",
-                NodeKind::Link => "a",
-                NodeKind::TextField
-                | NodeKind::NumberField
-                | NodeKind::Slider
-                | NodeKind::Toggle
-                | NodeKind::RadioButton => "input",
-                NodeKind::ProgressBar => "progress",
+        let kind_tag = node
+            .custom_tag
+            .as_deref()
+            .unwrap_or_else(|| match node.kind {
                 NodeKind::CustomElement => "div",
-            },
-        };
-        if kind_tag != t.as_str() {
+                kind => crate::scene::node::kind_to_html_tag(kind),
+            });
+        if !kind_tag.eq_ignore_ascii_case(t) {
             return false;
         }
     }
@@ -300,30 +346,32 @@ fn nth_child_matches(scene: &Scene, node_id: NodeId, expr: &NthChildExpr) -> boo
     }
 }
 
-/// 控件状态决定 ARIA 属性的当前值，其余受支持的属性来自节点类型或角色信息。
 fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {
     let name = a.name.as_str();
+    let authored = scene.roles.get(id).and_then(|r| r.attr(name));
     if let Some(rest) = name.strip_prefix("aria-") {
-        return match a.op {
-            AttrOp::Eq => synth_aria_value(scene, id, rest).as_deref() == a.value.as_deref(),
-            AttrOp::Exists => synth_aria_value(scene, id, rest).is_some(),
-        };
+        let live = synth_aria_value(scene, id, rest);
+        // 下拉框关闭后会移除活动选项属性，不能再读回模板中的初值。
+        if live.is_some()
+            || (rest == "activedescendant"
+                && matches!(scene.controls.get(id), Some(ControlState::Dropdown { .. })))
+        {
+            return a.matches_value(live.as_deref());
+        }
     }
     match (name, a.op) {
-        ("role", AttrOp::Eq) => scene.roles.role_of(id) == a.value.as_deref(),
-        ("role", AttrOp::Exists) => scene.roles.role_of(id).is_some(),
+        ("id", _) => a.matches_value(scene.get(id).and_then(|node| node.id_attr.as_deref())),
+        ("role", _) => a.matches_value(scene.roles.role_of(id)),
         ("data-slot", AttrOp::Eq) => a
             .value
             .as_deref()
             .is_some_and(|v| scene.roles.slot_of(id, v).is_some()),
         ("data-slot", AttrOp::Exists) => scene.roles.get(id).is_some_and(|i| !i.slots.is_empty()),
-        ("type", AttrOp::Eq) => match &a.value {
-            Some(val) => type_matches_nodekind(scene, id, val),
-            None => false,
-        },
-        // 控件变体只提供可比较的类型值。
-        ("type", AttrOp::Exists) => false,
-        _ => false,
+        ("type", AttrOp::Eq) if authored.is_none() => a
+            .value
+            .as_deref()
+            .is_some_and(|v| type_matches_nodekind(scene, id, v)),
+        _ => a.matches_value(authored),
     }
 }
 
@@ -332,7 +380,6 @@ fn type_matches_nodekind(scene: &Scene, id: NodeId, val: &str) -> bool {
         return false;
     };
     let expected = match val {
-        "text" => NodeKind::TextField,
         "number" => NodeKind::NumberField,
         "range" => NodeKind::Slider,
         "checkbox" => NodeKind::Toggle,
@@ -355,6 +402,10 @@ fn synth_aria_value(scene: &Scene, id: NodeId, aria: &str) -> Option<String> {
         let node = scene.get(id)?;
         if node.kind == NodeKind::TreeItem {
             return crate::scene::control::tree_item_selected(scene, id).map(|b| b.to_string());
+        }
+        if node.kind == NodeKind::OptionItem {
+            return crate::scene::control::option_selected(scene, id)
+                .map(|value| value.to_string());
         }
         if node.kind != NodeKind::Tab {
             return None;
@@ -393,6 +444,17 @@ fn synth_aria_value(scene: &Scene, id: NodeId, aria: &str) -> Option<String> {
             checked.to_string()
         }
         ("expanded", ControlState::Dropdown { open, .. }) => open.to_string(),
+        (
+            "activedescendant",
+            ControlState::Dropdown {
+                open: true,
+                selected_index,
+                ..
+            },
+        ) => {
+            let options = crate::scene::control::dropdown_option_list(scene, id);
+            return scene.get(options.get(*selected_index)?.0)?.id_attr.clone();
+        }
         ("expanded", ControlState::TreeItem { expanded })
             if crate::scene::control::is_branch(scene, id) =>
         {
@@ -571,6 +633,11 @@ pub(super) fn apply_inline_override(
     cpy!(overflow_wrap, INH_OVERFLOW_WRAP);
     cpy!(word_break, INH_WORD_BREAK);
     cpy!(text_wrap, INH_TEXT_WRAP);
+    cpy!(touchable, INH_POINTER_EVENTS);
+    cpy!(taffy_style.box_sizing, INLINE_BOX_SIZING);
+    cpy!(transform, INLINE_TRANSFORM);
+    cpy!(transition, INLINE_TRANSITION);
+    cpy!(color_filter, INLINE_FILTER);
     cpy_slot!(taffy_style.size.width, width, INLINE_WIDTH);
     cpy_slot!(taffy_style.size.height, height, INLINE_HEIGHT);
     cpy_slot!(taffy_style.min_size.width, min_width, INLINE_MIN_WIDTH);
@@ -580,6 +647,22 @@ pub(super) fn apply_inline_override(
     cpy_slot!(taffy_style.padding, padding, INLINE_PADDING);
     cpy_slot!(taffy_style.margin, margin, INLINE_MARGIN);
     cpy!(taffy_style.border, INLINE_BORDER_WIDTH);
+    for side in 0..4 {
+        if s & (BORDER_SIDE_COLOR << side) != 0 {
+            style.border_color[side] = inline.border_color[side];
+        }
+        if s & (BORDER_SIDE_STYLE << side) != 0 {
+            style.border_style[side] = inline.border_style[side];
+        }
+    }
+    cpy!(taffy_style.border.top, BORDER_SIDE_WIDTH);
+    cpy!(taffy_style.border.right, BORDER_SIDE_WIDTH << 1);
+    cpy!(taffy_style.border.bottom, BORDER_SIDE_WIDTH << 2);
+    cpy!(taffy_style.border.left, BORDER_SIDE_WIDTH << 3);
+    cpy!(border_image_source, INLINE_BORDER_IMAGE_SOURCE);
+    cpy!(border_image_slice, INLINE_BORDER_IMAGE_SLICE);
+    cpy!(text_overflow_ellipsis, INLINE_TEXT_OVERFLOW);
+    cpy!(object_fit, INLINE_OBJECT_FIT);
     if s & INLINE_GAP != 0 {
         style.taffy_style.gap = inline.taffy_style.gap;
         style.viewport.row_gap = inline.viewport.row_gap;
@@ -589,6 +672,7 @@ pub(super) fn apply_inline_override(
     cpy!(taffy_style.flex_wrap, INLINE_FLEX_WRAP);
     cpy!(taffy_style.justify_content, INLINE_JUSTIFY_CONTENT);
     cpy!(taffy_style.align_items, INLINE_ALIGN_ITEMS);
+    cpy!(taffy_style.align_self, INLINE_ALIGN_SELF);
     cpy!(overflow_x, INLINE_OVERFLOW_X);
     cpy!(overflow_y, INLINE_OVERFLOW_Y);
     if s & INLINE_POSITION != 0 {
@@ -612,6 +696,10 @@ pub(super) fn apply_inline_override(
         style.viewport.inset[3] = inline.viewport.inset[3];
     }
     cpy!(background_color, INLINE_BACKGROUND_COLOR);
+    cpy!(background_image, INLINE_BACKGROUND_IMAGE);
+    cpy!(background_gradient, INLINE_BACKGROUND_IMAGE);
+    cpy!(background_size, INLINE_BACKGROUND_SIZE);
+    cpy!(background_repeat, INLINE_BACKGROUND_REPEAT);
     cpy!(opacity, INLINE_OPACITY);
     if s & INLINE_Z_INDEX != 0 {
         style.z_index = inline.z_index;
@@ -672,8 +760,16 @@ pub fn sync_animation_players(scene: &mut Scene) {
                 Some((k, ps, _)) => {
                     used.insert(*k);
                     if ps != spec {
-                        remove_keys.push(*k);
-                        insert_specs.push((node, spec.clone()));
+                        let player = &mut scene.players[*k];
+                        if ps.play_state != spec.play_state
+                            || player.play_state == PlayerPlayState::Completed
+                        {
+                            player.play_state = match spec.play_state {
+                                AnimationPlayState::Running => PlayerPlayState::Playing,
+                                AnimationPlayState::Paused => PlayerPlayState::Paused,
+                            };
+                        }
+                        player.spec = spec.clone();
                     }
                 }
                 None => insert_specs.push((node, spec.clone())),
@@ -716,6 +812,7 @@ pub fn sync_animation_players(scene: &mut Scene) {
             continue;
         };
         let mut player = KeyframePlayer::new(node, spec.clone(), rule);
+        player.set_underlying(&scene.nodes[node.to_key()].style);
         if spec.play_state == AnimationPlayState::Paused {
             player.play_state = PlayerPlayState::Paused;
         }
@@ -726,11 +823,7 @@ pub fn sync_animation_players(scene: &mut Scene) {
             spec.fill_mode,
             AnimationFillMode::Backwards | AnimationFillMode::Both
         ) {
-            let size = scene
-                .get(node)
-                .map(|n| [n.layout_rect.w, n.layout_rect.h])
-                .unwrap_or([0.0, 0.0]);
-            write_frame(&mut scene.anim, node, first.props, size);
+            write_frame(&mut scene.anim, node, first.props);
         }
     }
 }
@@ -760,7 +853,7 @@ pub(super) fn emit_transition_requests(
                 ease: ts.ease,
                 delay: ts.delay,
                 duration: ts.duration,
-                shadow: None,
+                data: None,
             });
         }
     }
@@ -777,7 +870,7 @@ pub(super) fn emit_transition_requests(
                 ease: ts.ease,
                 delay: ts.delay,
                 duration: ts.duration,
-                shadow: None,
+                data: None,
             });
         }
     }
@@ -791,31 +884,49 @@ pub(super) fn emit_transition_requests(
             ease: ts.ease,
             delay: ts.delay,
             duration: ts.duration,
-            shadow: None,
+            data: None,
         });
     }
-    if wants(TweenProp::Transform) {
-        let a = &old.transform.matrix;
-        let b = &new.transform.matrix;
-        let changed = (0..6).any(|i| (a[i] - b[i]).abs() > 1e-6);
-        if changed {
-            let start = match anim.and_then(|x| x.transform) {
-                Some(m) => crate::transform::decompose_trs(&m),
-                None => crate::transform::decompose_trs(a),
-            };
-            scene.pending_transitions.push(TransitionRequest {
-                node,
-                prop: TweenProp::Transform,
-                start,
-                end: crate::transform::decompose_trs(b),
-                ease: ts.ease,
-                delay: ts.delay,
-                duration: ts.duration,
-                shadow: None,
-            });
-        }
+    if wants(TweenProp::Transform) && old.transform != new.transform {
+        let start = anim
+            .and_then(|x| x.transform)
+            .map_or_else(|| old.transform.clone(), Into::into);
+        let end = new.transform.clone();
+        scene.pending_transitions.push(TransitionRequest {
+            node,
+            prop: TweenProp::Transform,
+            start: crate::transform::decompose_trs(&start.compose().matrix),
+            end: crate::transform::decompose_trs(&end.compose().matrix),
+            ease: ts.ease,
+            delay: ts.delay,
+            duration: ts.duration,
+            data: Some(Box::new(crate::tween::TweenData::Transform { start, end })),
+        });
     }
     let anim_width = anim.and_then(|x| x.width);
+    if wants(TweenProp::Filter) && old.color_filter != new.color_filter {
+        let start = anim
+            .and_then(|x| x.filter.as_ref())
+            .or(old.color_filter.as_ref())
+            .cloned()
+            .unwrap_or_default();
+        let end = new.color_filter.clone().unwrap_or_default();
+        let (duration, delay) = if start.compatible(&end) {
+            (ts.duration, ts.delay)
+        } else {
+            (0.0, 0.0)
+        };
+        scene.pending_transitions.push(TransitionRequest {
+            node,
+            prop: TweenProp::Filter,
+            start: [0.0; 5],
+            end: [0.0; 5],
+            ease: ts.ease,
+            duration,
+            delay,
+            data: Some(Box::new(crate::tween::TweenData::Filter { start, end })),
+        });
+    }
     let anim_height = anim.and_then(|x| x.height);
     let anim_flex = anim.and_then(|x| x.flex_grow);
     let anim_shadow = anim.and_then(|x| x.box_shadow.clone());
@@ -834,21 +945,26 @@ pub(super) fn emit_transition_requests(
                 ease: ts.ease,
                 delay: ts.delay,
                 duration: ts.duration,
-                shadow: None,
+                data: None,
             });
         }
     }
     if wants(TweenProp::BoxShadow) && old.box_shadow != new.box_shadow {
         let start = anim_shadow.unwrap_or_else(|| old.box_shadow.clone());
+        let (duration, delay) = if crate::tween::compatible_shadows(&start, &new.box_shadow) {
+            (ts.duration, ts.delay)
+        } else {
+            (0.0, 0.0)
+        };
         scene.pending_transitions.push(TransitionRequest {
             node,
             prop: TweenProp::BoxShadow,
             start: [0.0; 5],
             end: [0.0; 5],
             ease: ts.ease,
-            delay: ts.delay,
-            duration: ts.duration,
-            shadow: Some(Box::new(crate::tween::ShadowPair {
+            delay,
+            duration,
+            data: Some(Box::new(crate::tween::TweenData::BoxShadow {
                 start,
                 end: new.box_shadow.clone(),
             })),
@@ -898,7 +1014,7 @@ fn emit_size_transition(
         ease: ts.ease,
         delay: ts.delay,
         duration: ts.duration,
-        shadow: None,
+        data: None,
     });
 }
 
@@ -908,7 +1024,7 @@ fn push_snap_warning(scene: &mut Scene, node: NodeId, prop: crate::tween::TweenP
         .push(UiEvent::new(node, Signal::TransitionSnap(prop)));
 }
 
-fn size_anim_len(
+pub(crate) fn size_anim_len(
     vp: Option<crate::style::resolved::DeferredLength>,
     dim: &taffy::style::Dimension,
 ) -> Option<crate::scene::AnimLen> {
@@ -1909,7 +2025,15 @@ mod tests {
     #[test]
     fn attr_selector_type_matches_nodekind_precisely() {
         let sel = hand_selector(r#"[type="text"]"#);
-        let (s_text, text) = single_node_scene(test_node(NodeKind::TextField));
+        let (mut s_text, text) = single_node_scene(test_node(NodeKind::TextField));
+        assert!(!compound_matches_node(&sel.compound[0], text, &s_text));
+        s_text.roles.insert(
+            text,
+            crate::scene::node::RoleInfo {
+                attrs: vec![("type".into(), "text".into())],
+                ..Default::default()
+            },
+        );
         let (s_num, num) = single_node_scene(test_node(NodeKind::NumberField));
         assert!(compound_matches_node(&sel.compound[0], text, &s_text));
         assert!(!compound_matches_node(&sel.compound[0], num, &s_num));
@@ -1959,6 +2083,13 @@ mod tests {
     #[test]
     fn attr_matches_aria_checked_from_toggle() {
         let (mut s, id) = control_scene(NodeKind::Toggle, ControlState::Toggle { checked: true });
+        s.roles.insert(
+            id,
+            RoleInfo {
+                attrs: vec![("aria-checked".into(), "true".into())],
+                ..Default::default()
+            },
+        );
         let sel_true = hand_selector(r#"[aria-checked="true"]"#);
         let sel_false = hand_selector(r#"[aria-checked="false"]"#);
         assert!(
@@ -2028,6 +2159,29 @@ mod tests {
         );
         let sel_false = hand_selector(r#"[aria-expanded="false"]"#);
         assert!(!compound_matches_node(&sel_false.compound[0], id, &s));
+    }
+
+    #[test]
+    fn closed_dropdown_removes_authored_active_descendant() {
+        let (mut s, id) = control_scene(
+            NodeKind::Dropdown,
+            ControlState::Dropdown {
+                selected_index: 0,
+                open: false,
+                value_lock: false,
+                open_selected_index: None,
+                option_values: vec![],
+            },
+        );
+        s.roles.insert(
+            id,
+            RoleInfo {
+                attrs: vec![("aria-activedescendant".into(), "first".into())],
+                ..Default::default()
+            },
+        );
+        let selector = hand_selector("[aria-activedescendant]");
+        assert!(!compound_matches_node(&selector.compound[0], id, &s));
     }
 
     #[test]
@@ -2336,7 +2490,7 @@ mod tests {
             &mut s,
             rule(".btn:hover", "transform", "translate(10px, 0px)"),
         );
-        s.anim.ensure(bid).transform = Some(crate::transform::from_translate(4.0, 0.0));
+        s.anim.ensure(bid).transform = Some(crate::transform::from_translate(4.0, 0.0).into());
         s.get_mut(bid)
             .unwrap()
             .interaction
@@ -2552,6 +2706,25 @@ mod tests {
     }
 
     #[test]
+    fn text_overflow_inline_priority_survives_rematch_and_runtime_changes() {
+        let (mut scene, id, _) = build_parent_child();
+        let base = &mut scene.get_mut(id).unwrap().base_style;
+        base.inline_declared |= INLINE_TEXT_OVERFLOW;
+        base.text_overflow_ellipsis = true;
+        scene.get_mut(id).unwrap().classes.push("active".into());
+        push_global(&mut scene, rule(".active", "text-overflow", "clip"));
+        let current = |scene: &mut Scene| {
+            rematch_pseudo_classes(scene, (400., 300.), [0.; 4]);
+            scene.get(id).unwrap().style.text_overflow_ellipsis
+        };
+        assert!(current(&mut scene));
+        crate::scene::dynamic::set_inline_override(&mut scene, id, "text-overflow:clip").unwrap();
+        assert!(!current(&mut scene));
+        crate::scene::dynamic::unset_inline_override(&mut scene, id, "text-overflow").unwrap();
+        assert!(current(&mut scene));
+    }
+
+    #[test]
     fn package_inline_display_beats_class_rule() {
         let (mut scene, root, _child) = build_parent_child();
         scene.get_mut(root).unwrap().classes = vec!["r".to_string()];
@@ -2654,42 +2827,29 @@ mod tests {
     }
 
     #[test]
-    fn set_inline_override_no_ghost_when_shorthand_then_longhand() {
+    fn inline_border_longhand_changes_only_its_own_dimension() {
         let (mut scene, root) = build_simple_tree();
-        crate::scene::dynamic::set_inline_override(&mut scene, root, "border:1px solid red")
-            .unwrap();
+        crate::scene::dynamic::set_inline_override(
+            &mut scene,
+            root,
+            "border:1px solid #ff0000;border-width:2px;border-left:3px dashed #00ff00",
+        )
+        .unwrap();
+        rematch_pseudo_classes(&mut scene, (1080., 1920.), [0.; 4]);
+        let style = &scene.get(root).unwrap().style;
         assert_eq!(
-            scene.get(root).unwrap().inline_set.0,
-            0,
-            "border shorthand 不置 bit"
+            style.taffy_style.border.top,
+            taffy::style::LengthPercentage::length(2.)
         );
         assert_eq!(
-            scene.get(root).unwrap().inline_override.border_color,
-            None,
-            "border shorthand 不写 border_color 字段（无 ghost）"
+            style.taffy_style.border.left,
+            taffy::style::LengthPercentage::length(3.)
         );
-        crate::scene::dynamic::set_inline_override(&mut scene, root, "border-width:2px").unwrap();
-        let n = scene.get(root).unwrap();
-        assert_ne!(
-            n.inline_set.0 & INLINE_BORDER_WIDTH,
-            0,
-            "border-width 置 bit"
-        );
+        assert_eq!(style.border_color[0], Some([1., 0., 0., 1.]));
+        assert_eq!(style.border_color[3], Some([0., 1., 0., 1.]));
         assert_eq!(
-            n.inline_override.border_color, None,
-            "border_color 无 ghost red 残留"
-        );
-        rematch_pseudo_classes(&mut scene, (1080.0, 1920.0), [0.0; 4]);
-        use taffy::style::LengthPercentage;
-        let s = &scene.get(root).unwrap().style;
-        assert_eq!(
-            s.taffy_style.border.top,
-            LengthPercentage::length(2.0),
-            "border-width 2px inline 生效"
-        );
-        assert_eq!(
-            s.border_color, None,
-            "border_color 用 base 值（无 ghost red）"
+            style.border_style[3],
+            crate::style::resolved::BorderStyle::Dashed
         );
     }
 
@@ -3032,13 +3192,12 @@ mod tests {
         assert_eq!(s.pending_transitions.len(), 1);
         let r = &s.pending_transitions[0];
         assert!(matches!(r.prop, TweenProp::BoxShadow));
-        let pair = r.shadow.as_ref().expect("列表载荷在 shadow 字段");
-        assert!(
-            pair.start.is_empty(),
-            "base 无阴影 → 空列表起点（透明淡入）"
-        );
-        assert_eq!(pair.end.len(), 1);
-        assert!((pair.end[0].oy - 8.0).abs() < 1e-5);
+        let Some(crate::tween::TweenData::BoxShadow { start, end }) = r.data.as_deref() else {
+            panic!("missing shadow endpoints")
+        };
+        assert!(start.is_empty(), "base 无阴影 → 空列表起点（透明淡入）");
+        assert_eq!(end.len(), 1);
+        assert!((end[0].oy - 8.0).abs() < 1e-5);
     }
 
     fn rule_decls(sel: &str, decls: &[(&str, &str)]) -> DynamicRule {

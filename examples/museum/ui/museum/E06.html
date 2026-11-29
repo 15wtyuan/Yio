@@ -1,0 +1,219 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>E06 · 诊断码实录</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .diagnostic { display:none; flex-direction:column; gap:10px; }
+  .diagnostic.shown { display:flex; }
+  .kind { color:#f4bd54; }
+  .path { color:#bdd3c8; }
+  .source-input { padding:8px; background-color:#364b59; }
+  .result { color:#ffffff; }
+  .tools { display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px; padding:0 28px 12px; }
+  .query { width:230px; height:36px; padding:0 8px; background-color:#ffffff; color:#20342f; border:1px solid #8a9d8c; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收 / E06</span></div>
+  <div class="intro"><div class="heading">诊断码实录</div><div class="caption">每条来自独立工作区的一次 check 和一次 build。退出码 0 表示通过，1 表示阻断。</div></div>
+  <div class="tools"><input type="text" class="query" id="diagnostic-query" placeholder="按诊断码检索"><button class="link" id="previous-code">上一条</button><button class="link" id="next-code">下一条</button></div>
+  <div class="work"><span id="position">1 / 50 · AtlasImageOverflow</span>
+    <div class="diagnostic shown" id="case-AtlasImageOverflow">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">yio.workspace.json · 1 行 1 列</div>
+      <div class="source-input">{&quot;atlases&quot;: [{&quot;name&quot;: &quot;icons&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;icons&quot;], &quot;max_size&quot;: 8, &quot;padding&quot;: 1}]}</div><div class="result">图 `icons/a.png`（12×12 + padding 1）超过图集 `icons` 单页上限 8；调大 max_size 或改 standalone</div>
+    </div>
+    <div class="diagnostic" id="case-ComponentKeyframesNameCollision">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;style&gt;@keyframes pulse { to {opacity:0} }&lt;/style&gt;&lt;field-card&gt;&lt;/field-card&gt;</div><div class="result">组件动画 `@keyframes pulse` 与宿主（或先展开组件）同名且内容不同——宿主优先，组件侧被忽略；如需同时生效请改名</div>
+    </div>
+    <div class="diagnostic" id="case-ComponentMultipleRoots">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">components/field-card.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div&gt;&lt;/div&gt;&lt;div&gt;&lt;/div&gt;</div><div class="result">component `field-card` must have exactly one root element (got 2)</div>
+    </div>
+    <div class="diagnostic" id="case-ComponentNameRequiresHyphen">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">components/card.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div&gt;&lt;/div&gt;</div><div class="result">component file `./components/card.html`: name `card` must contain a hyphen (custom element naming)</div>
+    </div>
+    <div class="diagnostic" id="case-ConfigInvalid">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">absent · 1 行 1 列</div>
+      <div class="source-input">{&quot;atlases&quot;: [{&quot;name&quot;: &quot;icons&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;absent&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}]}</div><div class="result">Atlas source directory is missing or outside the workspace</div>
+    </div>
+    <div class="diagnostic" id="case-DuplicateComponentName">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">other/components/field-card.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div&gt;&lt;/div&gt;</div><div class="result">duplicate component name `field-card` in registry</div>
+    </div>
+    <div class="diagnostic" id="case-DuplicateId">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 33 列</div>
+      <div class="source-input">&lt;div&gt;&lt;span id=&quot;a&quot;&gt;1&lt;/span&gt;&lt;span id=&quot;a&quot;&gt;2&lt;/span&gt;&lt;/div&gt;</div><div class="result">ID &quot;a&quot; is defined more than once</div>
+    </div>
+    <div class="diagnostic" id="case-FenceBadAttrValue">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 8 列</div>
+      <div class="source-input">&lt;input type=&quot;password&quot;&gt;</div><div class="result">only &lt;input type=&quot;text&quot;&gt; is supported</div>
+    </div>
+    <div class="diagnostic" id="case-FenceBadCssValue">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;background-size:stretch&quot;&gt;&lt;/div&gt;</div><div class="result">background-size:stretch is outside the fence; use 100% 100% to stretch both axes</div>
+    </div>
+    <div class="diagnostic" id="case-FenceBorderWithoutStyle">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;border-width:2px;border-color:#ff0000&quot;&gt;&lt;/div&gt;</div><div class="result">border-width has no visible effect while border-style is none. Add border-style:solid or dashed to show the stroke.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceBreakOutsideRich">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 27 列</div>
+      <div class="source-input">&lt;div style=&quot;display:flex&quot;&gt;&lt;br&gt;&lt;/div&gt;</div><div class="result">&lt;br&gt; requires an inline paragraph. Put it inside a span or a block containing only text and inline children.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceClipChainTooDeep">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 117 列</div>
+      <div class="source-input">&lt;div style=&quot;overflow:hidden&quot;&gt;&lt;div style=&quot;overflow:hidden&quot;&gt;&lt;div style=&quot;overflow:hidden&quot;&gt;&lt;div style=&quot;overflow:hidden&quot;&gt;&lt;div style=&quot;overflow:hidden&quot;&gt;&lt;div style=&quot;overflow:hidden&quot;&gt;x&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceClipPathScrollCombo">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;overflow:scroll;clip-path:circle(40%)&quot;&gt;&lt;/div&gt;</div><div class="result">clip-path and overflow:scroll/auto can apply to this element together. Put the shape on a child or use overflow:hidden.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceComponentRuleOutOfScope">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">components/field-card.html · 1 行 1 列</div>
+      <div class="source-input">&lt;style&gt;.foreign {width:16px}&lt;/style&gt;&lt;div class=&quot;own&quot;&gt;&lt;/div&gt;</div><div class="result">rule &quot;.foreign&quot; in component &quot;field-card&quot; can never match at runtime: class(es) [foreign] only appear outside this component&#x27;s style universe (page-scope elements or content projected into other components), and component CSS does not cross the host boundary (browser previews show it working). Move the rule to the page &lt;style&gt;, or the element into the component template</div>
+    </div>
+    <div class="diagnostic" id="case-FenceControlChildWithoutCss">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 74 列</div>
+      <div class="source-input">&lt;style&gt;.meter {width:100px}&lt;/style&gt;&lt;div role=&quot;progressbar&quot; class=&quot;meter&quot;&gt;&lt;div data-slot=&quot;fill&quot;&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">Yio &lt;div role=&quot;progressbar&quot;&gt; has a required &lt;div data-slot=&quot;fill&quot;&gt; child with no matching CSS rule. Control children have NO built-in default style — without CSS they render invisible (e.g. a thumb without background is a draggable-but-invisible handle). Provide CSS for every data-slot=&quot;fill&quot; child. See the control CSS examples in fence.md.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceControlStructureCss">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div role=&quot;combobox&quot;&gt;&lt;span data-slot=&quot;value&quot;&gt;A&lt;/span&gt;&lt;div role=&quot;listbox&quot;&gt;&lt;div role=&quot;option&quot;&gt;A&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">Yio combobox control is missing `position`:relative — the popup anchor. Without it the popup positions against an outer containing block and the viewport-flip placement breaks. Canonical form:</div>
+    </div>
+    <div class="diagnostic" id="case-FenceControlWithoutCss">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div role=&quot;slider&quot;&gt;&lt;div data-slot=&quot;thumb&quot;&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">Yio slider element &lt;div&gt; has no matching CSS rule. Controls have NO built-in default style — without CSS they render blank. Provide CSS for &lt;div&gt; (the track — e.g. a background/border) and for its `data-slot=&quot;thumb&quot;` child (the draggable handle). A `data-slot=&quot;fill&quot;` child is optional for the filled portion. All present elements need CSS. See the control CSS examples in fence.md.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceCustomPropCycle">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;--a:var(--b);--b:var(--a);color:var(--a,#f00)&quot;&gt;&lt;/div&gt;</div><div class="result">custom property cycle var(--a) -&gt; var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle</div>
+    </div>
+    <div class="diagnostic" id="case-FenceDisplayInline">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;display:inline&quot;&gt;x&lt;/div&gt;</div><div class="result">CSS property &quot;display&quot;: display:inline has no inline-flow layout in Yio — the element is laid out as a flex container (children become flex items). Use display:flex explicitly, or display:none to hide.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceInlineElementInBlockContext">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div&gt;&lt;button&gt;OK&lt;/button&gt;&lt;/div&gt;</div><div class="result">inline element &lt;button&gt; is directly inside a block container — Yio renders it block-level (fills width + stacks vertically), which differs from the browser&#x27;s inline behavior (shrink-to-fit + horizontal flow). Yio has no inline flow outside flex. Fix (pick one): (1) make the parent a flex container (add display:flex; add flex-wrap:wrap for multi-element rows); (2) set display:block on the element if you intentionally want it to fill width / behave as a block.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceInlineSizing">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 53 列</div>
+      <div class="source-input">&lt;style&gt;.dot {width:10px;height:10px}&lt;/style&gt;&lt;div&gt;hi &lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;/div&gt;</div><div class="result">&lt;span class=&quot;dot&quot;&gt; declares width/height inside a rich-text inline flow — inline elements have no box of their own and the declaration has no effect (same as browsers). Size it as a flex item (a div child of a display:flex container) or use &lt;img&gt;.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceLayoutTransitionEndpoint">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 79 列</div>
+      <div class="source-input">&lt;style&gt;.tile {width:auto;transition:width 1s} .tile.wide {width:100px}&lt;/style&gt;&lt;div class=&quot;tile&quot;&gt;&lt;/div&gt;</div><div class="result">transition width: endpoint auto is not animatable (`auto`) — use explicit px / % / vw / vh / vmin / vmax values. `auto` and non-length values jump instantly instead of animating (browsers animate to auto via natural-size measurement, which Yio does not do yet), so the fence rejects them.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceLinkHrefRequired">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 11 列</div>
+      <div class="source-input">&lt;div&gt;Read &lt;a&gt;link&lt;/a&gt;&lt;/div&gt;</div><div class="result">&lt;a&gt; requires a non-empty href attribute (opaque link id; no URI semantics). An &lt;a&gt; without href is a dead element that can never raise a link event — write the target id, e.g. &lt;a href=&quot;open-shop&quot;&gt;</div>
+    </div>
+    <div class="diagnostic" id="case-FenceLinkInvalidChild">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 25 列</div>
+      <div class="source-input">&lt;div&gt;see &lt;a href=&quot;shop&quot;&gt;&lt;img src=&quot;missing.png&quot;&gt;&lt;/a&gt;&lt;/div&gt;</div><div class="result">&lt;img&gt; is not allowed inside &lt;a&gt; — links are text-level: nest only text, &lt;br&gt; and non-flex &lt;span&gt;. Nested links (&lt;a&gt;&lt;a&gt;) and image links (&lt;a&gt;&lt;img&gt;) are both rejected; the hit model resolves link runs to the &lt;a&gt; node and only defines text runs</div>
+    </div>
+    <div class="diagnostic" id="case-FenceLinkOutsideRich">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 27 列</div>
+      <div class="source-input">&lt;div style=&quot;display:flex&quot;&gt;&lt;a href=&quot;shop&quot;&gt;link&lt;/a&gt;&lt;/div&gt;</div><div class="result">&lt;a&gt; is only valid inside a rich-text-block context (a block container whose direct children are all inline: text/span/img, or a non-flex &lt;span&gt;). Yio folds the &lt;a&gt; subtree into the parent&#x27;s inline flow there; anywhere else it renders as a plain block child and raises no link semantics. Fix: move the &lt;a&gt; into a block container holding only inline children</div>
+    </div>
+    <div class="diagnostic" id="case-FenceMissingControlChild">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div role=&quot;list&quot;&gt;&lt;/div&gt;</div><div class="result">Yio control `&lt;div role=&quot;list&quot;&gt;` is missing its required `role=&quot;listitem&quot;` child element. Controls have NO framework-injected children — the author writes the full structure. Expected: a `&lt;div role=&quot;list&quot;&gt;` needs at least one `role=&quot;listitem&quot;` child. Contract table: the role registry in the scaffolded yio-editor skill (`references/fence-schema.md`).</div>
+    </div>
+    <div class="diagnostic" id="case-FenceMixedInlineBlock">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div&gt;inline&lt;div&gt;block&lt;/div&gt;&lt;/div&gt;</div><div class="result">&lt;div&gt; mixes inline children (text/span/img) with block children (div/controls/template/slot). Yio rich-text inline flow requires the direct children to be ALL inline; a mix is undefined (some want horizontal flow, some want to fill width and stack). Fix (pick one): (1) wrap the inline children inside a single child &lt;div&gt; so this container&#x27;s direct children are all block-level; (2) set display:flex on this container so every child becomes a flex item. For decorated frames (absolute-positioned background image behind foreground content), the canonical pattern is display:flex + align-items:center + justify-content:center on the frame.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceMixedPaintOrder">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div&gt;&lt;div&gt;&lt;/div&gt;&lt;div style=&quot;position:absolute&quot;&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">static element shares a parent with positioned/z siblings but declares no z-index — in CSS painting order, positioned elements always paint above static content regardless of tree order, so this element may be silently covered. If the overlap is intended, make it explicit: `position:relative; z-index:0` (same visual, declared intent); otherwise give this element a higher z-index.</div>
+    </div>
+    <div class="diagnostic" id="case-FencePageRuleProjectedOnly">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;style&gt;.projected {width:10px}&lt;/style&gt;&lt;field-card&gt;&lt;div class=&quot;projected&quot; slot=&quot;cost&quot;&gt;&lt;/div&gt;&lt;/field-card&gt;</div><div class="result">rule &quot;.projected&quot; only matches content projected into component slots — page CSS does not cross the component style wall, so it never applies at runtime (browser previews show it working). Style projected content in the component&#x27;s own &lt;style&gt;</div>
+    </div>
+    <div class="diagnostic" id="case-FenceSliderThumbPositioned">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 108 列</div>
+      <div class="source-input">&lt;style&gt;.slider {width:100px} .thumb {position:absolute;left:20px}&lt;/style&gt;&lt;div role=&quot;slider&quot; class=&quot;slider&quot;&gt;&lt;div class=&quot;thumb&quot; data-slot=&quot;thumb&quot;&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">Slider thumb (`data-slot=&quot;thumb&quot;`) declares positioning (left) — the control owns thumb placement: runtime drives horizontal offset by value and centers it vertically, zeroing inset/margin every frame. Author positioning silently shifts (browser preview centers, runtime is offset twice). Keep size/appearance here; for placement write `left:0; top:0` (the canonical anchor) or nothing at all.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceSlotInInlineContext">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div&gt;&lt;span&gt;&lt;slot name=&quot;title&quot;&gt;&lt;/slot&gt;&lt;/span&gt;&lt;/div&gt;</div><div class="result">&lt;span&gt; hosts &lt;slot&gt; without display:flex: slot-projected children land in an inline context and cannot participate in host layout with their own display (block children fold into one inline line or get skipped). Fix: move the slot into a &lt;div&gt;, or declare display:flex on the span</div>
+    </div>
+    <div class="diagnostic" id="case-FenceSnapNoEffect">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;scroll-snap-type:y mandatory&quot;&gt;&lt;/div&gt;</div><div class="result">scroll-snap-type declared on an element whose snap axis has no overflow:scroll/auto — snapping only applies to scroll containers. The declaration is inert (matching browser behavior, no snap happens); add overflow (e.g. `overflow-x:scroll`) or move scroll-snap-type to the scroll container.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceStylesheetNotFound">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;link rel=&quot;stylesheet&quot; href=&quot;absent.css&quot;&gt;&lt;div&gt;&lt;/div&gt;</div><div class="result">stylesheet `absent.css` not found (resolved to `absent.css`, relative to ./main.html)</div>
+    </div>
+    <div class="diagnostic" id="case-FenceTabpanelHiddenByAuthor">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div role=&quot;tabpanel&quot; style=&quot;display:none&quot;&gt;&lt;/div&gt;</div><div class="result">The active tab panel is hidden by its author styles or hidden attribute. Give the panel a visible display mode. The tab list hides inactive panels.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceTransitionUnsupportedProp">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div style=&quot;transition:margin-left 1s&quot;&gt;&lt;/div&gt;</div><div class="result">transition &quot;margin-left 1s&quot;: &quot;margin-left&quot; is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)</div>
+    </div>
+    <div class="diagnostic" id="case-FenceUnknownAttr">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div arbitrary=&quot;x&quot;&gt;&lt;/div&gt;</div><div class="result">attribute &quot;arbitrary&quot; is not recognized on &lt;div&gt;</div>
+    </div>
+    <div class="diagnostic" id="case-FenceUnknownCssProp">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div style=&quot;grid-area:top&quot;&gt;&lt;/div&gt;</div><div class="result">CSS property &quot;grid-area&quot;: not supported by fence — remove or replace with a supported property.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceUnknownRole">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div role=&quot;unknown&quot;&gt;&lt;/div&gt;</div><div class="result">role &quot;unknown&quot; is not recognized. Known roles: combobox, option, listbox, slider, spinbutton, switch, radio, progressbar, list, listitem, tablist, tab, tree, treeitem, tabpanel, dialog. A misspelled role would silently turn the element into a plain container and skip all control validations, so the fence rejects it here.</div>
+    </div>
+    <div class="diagnostic" id="case-FenceUnknownTag">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;video&gt;&lt;/video&gt;</div><div class="result">&lt;video&gt; is not a recognized fence tag</div>
+    </div>
+    <div class="diagnostic" id="case-FenceZIndexOnStatic">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div&gt;&lt;div style=&quot;z-index:2&quot;&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">z-index declared on a non-positioned element outside a flex container — browsers ignore z-index there (the element stays in the static paint layer), but the Yio runtime honors it, so the browser preview will not match the runtime paint order. Add `position:relative` (or `absolute`), or declare z-index on a child of a `display:flex` container.</div>
+    </div>
+    <div class="diagnostic" id="case-FontFileMissing">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">fonts/absent.ttf · 1 行 1 列</div>
+      <div class="source-input">{&quot;fonts&quot;: [{&quot;family&quot;: &quot;Missing&quot;, &quot;file&quot;: &quot;fonts/absent.ttf&quot;, &quot;default&quot;: true}]}</div><div class="result">fonts/absent.ttf: 系统找不到指定的路径。 (os error 3)</div>
+    </div>
+    <div class="diagnostic" id="case-InvalidAriaRelation">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div aria-controls=&quot;absent&quot;&gt;&lt;/div&gt;</div><div class="result">aria-controls=&quot;absent&quot; references ID &quot;absent&quot; which does not exist</div>
+    </div>
+    <div class="diagnostic" id="case-InvalidContentModel">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 7 列</div>
+      <div class="source-input">&lt;span&gt;&lt;div&gt;text&lt;/div&gt;&lt;/span&gt;</div><div class="result">&lt;div&gt; cannot appear inside &lt;span&gt; (content model conflict)</div>
+    </div>
+    <div class="diagnostic" id="case-PackError">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">components/field-card.html · 1 行 1 列</div>
+      <div class="source-input">&lt;div&gt;&lt;slot name=&quot;same&quot;&gt;&lt;/slot&gt;&lt;slot name=&quot;same&quot;&gt;&lt;/slot&gt;&lt;/div&gt;</div><div class="result">组件模板有重复 slot，每个名称只能声明一次</div>
+    </div>
+    <div class="diagnostic" id="case-PreviewDataFillWithoutSim">
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="source-input">&lt;style&gt;.rows {display:flex} .row {height:18px}&lt;/style&gt;&lt;div role=&quot;list&quot; class=&quot;rows&quot; data-fill=&quot;2&quot;&gt;&lt;template&gt;&lt;div role=&quot;listitem&quot; class=&quot;row&quot;&gt;A&lt;/div&gt;&lt;/template&gt;&lt;/div&gt;</div><div class="result">This page declares data-fill. Add main.preview.js or preview/pages/main.js to show sample rows in the browser.</div>
+    </div>
+    <div class="diagnostic" id="case-SpriteAtlasConflict">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">icons/a.png · 1 行 1 列</div>
+      <div class="source-input">{&quot;atlases&quot;: [{&quot;name&quot;: &quot;icons&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;icons&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}, {&quot;name&quot;: &quot;overlap&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;icons&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}]}</div><div class="result">图 `icons/a.png` 同时进了多个 atlas：icons, overlap；调整 atlas.dirs 使不重叠</div>
+    </div>
+    <div class="diagnostic" id="case-SpriteMissingFromAtlas">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">icons/absent.png · 1 行 1 列</div>
+      <div class="source-input">&lt;div&gt;&lt;img src=&quot;icons/absent.png&quot;&gt;&lt;/div&gt;</div><div class="result">图 `icons/absent.png` 被引用但不在任何 atlas；把它所在目录加进某 atlas.dirs</div>
+    </div>
+    <div class="diagnostic" id="case-TokenizerError">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 23 列</div>
+      <div class="source-input">&lt;div title=&quot;unfinished</div><div class="result">HTML tokenizer error: eof-in-tag</div>
+    </div>
+    <div class="diagnostic" id="case-UnclosedTag">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="source-input">&lt;div&gt;&lt;span&gt;text&lt;/div&gt;</div><div class="result">&lt;span&gt; was not explicitly closed before &lt;/div&gt;</div>
+    </div>
+    <div class="diagnostic" id="case-UnregisteredCustomElement">
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">components/field-card.html · 2 行 3 列</div>
+      <div class="source-input">&lt;div&gt;
+  &lt;missing-widget&gt;&lt;/missing-widget&gt;
+&lt;/div&gt;</div><div class="result">Custom element &lt;missing-widget&gt; has no registered component.</div>
+    </div>
+  </div><div class="notes"><div>卡片摘录来源声明和 CLI 诊断的首行。工程报告 E01-codes.json 保留所有输入、资源来源、完整消息及两条命令的退出码。</div><div class="source">tools/catalog/diagnostic_codes.py</div></div>
+</div></body></html>

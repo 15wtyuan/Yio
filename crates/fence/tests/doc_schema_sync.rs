@@ -104,6 +104,7 @@ fn fence_md_covers_critical_css_props() {
         "selection-background",
         "selection-color",
         "border-image-slice",
+        "border-image-source",
         "aspect-ratio",
         "pointer-events",
         "z-index",

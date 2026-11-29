@@ -1,0 +1,49 @@
+{
+  "revision": "3c9426b30e906544ab89a38d1edc3e035000a7c9",
+  "toolkit": {
+    "yio.exe": "5a76fa233bc0ad46ba2637fa444d7923e16e6ae5031d07fe97819a4b5ebe6896",
+    "yio_ffi_c.dll": "3f6b9b9e5e8d8645a7aa3473b7a25d119a1508dbf21ad6ed58a47142750804a8",
+    "yio_godot.dll": "e6319add7f7dbee0780baa6506fdd6d74632eb2c593ab9bfa5037eb0612a1fd5",
+    "yio-packer.exe": "0abd05553b777f335e8c3ffdaed21baa71172b63c85580e25e975b133fa0edff"
+  },
+  "baselineCli": {
+    "version": "0.1.0",
+    "sha256": "a092265ea4f63e017567ce4fc230ebcdac7134a550f95939b7a8f6e002e7c342"
+  },
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "consumer": {
+    "runner": "tools/test-consumer.ps1",
+    "status": "YIO_CONSUMER_OK"
+  },
+  "reports": {
+    "E02.json": "617d5b597c4b9bfaa41b84ca2973f1cb052e37b2e45dbdf7fa18d81d414c036e",
+    "desktop.json": "f906a94c222f211825f935fbd0ed35cfde096c5cc7cc4ea672d95faae6016f79",
+    "upgrade.json": "960f0dd4b76af8d5c756c95dffa8a910e51157fb85c0c8e71265998283e50f44"
+  },
+  "captures": {
+    "after.png": "61efd21d282148eead6ef2d9f05643551f01d8e6dc2238a888a4ab97bbdab6f6",
+    "before.png": "2c6855030656b52152740baf6959dec35aeb5e48dd391097402d8ba2721bdf6f",
+    "designer-initial.png": "b990d66e8dcc3d4cfd53edddf710841cfd9c42b842917a860bf4a7b0900c9528",
+    "designer-revised.png": "0735529b82973462b29b46b54b7d55aa11cb9084c95a2fe10dff043b541964c9",
+    "desktop.png": "88f217a9f453d0d038d9c1c90df3d3b2d20ca1ce42260c0fc712bef85d18ee32",
+    "export-after.png": "dfa8340502095ba148cf9e1d229e97ee785379cf9c23312a5f6ff6b2397d5227",
+    "export-before.png": "bf874766df0ef8d2a66bb7617b312a443b57052c3fabc4d6c14232bc22a6cd0a",
+    "first-screen.png": "131d573c0a5f68f403edf4e5178cbb587603009c3ae580401c8d48c30c57b70a",
+    "inventory-browser-after.png": "707d81e2f6e5e9b374c24d58b90dc1228ca43515a4904bfdc7810df27c7ed834",
+    "inventory-browser-before.png": "30ad561642d6e77d9c48689f33a028976075fd6a02f29d3899af929485a58933",
+    "inventory-godot-after.png": "b485fcef835db52ad8813885293cb785c38648cb879704c21e7c5db717339820",
+    "inventory-godot-before.png": "762fea6272078e1d4e8ebb8aabe53d066961788dfbfcd0fb712969559c4aa20c",
+    "resources-first.png": "05b7e55f2b772d9a58d41de93a8eaca91c1ed651b4e2bf04e700bb6684bead46",
+    "resources-revised.png": "0fecec3f6cde83469ae34348eb65cd78b391b83cf2479f4cad30a01d8f999688"
+  },
+  "platform": "Windows-11-10.0.26200-SP0",
+  "desktopRunner": "tests/consumer/packer_windows.py",
+  "upgradeRunner": "tests/consumer/release.py --designer-browser",
+  "windowsExport": {
+    "Harbor.console.exe": "f78703ba3a05dd51a3464f8c90d4c72f54f95d5a8669993e7a5c3ce522b30c52",
+    "Harbor.exe": "4526aac3ac47c65de66f99f715f56b35a2e2e4446fcb23e6d280a830cd97fdea",
+    "Harbor.pck": "7ca6cbda52e4250e4ae290ab6fd5d768fed211c0bab2d592ee8ed314b5256a7f",
+    "yio_ffi_c.dll": "3f6b9b9e5e8d8645a7aa3473b7a25d119a1508dbf21ad6ed58a47142750804a8",
+    "yio_godot.dll": "e6319add7f7dbee0780baa6506fdd6d74632eb2c593ab9bfa5037eb0612a1fd5"
+  }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>A08 · 缓动色谱</title><link rel="stylesheet" href="museum.css"><style>
+  .matrix { display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; }
+  .cell { display:flex; flex-direction:column; gap:2px; width:154px; font-size:14px; }
+  .rail { position:relative; width:146px; height:14px; background-color:#364b59; }
+  .dot { position:absolute; left:20px; top:2px; width:10px; height:10px; background-color:#f4bd54;
+    animation-name:distance; animation-duration:1s; animation-delay:-250ms; animation-iteration-count:infinite;
+    animation-direction:normal; animation-fill-mode:both; animation-play-state:paused; }
+  @keyframes distance { from { transform:translateX(0px); } to { transform:translateX(100px); } }
+  .k-ease { animation-timing-function:ease; }
+  .k-ease-in { animation-timing-function:ease-in; }
+  .k-ease-in-out { animation-timing-function:ease-in-out; }
+  .k-ease-out { animation-timing-function:ease-out; }
+  .k-step-start { animation-timing-function:step-start; }
+  .k-step-end { animation-timing-function:step-end; }
+  .k-quad-in { animation-timing-function:quad-in; }
+  .k-quad-out { animation-timing-function:quad-out; }
+  .k-quad-in-out { animation-timing-function:quad-in-out; }
+  .k-cubic-in { animation-timing-function:cubic-in; }
+  .k-cubic-out { animation-timing-function:cubic-out; }
+  .k-cubic-in-out { animation-timing-function:cubic-in-out; }
+  .k-ease-in-back { animation-timing-function:ease-in-back; }
+  .k-ease-out-back { animation-timing-function:ease-out-back; }
+  .k-ease-in-out-back { animation-timing-function:ease-in-out-back; }
+  .k-ease-in-bounce { animation-timing-function:ease-in-bounce; }
+  .k-ease-out-bounce { animation-timing-function:ease-out-bounce; }
+  .k-ease-in-out-bounce { animation-timing-function:ease-in-out-bounce; }
+  .k-ease-in-elastic { animation-timing-function:ease-in-elastic; }
+  .k-ease-out-elastic { animation-timing-function:ease-out-elastic; }
+  .k-ease-in-out-elastic { animation-timing-function:ease-in-out-elastic; }
+  .variant .dot { animation-delay:-750ms; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A08</span></div>
+  <div class="intro"><div class="heading">缓动色谱</div><div class="caption">每个金点都走 100 px。用相同的两个时刻，比较加速、减速、越界和弹跳。</div></div>
+  <div class="work"><div class="matrix" id="sample">
+    <div class="cell"><span>ease</span><div class="rail" id="rail-ease"><div class="dot k-ease" id="ease"></div></div></div>
+    <div class="cell"><span>ease-in</span><div class="rail" id="rail-ease-in"><div class="dot k-ease-in" id="ease-in"></div></div></div>
+    <div class="cell"><span>ease-in-out</span><div class="rail" id="rail-ease-in-out"><div class="dot k-ease-in-out" id="ease-in-out"></div></div></div>
+    <div class="cell"><span>ease-out</span><div class="rail" id="rail-ease-out"><div class="dot k-ease-out" id="ease-out"></div></div></div>
+    <div class="cell"><span>step-start</span><div class="rail" id="rail-step-start"><div class="dot k-step-start" id="step-start"></div></div></div>
+    <div class="cell"><span>step-end</span><div class="rail" id="rail-step-end"><div class="dot k-step-end" id="step-end"></div></div></div>
+    <div class="cell"><span>quad-in</span><div class="rail" id="rail-quad-in"><div class="dot k-quad-in" id="quad-in"></div></div></div>
+    <div class="cell"><span>quad-out</span><div class="rail" id="rail-quad-out"><div class="dot k-quad-out" id="quad-out"></div></div></div>
+    <div class="cell"><span>quad-in-out</span><div class="rail" id="rail-quad-in-out"><div class="dot k-quad-in-out" id="quad-in-out"></div></div></div>
+    <div class="cell"><span>cubic-in</span><div class="rail" id="rail-cubic-in"><div class="dot k-cubic-in" id="cubic-in"></div></div></div>
+    <div class="cell"><span>cubic-out</span><div class="rail" id="rail-cubic-out"><div class="dot k-cubic-out" id="cubic-out"></div></div></div>
+    <div class="cell"><span>cubic-in-out</span><div class="rail" id="rail-cubic-in-out"><div class="dot k-cubic-in-out" id="cubic-in-out"></div></div></div>
+    <div class="cell"><span>ease-in-back</span><div class="rail" id="rail-ease-in-back"><div class="dot k-ease-in-back" id="ease-in-back"></div></div></div>
+    <div class="cell"><span>ease-out-back</span><div class="rail" id="rail-ease-out-back"><div class="dot k-ease-out-back" id="ease-out-back"></div></div></div>
+    <div class="cell"><span>ease-in-out-back</span><div class="rail" id="rail-ease-in-out-back"><div class="dot k-ease-in-out-back" id="ease-in-out-back"></div></div></div>
+    <div class="cell"><span>ease-in-bounce</span><div class="rail" id="rail-ease-in-bounce"><div class="dot k-ease-in-bounce" id="ease-in-bounce"></div></div></div>
+    <div class="cell"><span>ease-out-bounce</span><div class="rail" id="rail-ease-out-bounce"><div class="dot k-ease-out-bounce" id="ease-out-bounce"></div></div></div>
+    <div class="cell"><span>ease-in-out-bounce</span><div class="rail" id="rail-ease-in-out-bounce"><div class="dot k-ease-in-out-bounce" id="ease-in-out-bounce"></div></div></div>
+    <div class="cell"><span>ease-in-elastic</span><div class="rail" id="rail-ease-in-elastic"><div class="dot k-ease-in-elastic" id="ease-in-elastic"></div></div></div>
+    <div class="cell"><span>ease-out-elastic</span><div class="rail" id="rail-ease-out-elastic"><div class="dot k-ease-out-elastic" id="ease-out-elastic"></div></div></div>
+    <div class="cell"><span>ease-in-out-elastic</span><div class="rail" id="rail-ease-in-out-elastic"><div class="dot k-ease-in-out-elastic" id="ease-in-out-elastic"></div></div></div>
+  </div></div>
+  <div class="controls"><button class="action" id="variant">25% / 75%</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>起点距左边 20 px。阶跃的两个端点可作参照；超出端点的金点仍处在同一帧。</div><div class="source">ui/museum/A08.html</div></div>
+</div></body></html>

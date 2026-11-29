@@ -177,7 +177,7 @@ fn pseudo_class_rule_still_counts() {
 
 #[test]
 fn text_input_without_css_errors() {
-    let html = r#"<div role="textbox"></div>"#;
+    let html = r#"<input type="text">"#;
     let result = parse_template(html, "t.html");
     assert!(
         has_control_css_diag(&result, "text field"),
@@ -198,7 +198,7 @@ fn text_input_without_css_errors() {
 
 #[test]
 fn text_input_with_css_passes() {
-    let html = r#"<style>[role="textbox"]{background:#fff;border:1px solid #888;caret-color:#000}</style><div role="textbox"></div>"#;
+    let html = r#"<style>input{background:#fff;border:1px solid #888;caret-color:#000}</style><input type="text">"#;
     let result = parse_template(html, "t.html");
     assert!(
         !has_control_css_diag(&result, "text field"),
@@ -209,7 +209,7 @@ fn text_input_with_css_passes() {
 
 #[test]
 fn text_input_without_css_message_suggests_caret_color() {
-    let html = r#"<div role="textbox"></div>"#;
+    let html = r#"<input type="text">"#;
     let result = parse_template(html, "t.html");
     let d = result
         .diagnostics
@@ -227,11 +227,11 @@ fn text_input_without_css_message_suggests_caret_color() {
 
 #[test]
 fn textarea_without_css_errors() {
-    let html = r#"<div role="textbox" aria-multiline="true"></div>"#;
+    let html = r#"<textarea></textarea>"#;
     let result = parse_template(html, "t.html");
     assert!(
         has_control_css_diag(&result, "text field"),
-        "裸 aria-multiline textbox 无 CSS 应报错: {:?}",
+        "裸 textarea 无 CSS 应报错: {:?}",
         result.diagnostics
     );
 }

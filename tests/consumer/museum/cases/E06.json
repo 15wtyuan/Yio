@@ -1,0 +1,9 @@
+[
+  {"checks":[{"id":"position","text":"1 / 50 · AtlasImageOverflow"}]},
+  {"click":"next-code","checks":[{"id":"position","text":"2 / 50 · ComponentKeyframesNameCollision"}]},
+  {"click":"diagnostic-query","text_input":"clip","checks":[{"id":"position","text":"1 / 2 · FenceClipChainTooDeep"}]},
+  {"click":"next-code","checks":[{"id":"position","text":"2 / 2 · FenceClipPathScrollCombo"}]},
+  {"click":"previous-code","checks":[{"id":"position","text":"1 / 2 · FenceClipChainTooDeep"}]},
+  {"click":"diagnostic-query","text_input":"zzz","checks":[{"id":"position","text":"没有匹配的诊断码"}]},
+  {"click":"next-code","checks":[{"id":"position","text":"没有匹配的诊断码"}]}
+]

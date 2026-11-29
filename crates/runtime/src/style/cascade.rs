@@ -50,7 +50,13 @@ struct Visit {
     variables: Rc<VarEnv>,
 }
 
+const GLYPH_PROPERTIES: [&str; 3] = ["text-shadow", "-webkit-text-stroke", "font-effect"];
+
 struct Computed {
+    glyph_declared: [bool; 3],
+    caret_declared: bool,
+    placeholder_declared: bool,
+    mask_declared: bool,
     style: ResolvedStyle,
     inherited: InheritedSet,
     display_declared: bool,
@@ -73,7 +79,26 @@ impl Computed {
         };
         if apply_decl(&mut self.style, &decl.prop, &value) {
             self.inherited.0 |= inherited_bit(&decl.prop).unwrap_or(0);
+            if let Some(index) = GLYPH_PROPERTIES.iter().position(|p| *p == decl.prop) {
+                self.glyph_declared[index] = true;
+            }
+            match decl.prop.as_str() {
+                "caret-color" => self.caret_declared = true,
+                "placeholder-color" => self.placeholder_declared = true,
+                "-webkit-text-security" => self.mask_declared = true,
+                _ => {}
+            }
             self.display_declared |= decl.prop == "display";
+        } else if decl.prop == "transition" {
+            self.warnings.push(format!(
+                "transition: {} resolved to an unsupported transition: {value}",
+                decl.value
+            ));
+        } else if vars::value_has_var(&decl.value) {
+            self.warnings.push(format!(
+                "{}: {} resolved to an unsupported value: {value}",
+                decl.prop, decl.value
+            ));
         }
     }
 
@@ -83,11 +108,33 @@ impl Computed {
                 if self.inherited.0 & $bit == 0 { self.style.$field.clone_from(&parent.$field); }
             )+ }
         }
+        self.style.text_effects.extend(
+            parent
+                .text_effects
+                .iter()
+                .filter(|effect| {
+                    let index = GLYPH_PROPERTIES
+                        .iter()
+                        .position(|p| *p == effect.property())
+                        .unwrap();
+                    !self.glyph_declared[index]
+                })
+                .copied(),
+        );
+        if !self.caret_declared {
+            self.style.caret_color = parent.caret_color;
+        }
+        if !self.placeholder_declared {
+            self.style.placeholder_color = parent.placeholder_color;
+        }
+        if !self.mask_declared {
+            self.style.text_security = parent.text_security;
+        }
         inherit!(INH_FONT_SIZE => font_size, INH_COLOR => color, INH_FONT_FAMILY => font_family,
             INH_FONT_WEIGHT => font_weight, INH_TEXT_ALIGN => text_align, INH_LINE_HEIGHT => line_height,
             INH_LINE_HEIGHT => line_height_px, INH_LETTER_SPACING => letter_spacing,
             INH_WHITE_SPACE => white_space, INH_OVERFLOW_WRAP => overflow_wrap,
-            INH_WORD_BREAK => word_break, INH_TEXT_WRAP => text_wrap);
+            INH_WORD_BREAK => word_break, INH_TEXT_WRAP => text_wrap, INH_POINTER_EVENTS => touchable);
     }
 }
 
@@ -136,6 +183,11 @@ fn compute(
         layer.extend_from_slice(overrides);
     }
     let mut computed = Computed {
+        glyph_declared: GLYPH_PROPERTIES
+            .map(|p| base.text_effects.iter().any(|fx| fx.property() == p)),
+        caret_declared: base.caret_color.is_some(),
+        placeholder_declared: base.placeholder_color.is_some(),
+        mask_declared: base.text_security.is_some(),
         style: base.clone(),
         inherited: base.inherited_set,
         display_declared: false,
@@ -151,8 +203,15 @@ fn compute(
         ))
     };
     for decl in matched {
-        if inline_bit(&decl.prop).unwrap_or(0) & base.inline_declared == 0 {
-            computed.declaration(decl, &variables);
+        let bits = inline_bit(&decl.prop).unwrap_or(0);
+        let protected = bits & base.inline_declared;
+        if bits != 0 && protected == bits {
+            continue;
+        }
+        computed.declaration(decl, &variables);
+        if protected != 0 {
+            // 行内长写只覆盖简写中的对应分量。
+            apply_inline_override(&mut computed.style, base, InlineSet(protected));
         }
     }
     for decl in &base.deferred_inline {
@@ -166,6 +225,24 @@ fn compute(
     units.apply_visual(&mut computed.style, viewport, insets);
     if let Some(parent) = node.parent.and_then(|id| scene.get(id)) {
         computed.inherit(&parent.style);
+    }
+    let border = &mut computed.style.taffy_style.border;
+    for (width, style) in [
+        &mut border.top,
+        &mut border.right,
+        &mut border.bottom,
+        &mut border.left,
+    ]
+    .into_iter()
+    .zip(computed.style.border_style)
+    {
+        if style == super::resolved::BorderStyle::None {
+            *width = taffy::style::LengthPercentage::length(0.);
+        }
+    }
+    if crate::scene::dialog::hidden(scene, visit.id) {
+        computed.style.display_mode = DisplayMode::None;
+        computed.style.taffy_style.display = taffy::Display::None;
     }
     (computed, variables)
 }
@@ -198,9 +275,7 @@ pub fn rematch_pseudo_classes(scene: &mut Scene, viewport: (f32, f32), insets: [
         {
             let old = node.style.clone();
             for spec in &computed.style.transition {
-                if spec.duration > 0.0 {
-                    emit_transition_requests(scene, visit.id, *spec, &old, &computed.style);
-                }
+                emit_transition_requests(scene, visit.id, *spec, &old, &computed.style);
             }
         }
         let node = scene.get_mut(visit.id).unwrap();
@@ -208,7 +283,7 @@ pub fn rematch_pseudo_classes(scene: &mut Scene, viewport: (f32, f32), insets: [
             node.style = computed.style;
             node.render_input_version += 1;
         }
-        node.interaction.touchable = node.style.touchable;
+        node.interaction.touchable = node.style.touchable && !node.interaction.ignore_host_hit;
         if computed.display_declared && node.style.display_mode == DisplayMode::Flex {
             node.rich_text_block = false;
         }

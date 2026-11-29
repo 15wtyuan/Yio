@@ -1,0 +1,41 @@
+{
+  "engine": "158.0.8127.37",
+  "observed": [
+    {
+      "state": "stage-hit",
+      "screenshot": "H01-00-stage-hit.png",
+      "reading": "底层 0 / 上层 1 · 输入 上层 · 场景 1",
+      "image": "section.png"
+    },
+    {
+      "state": "switch-stage",
+      "screenshot": "H01-01-switch-stage.png",
+      "reading": "底层 0 / 上层 1 · 输入 底层 · 场景 1",
+      "image": "section.png"
+    },
+    {
+      "state": "stage-hit",
+      "screenshot": "H01-02-stage-hit.png",
+      "reading": "底层 1 / 上层 1 · 输入 底层 · 场景 1",
+      "image": "section.png"
+    },
+    {
+      "state": "switch-stage",
+      "screenshot": "H01-03-switch-stage.png",
+      "reading": "底层 1 / 上层 1 · 输入 上层 · 场景 1",
+      "image": "section.png"
+    },
+    {
+      "state": "switch-scene",
+      "screenshot": "H01-04-switch-scene.png",
+      "reading": "底层 1 / 上层 1 · 输入 上层 · 场景 0",
+      "image": "foil-neutral.png"
+    },
+    {
+      "state": "switch-scene",
+      "screenshot": "H01-05-switch-scene.png",
+      "reading": "底层 1 / 上层 1 · 输入 上层 · 场景 1",
+      "image": "section.png"
+    }
+  ]
+}

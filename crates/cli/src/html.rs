@@ -222,6 +222,19 @@ mod tests {
     use yio_core::Document;
 
     #[test]
+    fn box_sizing_keeps_the_stage_fitted_and_sizes_each_card() {
+        let html = r#"<html><head><style>.card { width:80px; padding:10px }</style></head><body>
+            <div style="box-sizing:content-box;padding:6px">
+                <div class="card" style="box-sizing:border-box"></div><div class="card"></div>
+            </div></body></html>"#;
+        let doc = Document::new(compile(html).unwrap()).unwrap();
+        let boxes = doc.layout([200.0, 160.0], &[[0.0; 2]; 3]).unwrap();
+        assert_eq!((boxes[0].width, boxes[0].height), (200.0, 160.0));
+        assert_eq!(boxes[1].width, 80.0);
+        assert_eq!(boxes[2].width, 100.0);
+    }
+
+    #[test]
     fn cascade_and_class_changes_use_the_same_rules_after_loading_a_package() {
         let html = r##"<html><head><style>
             #item { color: #abc; }

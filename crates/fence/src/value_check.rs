@@ -24,6 +24,31 @@ const TRANSFORM_FNS: &[&str] = &[
 
 /// 返回可显示给作者的值域错误，成功时返回 None。
 pub fn value_error(prop: &str, value: &str) -> Option<String> {
+    if matches!(
+        prop,
+        "border" | "border-left" | "border-top" | "border-right" | "border-bottom"
+    ) {
+        return yio_core::style::mapping::parse_border_value(value).is_none().then(|| {
+            format!("invalid {prop}: {value}; use one width, one line style (none, solid or dashed) and an optional fence color")
+        });
+    }
+    if prop == "border-width" {
+        return yio_core::style::mapping::parse_four(value)
+            .is_none()
+            .then(|| {
+                format!(
+                    "invalid border-width: {value}; use one to four nonnegative px lengths or zero"
+                )
+            });
+    }
+    if matches!(
+        prop,
+        "flex" | "flex-grow" | "flex-shrink" | "font-weight" | "aspect-ratio" | "z-index" | "order"
+    ) {
+        let mut style = yio_core::style::resolved::ResolvedStyle::default();
+        return (!yio_core::style::mapping::apply_decl(&mut style, prop, value))
+            .then(|| format!("invalid {prop}: {value}"));
+    }
     if let Some(msg) = length_family_error(prop, value) {
         return Some(msg);
     }
@@ -33,6 +58,21 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
     })?;
     let value = value.trim();
     match prop {
+        "opacity" => {
+            return yio_core::style::mapping::parse_opacity(value)
+                .is_none()
+                .then(|| format!("invalid opacity: {value}; use a number or percentage"))
+        }
+        "border-image-source"
+            if value != "none" && yio_core::style::mapping::parse_url(value).is_none() =>
+        {
+            return Some(format!(
+                "invalid border-image-source \"{value}\": use url(...) or none"
+            ));
+        }
+        "border-image-slice" if yio_core::style::mapping::parse_slice(value).is_none() => {
+            return Some(format!("invalid border-image-slice \"{value}\": use 1–4 nonnegative source pixel numbers or percentages, with optional fill"));
+        }
         "transform-origin" => {
             if yio_core::style::mapping::parse_transform_origin(value).is_some() {
                 return None;
@@ -71,7 +111,8 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
         CssValueParser::Color => {
             let lowered = value.to_ascii_lowercase();
             let ok = yio_core::style::mapping::parse_color(value).is_some()
-                || (prop == "color" && lowered == "transparent");
+                || (prop == "color" && lowered == "transparent")
+                || (prop == "caret-color" && value == "auto");
             if ok {
                 return None;
             }
@@ -86,6 +127,16 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
                  (explicit clear: rgba(0,0,0,0) or #00000000)"
             });
             Some(msg)
+        }
+        CssValueParser::TextStroke => {
+            let mut style = yio_core::style::resolved::ResolvedStyle::default();
+            (!yio_core::style::mapping::apply_decl(&mut style, prop, value))
+                .then(|| format!("invalid {prop}: {value}. Use a nonnegative px width (or zero) and a color."))
+        }
+        CssValueParser::TextEffect => {
+            let mut style = yio_core::style::resolved::ResolvedStyle::default();
+            (!yio_core::style::mapping::apply_decl(&mut style, prop, value))
+                .then(|| format!("invalid {prop}: {value}. Use none, glow(radius [color]) or blur(radius)"))
         }
         CssValueParser::BoxShadow => {
             if yio_core::style::mapping::parse_box_shadow(value).is_some() {
@@ -115,46 +166,26 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
             })
         }
         CssValueParser::Overflow => {
-            let bad = value
-                .split_whitespace()
-                .find(|t| !matches!(*t, "visible" | "hidden" | "scroll" | "auto"));
-            bad.map(|t| {
+            use yio_core::style::mapping::{parse_overflow_axes, parse_overflow_axis};
+            let (valid, expected) = if prop == "overflow" {
+                (
+                    parse_overflow_axes(value).is_some(),
+                    "one keyword for both axes or two in x y order",
+                )
+            } else {
+                (parse_overflow_axis(value).is_some(), "one keyword")
+            };
+            (!valid).then(|| {
                 format!(
-                    "value \"{t}\" is not valid for CSS property \"{prop}\" \
-                     (allowed: visible | hidden | scroll | auto)"
+                    "value \"{value}\" is not valid for CSS property \"{prop}\" \
+                     (expected {expected} from visible | hidden | scroll | auto)"
                 )
             })
         }
-        CssValueParser::Filter => {
-            if value.is_empty() || value.eq_ignore_ascii_case("none") {
-                return None;
-            }
-            let bad = value.split_whitespace().find(|tok| {
-                let (name, _) = tok.split_once('(').unwrap_or((tok, ""));
-                !FILTER_FNS.contains(&name.trim())
-            });
-            bad.map(|tok| {
-                format!(
-                    "value \"{tok}\" is not valid for CSS property \"{prop}\" \
-                     (supported functions: {})",
-                    FILTER_FNS.join(", ")
-                )
-            })
-        }
+        CssValueParser::Filter => yio_core::style::color_filter::FilterList::parse(value).is_none().then(|| format!("invalid {prop}: {value} (supported functions: {})",FILTER_FNS.join(", "))),
         CssValueParser::Transform => {
-            if value.is_empty() || value.eq_ignore_ascii_case("none") {
-                return None;
-            }
-            // 函数参数可包含空格，只能在括号外切分。
-            let bad = split_transform_fns(value)
-                .into_iter()
-                .find(|name| !TRANSFORM_FNS.contains(&name.as_str()));
-            bad.map(|name| {
-                format!(
-                    "value \"{name}(...)\" is not valid for CSS property \"{prop}\" \
-                     (supported functions: {})",
-                    TRANSFORM_FNS.join(", ")
-                )
+            yio_core::style::transform_list::TransformList::parse(value).is_none().then(|| {
+                format!("value \"{value}\" is not valid for transform (supported functions: {}; translate accepts px, % or 0)", TRANSFORM_FNS.join(", "))
             })
         }
         _ => None,
@@ -162,9 +193,9 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
 }
 
 /// 无单位的零适用于所有长度域。
-fn bad_length_token(token: &str, units: &[&str], allow_auto: bool) -> bool {
+fn bad_length_token(token: &str, units: &[&str], allow_auto: bool, signed: bool) -> bool {
     let t = token.trim();
-    if t == "0" {
+    if t.parse::<f32>() == Ok(0.) {
         return false;
     }
     if allow_auto && t == "auto" {
@@ -181,7 +212,9 @@ fn bad_length_token(token: &str, units: &[&str], allow_auto: bool) -> bool {
     }
     for u in units {
         if let Some(num) = t.strip_suffix(u) {
-            return num.trim().parse::<f32>().is_err();
+            return !num
+                .parse::<f32>()
+                .is_ok_and(|n| n.is_finite() && (signed || n >= 0.));
         }
     }
     true
@@ -216,6 +249,11 @@ fn length_form_hint(units: &[&str], allow_auto: bool) -> String {
 
 fn length_family_error(prop: &str, value: &str) -> Option<String> {
     let value = value.trim();
+    let signed = prop.starts_with("margin")
+        || matches!(
+            prop,
+            "inset" | "top" | "right" | "bottom" | "left" | "letter-spacing"
+        );
     if let Some(spec) = find_css_prop(prop) {
         let (units, allow_auto, multi) = match &spec.parser {
             CssValueParser::BorderRadius => (
@@ -229,6 +267,9 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
             }
         };
         if multi {
+            if value.matches('/').count() > 1 {
+                return Some(format!("invalid {prop}: {value}"));
+            }
             for group in value.split('/') {
                 let toks: Vec<&str> = group.split_whitespace().collect();
                 if toks.is_empty() || toks.len() > 4 {
@@ -237,7 +278,10 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
                          (1-4 lengths per side group, e.g. 8px or 8px 16px / 4px)"
                     ));
                 }
-                if let Some(t) = toks.iter().find(|t| bad_length_token(t, units, allow_auto)) {
+                if let Some(t) = toks
+                    .iter()
+                    .find(|t| bad_length_token(t, units, allow_auto, signed))
+                {
                     return Some(format!(
                         "value \"{value}\" is not valid for CSS property \"{prop}\" — \
                          component \"{t}\" ({})",
@@ -254,7 +298,7 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
             ));
         }
         let tok = value;
-        if bad_length_token(tok, units, allow_auto) {
+        if bad_length_token(tok, units, allow_auto, signed) {
             return Some(format!(
                 "value \"{value}\" is not valid for CSS property \"{prop}\" — {}",
                 length_form_hint(units, allow_auto)
@@ -276,7 +320,7 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
         ));
     }
     toks.iter()
-        .find(|t| bad_length_token(t, units, allow_auto))
+        .find(|t| bad_length_token(t, units, allow_auto, signed))
         .map(|t| {
             format!(
                 "value \"{value}\" is not valid for CSS shorthand \"{prop}\" — \
@@ -291,8 +335,16 @@ pub fn keyword_error(prop: &str, value: &str) -> Option<String> {
     let spec = find_css_prop(prop)?;
     if let CssValueParser::Keyword(allowed) = &spec.parser {
         let value = value.trim();
-        if allowed.contains(&value) {
+        if allowed.contains(&value)
+            || (prop == "background-size" && value.split_ascii_whitespace().eq(["100%", "100%"]))
+        {
             return None;
+        }
+        if prop == "background-size" && value == "stretch" {
+            return Some(
+                "background-size:stretch is outside the fence; use 100% 100% to stretch both axes"
+                    .into(),
+            );
         }
         if prop == "display" && value == "inline" {
             return None;
@@ -319,65 +371,17 @@ pub fn display_inline_warning(value: &str) -> Option<&'static str> {
     }
 }
 
-/// 这里的属性须与运行时过渡更新支持的属性一致。
-pub const TRANSITION_PROPS: &[&str] = &[
-    "background-color",
-    "color",
-    "opacity",
-    "transform",
-    "width",
-    "height",
-    "flex-grow",
-    "box-shadow",
-];
-
-pub fn transition_warnings(value: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    for seg in value.split(',') {
-        let seg = seg.trim();
-        let Some(prop) = seg.split_whitespace().next() else {
-            continue;
-        };
-        if prop.is_empty() || prop == "none" {
-            continue;
-        }
-        if prop == "all" {
-            out.push(
-                "transition \"all\": only background-color / color / opacity / transform / \
-                 width / height / flex-grow / box-shadow are transitioned in Yio — all \
-                 other properties (margin, filter, ...) change instantly"
-                    .into(),
-            );
-        } else if !TRANSITION_PROPS.contains(&prop) {
-            out.push(format!(
-                "transition property \"{prop}\" has no runtime transition — \
-                 only background-color / color / opacity / transform / width / height / \
-                 flex-grow / box-shadow are animated; this property changes instantly"
-            ));
-        }
-    }
-    out
-}
-
-fn split_transform_fns(value: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut depth = 0usize;
-    let mut name = String::new();
-    for ch in value.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                if depth == 1 {
-                    out.push(name.trim().to_string());
-                    name.clear();
-                }
-            }
-            ')' => depth = depth.saturating_sub(1),
-            _ if depth == 0 => name.push(ch),
-            _ => {}
-        }
-    }
-    out.into_iter().filter(|n| !n.is_empty()).collect()
+pub fn transition_error(value: &str) -> Option<(crate::diagnostic::DiagnosticCode, String)> {
+    use crate::diagnostic::DiagnosticCode;
+    use yio_core::style::mapping::{try_parse_transition, TransitionError, TRANSITION_CHANNELS};
+    try_parse_transition(value).err().map(|error| match error {
+        TransitionError::Unsupported(prop) => (
+            DiagnosticCode::FenceTransitionUnsupportedProp,
+            format!("transition \"{value}\": \"{prop}\" is outside the supported transition channels; name the properties to animate ({})",
+                TRANSITION_CHANNELS.iter().map(|(name,_)| *name).collect::<Vec<_>>().join(", ")),
+        ),
+        TransitionError::Invalid(message) => (DiagnosticCode::FenceBadCssValue, message),
+    })
 }
 
 #[cfg(test)]

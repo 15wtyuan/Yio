@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>E03 · 工作区、打包器与升级</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.stage { display:flex; flex-direction:column; gap:12px; color:#f0eee6; } .build,.variant .author { display:none; } .variant .build { display:flex; }
+.code { color:#f4bd54; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收  /  E03</span></div>
+    <div class="intro"><div class="heading">工作区、打包器与升级</div><div class="caption">从独立游戏工作区一路验证到另一个目录中的可运行成品</div></div>
+    <div class="work">
+      <div class="work-label">切换作者工具与成品视角，按下方对应脚本复跑。</div>
+      <div id="sample"><div class="stage author"><span>创建工作区　→　预览　→　构建</span><span class="code">workspace.ps1　·　packer_windows.py</span><span>从游戏目录和设计工作区读取相同的包。导入 PNG 后，桌面工具与 CLI 构建内容逐文件一致。</span></div><div class="stage build"><span>升级接入　→　导出　→　从其他目录启动</span><span class="code">release.py</span><span>升级保留游戏的 ART.md、UI 素材与业务脚本。点击导出成品，实际画面和回调均应改变。</span></div></div>
+    </div>
+    <div class="controls"><button class="action" id="variant">切换验收路径</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>本机工作区、Windows 桌面和导出回归在 tests/consumer 下。桌面报告记录导入前后的像素，升级报告记录工具版本、保留文件数和成品运行结果。</div><div class="source">ui/museum/E03.html</div></div>
+  </div>
+</body></html>

@@ -20,7 +20,8 @@ pub fn compute_world_transforms(scene: &mut Scene) {
             .anim
             .get(id)
             .and_then(|a| a.transform)
-            .unwrap_or(node.style.transform.matrix);
+            .unwrap_or_else(|| node.style.transform.compose())
+            .resolve(bounds.w, bounds.h);
         let local = transform::mul(&css, &node.user_transform.to_matrix());
         let offset = transform::from_translate(bounds.x - origin.0 + x, bounds.y - origin.1 + y);
         let local = transform::mul(
@@ -54,7 +55,7 @@ mod tests {
     use crate::scene::dynamic::set_user_transform;
     use crate::scene::node::{Node, Rect, Scene};
     use crate::scene::NodeId;
-    use crate::style::resolved::{LocalTransform, OverflowMode};
+    use crate::style::resolved::OverflowMode;
     use crate::transform::{Affine2Ext, NodeTransform};
 
     fn node(id: usize, parent: Option<usize>, rect: Rect) -> Node {
@@ -151,9 +152,8 @@ mod tests {
         ]);
         let rid = root_id(&s);
         let cid = child_id(&s, rid, 0);
-        s.get_mut(rid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_rotate(std::f32::consts::FRAC_PI_2),
-        };
+        s.get_mut(rid).unwrap().style.transform =
+            transform::from_rotate(std::f32::consts::FRAC_PI_2).into();
         compute_world_transforms(&mut s);
         assert_eq!(
             s.world_transforms[cid.index()],
@@ -192,12 +192,9 @@ mod tests {
         ]);
         let rid = root_id(&s);
         let cid = child_id(&s, rid, 0);
-        s.get_mut(rid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_scale(2.0, 1.0),
-        };
-        s.get_mut(cid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_rotate(std::f32::consts::FRAC_PI_4),
-        };
+        s.get_mut(rid).unwrap().style.transform = transform::from_scale(2.0, 1.0).into();
+        s.get_mut(cid).unwrap().style.transform =
+            transform::from_rotate(std::f32::consts::FRAC_PI_4).into();
         compute_world_transforms(&mut s);
         assert!(
             !s.world_transforms[cid.index()].is_pure_translation(),
@@ -231,9 +228,7 @@ mod tests {
         ]);
         let rid = root_id(&s);
         let cid = child_id(&s, rid, 0);
-        s.get_mut(cid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_translate(5.0, 0.0),
-        };
+        s.get_mut(cid).unwrap().style.transform = transform::from_translate(5.0, 0.0).into();
         compute_world_transforms(&mut s);
         let (x, y) = s.world_transforms[cid.index()].apply_point(0.0, 0.0);
         assert!(
@@ -256,7 +251,7 @@ mod tests {
         )]);
         let rid = root_id(&s);
         let anim = s.anim.ensure(rid);
-        anim.transform = Some(transform::from_scale(2.0, 2.0));
+        anim.transform = Some(transform::from_scale(2.0, 2.0).into());
         compute_world_transforms(&mut s);
         assert!(
             !s.world_transforms[rid.index()].is_pure_translation(),
@@ -475,9 +470,7 @@ mod tests {
             },
         )]);
         let rid = root_id(&s);
-        s.get_mut(rid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_translate(10.0, 0.0),
-        };
+        s.get_mut(rid).unwrap().style.transform = transform::from_translate(10.0, 0.0).into();
         set_user_transform(
             &mut s,
             rid,
@@ -509,9 +502,8 @@ mod tests {
             },
         )]);
         let rid = root_id(&s);
-        s.get_mut(rid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_rotate(std::f32::consts::FRAC_PI_2),
-        };
+        s.get_mut(rid).unwrap().style.transform =
+            transform::from_rotate(std::f32::consts::FRAC_PI_2).into();
         set_user_transform(
             &mut s,
             rid,
@@ -542,9 +534,8 @@ mod tests {
             },
         )]);
         let rid = root_id(&s);
-        s.get_mut(rid).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_rotate(std::f32::consts::FRAC_PI_2),
-        };
+        s.get_mut(rid).unwrap().style.transform =
+            transform::from_rotate(std::f32::consts::FRAC_PI_2).into();
         compute_world_transforms(&mut s);
         let (x, y) = s.world_transforms[rid.index()].apply_point(0.0, 0.0);
         assert!(
@@ -563,9 +554,8 @@ mod tests {
             },
         )]);
         let rid2 = root_id(&s2);
-        s2.get_mut(rid2).unwrap().style.transform = LocalTransform {
-            matrix: transform::from_rotate(std::f32::consts::FRAC_PI_2),
-        };
+        s2.get_mut(rid2).unwrap().style.transform =
+            transform::from_rotate(std::f32::consts::FRAC_PI_2).into();
         s2.get_mut(rid2).unwrap().style.transform_origin =
             crate::style::resolved::TransformOrigin {
                 x: crate::transform::LenPct { px: 0.0, pct: 0.0 },

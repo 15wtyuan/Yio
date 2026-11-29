@@ -1,0 +1,396 @@
+page	state	family	member	source_class	review	observation	page_hits	other_realpage_hits	shell_hits	indirect_hits	evidence
+S01	keep	shell	html	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	39	1	0	S01.html:2 tag html | A01.html:2 tag html | A02.html:2 tag html | A03.html:2 tag html
+S01	keep	shell	head	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	39	1	0	S01.html:2 tag head | A01.html:2 tag head | A02.html:2 tag head | A03.html:2 tag head
+S01	keep	shell	body	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	39	1	0	S01.html:9 tag body | A01.html:18 tag body | A02.html:15 tag body | A03.html:28 tag body
+S01	keep	shell	title	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	39	1	0	S01.html:3 tag title | A01.html:3 tag title | A02.html:3 tag title | A03.html:3 tag title
+S01	keep	shell	meta	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	39	1	0	S01.html:2 tag meta | A01.html:2 tag meta | A02.html:2 tag meta | A03.html:2 tag meta
+S01	keep	shell	style	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	40	0	0	S01.html:5 tag style | A01.html:5 tag style | A02.html:5 tag style | A03.html:4 tag style
+S01	keep	shell	link	文档壳使用	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	1	38	1	0	S01.html:4 tag link | A01.html:4 tag link | A02.html:4 tag link | A03.html:3 tag link
+S01	keep	shell	script	打包消费的文档壳	文档或工程	文档骨架或加载入口；脚本标签被消费。无需为每个标签设计可视展项。	0	0	0	0	—
+S01	keep	tag	div	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	421	368	0	S01.html:10 tag div | S01.html:13 tag div | S01.html:15 tag div | A01.html:19 tag div
+S01	keep	tag	span	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	118	188	0	S01.html:15 tag span | A03.html:33 tag span | A03.html:34 tag span | A03.html:35 tag span
+S01	keep	global	id	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	311	260	0	S01.html:15 attr id sample | S01.html:15 attr id mark | S01.html:15 attr id count | S01.html:15 attr id readout
+S01	keep	global	role	其他页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	0	39	0	0	C02.html:17 attr role listitem | C03.html:16 attr role list | C03.html:17 attr role listitem | C03.html:18 attr role listitem
+S01	keep	global	data-*	其他页源码	部分用法分歧	控件有真实标本。自定义 data-rarity / aria-label 遇到父级 class 切换时，实测浏览器宽 30→100、原生 30→30。见 probes.json。	0	17	0	0	I03.html:14 attr data-step 10 | I03.html:14 attr data-slot fill | I03.html:14 attr data-slot thumb | I03.html:15 attr data-step 2
+S01	keep	global	aria-*	其他页源码	部分用法分歧	控件有真实标本。自定义 data-rarity / aria-label 遇到父级 class 切换时，实测浏览器宽 30→100、原生 30→30。见 probes.json。	0	36	0	0	I01.html:26 attr aria-disabled true | I03.html:14 attr aria-valuenow 20 | I03.html:14 attr aria-valuemin 0 | I03.html:14 attr aria-valuemax 100
+S02	keep	global	class	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	7	499	678	0	S02.html:19 attr class sheet | S02.html:22 attr class work | S02.html:24 attr class strip | S02.html:25 attr class chip
+S02	keep	global	style	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	3	0	0	S02.html:27 attr style background-color:#80b6a0 | I01.html:26 attr style display:block | S01.html:15 attr style width:48px;height:24px; | stage-overlay.html:5 attr style display:flex
+S02	keep	pseudo	hover	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	3	0	S02.html:13 selector .states button:hover | museum.css:29 selector .entry:hover | museum.css:38 selector .link:focus, .link:hover | museum.css:39 selector .action:focus, .action:hover
+S02	keep	pseudo	active	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	S02.html:14 selector .states button:active
+S02	keep	pseudo	disabled	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	"S02.html:16 selector .states button:disabled | I01.html:16 selector .keys button:disabled,.keys button[aria-disabled=""true""]"
+S02	keep	pseudo	focus	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	4	3	0	S02.html:15 selector .states button:focus | I01.html:15 selector .keys button:focus | I02.html:11 selector .editor:focus | I05.html:9 selector .tabstrip button:focus
+S02	keep	pseudo	nth-child	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	S02.html:12 selector .states > button:nth-child(2)
+S02	remove	pseudo	checked	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+S03	keep	global	--*	未见写法	行为分歧	合法标记与同名属性选择器联用，父级改变 class 后，浏览器宽 30→100、原生 30→30。纯 class 阳性对照两端相同。见 probes.json。	0	0	0	0	—
+L01	keep	css	width	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	8	124	2	0	L01.html:7 .bar width 240px | L01.html:10 #surface width 100% | L01.html:11 .bounds width 320px | L01.html:12 .lo width 40px
+L01	keep	css	height	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	8	105	2	0	L01.html:7 .bar height 28px | L01.html:10 #surface height 100vh | L01.html:11 .bounds height 68px | L01.html:12 .lo height 12px
+L01	keep	css	min-width	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	L01.html:12 .lo min-width 64px | L01.html:15 .limits .lo min-width 80px
+L01	keep	css	max-width	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	1	0	L01.html:13 .hi max-width 128px | L01.html:16 .limits .hi max-width 96px | museum.css:19 .lookup input max-width 100%
+L01	keep	css	min-height	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	2	3	0	L01.html:12 .lo min-height 20px | L01.html:15 .limits .lo min-height 40px | C02.html:6 .rack min-height 110px | L02.html:22 .column .tile min-height 0
+L01	keep	css	max-height	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	L01.html:13 .hi max-height 56px | L01.html:16 .limits .hi max-height 32px
+L01	keep	css	aspect-ratio	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	L01.html:14 .ratio aspect-ratio 2 / 1 | L01.html:17 .limits .ratio aspect-ratio 3 / 1
+L01	keep	css	padding-top	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	17	四边简写 L01.html:7 .bar padding 4px 16px | L01.html:10 #surface padding 0 4px | L01.html:18 .pad padding 2px 8px 6px 10px | C03.html:6 .spec-row padding 0 12px
+L01	keep	css	padding-right	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	17	四边简写 L01.html:7 .bar padding 4px 16px | L01.html:10 #surface padding 0 4px | L01.html:18 .pad padding 2px 8px 6px 10px | C03.html:6 .spec-row padding 0 12px
+L01	keep	css	padding-bottom	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	17	四边简写 L01.html:7 .bar padding 4px 16px | L01.html:10 #surface padding 0 4px | L01.html:18 .pad padding 2px 8px 6px 10px | C03.html:6 .spec-row padding 0 12px
+L01	keep	css	padding-left	其他页源码	仅简写、默认或代码	L01/L02 的实际边距或弹性尺寸通过简写验证；别页的独立声明主要用于搭建。	0	4	0	17	"I04.html:10 .value,.option padding-left 12px | I05.html:11 .leaf-label padding-left 12px | I05.html:12 .treeitem[aria-level=""2""] > .leaf-label padding-left 28px | L04.html:7 .ruler padding-left env(safe-area-inset-left)"
+L01	keep	css	margin-top	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	2	四边简写 L01.html:14 .ratio margin 4px 5px 6px 7px | H02.html:5 .world-stage margin 0 28px
+L01	keep	css	margin-right	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	2	四边简写 L01.html:14 .ratio margin 4px 5px 6px 7px | H02.html:5 .world-stage margin 0 28px
+L01	keep	css	margin-bottom	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	2	四边简写 L01.html:14 .ratio margin 4px 5px 6px 7px | H02.html:5 .world-stage margin 0 28px
+L01	keep	css	margin-left	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	2	四边简写 L01.html:14 .ratio margin 4px 5px 6px 7px | H02.html:5 .world-stage margin 0 28px
+L01	keep	short	padding	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	14	13	0	L01.html:7 .bar padding 4px 16px | L01.html:10 #surface padding 0 4px | L01.html:18 .pad padding 2px 8px 6px 10px | C03.html:6 .spec-row padding 0 12px
+L01	keep	short	margin	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	1	0	L01.html:14 .ratio margin 4px 5px 6px 7px | H02.html:5 .world-stage margin 0 28px | museum.css:42 .work margin 0 28px
+L01	keep	length-unit	px	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	24	410	46	0	L01.html:6 .rails gap 10px | L01.html:7 .bar width 240px | L01.html:7 .bar height 28px | L01.html:7 .bar padding 4px 16px
+L01	keep	length-unit	%	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	11	1	0	L01.html:10 #surface width 100% | L01.html:13 .hi width 50% | L01.html:19 .inside height 100% | A01.html:8 .axis left 50%
+L04	keep	length-unit	vw	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L04.html:9 .vw width 25vw
+L04	keep	length-unit	vh	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	1	0	L04.html:9 .vh width 25vh | L01.html:10 #surface height 100vh | museum.css:2 .sheet height 100vh
+L04	keep	length-unit	vmin	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L04.html:9 .vmin width 25vmin
+L04	keep	length-unit	vmax	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L04.html:10 .vmax width 25vmax
+L04	keep	environment	safe-area-inset-top	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L04.html:12 .safe-box padding env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+L04	keep	environment	safe-area-inset-right	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L04.html:12 .safe-box padding env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+L04	keep	environment	safe-area-inset-bottom	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L04.html:12 .safe-box padding env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+L04	keep	environment	safe-area-inset-left	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	L04.html:7 .ruler padding-left env(safe-area-inset-left) | L04.html:12 .safe-box padding env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+L01	add	css	box-sizing	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	10	0	0	L01.html:8 .narrow box-sizing border-box | L01.html:9 .variant .reference box-sizing border-box | L01.html:10 #surface box-sizing border-box | L01.html:18 .pad box-sizing border-box
+L01	add	keyword:box-sizing	content-box	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	L01.html 对照默认 content-box 与显式 border-box
+L01	add	keyword:box-sizing	border-box	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	10	0	0	L01.html:8 .narrow box-sizing border-box | L01.html:9 .variant .reference box-sizing border-box | L01.html:10 #surface box-sizing border-box | L01.html:18 .pad box-sizing border-box
+L02	keep	css	display	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	113	13	0	L02.html:6 .rail display flex | L02.html:10 .bench display flex | L02.html:11 .loom display flex | L02.html:25 .actions display flex
+L02	keep	css	flex-direction	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	65	11	0	L02.html:6 .rail flex-direction row | L02.html:10 .bench flex-direction column | L02.html:11 .loom flex-direction row | L02.html:17 .flip .loom flex-direction row-reverse
+L02	keep	css	flex-wrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	6	2	0	L02.html:16 .wrap .loom flex-wrap wrap | L02.html:25 .actions flex-wrap wrap | A04.html:7 .boards flex-wrap wrap | C01.html:6 .samples flex-wrap wrap
+L02	keep	css	justify-content	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	16	4	0	L02.html:23 .spread .loom justify-content space-evenly | A01.html:9 .card justify-content center | A04.html:22 .cost justify-content center | C02.html:8 .pick justify-content center
+L02	keep	css	align-items	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	36	6	0	L02.html:6 .rail align-items center | L02.html:7 .variant .rail align-items flex-end | L02.html:11 .loom align-items flex-start | L02.html:21 .column .loom align-items flex-end
+L02	keep	css	align-content	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:11 .loom align-content space-between
+L02	keep	css	align-self	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	L02.html:8 .mark align-self auto | L02.html:9 .fixed align-self flex-start
+L02	keep	css	flex-grow	其他页源码	仅简写、默认或代码	L01/L02 的实际边距或弹性尺寸通过简写验证；别页的独立声明主要用于搭建。	0	2	1	6	E04.html:5 .value flex-grow 1 | L04.html:13 .safe-inner flex-grow 1 | museum.css:31 .entry-name flex-grow 1
+L02	keep	css	flex-shrink	其他页源码	仅简写、默认或代码	L01/L02 的实际边距或弹性尺寸通过简写验证；别页的独立声明主要用于搭建。	0	9	9	6	C03.html:4 .list-window flex-shrink 0 | C03.html:6 .spec-row flex-shrink 0 | E04.html:4 .field flex-shrink 0 | H02.html:4 .projection-content flex-shrink 0
+L02	keep	css	flex-basis	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	6	flex 简写 L02.html:13 .one flex 1 1 60px | L02.html:14 .two flex 0 1 70px | L02.html:15 .three flex 0 1 94px | L02.html:20 .tight .tile flex 0 1 80px
+L02	keep	css	gap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	60	7	0	L02.html:6 .rail gap 12px | L02.html:10 .bench gap 12px | L02.html:25 .actions gap 6px | A01.html:6 .bench gap 12px
+L02	keep	css	row-gap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:11 .loom row-gap 8px
+L02	keep	css	column-gap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:11 .loom column-gap 12px
+L02	keep	css	order	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:18 .flip .three order -1
+L02	keep	short	flex	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	0	0	0	L02.html:13 .one flex 1 1 60px | L02.html:14 .two flex 0 1 70px | L02.html:15 .three flex 0 1 94px | L02.html:20 .tight .tile flex 0 1 80px
+L02	keep	keyword:display	block	其他页源码	仅搭建或等同默认	其他标本的局部盒子使用 block；没有布局种类对照。	0	3	0	0	E02.html:7 .variant .second display block | I01.html:26 @inline hidden-button display block | P05.html:15 .nested-ink display block
+L02	keep	keyword:display	flex	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	103	13	0	L02.html:6 .rail display flex | L02.html:10 .bench display flex | L02.html:11 .loom display flex | L02.html:25 .actions display flex
+L02	keep	keyword:display	none	其他页源码	仅特定用法	I07/Museum 中用于显隐；和 flex、block 的布局形式对照未设置。	0	7	0	0	E01.html:8 .bad display none | E01.html:9 .variant .good display none | E02.html:7 .second,.variant .first display none | E03.html:6 .build,.variant .author display none
+L02	keep	keyword:display	inline	未见写法	文档或工程	接受并触发 FenceDisplayInline 警告；不宜把浏览器 inline flow 当作跨端正例。	0	0	0	0	—
+L02	keep	keyword:flex-direction	row	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	35	5	0	L02.html:6 .rail flex-direction row | L02.html:11 .loom flex-direction row | L02.html:25 .actions flex-direction row | A04.html:7 .boards flex-direction row
+L02	keep	keyword:flex-direction	row-reverse	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:17 .flip .loom flex-direction row-reverse
+L02	keep	keyword:flex-direction	column	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	30	6	0	L02.html:10 .bench flex-direction column | A01.html:6 .bench flex-direction column | A02.html:6 .bench flex-direction column | A03.html:5 .bench flex-direction column
+L02	keep	keyword:flex-direction	column-reverse	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:21 .column .loom flex-direction column-reverse
+L02	keep	keyword:flex-wrap	nowrap	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	L02.html .loom 初始单行，与 .wrap 对照
+L02	keep	keyword:flex-wrap	wrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	6	2	0	L02.html:16 .wrap .loom flex-wrap wrap | L02.html:25 .actions flex-wrap wrap | A04.html:7 .boards flex-wrap wrap | C01.html:6 .samples flex-wrap wrap
+L02	keep	keyword:justify-content	flex-start	仅导航或共享样式	仅搭建或等同默认	仅导航或共享 CSS；无专门比较。	0	0	1	0	museum.css:24 .entry justify-content flex-start
+L02	keep	keyword:justify-content	center	其他页源码	仅搭建或等同默认	其他标本常借它把内容居中，L02 不提供切换此值的观测对象。	0	16	2	0	A01.html:9 .card justify-content center | A04.html:22 .cost justify-content center | C02.html:8 .pick justify-content center | H01.html:5 .hit justify-content center
+L02	keep	keyword:justify-content	flex-end	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:justify-content	space-between	仅导航或共享样式	仅搭建或等同默认	仅导航或共享 CSS；无专门比较。	0	0	1	0	museum.css:6 .mast justify-content space-between
+L02	keep	keyword:justify-content	space-around	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:justify-content	space-evenly	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:23 .spread .loom justify-content space-evenly
+L02	keep	keyword:align-items	flex-start	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	3	0	0	L02.html:11 .loom align-items flex-start | L01.html:6 .rails align-items flex-start | L01.html:11 .bounds align-items flex-start | L04.html:7 .ruler align-items flex-start
+L02	keep	keyword:align-items	center	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	33	5	0	L02.html:6 .rail align-items center | A01.html:9 .card align-items center | A03.html:6 .row align-items center | A04.html:22 .cost align-items center
+L02	keep	keyword:align-items	flex-end	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	L02.html:7 .variant .rail align-items flex-end | L02.html:21 .column .loom align-items flex-end
+L02	keep	keyword:align-items	stretch	仅导航或共享样式	仅搭建或等同默认	仅导航或共享 CSS；无专门比较。	0	0	1	0	museum.css:41 .work align-items stretch
+L02	keep	keyword:align-items	baseline	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-content	flex-start	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-content	center	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-content	flex-end	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-content	stretch	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-content	space-between	指定页源码	可观察	L02 换至多行，颜色格上下两排之间展开距离。	1	0	0	0	L02.html:11 .loom align-content space-between
+L02	keep	keyword:align-content	space-around	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-content	space-evenly	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-self	auto	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:8 .mark align-self auto
+L02	keep	keyword:align-self	flex-start	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L02.html:9 .fixed align-self flex-start
+L02	keep	keyword:align-self	center	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-self	flex-end	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-self	stretch	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L02	keep	keyword:align-self	baseline	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L03	keep	css	position	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	8	42	0	0	L03.html:6 .stack position relative | L03.html:7 .plate position absolute | L03.html:12 .plane position relative | L03.html:13 .frame position relative
+L03	keep	css	top	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	25	0	0	L03.html:8 .left top 4px | L03.html:9 .right top 32px | L03.html:13 .frame top 4px | L03.html:17 .peer top 32px
+L03	keep	css	right	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	L03.html:16 .inner right 8px | A04.html:22 .cost right 12px
+L03	keep	css	bottom	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	3	0	0	L03.html:16 .inner bottom 8px | A01.html:8 .axis bottom 0 | A02.html:8 .mark bottom 0 | L05.html:11 .end bottom 0
+L03	keep	css	left	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	28	0	0	L03.html:8 .left left 12px | L03.html:9 .right left 108px | L03.html:13 .frame left 12px | L03.html:17 .peer left 88px
+L03	keep	css	z-index	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	8	9	0	0	L03.html:8 .left z-index 1 | L03.html:9 .right z-index 2 | L03.html:10 .variant .left z-index 3 | L03.html:13 .frame z-index 1
+L03	keep	short	inset	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L03.html:15 .rear inset 6px 8px 8px 10px
+L03	keep	keyword:position	absolute	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	26	0	0	L03.html:7 .plate position absolute | L03.html:15 .rear position absolute | L03.html:16 .inner position absolute | L03.html:17 .peer position absolute
+L03	keep	keyword:position	relative	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	16	0	0	L03.html:6 .stack position relative | L03.html:12 .plane position relative | L03.html:13 .frame position relative | A01.html:7 .track position relative
+L03	keep	keyword:position	static	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L03.html:14 .fixed-flow position static
+L05	keep	css	overflow-x	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	11	L05.html:8 .long overflow-x hidden
+L05	keep	css	overflow-y	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	1	11	L05.html:8 .long overflow-y auto | C03.html:4 .list-window overflow-y scroll | museum.css:2 .sheet overflow-y auto
+L05	keep	css	scroll-snap-type	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L05.html:13 .rail scroll-snap-type x mandatory
+L05	keep	css	scroll-snap-align	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	0	0	0	L05.html:15 .panel scroll-snap-align start | L05.html:16 .skip scroll-snap-align none | L05.html:17 .calibrated .middle scroll-snap-align center | L05.html:18 .calibrated .last scroll-snap-align end
+L05	keep	short	overflow	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	9	0	0	L05.html:8 .short overflow hidden auto | L05.html:13 .rail overflow scroll hidden | E05.html:3 .bench overflow hidden | H03.html:8 .mask overflow hidden
+L05	keep	keyword:scroll-snap-align	none	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L05.html:16 .skip scroll-snap-align none
+L05	keep	keyword:scroll-snap-align	start	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L05.html:15 .panel scroll-snap-align start
+L05	keep	keyword:scroll-snap-align	center	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L05.html:17 .calibrated .middle scroll-snap-align center
+L05	keep	keyword:scroll-snap-align	end	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L05.html:18 .calibrated .last scroll-snap-align end
+P01	keep	css	background-color	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	144	10	1	P01.html:7 .patch background-color #1f322d | P01.html:13 .alpha background-color #1f322d | A01.html:7 .track background-color #32463f | A01.html:8 .axis background-color #b5cdb7
+P01	keep	css	background-image	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	5	0	1	P01.html:9 .linear background-image linear-gradient(90deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%) | P01.html:10 .radial background-image radial-gradient(circle at 25% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%) | P01.html:11 .variant .linear background-image linear-gradient(180deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%) | P01.html:12 .variant .radial background-image radial-gradient(circle at 75% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%)
+P01	keep	short	background	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P01.html:8 .solid background #f4bd54
+P01	keep	gradient	linear-gradient	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	2	0	0	P01.html:9 .linear background-image linear-gradient(90deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%) | P01.html:11 .variant .linear background-image linear-gradient(180deg,#f4bd54 15%,#80b6a0 40%,#80b6a0 60%,#ef896b 85%) | P01.html:13 .alpha background-image linear-gradient(90deg,rgba(255,255,255,0) 10%,rgba(255,255,255,.5) 40%,rgba(255,255,255,.5) 60%,rgba(255,255,255,1) 90%) | P03.html:10 .gradient background-image linear-gradient(90deg,#364b59 30%,#80b6a0 75%)
+P01	keep	gradient	radial-gradient	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	P01.html:10 .radial background-image radial-gradient(circle at 25% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%) | P01.html:12 .variant .radial background-image radial-gradient(circle at 75% 50%,#f4bd54 10%,#80b6a0 45%,#ef896b 75%)
+P01	keep	radial-extent	closest-side	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+P01	keep	radial-extent	farthest-side	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+P01	keep	radial-extent	closest-corner	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+P01	keep	radial-extent	farthest-corner	未见写法	仅简写、默认或代码	P01 的径向渐变省略 extent，使用最远角默认半径；四种 extent 的显式几何对照均缺。	0	0	0	0	—
+P05	keep	shape	circle	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	P05.html:8 .mask clip-path circle(50%) | P05.html:13 .outer-clip clip-path circle(40% at 50% 50%)
+P05	keep	shape	polygon	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	P05.html:10 .variant .mask clip-path polygon(50% 0%,100% 50%,50% 100%,0% 50%) | P05.html:14 .inner-clip clip-path polygon(0% 0%,72% 0%,72% 100%,0% 100%)
+P02	keep	tag	img	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	8	0	0	P02.html:33 tag img | P02.html:34 tag img | P02.html:35 tag img | E02.html:16 tag img
+P02	keep	attr	img:src	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	8	0	0	P02.html:33 typed-attr img:src ../reference/wide.png | P02.html:34 typed-attr img:src ../reference/wide.png | P02.html:35 typed-attr img:src ../reference/wide.png | E02.html:16 typed-attr img:src ../reference/moss.png
+P02	keep	attr	img:alt	指定页源码	文档或工程	三种 object-fit 有真实图片；alt 是替代文本元数据，现有标本没有替代文本呈现契约。	3	8	0	0	P02.html:33 typed-attr img:alt 拉伸 | P02.html:34 typed-attr img:alt 完整显示 | P02.html:35 typed-attr img:alt 居中裁切 | E02.html:16 typed-attr img:alt 初版绿纹理
+P02	keep	attr	img:width	未见写法	行为分歧	浏览器 111×83，当前 HTML 尺寸属性出包结果与 12×12 原图相同。见 probes.json。	0	0	0	0	—
+P02	keep	attr	img:height	未见写法	行为分歧	浏览器 111×83，当前 HTML 尺寸属性出包结果与 12×12 原图相同。见 probes.json。	0	0	0	0	—
+P02	keep	css	background-size	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	1	0	0	P02.html:16 .bg-width background-size 100% | P02.html:17 .bg-stretch background-size 100% 100% | P02.html:18 .bg-cover background-size cover | P02.html:19 .bg-contain background-size contain
+P02	keep	css	background-repeat	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	0	0	0	P02.html:15 .measure background-repeat no-repeat | P02.html:21 .x background-repeat repeat-x | P02.html:22 .y background-repeat repeat-y | P02.html:23 .once background-repeat no-repeat
+P02	keep	keyword:background-size	100%	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:16 .bg-width background-size 100%
+P02	keep	keyword:background-size	cover	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:18 .bg-cover background-size cover
+P02	keep	keyword:background-size	contain	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:19 .bg-contain background-size contain
+P02	add	keyword:background-size	auto	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	P02.html .tiling 未指定背景尺寸，显示原始像素
+P02	add	keyword:background-size	100% 100%	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	P02.html:17 .bg-stretch background-size 100% 100% | P03.html:9 .image background-size 100% 100%
+P02	remove	keyword:background-size	stretch	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+P02	keep	keyword:background-repeat	repeat	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	P02.html #tile-both 未指定，观察双轴平铺
+P02	keep	keyword:background-repeat	no-repeat	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	P02.html:15 .measure background-repeat no-repeat | P02.html:23 .once background-repeat no-repeat
+P02	keep	keyword:background-repeat	repeat-x	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:21 .x background-repeat repeat-x
+P02	keep	keyword:background-repeat	repeat-y	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:22 .y background-repeat repeat-y
+P02	add	css	object-fit	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	P02.html:8 .fit-fill object-fit fill | P02.html:9 .fit-contain object-fit contain | P02.html:10 .fit-cover object-fit cover
+P02	add	keyword:object-fit	fill	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:8 .fit-fill object-fit fill
+P02	add	keyword:object-fit	contain	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:9 .fit-contain object-fit contain
+P02	add	keyword:object-fit	cover	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P02.html:10 .fit-cover object-fit cover
+P03	keep	css	border-style	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	9	P03.html:14 .variant .round border-style dashed | P04.html:10 .panel border-style solid
+P03	keep	css	border-color	其他页源码	可观察	S02/I02/I05 聚焦改边框色；P03 也使用四边简写配置颜色。	0	4	0	9	I02.html:11 .editor:focus border-color #f0b43c | I05.html:9 .tabstrip button:focus border-color #795813 | L01.html:8 .narrow border-color #f0b43c | S02.html:15 .states button:focus border-color #f4bd54
+P03	keep	css	border-radius	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	2	0	0	P03.html:11 .round border-radius 18px | H03.html:8 .mask border-radius 18px | P02.html:20 .tiling border-radius 6px
+P03	keep	css	box-shadow	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P03.html:12 .round box-shadow 0 5px 0 #10251e, 4px 8px 0 #597f63, inset 0 5px 0 #80b6a0
+P03	keep	short	border	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	7	2	0	P03.html:8 .plate border 5px solid #f4bd54 | P03.html:11 .round border 4px solid #f4bd54 | H02.html:5 .world-stage border 1px solid #8a9d8c | I02.html:10 .editor border 2px solid #84a890
+P03	keep	short	border-width	其他页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	0	1	0	0	P04.html:10 .panel border-width 12px 8px 16px 8px
+P03	keep	short	border-top	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+P03	keep	short	border-right	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P03.html:8 .plate border-right 7px solid #70aed4
+P03	keep	short	border-bottom	指定页源码	可观察	P03 初值能对比各边颜色；按钮改变声明次序，按要求边色保持原位，仅圆框改为 dashed。	2	0	2	0	P03.html:8 .plate border-bottom 5px solid #ef896b | P03.html:13 .variant .plate border-bottom 5px solid #ef896b | museum.css:7 .mast border-bottom 1px solid #b7beb0 | museum.css:26 .entry border-bottom 1px solid #c3c7ba
+P03	keep	short	border-left	指定页源码	可观察	P03 初值能对比各边颜色；按钮改变声明次序，按要求边色保持原位，仅圆框改为 dashed。	2	0	0	0	P03.html:8 .plate border-left 7px solid #80b6a0 | P03.html:13 .variant .plate border-left 7px solid #80b6a0
+P03	keep	keyword:border-style	none	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	P03.html/其他页无边框元素常用默认 none；没有同一框清除描边的对照
+P03	keep	keyword:border-style	solid	其他页源码	可观察	P03 border 简写的实线与同一圆角框 dashed 可切换。	0	1	0	14	P04.html:10 .panel border-style solid
+P03	keep	keyword:border-style	dashed	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	P03.html:14 .variant .round border-style dashed
+P03	remove	keyword:border-style	dotted	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+P03	remove	keyword:border-style	double	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+P04	keep	css	border-image-slice	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	P04.html:11 .panel border-image-slice 24 16 32 16 | P04.html:14 .panel.filled border-image-slice 24 16 32 16 fill
+P04	add	css	border-image-source	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	"P04.html:11 .panel border-image-source url(""../reference/panel.png"")"
+P05	keep	css	clip-path	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	0	0	0	P05.html:8 .mask clip-path circle(50%) | P05.html:10 .variant .mask clip-path polygon(50% 0%,100% 50%,50% 100%,0% 50%) | P05.html:13 .outer-clip clip-path circle(40% at 50% 50%) | P05.html:14 .inner-clip clip-path polygon(0% 0%,72% 0%,72% 100%,0% 100%)
+T01	keep	css	color	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	66	15	0	T01.html:5 .cell color #18382b | T01.html:15 .sized color #18382b | T01.html:20 .reading color #f4bd54 | A01.html:9 .card color #162e26
+T01	keep	css	font-family	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	1	1	0	T01.html:7 .mixed font-family Museum Sans, Museum Symbols | T01.html:8 .variant .mixed font-family Museum Symbols, Museum Sans | T01.html:9 .symbols font-family Museum Symbols, Museum Sans | I02.html:9 .editor font-family Museum Sans, Museum Symbols
+T01	keep	css	font-size	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	21	14	0	T01.html:5 .cell font-size 24px | T01.html:10 .larger .live font-size 32px | T01.html:15 .sized font-size 16px | T01.html:16 .larger .sized font-size 24px
+T01	keep	css	font-weight	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	1	3	0	T01.html:11 .heavier .live font-weight 700 | T01.html:12 .heavier .weight font-weight 700 | A04.html:22 .cost font-weight 700 | museum.css:9 .brand font-weight 700
+T01	keep	css	line-height	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	6	0	0	T01.html:5 .cell line-height 36px | T01.html:13 .relative line-height 1.5 | T01.html:14 .absolute line-height 30px | T01.html:20 .reading line-height 26px
+T01	keep	css	letter-spacing	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	1	0	T01.html:11 .heavier .live letter-spacing 3px | museum.css:9 .brand letter-spacing 1px
+T01	keep	css	text-align	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	4	1	0	T01.html:17 .left text-align left | T01.html:18 .center text-align center | T01.html:19 .right text-align right | L02.html:8 .mark text-align center
+T01	keep	keyword:text-align	left	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	1	0	T01.html:17 .left text-align left | museum.css:26 .entry text-align left
+T01	keep	keyword:text-align	center	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	4	0	0	T01.html:18 .center text-align center | L02.html:8 .mark text-align center | L02.html:12 .tile text-align center | L04.html:8 .unit text-align center
+T01	keep	keyword:text-align	right	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T01.html:19 .right text-align right
+T02	keep	css	white-space	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	2	0	0	T02.html:10 .title-line white-space nowrap | T02.html:18 .literal white-space pre | T02.html:19 .folded white-space pre-line | T02.html:20 .preserved white-space pre-wrap
+T02	keep	css	overflow-wrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T02.html:11 .soft overflow-wrap normal | T02.html:12 .word overflow-wrap break-word
+T02	keep	css	word-break	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T02.html:15 .split .word word-break break-all | T02.html:16 .split .cjk word-break keep-all
+T02	keep	css	text-wrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T02.html:11 .soft text-wrap wrap | T02.html:14 .unwrapped .soft text-wrap nowrap
+T02	keep	keyword:white-space	normal	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	T02.html 普通文本使用默认折叠，.literal/.folded 对照
+T02	keep	keyword:white-space	nowrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	T02.html:10 .title-line white-space nowrap | T01.html:5 .cell white-space nowrap
+T02	keep	keyword:white-space	pre	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:18 .literal white-space pre
+T02	keep	keyword:white-space	pre-wrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	T02.html:20 .preserved white-space pre-wrap | I02.html:13 .memo white-space pre-wrap
+T02	keep	keyword:white-space	pre-line	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:19 .folded white-space pre-line
+T02	keep	keyword:overflow-wrap	normal	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:11 .soft overflow-wrap normal
+T02	keep	keyword:overflow-wrap	break-word	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:12 .word overflow-wrap break-word
+T02	keep	keyword:word-break	normal	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	T02.html .split 切换给 .word/.cjk，原位默认 normal
+T02	keep	keyword:word-break	break-all	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:15 .split .word word-break break-all
+T02	keep	keyword:word-break	keep-all	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:16 .split .cjk word-break keep-all
+T02	keep	keyword:text-wrap	nowrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:14 .unwrapped .soft text-wrap nowrap
+T02	add	keyword:text-wrap	wrap	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:11 .soft text-wrap wrap
+T02	remove	keyword:text-wrap	normal	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+T02	add	tag	br	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T02.html:28 tag br
+T02	add	css	text-overflow	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:10 .title-line text-overflow ellipsis
+T02	add	keyword:text-overflow	clip	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	T02.html .unwrapped .soft 溢出隐藏且无 ellipsis，默认 clip
+T02	add	keyword:text-overflow	ellipsis	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T02.html:10 .title-line text-overflow ellipsis
+T03	keep	tag	a	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T03.html:15 tag a
+T03	keep	attr	a:href	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T03.html:15 typed-attr a:href map/index | T03.html:15 typed-attr a:href supplies/list
+T04	keep	css	text-decoration	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	2	0	0	T04.html:9 .line text-decoration underline | T03.html:7 .map text-decoration underline | T03.html:9 .stock text-decoration none
+T04	keep	css	text-shadow	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T04.html:8 .shadow text-shadow 4px 4px 0px #9b287d | T04.html:16 .variant .combined text-shadow 4px 4px 0px #9b287d
+T04	keep	css	-webkit-text-stroke	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T04.html:7 .stroke -webkit-text-stroke 2px #cc283c | T04.html:16 .variant .combined -webkit-text-stroke 1px #cc283c
+T04	keep	css	font-effect	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	T04.html:10 .light font-effect glow(5px #008bc9) | T04.html:11 .soft font-effect blur(4px) | T04.html:16 .variant .combined font-effect var(--halo)
+T04	keep	css	background-clip	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T04.html:12 .gradient background-clip text
+T04	keep	css	-webkit-background-clip	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	T04.html:13 .solid -webkit-background-clip text | T04.html:17 .variant #gradient -webkit-background-clip border-box
+T04	keep	keyword:text-decoration	none	其他页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	0	1	0	0	T03.html:9 .stock text-decoration none
+T04	keep	keyword:text-decoration	underline	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	T04.html:9 .line text-decoration underline | T03.html:7 .map text-decoration underline
+T04	keep	keyword:background-clip	border-box	未见写法	仅简写、默认或代码	T04 显式恢复的是 -webkit-background-clip:border-box；本名属性值从未写出。	0	0	0	0	—
+T04	keep	keyword:background-clip	text	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T04.html:12 .gradient background-clip text
+T04	remove	keyword:background-clip	padding-box	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+T04	remove	keyword:background-clip	content-box	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+T04	keep	keyword:-webkit-background-clip	border-box	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T04.html:17 .variant #gradient -webkit-background-clip border-box
+T04	keep	keyword:-webkit-background-clip	text	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	T04.html:13 .solid -webkit-background-clip text
+T04	remove	keyword:-webkit-background-clip	padding-box	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+T04	remove	keyword:-webkit-background-clip	content-box	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+I01	keep	tag	button	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	7	36	206	0	I01.html:25 tag button | I01.html:26 tag button | A01.html:25 tag button | C02.html:17 tag button
+I01	keep	attr	button:disabled	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	I01.html:26 typed-attr button:disabled | S02.html:29 typed-attr button:disabled
+I01	keep	global	hidden	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	2	39	0	I01.html:26 attr hidden | I07.html:22 attr hidden | I07.html:24 attr hidden | home.html:24 attr hidden
+I01	keep	global	tabindex	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	2	0	0	I01.html:25 attr tabindex -1 | I03.html:14 attr tabindex 0 | I06.html:19 attr tabindex 0
+I01	keep	css	pointer-events	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	8	0	0	I01.html:10 .veil pointer-events none | I01.html:11 .veil.variant pointer-events auto | I01.html:13 .field .close pointer-events auto | A01.html:15 .pivot pointer-events none
+I01	keep	css	cursor	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I01.html:8 .field button,.keys button cursor pointer
+I01	keep	control-attr	aria-disabled	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	5	0	0	"I01.html:26 attr aria-disabled true | I01.html:16 selector .keys button:disabled,.keys button[aria-disabled=""true""] | I04.html:19 attr aria-disabled true | I04.html:20 attr aria-disabled true"
+I01	keep	control-attr	aria-pressed	未见写法	行为分歧	合法标记与同名属性选择器联用，父级改变 class 后，浏览器宽 30→100、原生 30→30。纯 class 阳性对照两端相同。见 probes.json。	0	0	0	0	—
+I01	keep	keyword:pointer-events	auto	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	1	0	0	I01.html:11 .veil.variant pointer-events auto | I01.html:13 .field .close pointer-events auto | P05.html:15 .nested-ink pointer-events auto
+I01	keep	keyword:pointer-events	none	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	7	0	0	I01.html:10 .veil pointer-events none | A01.html:15 .pivot pointer-events none | E05.html:4 .bar pointer-events none | H02.html:7 .pin pointer-events none
+I01	keep	keyword:cursor	auto	未见写法	仅简写、默认或代码	普通节点使用默认指针。I01 受检按钮显式 pointer，没有与 default/none 的状态比较。	0	0	0	0	—
+I01	keep	keyword:cursor	default	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I01	keep	keyword:cursor	none	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I01	keep	keyword:cursor	pointer	指定页源码	仅特定用法	I01 显式写 pointer；桌面可悬停，页面没有四值比较。	1	0	0	0	I01.html:8 .field button,.keys button cursor pointer
+I02	add	tag	input	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	1	0	I02.html:23 tag input | I02.html:24 tag input | home.html:8 tag input
+I02	add	tag	textarea	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:26 tag textarea
+I02	remove	role	textbox	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+I02	add	attr	input:type	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	1	0	I02.html:23 typed-attr input:type text | I02.html:24 typed-attr input:type text | home.html:8 typed-attr input:type text
+I02	add	attr	input:value	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:24 typed-attr input:value 校对本
+I02	add	attr	input:placeholder	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	1	0	I02.html:23 typed-attr input:placeholder 两个汉字或一个 😀 | home.html:8 typed-attr input:placeholder 搜索编号、能力或 CSS 属性
+I02	add	attr	input:readonly	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:24 typed-attr input:readonly
+I02	add	attr	input:maxlength	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:23 typed-attr input:maxlength 2
+I02	add	attr	input:disabled	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	add	attr	textarea:placeholder	指定页源码	仅特定用法	I02 的 textarea 自带两行文本，清空后才能检查占位符。	1	0	0	0	I02.html:26 typed-attr textarea:placeholder 输入观察记录
+I02	add	attr	textarea:readonly	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	add	attr	textarea:maxlength	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	add	attr	textarea:disabled	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	add	attr-value	input:type=text	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	1	0	I02.html:23 typed-attr input:type text | I02.html:24 typed-attr input:type text | home.html:8 typed-attr input:type text
+I02	keep	global	type	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	1	0	I02.html:23 attr type text | I02.html:24 attr type text | home.html:8 attr type text
+I02	keep	css	caret-color	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:10 .editor caret-color #9e3e29
+I02	keep	css	selection-background	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	keep	css	selection-color	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	keep	css	placeholder-color	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	keep	css	-webkit-text-security	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	keep	css	resize	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:13 .memo resize none
+I02	keep	keyword:resize	none	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I02.html:13 .memo resize none
+I02	remove	keyword:resize	both	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+I02	remove	keyword:resize	horizontal	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+I02	remove	keyword:resize	vertical	围栏已移除	围栏外	移除项进入 E01 负例，不计正向覆盖。	0	0	0	0	—
+I02	keep	keyword:-webkit-text-security	none	未见写法	仅简写、默认或代码	I02 普通输入默认不掩码；未显式恢复。	0	0	0	0	—
+I02	keep	keyword:-webkit-text-security	disc	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	keep	keyword:-webkit-text-security	circle	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I02	keep	keyword:-webkit-text-security	square	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+I03	keep	role	slider	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I03.html:14 attr role slider
+I03	keep	role	spinbutton	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I03.html:15 attr role spinbutton
+I03	keep	role	progressbar	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I03.html:16 attr role progressbar | I03.html:17 attr role progressbar | I03.html:18 attr role progressbar
+I03	keep	control-attr	aria-valuenow	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	0	0	0	I03.html:14 attr aria-valuenow 20 | I03.html:15 attr aria-valuenow 2 | I03.html:16 attr aria-valuenow 40 | I03.html:17 attr aria-valuenow 600
+I03	keep	control-attr	aria-valuemax	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	0	0	0	I03.html:14 attr aria-valuemax 100 | I03.html:15 attr aria-valuemax 6 | I03.html:16 attr aria-valuemax 100 | I03.html:17 attr aria-valuemax 1000
+I03	keep	control-attr	aria-valuemin	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	0	0	0	I03.html:14 attr aria-valuemin 0 | I03.html:15 attr aria-valuemin 0 | I03.html:16 attr aria-valuemin 0 | I03.html:17 attr aria-valuemin 0
+I03	keep	control-attr	data-step	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	I03.html:14 attr data-step 10 | I03.html:15 attr data-step 2
+I03	keep	control-attr	data-slot	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	1	0	0	I03.html:14 attr data-slot fill | I03.html:14 attr data-slot thumb | I03.html:16 attr data-slot fill | I03.html:17 attr data-slot fill
+I03	keep	control-attr	aria-placeholder	未见写法	未见正例	I03 的 spinbutton 消费此属性。目录已更正，仍缺少馆内正例和双端编辑实测。	0	0	0	0	—
+I03	keep	control-attr	aria-readonly	未见写法	行为分歧	I03 的 spinbutton 消费此属性。只读数字框按 ↑ 后浏览器从 2 到 4，原生保持 2。见 probes.json。	0	0	0	0	—
+I03	keep	control-attr	data-maxlength	未见写法	未见正例	I03 的 spinbutton 消费此属性。目录已更正，仍缺少馆内正例和双端编辑实测。	0	0	0	0	—
+I03	keep	child	slider:data-slot=thumb	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I03.html:14 relationship slider:data-slot=thumb direct
+I03	keep	child	progressbar:data-slot=fill	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I03.html:16 relationship progressbar:data-slot=fill direct | I03.html:17 relationship progressbar:data-slot=fill direct | I03.html:18 relationship progressbar:data-slot=fill direct
+I04	keep	role	switch	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I04.html:18 attr role switch
+I04	keep	role	radio	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I04.html:19 attr role radio
+I04	keep	role	combobox	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I04.html:20 attr role combobox
+I04	keep	role	listbox	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I04.html:20 attr role listbox
+I04	keep	role	option	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I04.html:20 attr role option
+I04	keep	control-attr	data-name	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I04.html:19 attr data-name route
+I04	keep	control-attr	aria-checked	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	"I04.html:18 attr aria-checked false | I04.html:19 attr aria-checked true | I04.html:5 selector .chip[aria-checked=""true""]"
+I04	keep	control-attr	aria-activedescendant	指定页源码	可观察	I04 下拉选择珊瑚时，运行时写属性，属性选择器给控件换色。	1	0	0	0	"I04.html:9 selector .color[aria-activedescendant=""coral""]"
+I04	keep	child	combobox:role=listbox	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I04.html:20 relationship combobox:role=listbox direct
+I04	keep	child	combobox:data-slot=value	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I04.html:20 relationship combobox:data-slot=value direct
+I04	keep	child	listbox:role=option	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I04.html:20 relationship listbox:role=option direct
+I04	keep	attr	OptionItem:value	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I04.html:20 typed-attr OptionItem:value mint-green | I04.html:20 typed-attr OptionItem:value ash | I04.html:20 typed-attr OptionItem:value coral-red
+I05	keep	role	tablist	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	I05.html:20 attr role tablist
+I05	keep	role	tab	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	0	0	0	I05.html:20 attr role tab
+I05	keep	role	tabpanel	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	0	0	0	I05.html:20 attr role tabpanel
+I05	keep	role	tree	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I05.html:20 attr role tree
+I05	keep	role	treeitem	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I05.html:20 attr role treeitem
+I05	keep	control-attr	aria-selected	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	2	0	0	"I05.html:20 attr aria-selected true | I05.html:8 selector .tabstrip button[aria-selected=""true""],.treeitem[aria-selected=""true""] > .leaf-label | I04.html:20 attr aria-selected true | I04.html:14 selector .option[aria-selected=""true""]"
+I05	keep	control-attr	aria-expanded	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	1	0	0	"I05.html:20 attr aria-expanded false | I04.html:8 selector .color[aria-expanded=""true""]"
+I05	keep	control-attr	aria-controls	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	0	0	0	I05.html:20 attr aria-controls manual-p | I05.html:20 attr aria-controls manual-q | I05.html:20 attr aria-controls manual-r | I05.html:20 attr aria-controls auto-p
+I05	keep	control-attr	aria-labelledby	其他页源码	仅特定用法	I07 用此属性绑定弹窗标题；I05 的 tabpanel 没有对应反向标签。	0	2	0	0	I07.html:22 attr aria-labelledby question-title | I07.html:24 attr aria-labelledby hud-title
+I05	keep	control-attr	data-activation	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I05.html:20 attr data-activation manual
+I05	keep	child	tablist:role=tab	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	0	0	0	I05.html:20 relationship tablist:role=tab direct
+I05	keep	child	tree:role=treeitem	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	I05.html:20 relationship tree:role=treeitem direct
+I06	keep	global	draggable	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I06.html:19 attr draggable true
+I06	keep	attr-value	draggable=true	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	I06.html:19 attr draggable true
+I06	keep	attr-value	draggable=false	未见写法	仅简写、默认或代码	I06 只显式准许 true；旁边的普通元素默认不可拖。	0	0	0	0	—
+I07	keep	role	dialog	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	I07.html:22 attr role dialog | I07.html:24 attr role dialog
+I07	keep	control-attr	aria-modal	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	I07.html:22 attr aria-modal true | I07.html:24 attr aria-modal false
+I07	keep	control-attr	data-open-dialog	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	I07.html:20 attr data-open-dialog question | I07.html:20 attr data-open-dialog hud
+I07	keep	control-attr	data-close-dialog	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	I07.html:23 attr data-close-dialog | I07.html:25 attr data-close-dialog
+A01	keep	css	transform	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	8	15	0	0	A01.html:8 .axis transform translateX(-50%) | A01.html:9 .card transform translate(-50%, -50%) | A01.html:11 .state-card, .frame-card transform translateY(-50%) | A01.html:12 .selected .state-card transform translate(-50%, -50%)
+A01	keep	css	transform-origin	指定页源码	仅搭建或等同默认	A01 唯一 origin 为 center center，恰好是默认；比较 left top 和 center，旋转与命中点均应移动。	1	0	0	0	A01.html:16 .turned .static-card transform-origin center center
+A01	keep	transform	translate	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	6	0	0	0	A01.html:9 .card transform translate(-50%, -50%) | A01.html:12 .selected .state-card transform translate(-50%, -50%) | A01.html:14 @keyframes center-card / from transform translate(0, -50%) | A01.html:14 @keyframes center-card / to transform translate(-50%, -50%)
+A01	keep	transform	translateX	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	15	0	0	A01.html:8 .axis transform translateX(-50%) | A02.html:11 .chip transform translateX(0px) | A02.html:13 .variant .chip transform translateX(136px) | A03.html:11 @keyframes travel / from transform translateX(0px)
+A01	keep	transform	translateY	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A01.html:11 .state-card, .frame-card transform translateY(-50%)
+A01	keep	transform	rotate	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A01.html:16 .turned .static-card transform translate(-50%, -50%) rotate(-12deg) scale(.85)
+A01	keep	transform	scale	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A01.html:16 .turned .static-card transform translate(-50%, -50%) rotate(-12deg) scale(.85)
+A01	keep	transform	scaleX	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A01	keep	transform	scaleY	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A02	keep	css	transition	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	1	0	0	A02.html:10 .bar transition 2400ms width linear 400ms, background-color 2400ms linear 400ms | A02.html:11 .chip transition 400ms transform cubic-bezier(.25, .1, .25, 1) | A04.html:18 .plate transition filter 2400ms linear
+A02	keep	transition	background-color	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A02.html:10 .bar transition 2400ms width linear 400ms, background-color 2400ms linear 400ms
+A02	keep	transition	color	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A02	keep	transition	opacity	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A02	keep	transition	transform	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A02.html:11 .chip transition 400ms transform cubic-bezier(.25, .1, .25, 1)
+A02	keep	transition	width	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A02.html:10 .bar transition 2400ms width linear 400ms, background-color 2400ms linear 400ms
+A02	keep	transition	height	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A02	keep	transition	flex-grow	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A02	keep	transition	box-shadow	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A02	keep	ease	quad-in	未见写法	未见正例	CSS 可用。独立 CLI 验证 transition/animation 接受此词；预览显式重写，旧围栏文档误标为运行时专用。	0	0	0	0	—
+A02	keep	ease	quad-out	未见写法	未见正例	CSS 可用。独立 CLI 验证 transition/animation 接受此词；预览显式重写，旧围栏文档误标为运行时专用。	0	0	0	0	—
+A02	keep	ease	quad-in-out	未见写法	未见正例	CSS 可用。独立 CLI 验证 transition/animation 接受此词；预览显式重写，旧围栏文档误标为运行时专用。	0	0	0	0	—
+A02	keep	ease	cubic-in	未见写法	未见正例	CSS 可用。独立 CLI 验证 transition/animation 接受此词；预览显式重写，旧围栏文档误标为运行时专用。	0	0	0	0	—
+A02	keep	ease	cubic-out	未见写法	未见正例	CSS 可用。独立 CLI 验证 transition/animation 接受此词；预览显式重写，旧围栏文档误标为运行时专用。	0	0	0	0	—
+A02	keep	ease	cubic-in-out	未见写法	未见正例	CSS 可用。独立 CLI 验证 transition/animation 接受此词；预览显式重写，旧围栏文档误标为运行时专用。	0	0	0	0	—
+A03	keep	css	animation	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	3	0	0	A03.html:10 .dot animation 1s linear -250ms 2 both paused travel | A03.html:27 .iterating animation travel 420ms linear 2 | A01.html:13 .playing .frame-card animation center-card 480ms ease-out both | C03.html:9 .spec-row.exiting animation retire-row .45s linear both
+A03	keep	css	animation-name	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:13 .segment animation-name split
+A03	keep	css	animation-duration	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	5	animation 简写 A03.html:10 .dot animation 1s linear -250ms 2 both paused travel | A03.html:27 .iterating animation travel 420ms linear 2 | A01.html:13 .playing .frame-card animation center-card 480ms ease-out both | C03.html:9 .spec-row.exiting animation retire-row .45s linear both
+A03	keep	css	animation-timing-function	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	5	0	0	0	A03.html:12 @keyframes split / from animation-timing-function step-end | A03.html:12 @keyframes split / 50% animation-timing-function cubic-bezier(.33, .33, .67, .67) | A03.html:14 .back animation-timing-function ease-out-back | A03.html:15 .elastic animation-timing-function ease-out-elastic
+A03	keep	css	animation-delay	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	4	0	0	0	A03.html:17 .variant .dot animation-delay -750ms | A03.html:19 .loop animation-delay -1250ms | A03.html:20 .variant .loop animation-delay -1750ms | A03.html:22 .finished .loop animation-delay -3s
+A03	keep	css	animation-iteration-count	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	5	animation 简写 A03.html:10 .dot animation 1s linear -250ms 2 both paused travel | A03.html:27 .iterating animation travel 420ms linear 2 | A01.html:13 .playing .frame-card animation center-card 480ms ease-out both | C03.html:9 .spec-row.exiting animation retire-row .45s linear both
+A03	keep	css	animation-direction	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	0	0	0	A03.html:18 .reverse .dot animation-direction reverse | A03.html:19 .loop animation-direction alternate | A03.html:21 .reverse .loop animation-direction alternate-reverse
+A03	keep	css	animation-fill-mode	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:23 .released .loop animation-fill-mode none
+A03	keep	css	animation-play-state	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:24 .live .linear animation-play-state running
+A03	keep	ease	linear	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	4	0	0	A03.html:10 .dot animation 1s linear -250ms 2 both paused travel | A03.html:27 .iterating animation travel 420ms linear 2 | A02.html:10 .bar transition 2400ms width linear 400ms, background-color 2400ms linear 400ms | A04.html:18 .plate transition filter 2400ms linear
+A03	keep	ease	ease	未见写法	仅简写、默认或代码	没有写出这个词；框架在省略 timing 时使用该默认曲线。	0	0	0	0	—
+A03	keep	ease	ease-in	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	ease-out	其他页源码	仅搭建或等同默认	A01 空间位移的关键帧附带 ease-out，没有固定时刻或与线性对照。	0	1	0	0	A01.html:13 .playing .frame-card animation center-card 480ms ease-out both
+A03	keep	ease	ease-in-out	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	step-start	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	step-end	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:12 @keyframes split / from animation-timing-function step-end
+A03	keep	ease	ease-in-back	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	ease-out-back	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:14 .back animation-timing-function ease-out-back
+A03	keep	ease	ease-in-out-back	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	ease-in-elastic	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	ease-out-elastic	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:15 .elastic animation-timing-function ease-out-elastic
+A03	keep	ease	ease-in-out-elastic	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	ease-in-bounce	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	keep	ease	ease-out-bounce	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:16 .bounce animation-timing-function ease-out-bounce
+A03	keep	ease	ease-in-out-bounce	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A04	keep	css	opacity	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	3	2	0	0	A04.html:28 .faded .fraction opacity .5 | A04.html:29 .faded .percent opacity 50% | A04.html:30 .nested .front opacity .5 | C03.html:10 @keyframes retire-row / from opacity 1
+A04	keep	css	filter	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	8	0	0	0	A04.html:13 .contrast filter contrast(1.5) | A04.html:14 .saturate filter saturate(0) | A04.html:15 .hue filter hue-rotate(90deg) | A04.html:16 .invert filter invert(1)
+A04	keep	transition	filter	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:18 .plate transition filter 2400ms linear
+A04	keep	filter	grayscale	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	A04.html:18 .plate filter grayscale(0) | A04.html:19 .variant .plate filter grayscale(100%)
+A04	keep	filter	brightness	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:20 .chained .plate filter brightness(2) brightness(.5)
+A04	keep	filter	contrast	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:13 .contrast filter contrast(1.5)
+A04	keep	filter	saturate	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:14 .saturate filter saturate(0)
+A04	keep	filter	hue-rotate	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:15 .hue filter hue-rotate(90deg)
+A04	keep	filter	invert	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:16 .invert filter invert(1)
+A04	keep	filter	sepia	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A04.html:17 .sepia filter sepia(1)
+C01	keep	tag	template	其他页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	0	4	0	0	C02.html:17 tag template | C03.html:17 tag template | C03.html:18 tag template | E05.html:10 tag template
+C01	keep	tag	slot	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	components/museum-label.html:12 tag slot | components/museum-label.html:13 tag slot
+C01	keep	global	slot	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	C01.html:16 attr slot badge
+C01	keep	global	part	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	components/museum-label.html:11 attr part ink
+C01	keep	attr	slot:name	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	components/museum-label.html:12 typed-attr slot:name badge
+C03	keep	role	list	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	C03.html:16 attr role list
+C03	keep	role	listitem	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	2	0	0	C03.html:17 attr role listitem | C03.html:18 attr role listitem | C02.html:17 attr role listitem | E05.html:10 attr role listitem
+C03	keep	child	list:role=listitem	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	2	0	0	0	C03.html:17 relationship list:role=listitem via template | C03.html:18 relationship list:role=listitem via template
+A03	parser-value	extra:animation-direction	normal	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	A03.html 挂 .reverse 前的默认前进方向
+A03	parser-value	extra:animation-direction	reverse	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:18 .reverse .dot animation-direction reverse
+A03	parser-value	extra:animation-direction	alternate	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	1	A03.html:19 .loop animation-direction alternate
+A03	parser-value	extra:animation-direction	alternate-reverse	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:21 .reverse .loop animation-direction alternate-reverse
+A03	parser-value	extra:animation-fill-mode	none	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:23 .released .loop animation-fill-mode none
+A03	parser-value	extra:animation-fill-mode	forwards	未见写法	仅简写、默认或代码	浏览器 A03.js:22 的 markers 脚本写 forwards；HTML/CSS 未写此选项。	0	0	0	0	—
+A03	parser-value	extra:animation-fill-mode	backwards	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+A03	parser-value	extra:animation-fill-mode	both	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	3	animation 简写 A03.html:10 .dot animation 1s linear -250ms 2 both paused travel | A01.html:13 .playing .frame-card animation center-card 480ms ease-out both | C03.html:9 .spec-row.exiting animation retire-row .45s linear both
+A03	parser-value	extra:animation-play-state	running	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	A03.html:24 .live .linear animation-play-state running
+A03	parser-value	extra:animation-play-state	paused	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	1	animation 简写 A03.html:10 .dot animation 1s linear -250ms 2 both paused travel
+L05	parser-value	extra:overflow-x	visible	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	L03 等盒缺省可溢出，并非横轴/纵轴设值对照
+L05	parser-value	extra:overflow-x	hidden	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	10	L05.html:8 .long overflow-x hidden
+L05	parser-value	extra:overflow-x	scroll	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	1	overflow 简写 L05.html:13 .rail overflow scroll hidden
+L05	parser-value	extra:overflow-x	auto	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—
+L05	parser-value	extra:overflow-y	visible	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	L03 等盒缺省可溢出，并非横轴/纵轴设值对照
+L05	parser-value	extra:overflow-y	hidden	仅简写覆盖	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	10	overflow 简写 L05.html:13 .rail overflow scroll hidden | E05.html:3 .bench overflow hidden | H03.html:8 .mask overflow hidden | I03.html:8 .meter overflow hidden
+L05	parser-value	extra:overflow-y	scroll	其他页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	0	1	0	0	C03.html:4 .list-window overflow-y scroll
+L05	parser-value	extra:overflow-y	auto	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	1	1	L05.html:8 .long overflow-y auto | museum.css:2 .sheet overflow-y auto
+L05	parser-value	extra:scroll-snap-type	none	仅默认或运行时	仅简写、默认或代码	视觉语义通过简写、默认或运行时进入；没有独立写法作为正例。	0	0	0	0	L05.html 上方普通竖向滚动无吸附
+L05	parser-value	extra:scroll-snap-type	x mandatory	指定页源码	可观察	在证据位置使用；用对应标本的操作与有实物的静态结果复查。	1	0	0	0	L05.html:13 .rail scroll-snap-type x mandatory
+L05	parser-value	extra:scroll-snap-type	y mandatory	未见写法	未见正例	在编号页及其组件的实际声明、对应选择器或标签中未找到。	0	0	0	0	—

@@ -225,8 +225,10 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
                     rest = next;
                 }
                 "checked" => {
-                    // 这里的 :checked 只计入优先级，选中状态由控件维护。
-                    rest = next;
+                    return Err(
+                        ":checked requires a native checkable control; use [aria-checked=\"true\"] for Yio role controls"
+                            .to_string(),
+                    );
                 }
                 "nth-child" => {
                     let after = next.strip_prefix('(').ok_or_else(|| {
@@ -244,13 +246,13 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
                 "" => {
                     return Err(
                         "pseudo-elements (\"::before\" etc.) are outside the fence".to_string()
-                    )
+                    );
                 }
                 other => {
                     return Err(format!(
                         "pseudo-class \":{other}\" is outside the fence \
-                         (supported: :hover, :active, :focus, :disabled, :checked, :nth-child)"
-                    ))
+                         (supported: :hover, :active, :focus, :disabled, :nth-child)"
+                    ));
                 }
             }
             b += 1;
@@ -308,6 +310,11 @@ fn parse_compound_detailed(part: &str) -> Result<(Compound, u32, u32, u32), Stri
             let (name, next) = take_ident(rest);
             if name.is_empty() {
                 return Err(format!("invalid token \"{rest}\""));
+            }
+            if name.eq_ignore_ascii_case("html") || name.eq_ignore_ascii_case("body") {
+                return Err(format!(
+                    "<{name}> is a document wrapper; select the root UI element"
+                ));
             }
             c.tag = Some(name.to_string());
             cc += 1;
@@ -374,12 +381,29 @@ pub fn parse_style_block_named(
     css: &str,
     source_file: &str,
 ) -> (Vec<DynamicRule>, Vec<KeyframesRule>, Vec<Diagnostic>) {
-    parse_block(css, source_file, ParseMode::Pack)
+    let mut uses = Vec::new();
+    let (rules, frames, mut diagnostics) =
+        parse_block(css, source_file, ParseMode::Pack, &mut uses);
+    crate::transition_vars::check(
+        uses,
+        rules.iter().flat_map(|r| &r.declarations),
+        &mut diagnostics,
+    );
+    (rules, frames, diagnostics)
+}
+
+pub(crate) fn parse_template_sheet(
+    css: &str,
+    file: &str,
+    uses: &mut crate::transition_vars::VariableUses,
+) -> (Vec<DynamicRule>, Vec<KeyframesRule>, Vec<Diagnostic>) {
+    parse_block(css, file, ParseMode::Pack, uses)
 }
 
 /// 运行时注入只接受样式规则，失败时返回第一条错误诊断。
 pub fn parse_runtime_css(css: &str) -> Result<Vec<DynamicRule>, Diagnostic> {
-    let (rules, _keyframes, diags) = parse_block(css, "<runtime-css>", ParseMode::Runtime);
+    let (rules, _keyframes, diags) =
+        parse_block(css, "<runtime-css>", ParseMode::Runtime, &mut Vec::new());
     if let Some(err) = diags
         .iter()
         .find(|d| d.severity == crate::diagnostic::Severity::Error)
@@ -393,6 +417,7 @@ fn parse_block(
     css: &str,
     source_file: &str,
     mode: ParseMode,
+    uses: &mut crate::transition_vars::VariableUses,
 ) -> (Vec<DynamicRule>, Vec<KeyframesRule>, Vec<Diagnostic>) {
     let stripped = strip_comments(css);
     let line_map = LineMap::new(css);
@@ -443,6 +468,11 @@ fn parse_block(
                 continue;
             }
             let Some((body, end_pos)) = find_matching_brace(&stripped, after_open) else {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::FenceBadCssValue,
+                    format!("missing }} after {prelude}"),
+                    loc,
+                ));
                 break;
             };
             pos = end_pos;
@@ -487,6 +517,7 @@ fn parse_block(
             &body,
             &|offset| line_map.source_location(after_open + offset, source_file.to_owned()),
             &mut diagnostics,
+            uses,
         );
         if declarations.is_empty() {
             continue;
@@ -601,11 +632,40 @@ fn parse_keyframes_rule(
             sel_parsed.push(s);
         }
         let (inner_clean, inner_hooks) = remove_hook_markers(inner);
+        for decl in DeclarationList::new(&inner_clean).iter() {
+            let prop = decl.name;
+            let reason = if !matches!(
+                prop,
+                "opacity"
+                    | "transform"
+                    | "color"
+                    | "background-color"
+                    | "width"
+                    | "height"
+                    | "flex-grow"
+                    | "box-shadow"
+                    | "animation-timing-function"
+            ) {
+                Some("property is outside the keyframe channels")
+            } else if decl.value.is_some_and(crate::var_check::value_has_var) {
+                Some("variable endpoints cannot be resolved inside keyframes")
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                return Err(Diagnostic::error(
+                    DiagnosticCode::FenceBadCssValue,
+                    format!("@keyframes {name}, {prop}: {reason}"),
+                    locate(after_open + decl.offset),
+                ));
+            }
+        }
         let mut stop_diagnostics = Vec::new();
         let decls = parse_declarations(
             &inner_clean,
             &|offset| locate(after_open + offset),
             &mut stop_diagnostics,
+            &mut Vec::new(),
         );
         if let Some(error) = stop_diagnostics
             .into_iter()
@@ -739,6 +799,7 @@ fn parse_declarations(
     body: &str,
     locate: &dyn Fn(usize) -> SourceLocation,
     diagnostics: &mut Vec<Diagnostic>,
+    uses: &mut crate::transition_vars::VariableUses,
 ) -> Vec<Declaration> {
     let mut decls = Vec::new();
     for decl in DeclarationList::new(body).iter() {
@@ -795,6 +856,9 @@ fn parse_declarations(
                     loc.clone(),
                 ));
             } else {
+                if prop == "transition" {
+                    uses.push((value.to_owned(), loc.clone()));
+                }
                 decls.push(Declaration {
                     prop: prop.to_string(),
                     value: value.to_string(),
@@ -829,12 +893,9 @@ fn parse_declarations(
             ));
         }
         if prop == "transition" {
-            for msg in crate::value_check::transition_warnings(value) {
-                diagnostics.push(Diagnostic::warning(
-                    DiagnosticCode::FenceTransitionUnsupportedProp,
-                    msg,
-                    loc.clone(),
-                ));
+            if let Some((code, message)) = crate::value_check::transition_error(value) {
+                diagnostics.push(Diagnostic::error(code, message, loc.clone()));
+                continue;
             }
         }
         if (prop == "background-image" || prop == "background")
@@ -1003,6 +1064,30 @@ mod tests {
                 err.contains(expected),
                 "{raw:?} 报错应点名 {expected:?}，实得 {err:?}"
             );
+        }
+    }
+
+    #[test]
+    fn unterminated_at_rules_block_the_package_at_the_authored_rule() {
+        for css in [
+            "@media screen { .a { color:#fff }",
+            "@keyframes fade { to { opacity:0 }",
+        ] {
+            let html = format!("<style>\n{css}</style><div></div>");
+            let page = crate::parse_template(&html, "screen.html");
+            assert!(page.diagnostics.iter().any(|diagnostic| diagnostic.code
+                == DiagnosticCode::FenceBadCssValue
+                && diagnostic.message.contains("missing }")
+                && diagnostic.location.line == 2));
+            let page = crate::parse_template_with_css(
+                r#"<link rel="stylesheet" href="theme.css"><div></div>"#,
+                "ui/screen.html",
+                &|_| Some(format!(".ok {{ opacity:1 }}\n{css}")),
+            );
+            assert!(page.diagnostics.iter().any(|diagnostic| diagnostic.code
+                == DiagnosticCode::FenceBadCssValue
+                && diagnostic.location.file == "ui/theme.css"
+                && diagnostic.location.line == 2));
         }
     }
 
@@ -1253,7 +1338,7 @@ mod tests {
 
     #[test]
     fn parse_style_block_keyframes_from_to() {
-        let css = "@keyframes charge { from{filter:brightness(.7)} to{filter:brightness(1)} }";
+        let css = "@keyframes charge { from{opacity:.7} to{opacity:1} }";
         let (_rules, keyframes, diags) = parse_style_block(css);
         assert!(diags.is_empty(), "diags: {diags:?}");
         assert_eq!(keyframes.len(), 1, "应解析出 1 个 @keyframes");
@@ -1263,7 +1348,7 @@ mod tests {
         assert_eq!(kf.stops[0].selector, KeyframeStopSelector::From);
         assert_eq!(kf.stops[1].selector, KeyframeStopSelector::To);
         assert_eq!(kf.stops[0].declarations.len(), 1);
-        assert_eq!(kf.stops[0].declarations[0].prop, "filter");
+        assert_eq!(kf.stops[0].declarations[0].prop, "opacity");
     }
 
     #[test]
@@ -1461,6 +1546,19 @@ mod tests {
         assert!(err.message.contains(".a + .b"));
         let err = parse_runtime_css(".a { colr: #fff }").expect_err("未知 prop");
         assert!(err.message.contains("colr"));
+    }
+
+    #[test]
+    fn checked_selector_never_becomes_an_unconditional_rule() {
+        let css = "[role=switch]:checked { color: #ff0000 }";
+        let (rules, _, diagnostics) = parse_style_block(css);
+        assert!(rules.is_empty());
+        assert!(diagnostics
+            .iter()
+            .any(|d| d.message.contains("aria-checked")
+                && d.severity == crate::diagnostic::Severity::Error));
+        assert!(parse_runtime_css(css).is_err());
+        assert!(parse_runtime_css("[aria-checked=true] { color: #ff0000 }").is_ok());
     }
 
     #[test]

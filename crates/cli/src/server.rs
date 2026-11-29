@@ -392,6 +392,12 @@ fn route(req: &Request, shared: &Shared) -> Response {
                     "text/javascript; charset=utf-8",
                     simlib::CONTROLS_JS,
                 ),
+                "font-effect.js" => Response::new(
+                    200,
+                    "OK",
+                    "text/javascript; charset=utf-8",
+                    simlib::FONT_EFFECT_JS,
+                ),
                 "fill.js" => {
                     Response::new(200, "OK", "text/javascript; charset=utf-8", simlib::FILL_JS)
                 }
@@ -537,7 +543,7 @@ fn serve_comp_style(shared: &Shared, rest: &str) -> Response {
         css.push('\n');
     }
     let body = css;
-    let body = rewrite_env_to_vars(&body);
+    let body = rewrite_preview_css(&body);
     Response::new(200, "OK", "text/css; charset=utf-8", body)
 }
 
@@ -593,7 +599,7 @@ fn serve_workspace_file(ui: &Path, rel: &str, fonts_css: &str, req: &Request) ->
     let mut resp = match std::fs::read(&canon) {
         Ok(b) => {
             let body = if mime.starts_with("text/css") {
-                rewrite_env_to_vars(&crate::components::rewrite_part_pseudo(
+                rewrite_preview_css(&crate::components::rewrite_part_pseudo(
                     &String::from_utf8_lossy(&b),
                 ))
                 .into_bytes()
@@ -759,16 +765,89 @@ fn build_fonts_css(ui: &Path, fonts: &[yio_project::Font]) -> String {
     css
 }
 
+fn preview_paint_properties(css: &str) -> String {
+    use yio_runtime::style::syntax::{DeclarationList, block_end, delimiter_offset};
+    if ![
+        "font-effect",
+        "text-shadow",
+        "placeholder-color",
+        "selection-background",
+        "selection-color",
+        "cursor",
+    ]
+    .iter()
+    .any(|name| css.contains(name))
+    {
+        return css.to_owned();
+    }
+    if let Some(start) = delimiter_offset(css, b'{') {
+        let mut rest = css;
+        let mut out = String::new();
+        let mut next = Some(start);
+        while let Some(open) = next {
+            let body = &rest[open + 1..];
+            let Some(close) = block_end(body) else { break };
+            out.push_str(&rest[..open + 1]);
+            out.push_str(&preview_paint_properties(&body[..close]));
+            out.push('}');
+            rest = &body[close + 1..];
+            next = delimiter_offset(rest, b'{');
+        }
+        out.push_str(rest);
+        return out;
+    }
+    let mut out = String::new();
+    let mut end = 0;
+    for field in DeclarationList::new(css).iter() {
+        let Some(value) = field.value else { continue };
+        match field.name {
+            "cursor" if value == "auto" => {
+                out.push_str(&css[end..field.offset]);
+                out.push_str("cursor:revert-layer");
+                end = field.offset + field.raw.len();
+            }
+            "font-effect" | "placeholder-color" | "selection-background" | "selection-color" => {
+                out.push_str(&css[end..field.offset]);
+                out.push_str("--yio-");
+                out.push_str(field.name);
+                end = field.offset + field.name.len();
+            }
+            "text-shadow" => {
+                out.push_str(&css[end..field.offset]);
+                out.push_str("--yio-text-shadow:");
+                out.push_str(value);
+                out.push(';');
+                end = field.offset;
+            }
+            _ => {}
+        }
+    }
+    out.push_str(&css[end..]);
+    out
+}
+
+#[test]
+fn preview_preserves_the_cascade_through_variables_and_nested_blocks() {
+    let css = r#".ink { --literal:"font-effect:blur(1px)"; font-effect: var(--halo); text-shadow: 1px 0 #345; }
+        @keyframes flash { from { font-effect:blur(2px) } }"#;
+    let out = preview_paint_properties(css);
+    assert!(out.contains(r#"--literal:"font-effect:blur(1px)""#));
+    assert!(out.contains("--yio-font-effect: var(--halo)"));
+    assert!(out.contains("--yio-text-shadow:1px 0 #345;text-shadow: 1px 0 #345"));
+    assert!(out.contains("from { --yio-font-effect:blur(2px)"));
+}
+
 /// 预览通过 CSS 变量模拟安全区，由设备预设给出四边的实际值。
-pub(crate) fn rewrite_env_to_vars(css: &str) -> String {
-    css.replace("env(safe-area-inset-top)", "var(--yio-safe-top, 0px)")
+pub(crate) fn rewrite_preview_css(css: &str) -> String {
+    preview_paint_properties(&crate::preview_easing::for_browser(css))
+        .replace("env(safe-area-inset-top)", "var(--yio-safe-top, 0px)")
         .replace("env(safe-area-inset-right)", "var(--yio-safe-right, 0px)")
         .replace("env(safe-area-inset-bottom)", "var(--yio-safe-bottom, 0px)")
         .replace("env(safe-area-inset-left)", "var(--yio-safe-left, 0px)")
 }
 
 /// 只改写样式表与行内 style，游戏脚本和页面正文保持原样。
-fn rewrite_env_in_html(html: &str) -> String {
+pub(crate) fn rewrite_style_in_html(html: &str) -> String {
     let lower = html.to_ascii_lowercase();
     let mut out = String::with_capacity(html.len());
     let mut i = 0;
@@ -781,7 +860,7 @@ fn rewrite_env_in_html(html: &str) -> String {
             && open_end <= close_at
         {
             out.push_str(&html[i..open_end]);
-            out.push_str(&rewrite_env_to_vars(&html[open_end..close_at]));
+            out.push_str(&rewrite_preview_css(&html[open_end..close_at]));
             i = close_at;
             continue;
         }
@@ -832,7 +911,7 @@ fn rewrite_env_in_tag(tag: &str) -> String {
         };
         let val_end = val_start + rel;
         out.push_str(&tag[consumed..val_start]);
-        out.push_str(&rewrite_env_to_vars(&tag[val_start..val_end]));
+        out.push_str(&rewrite_preview_css(&tag[val_start..val_end]));
         consumed = val_end;
         match lower[consumed..].find("style=") {
             Some(next) => at = consumed + next,
@@ -849,7 +928,7 @@ fn rewrite_part_pseudo_in_html(html: &str) -> String {
 }
 
 pub fn inject_preview_scripts(html: &str, page_dir: &Path, stem: &str, fonts_css: &str) -> String {
-    let html = &rewrite_env_in_html(html);
+    let html = &rewrite_style_in_html(html);
     let html = insert_fonts_style(html, fonts_css);
     let mut tags = String::from(
         r#"<script type="module">import {ready} from "/yio-preview/lib/boot.js"; await ready;"#,
@@ -940,11 +1019,7 @@ mod shell {
 }
 
 mod simlib {
-    pub const BOOT_JS: &str = concat!(
-        include_str!("../templates/nine-slice.js"),
-        "\n",
-        include_str!("../templates/preview/lib/boot.js")
-    );
+    pub const BOOT_JS: &str = include_str!("../templates/preview/lib/boot.js");
     pub const EXPAND_JS: &str = concat!(
         include_str!("../templates/preview/lib/expand-loader.js"),
         "\n",
@@ -954,8 +1029,9 @@ mod simlib {
         include_str!("../templates/progress.js"),
         "\n",
         include_str!("../templates/preview/lib/controls.js"),
-        "\nexport { wireControls, wireTabs, wireTrees, wireDialogs, wireProgressbars, wireSliders, wireSwitchesAndRadios, wireComboboxes, wireSpinbuttons, wireTextboxes };"
+        "\nexport { wireControls, wireTabs, wireTrees, wireDialogs, wireProgressbars, wireSliders, wireSwitchesAndRadios, wireComboboxes, wireSpinbuttons };"
     );
+    pub const FONT_EFFECT_JS: &str = include_str!("../templates/preview/lib/font-effect.js");
     pub const FILL_JS: &str = include_str!("../templates/preview/lib/fill.js");
     pub const BASE_CSS: &str = include_str!("../templates/fence-preview.css");
 }

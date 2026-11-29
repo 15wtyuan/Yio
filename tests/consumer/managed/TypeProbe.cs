@@ -57,6 +57,59 @@ public partial class TypeProbe : Godot.Node
                 "every dirty page uploaded before acknowledgement");
     }
 
+    async Task<object> ReviewLayout(Yio.Container page, string captureDirectory)
+    {
+        GetWindow().Size = new Vector2I(320, 180);
+        var panel = page.Get<Yio.Container>("layout-review");
+        panel.Classes.Add("visible");
+        var row = panel.Get<Yio.Container>("flex-row");
+        var widths = new List<object>();
+        foreach (var mode in new[] { "default", "zero", "fixed" })
+        {
+            row.Classes.Remove("zero");
+            if (mode != "default") row.Classes.Add(mode);
+            await Frames(4);
+            float info = row.Get<Yio.Node>("info").Geometry.WorldRect.Width;
+            float action = row.Get<Yio.Node>("action").Geometry.WorldRect.Width;
+            int lines = Text("title").GetProperty("lines").GetInt32();
+            Require(Math.Abs(action - (mode == "fixed" ? 100f : 42.16f)) < 0.2f
+                && Math.Abs(info + action - 300f) < 0.2f && lines > 1, "flex " + mode);
+            widths.Add(new { mode, info, action, lines });
+            if (mode == "default" && captureDirectory != null)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                using var frame = GetViewport().GetTexture().GetImage();
+                frame.SavePng(Path.Combine(captureDirectory, "type-godot-review.png"));
+            }
+        }
+        var alignment = new Dictionary<string, float>();
+        foreach (string id in new[] { "right", "center" })
+        {
+            float inkX = Text(id).GetProperty("links")[0].GetProperty("x").GetSingle();
+            Require(Math.Abs(inkX) < 0.1f, "link outside its final text box: " + id);
+            alignment[id] = inkX;
+        }
+        float fraction = Text("fraction").GetProperty("text_w").GetSingle();
+        panel.Classes.Remove("visible");
+        var editPanel = page.Get<Yio.Container>("edit-review");
+        editPanel.Classes.Add("visible");
+        await Frames(4);
+        var input = editPanel.Get<Yio.TextField>("align-edit");
+        var box = input.Geometry.WorldRect;
+        var clicks = new List<object>();
+        foreach (int x in new[] { 45, 58, 84, 109, 126, 160 })
+        {
+            await Click(stage.ToViewport(new Vector2(box.X + x, box.Y + box.Height / 2)));
+            var selection = input.Selection;
+            Require(selection.Start == selection.End, "click leaves an insertion point");
+            clicks.Add(new { x, offset = selection.Start });
+        }
+        var zeroText = Text("zero-lines");
+        float zeroHeight = editPanel.Get<Yio.Node>("zero-lines").Geometry.WorldRect.Height;
+        Require(zeroHeight == 0 && zeroText.GetProperty("lines").GetInt32() == 2, "zero line-height");
+        return new { widths, alignment, fraction, clicks, zeroHeight };
+    }
+
     public override async void _Ready()
     {
         try
@@ -131,7 +184,8 @@ public partial class TypeProbe : Godot.Node
                     }
                 }
             }
-            if(args.Length>0)File.WriteAllText(Path.Combine(args[0],"type.json"),JsonSerializer.Serialize(new {records,events}));
+            var review = await ReviewLayout(page, args.Length > 0 ? args[0] : null);
+            if(args.Length>0)File.WriteAllText(Path.Combine(args[0],"type.json"),JsonSerializer.Serialize(new {records,events,review}));
             GD.Print("YIO_TYPE_OK links="+string.Join(",",events));
             GetTree().Quit();
         }

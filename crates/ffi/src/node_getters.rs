@@ -122,6 +122,7 @@ pub extern "C" fn yio_stage_get_custom_tag(
         let Some(tag) = scene
             .get(NodeId(node_id))
             .and_then(|n| n.custom_tag.as_deref())
+            .filter(|tag| tag.contains('-'))
         else {
             return -1;
         };

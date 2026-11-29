@@ -1,13 +1,12 @@
-use crate::scene::animation::TransformAnim;
-use crate::style::color_filter::{self, IDENTITY};
+use crate::style::color_filter::FilterList;
 use crate::style::resolved::{
-    BackgroundSize, BorderRadius, BorderStyle, BoxShadow, ClipPathDecl, CornerRadius, CursorStyle,
-    DeferredLength, DisplayMode, GradCoord, Gradient, GradientStop, OverflowMode, OverflowWrap,
-    RadialExtent, RadialShape, ResolvedStyle, SafeSide, SliceInsets, SnapAlign, SnapTypeMode,
-    TextAlign, TextDecoration, TextSecurity, TextWrap, TransformOrigin, ViewportLen, ViewportUnit,
-    WhiteSpace, WordBreak, GRADIENT_MAX_STOPS, MAX_INSET_SHADOW_LAYERS, MAX_OUTER_SHADOW_LAYERS,
+    BackgroundSize, BorderImageSlice, BorderRadius, BorderStyle, BoxShadow, ClipPathDecl,
+    CornerRadius, CursorStyle, DeferredLength, DisplayMode, GradCoord, Gradient, GradientStop,
+    OverflowMode, OverflowWrap, RadialExtent, RadialShape, ResolvedStyle, SafeSide, SnapAlign,
+    SnapTypeMode, TextAlign, TextDecoration, TextSecurity, TextWrap, TransformOrigin, ViewportLen,
+    ViewportUnit, WhiteSpace, WordBreak, GRADIENT_MAX_STOPS, MAX_INSET_SHADOW_LAYERS,
+    MAX_OUTER_SHADOW_LAYERS,
 };
-use crate::transform::LenPct;
 use taffy::geometry::{Rect, Size};
 use taffy::style::{Dimension, LengthPercentage, LengthPercentageAuto};
 
@@ -40,12 +39,10 @@ pub fn parse_lp(s: &str) -> LengthPercentage {
 
 fn parse_lp_strict(tok: &str) -> Option<LengthPercentage> {
     let tok = tok.trim();
-    let num_part = tok
-        .strip_suffix("px")
-        .or_else(|| tok.strip_suffix('%'))
-        .unwrap_or(tok);
-    num_part.trim().parse::<f32>().ok()?;
-    Some(parse_lp(tok))
+    if let Some(p) = tok.strip_suffix('%') {
+        return Some(LengthPercentage::percent(finite_number(p)? / 100.));
+    }
+    Some(LengthPercentage::length(parse_px(tok)?))
 }
 
 /// 解析支持的圆形和多边形。调用方单独处理清除裁剪的 `none`。
@@ -121,7 +118,7 @@ fn try_viewport(s: &str) -> Option<ViewportLen> {
     ];
     for (suffix, unit) in SUFFIXES {
         if let Some(num) = s.strip_suffix(suffix) {
-            if let Ok(v) = num.trim().parse::<f32>() {
+            if let Some(v) = finite_number(num) {
                 return Some(ViewportLen { value: v, unit });
             }
         }
@@ -146,65 +143,81 @@ fn try_deferred(s: &str) -> Option<DeferredLength> {
 }
 
 /// 延迟长度在布局时依赖画布尺寸。改写为普通长度时也要清除旧的延迟声明。
-fn apply_size_decl(vp: &mut Option<DeferredLength>, ts_slot: &mut Dimension, value: &str) {
-    if let Some(v) = try_deferred(value) {
-        *vp = Some(v);
-        *ts_slot = Dimension::length(0.0);
-    } else {
-        *vp = None;
-        *ts_slot = parse_dimension(value);
+fn parse_size(value: &str) -> Option<(Dimension, Option<DeferredLength>)> {
+    let value = value.trim();
+    if value == "auto" {
+        return Some((Dimension::auto(), None));
     }
+    if let Some(d) = try_deferred(value) {
+        if matches!(d, DeferredLength::Viewport(v) if v.value < 0.) {
+            return None;
+        }
+        return Some((Dimension::length(0.), Some(d)));
+    }
+    let size = if let Some(p) = value.strip_suffix('%') {
+        Dimension::percent(nonnegative(p)? / 100.)
+    } else {
+        Dimension::length(parse_border_width(value)?)
+    };
+    Some((size, None))
+}
+
+fn apply_size_decl(vp: &mut Option<DeferredLength>, slot: &mut Dimension, value: &str) -> bool {
+    let Some((size, deferred)) = parse_size(value) else {
+        return false;
+    };
+    (*slot, *vp) = (size, deferred);
+    true
 }
 
 fn apply_minmax_decl(
     vp: &mut Option<DeferredLength>,
-    ts_slot: &mut LengthPercentageAuto,
+    slot: &mut LengthPercentageAuto,
     value: &str,
-) {
-    let mut d = Dimension::auto();
-    apply_size_decl(vp, &mut d, value);
-    *ts_slot = match d.expand() {
+) -> bool {
+    let Some((size, deferred)) = parse_size(value) else {
+        return false;
+    };
+    *vp = deferred;
+    *slot = match size.expand() {
         taffy::style::ExpandedDimension::Length(v) => LengthPercentageAuto::length(v),
         taffy::style::ExpandedDimension::Percent(v) => LengthPercentageAuto::percent(v),
         _ => LengthPercentageAuto::auto(),
     };
+    true
 }
 
 /// 将一至四个像素长度按 CSS 顺序展开为上、右、下、左。
 pub fn parse_four(s: &str) -> Option<[f32; 4]> {
-    let parts: Vec<&str> = s.split_whitespace().collect();
-    let p = |i: usize| -> Option<f32> {
-        parts
-            .get(i)
-            .and_then(|x| x.strip_suffix("px").unwrap_or(x).trim().parse::<f32>().ok())
-    };
-    Some(match parts.len() {
-        1 => {
-            let v = p(0)?;
-            [v, v, v, v]
-        }
-        2 => [p(0)?, p(1)?, p(0)?, p(1)?],
-        3 => [p(0)?, p(1)?, p(2)?, p(1)?],
-        _ => [p(0)?, p(1)?, p(2)?, p(3)?],
-    })
+    let widths: Vec<_> = s
+        .split_ascii_whitespace()
+        .map(parse_border_width)
+        .collect::<Option<_>>()?;
+    match *widths.as_slice() {
+        [a] => Some([a; 4]),
+        [a, b] => Some([a, b, a, b]),
+        [a, b, c] => Some([a, b, c, b]),
+        [a, b, c, d] => Some([a, b, c, d]),
+        _ => None,
+    }
 }
 
 fn parse_px_or_deferred(tok: &str) -> Option<(LengthPercentage, Option<DeferredLength>)> {
     let tok = tok.trim();
     if let Some(v) = try_deferred(tok) {
+        if matches!(v, DeferredLength::Viewport(n) if n.value < 0.) {
+            return None;
+        }
         return Some((LengthPercentage::length(0.0), Some(v)));
     }
-    let px = tok
-        .strip_suffix("px")
-        .unwrap_or(tok)
-        .trim()
-        .parse::<f32>()
-        .ok()?;
-    Some((LengthPercentage::length(px), None))
+    Some((LengthPercentage::length(parse_border_width(tok)?), None))
 }
 
 fn parse_padding_four(s: &str) -> Option<([LengthPercentage; 4], [Option<DeferredLength>; 4])> {
     let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() > 4 {
+        return None;
+    }
     let p = |i: usize| parse_px_or_deferred(parts.get(i)?);
     let (v0, d0) = p(0)?;
     Some(match parts.len() {
@@ -243,6 +256,9 @@ fn parse_gap_pair(s: &str) -> Option<[(LengthPercentage, Option<DeferredLength>)
 /// 每条边的 Taffy 值与延迟声明配对保存。
 fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<DeferredLength>; 4])> {
     let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() > 4 {
+        return None;
+    }
     let p = |i: usize| -> Option<(LengthPercentageAuto, Option<DeferredLength>)> {
         let x = parts.get(i)?.trim();
         if let Some(v) = try_deferred(x) {
@@ -251,19 +267,7 @@ fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<Defe
         if x == "auto" {
             return Some((LengthPercentageAuto::auto(), None));
         }
-        if let Some(pct) = x.strip_suffix('%') {
-            return Some((
-                LengthPercentageAuto::percent(pct.parse::<f32>().ok()? / 100.0),
-                None,
-            ));
-        }
-        let px = x
-            .strip_suffix("px")
-            .unwrap_or(x)
-            .trim()
-            .parse::<f32>()
-            .ok()?;
-        Some((LengthPercentageAuto::length(px), None))
+        Some((parse_lp_strict(x)?.into(), None))
     };
     Some(match parts.len() {
         1 => {
@@ -291,130 +295,74 @@ fn parse_margin_four(s: &str) -> Option<([LengthPercentageAuto; 4], [Option<Defe
     })
 }
 
-/// 按 CSS 书写顺序合成矩阵，先应用排在前面的滤镜。
-fn parse_filter(value: &str) -> Option<[f32; 20]> {
-    let v = value.trim();
-    if v == "none" || v.is_empty() {
-        return None;
-    }
-    let mut acc = IDENTITY;
-    let mut any = false;
-    for func in v.split_whitespace() {
-        let (name, arg) = match func.split_once('(') {
-            Some((n, rest)) => {
-                let arg = rest.trim_end_matches(')');
-                (n.trim(), arg.trim())
-            }
-            None => continue,
-        };
-        let m = match name {
-            "grayscale" => {
-                let x = parse_number(arg).unwrap_or(1.0);
-                color_filter::saturate(1.0 - x)
-            }
-            "brightness" => color_filter::brightness(parse_number(arg).unwrap_or(1.0)),
-            "contrast" => color_filter::contrast(parse_number(arg).unwrap_or(1.0)),
-            "saturate" => color_filter::saturate(parse_number(arg).unwrap_or(1.0)),
-            "hue-rotate" => {
-                let deg = arg
-                    .trim_end_matches("deg")
-                    .trim()
-                    .parse::<f32>()
-                    .unwrap_or(0.0);
-                color_filter::hue_rotate(deg)
-            }
-            "invert" => {
-                let x = parse_number(arg).unwrap_or(1.0).clamp(0.0, 1.0);
-                let mut m = IDENTITY;
-                m[0] = 1.0 - 2.0 * x;
-                m[6] = 1.0 - 2.0 * x;
-                m[12] = 1.0 - 2.0 * x;
-                m[4] = x;
-                m[9] = x;
-                m[14] = x;
-                m
-            }
-            "sepia" => color_filter::sepia(),
-            _ => continue,
-        };
-        acc = color_filter::concat(&m, &acc);
-        any = true;
-    }
-    if any {
-        Some(acc)
-    } else {
-        None
-    }
+pub fn parse_opacity(value: &str) -> Option<f32> {
+    let value = value.trim();
+    let (number, factor) = value.strip_suffix('%').map_or((value, 1.0), |n| (n, 0.01));
+    let v = number.parse::<f32>().ok()? * factor;
+    v.is_finite().then(|| v.clamp(0.0, 1.0))
 }
 
-fn parse_number(s: &str) -> Option<f32> {
-    let s = s.trim();
-    if let Some(p) = s.strip_suffix('%') {
-        p.trim().parse::<f32>().ok().map(|v| v / 100.0)
-    } else {
-        s.parse::<f32>().ok()
-    }
+fn nonnegative(s: &str) -> Option<f32> {
+    finite_number(s).filter(|&n| n >= 0.)
 }
 
-fn parse_flex_basis(tok: &str) -> Option<Dimension> {
-    let tok = tok.trim();
-    if tok == "auto" {
-        return Some(Dimension::auto());
-    }
-    let (num, is_px) = tok
-        .strip_suffix("px")
-        .map(|s| (s.trim(), true))
-        .or_else(|| tok.strip_suffix('%').map(|s| (s.trim(), false)))?;
-    let v = num.parse::<f32>().ok()?;
-    Some(if is_px {
-        Dimension::length(v)
-    } else {
-        Dimension::percent(v / 100.0)
-    })
-}
-
-/// 百分比保存为源图对应边长的比例，绘制时换算。
-fn parse_slice(value: &str) -> Option<SliceInsets> {
-    let nums: Vec<f32> = value
-        .split_whitespace()
-        .map(|tok| {
-            if let Some(p) = tok.strip_suffix('%') {
-                p.parse::<f32>().ok().map(|v| v / 100.0)
-            } else {
-                tok.parse::<f32>().ok()
-            }
-        })
-        .collect::<Option<Vec<_>>>()?;
-    let (t, r, b, l) = match nums.len() {
-        1 => (nums[0], nums[0], nums[0], nums[0]),
-        2 => (nums[0], nums[1], nums[0], nums[1]),
-        3 => (nums[0], nums[1], nums[2], nums[1]),
-        4 => (nums[0], nums[1], nums[2], nums[3]),
+fn parse_flex(value: &str) -> Option<(f32, f32, Dimension, Option<DeferredLength>)> {
+    let tokens: Vec<_> = value.split_ascii_whitespace().collect();
+    let (grow, shrink, basis) = match *tokens.as_slice() {
+        ["none"] => (0., 0., "auto"),
+        ["initial"] => (0., 1., "auto"),
+        [a] if nonnegative(a).is_some() => (nonnegative(a)?, 1., "0%"),
+        [a] => (1., 1., a),
+        [g, s] if nonnegative(s).is_some() => (nonnegative(g)?, nonnegative(s)?, "0%"),
+        [g, b] => (nonnegative(g)?, 1., b),
+        [g, s, b] => (nonnegative(g)?, nonnegative(s)?, b),
         _ => return None,
     };
-    Some(SliceInsets {
-        top: t,
-        right: r,
-        bottom: b,
-        left: l,
-    })
+    let (basis, deferred) = parse_size(basis)?;
+    Some((grow, shrink, basis, deferred))
+}
+
+pub fn parse_slice(value: &str) -> Option<BorderImageSlice> {
+    let tokens: Vec<_> = value.split_whitespace().collect();
+    let (tokens, fill) = match tokens.as_slice() {
+        ["fill", rest @ ..] | [rest @ .., "fill"] => (rest, true),
+        rest => (rest, false),
+    };
+    let offsets: Vec<_> = tokens
+        .iter()
+        .map(|s| {
+            let raw: f32 = s.trim_end_matches('%').parse().ok()?;
+            if !raw.is_finite() || raw < 0.0 || s.ends_with("%%") {
+                return None;
+            }
+            Some(if s.ends_with('%') {
+                LengthPercentage::percent(raw / 100.0)
+            } else {
+                LengthPercentage::length(raw)
+            })
+        })
+        .collect::<Option<_>>()?;
+    let offsets = match offsets.as_slice() {
+        [a] => [*a; 4],
+        [a, b] => [*a, *b, *a, *b],
+        [a, b, c] => [*a, *b, *c, *b],
+        [a, b, c, d] => [*a, *b, *c, *d],
+        _ => return None,
+    };
+    Some(BorderImageSlice { offsets, fill })
 }
 
 fn parse_radius_group(s: &str) -> Option<([LengthPercentage; 4], [Option<DeferredLength>; 4])> {
     let parts: Vec<&str> = s.split_whitespace().collect();
+    if parts.len() > 4 {
+        return None;
+    }
     let p = |i: usize| -> Option<(LengthPercentage, Option<DeferredLength>)> {
         let tok = parts.get(i)?.trim();
-        if tok == "auto" || tok == "inherit" || tok == "initial" {
-            return None;
+        if let Some(pct) = tok.strip_suffix('%') {
+            return Some((LengthPercentage::percent(nonnegative(pct)? / 100.), None));
         }
-        if let Some(v) = try_deferred(tok) {
-            return Some((LengthPercentage::length(0.0), Some(v)));
-        }
-        let num_part = tok.trim_end_matches("px").trim_end_matches('%');
-        if num_part.trim().parse::<f32>().is_err() {
-            return None;
-        }
-        Some((parse_lp(tok), None))
+        parse_px_or_deferred(tok)
     };
     let (v0, d0) = p(0)?;
     Some(match parts.len() {
@@ -446,7 +394,7 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
         return None;
     }
 
-    let hex = value.strip_prefix('#').unwrap_or(value);
+    let hex = value.strip_prefix('#')?;
     let digits = match hex.len() {
         3 | 4 => 1,
         6 | 8 => 2,
@@ -461,29 +409,53 @@ pub fn parse_color(value: &str) -> Option<[f32; 4]> {
 }
 
 fn parse_rgb_channels(args: &str) -> Option<[f32; 4]> {
-    let (rgb, alpha) = args
-        .split_once('/')
-        .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
-    let mut fields = rgb
-        .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|s| !s.is_empty());
-    let r = parse_color_channel(fields.next()?, 255.0)?;
-    let g = parse_color_channel(fields.next()?, 255.0)?;
-    let b = parse_color_channel(fields.next()?, 255.0)?;
-    let a = match (fields.next(), alpha) {
-        (Some(_), Some(_)) => return None,
-        (Some(value), None) | (None, Some(value)) => parse_color_channel(value, 1.0)?,
-        (None, None) => 1.0,
+    let (channels, alpha) = if args.contains(',') {
+        let parts: Vec<_> = args.split(',').map(str::trim).collect();
+        let (rgb, alpha) = match *parts.as_slice() {
+            [r, g, b] => ([r, g, b], None),
+            [r, g, b, a] => ([r, g, b], Some(a)),
+            _ => return None,
+        };
+        if rgb
+            .iter()
+            .any(|c| c.ends_with('%') != rgb[0].ends_with('%'))
+        {
+            return None;
+        }
+        (rgb, alpha)
+    } else {
+        let (rgb, alpha) = args
+            .split_once('/')
+            .map_or((args, None), |(rgb, a)| (rgb, Some(a)));
+        let mut parts = rgb.split_ascii_whitespace();
+        let rgb = [parts.next()?, parts.next()?, parts.next()?];
+        if parts.next().is_some() {
+            return None;
+        }
+        (rgb, alpha)
     };
-    fields.next().is_none().then_some([r, g, b, a])
+    let [r, g, b] = channels;
+    Some([
+        parse_color_channel(r, 255.)?,
+        parse_color_channel(g, 255.)?,
+        parse_color_channel(b, 255.)?,
+        match alpha {
+            Some(a) => parse_color_channel(a, 1.)?,
+            None => 1.,
+        },
+    ])
+}
+
+fn finite_number(value: &str) -> Option<f32> {
+    value.parse::<f32>().ok().filter(|v| v.is_finite())
 }
 
 fn parse_color_channel(value: &str, scale: f32) -> Option<f32> {
     let value = value.trim();
     let (number, scale) = value
         .strip_suffix('%')
-        .map_or((value, scale), |v| (v.trim(), 100.0));
-    Some((number.parse::<f32>().ok()? / scale).clamp(0.0, 1.0))
+        .map_or((value, scale), |v| (v, 100.0));
+    Some((finite_number(number)? / scale).clamp(0.0, 1.0))
 }
 
 /// 返回去除 `url()` 包装和可选引号后的图片路径。
@@ -591,7 +563,7 @@ fn linear_dir_angle(tok: &str) -> Option<f32> {
 
 fn stop_pos(tok: &str) -> Option<f32> {
     if let Some(pct) = tok.strip_suffix('%') {
-        return pct.trim().parse::<f32>().ok().map(|v| v / 100.0);
+        return finite_number(pct).map(|v| v / 100.0);
     }
     if tok == "0" {
         return Some(0.0);
@@ -809,210 +781,57 @@ fn parse_radial_gradient(inner: &str) -> Option<Gradient> {
     })
 }
 
+pub use super::transform_list::TransformList;
 use crate::style::resolved::LocalTransform;
-use crate::transform::{self, Affine2};
 
-/// 按 CSS 顺序组合静态变换。最左侧的函数对应最外层矩阵。
-pub fn parse_transform(value: &str) -> LocalTransform {
-    let mut m = transform::IDENTITY;
-    for (name, args) in iter_transform_funcs(value.trim()) {
-        if let Some(fm) = func_to_matrix(name, args) {
-            m = transform::mul(&m, &fm);
-        }
-    }
-    LocalTransform { matrix: m }
-}
-
-/// 关键帧分别插值平移、旋转和缩放。重复分量以后者为准，按平移、旋转、缩放的固定顺序组合。
-pub fn parse_transform_trs(value: &str) -> Option<TransformAnim> {
-    let value = value.trim();
-    if value == "none" {
-        return Some(TransformAnim::default());
-    }
-    let funcs = iter_transform_funcs(value);
-    if funcs.is_empty() {
-        return None;
-    }
-    let mut out = TransformAnim::default();
-    for (name, args) in funcs {
-        let parts: Vec<&str> = args.split(',').map(str::trim).collect();
-        match name {
-            "translate" => {
-                if parts.len() > 2 || parts.is_empty() {
-                    return None;
-                }
-                let x = parse_len_pct(parts[0])?;
-                let y = if let Some(y) = parts.get(1) {
-                    parse_len_pct(y)?
-                } else {
-                    LenPct::ZERO
-                };
-                out.translate = Some([x, y]);
-            }
-            "translateX" => {
-                if parts.len() != 1 {
-                    return None;
-                }
-                out.translate = Some([parse_len_pct(parts[0])?, LenPct::ZERO]);
-            }
-            "translateY" => {
-                if parts.len() != 1 {
-                    return None;
-                }
-                out.translate = Some([LenPct::ZERO, parse_len_pct(parts[0])?]);
-            }
-            "scale" => {
-                if parts.len() != 1 && parts.len() != 2 {
-                    return None;
-                }
-                let sx = parts[0].parse::<f32>().ok()?;
-                let sy = if let Some(y) = parts.get(1) {
-                    y.parse::<f32>().ok()?
-                } else {
-                    sx
-                };
-                out.scale = Some([sx, sy]);
-            }
-            "rotate" => {
-                if parts.len() != 1 {
-                    return None;
-                }
-                let deg = parts[0]
-                    .trim_end_matches("deg")
-                    .trim()
-                    .parse::<f32>()
-                    .ok()?;
-                out.rotate = Some(deg.to_radians());
-            }
-            _ => return None,
-        }
-    }
-    Some(out)
+pub fn parse_transform(value: &str) -> Option<LocalTransform> {
+    Some(TransformList::parse(value)?.compose())
 }
 
 /// 同时保留平移量的像素与百分比分量，待布局后按元素尺寸换算。
 pub fn parse_len_pct(v: &str) -> Option<crate::transform::LenPct> {
     let v = v.trim();
     if let Some(pct) = v.strip_suffix('%') {
-        let pct = pct.trim().parse::<f32>().ok()?;
-        return Some(crate::transform::LenPct { px: 0.0, pct });
+        return Some(crate::transform::LenPct {
+            px: 0.,
+            pct: finite_number(pct)?,
+        });
     }
-    let px = v.trim_end_matches("px").trim().parse::<f32>().ok()?;
-    Some(crate::transform::LenPct { px, pct: 0.0 })
+    Some(crate::transform::LenPct {
+        px: parse_px(v)?,
+        pct: 0.,
+    })
 }
 
-/// 百分比原点保留到元素尺寸确定后再换算。
 pub fn parse_transform_origin(value: &str) -> Option<TransformOrigin> {
-    let origin_kw = |t: &str| -> Option<crate::transform::LenPct> {
-        match t {
-            "left" | "top" => Some(crate::transform::LenPct { px: 0.0, pct: 0.0 }),
-            "center" => Some(crate::transform::LenPct { px: 0.0, pct: 50.0 }),
-            "right" | "bottom" => Some(crate::transform::LenPct {
-                px: 0.0,
-                pct: 100.0,
-            }),
-            _ => parse_len_pct(t),
-        }
+    let parts: Vec<_> = value.split_ascii_whitespace().collect();
+    let (x, y) = match *parts.as_slice() {
+        [y @ ("top" | "bottom")] => ("center", y),
+        [x] => (x, "center"),
+        [y @ ("top" | "bottom"), x @ ("left" | "center" | "right")]
+        | [y @ "center", x @ ("left" | "right")] => (x, y),
+        [x, y] => (x, y),
+        _ => return None,
     };
-    let parts: Vec<&str> = value.split_whitespace().collect();
-    match parts.len() {
-        1 => {
-            let x = origin_kw(parts[0])?;
-            Some(TransformOrigin {
-                x,
-                y: crate::transform::LenPct { px: 0.0, pct: 50.0 },
-            })
-        }
-        2 => Some(TransformOrigin {
-            x: origin_kw(parts[0])?,
-            y: origin_kw(parts[1])?,
-        }),
-        _ => None,
-    }
+    let axis = |token, start, end| {
+        let pct = if token == start {
+            0.
+        } else if token == end {
+            100.
+        } else if token == "center" {
+            50.
+        } else {
+            return parse_len_pct(token);
+        };
+        Some(crate::transform::LenPct { px: 0., pct })
+    };
+    Some(TransformOrigin {
+        x: axis(x, "left", "right")?,
+        y: axis(y, "top", "bottom")?,
+    })
 }
 
-fn iter_transform_funcs(s: &str) -> Vec<(&str, &str)> {
-    let mut out = Vec::new();
-    let bytes = s.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if i >= bytes.len() {
-            break;
-        }
-        let name_start = i;
-        while i < bytes.len() && (bytes[i].is_ascii_alphabetic() || bytes[i] == b'-') {
-            i += 1;
-        }
-        let name = &s[name_start..i];
-        while i < bytes.len() && bytes[i].is_ascii_whitespace() {
-            i += 1;
-        }
-        if i >= bytes.len() || bytes[i] != b'(' {
-            break;
-        }
-        i += 1;
-        let args_start = i;
-        while i < bytes.len() && bytes[i] != b')' {
-            i += 1;
-        }
-        let args = &s[args_start..i];
-        if i < bytes.len() {
-            i += 1;
-        }
-        if !name.is_empty() {
-            out.push((name, args));
-        }
-    }
-    out
-}
-
-fn func_to_matrix(name: &str, args: &str) -> Option<Affine2> {
-    let parts: Vec<&str> = args.split(',').map(|p| p.trim()).collect();
-    match name {
-        "translate" => {
-            let x = parse_px(parts.first().copied().unwrap_or("0"))?;
-            let y = parse_px(parts.get(1).copied().unwrap_or("0"))?;
-            Some(transform::from_translate(x, y))
-        }
-        "translateX" => {
-            let x = parse_px(parts.first().copied().unwrap_or("0"))?;
-            Some(transform::from_translate(x, 0.0))
-        }
-        "translateY" => {
-            let y = parse_px(parts.first().copied().unwrap_or("0"))?;
-            Some(transform::from_translate(0.0, y))
-        }
-        "rotate" => {
-            let deg = parts.first().copied().unwrap_or("0");
-            let deg = deg.trim_end_matches("deg").trim().parse::<f32>().ok()?;
-            Some(transform::from_rotate(deg.to_radians()))
-        }
-        "scale" => {
-            let sx = parts.first().copied().unwrap_or("1").parse::<f32>().ok()?;
-            let sy = parts
-                .get(1)
-                .copied()
-                .unwrap_or(&sx.to_string())
-                .parse::<f32>()
-                .ok()?;
-            Some(transform::from_scale(sx, sy))
-        }
-        "scaleX" => {
-            let sx = parts.first().copied().unwrap_or("1").parse::<f32>().ok()?;
-            Some(transform::from_scale(sx, 1.0))
-        }
-        "scaleY" => {
-            let sy = parts.first().copied().unwrap_or("1").parse::<f32>().ok()?;
-            Some(transform::from_scale(1.0, sy))
-        }
-        _ => None,
-    }
-}
-
-fn parse_overflow(value: &str) -> Option<OverflowMode> {
+pub fn parse_overflow_axis(value: &str) -> Option<OverflowMode> {
     match value.trim() {
         "visible" => Some(OverflowMode::Visible),
         "hidden" => Some(OverflowMode::Hidden),
@@ -1020,6 +839,16 @@ fn parse_overflow(value: &str) -> Option<OverflowMode> {
         "auto" => Some(OverflowMode::Auto),
         _ => None,
     }
+}
+
+pub fn parse_overflow_axes(value: &str) -> Option<(OverflowMode, OverflowMode)> {
+    let mut tokens = value.split_ascii_whitespace();
+    let x = parse_overflow_axis(tokens.next()?)?;
+    let y = match tokens.next() {
+        Some(token) => parse_overflow_axis(token)?,
+        None => x,
+    };
+    tokens.next().is_none().then_some((x, y))
 }
 
 /// 支持 `none` 以及沿单轴的 `mandatory` 吸附。
@@ -1042,52 +871,43 @@ pub fn parse_scroll_snap_align(value: &str) -> Option<SnapAlign> {
     }
 }
 
-fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>)> {
-    let mut w: Option<f32> = None;
-    let mut style: BorderStyle = BorderStyle::None;
-    let mut color: Option<[f32; 4]> = None;
-    for tok in value.split_whitespace() {
-        if color.is_none() {
-            if let Some(c) = parse_color(tok) {
-                color = Some(c);
-                continue;
+fn parse_border_width(token: &str) -> Option<f32> {
+    parse_px(token).filter(|&n| n >= 0.)
+}
+
+pub fn parse_border_value(value: &str) -> Option<(f32, BorderStyle, Option<[f32; 4]>)> {
+    let mut width = None;
+    let mut style = None;
+    let mut color = None;
+    for token in split_top_level_ws(value) {
+        match token.as_str() {
+            "solid" if style.is_none() => style = Some(BorderStyle::Solid),
+            "dashed" if style.is_none() => style = Some(BorderStyle::Dashed),
+            "none" if style.is_none() => style = Some(BorderStyle::None),
+            value if value.starts_with('#') || value.contains('(') => {
+                if color.replace(parse_color(value)?).is_some() {
+                    return None;
+                }
             }
-        }
-        match tok {
-            "solid" => {
-                style = BorderStyle::Solid;
-                continue;
-            }
-            "dashed" => {
-                style = BorderStyle::Dashed;
-                continue;
-            }
-            "dotted" => {
-                style = BorderStyle::Dotted;
-                continue;
-            }
-            "double" => {
-                style = BorderStyle::Double;
-                continue;
-            }
-            "none" => {
-                style = BorderStyle::None;
-                continue;
-            }
-            _ => {}
-        }
-        if w.is_none() {
-            if let Some(px) = tok
-                .strip_suffix("px")
-                .and_then(|s| s.trim().parse::<f32>().ok())
-            {
-                w = Some(px);
+            value => {
+                if width.replace(parse_border_width(value)?).is_some() {
+                    return None;
+                }
             }
         }
     }
-    Some((w?, style, color))
+    if width.is_none() && style.is_none() && color.is_none() {
+        return None;
+    }
+    // CSS resets an omitted width to medium (3 px), even when a later rule supplies the line style.
+    Some((
+        width.unwrap_or(3.),
+        style.unwrap_or(BorderStyle::None),
+        color,
+    ))
 }
 
+#[derive(Clone, Copy)]
 enum Side {
     Top,
     Right,
@@ -1107,10 +927,8 @@ fn apply_border_side(style: &mut ResolvedStyle, side: Side, value: &str) -> bool
         Side::Bottom => ts.border.bottom = lp,
         Side::Left => ts.border.left = lp,
     }
-    if let Some(c) = color {
-        style.border_color = Some(c);
-    }
-    style.border_style = bstyle;
+    style.border_color[side as usize] = color;
+    style.border_style[side as usize] = bstyle;
     true
 }
 
@@ -1162,21 +980,17 @@ fn apply_margin_side(style: &mut ResolvedStyle, side: Side, value: &str) -> bool
 fn apply_inset_side(style: &mut ResolvedStyle, idx: usize, value: &str) -> bool {
     let lp = if let Some(v) = try_deferred(value) {
         style.viewport.inset[idx] = Some(v);
-        taffy::style::LengthPercentageAuto::length(0.0)
+        LengthPercentageAuto::length(0.)
     } else {
-        style.viewport.inset[idx] = None;
-        if let Some(px) = parse_px(value) {
-            taffy::style::LengthPercentageAuto::length(px)
-        } else if let Some(pct) = value.trim().strip_suffix('%') {
-            match pct.trim().parse::<f32>() {
-                Ok(v) => taffy::style::LengthPercentageAuto::percent(v / 100.0),
-                Err(_) => return false,
-            }
-        } else if value.trim() == "auto" {
-            taffy::style::LengthPercentageAuto::auto()
+        let length = if value.trim() == "auto" {
+            LengthPercentageAuto::auto()
+        } else if let Some(v) = parse_lp_strict(value) {
+            v.into()
         } else {
             return false;
-        }
+        };
+        style.viewport.inset[idx] = None;
+        length
     };
     let ts = &mut style.taffy_style;
     match idx {
@@ -1192,38 +1006,32 @@ fn apply_inset_side(style: &mut ResolvedStyle, idx: usize, value: &str) -> bool 
 pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
     let ts = &mut style.taffy_style;
     match prop.trim() {
-        "width" => {
-            apply_size_decl(&mut style.viewport.width, &mut ts.size.width, value);
+        "box-sizing" => {
+            ts.box_sizing = match value.trim() {
+                "content-box" => taffy::BoxSizing::ContentBox,
+                "border-box" => taffy::BoxSizing::BorderBox,
+                _ => return false,
+            };
             true
         }
-        "height" => {
-            apply_size_decl(&mut style.viewport.height, &mut ts.size.height, value);
-            true
-        }
+        "width" => apply_size_decl(&mut style.viewport.width, &mut ts.size.width, value),
+        "height" => apply_size_decl(&mut style.viewport.height, &mut ts.size.height, value),
         "min-width" => {
-            apply_minmax_decl(&mut style.viewport.min_width, &mut ts.min_size.width, value);
-            true
+            apply_minmax_decl(&mut style.viewport.min_width, &mut ts.min_size.width, value)
         }
-        "min-height" => {
-            apply_minmax_decl(
-                &mut style.viewport.min_height,
-                &mut ts.min_size.height,
-                value,
-            );
-            true
-        }
+        "min-height" => apply_minmax_decl(
+            &mut style.viewport.min_height,
+            &mut ts.min_size.height,
+            value,
+        ),
         "max-width" => {
-            apply_minmax_decl(&mut style.viewport.max_width, &mut ts.max_size.width, value);
-            true
+            apply_minmax_decl(&mut style.viewport.max_width, &mut ts.max_size.width, value)
         }
-        "max-height" => {
-            apply_minmax_decl(
-                &mut style.viewport.max_height,
-                &mut ts.max_size.height,
-                value,
-            );
-            true
-        }
+        "max-height" => apply_minmax_decl(
+            &mut style.viewport.max_height,
+            &mut ts.max_size.height,
+            value,
+        ),
         "padding" => {
             let ([t, r, b, l], d) = match parse_padding_four(value) {
                 Some(v) => v,
@@ -1264,6 +1072,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             let Some((w, bstyle, color)) = parse_border_value(value) else {
                 return false;
             };
+            style.border_image_source = None;
+            style.border_image_slice = BorderImageSlice::default();
             let lp = LengthPercentage::length(w);
             ts.border = Rect {
                 left: lp,
@@ -1271,10 +1081,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 top: lp,
                 bottom: lp,
             };
-            if let Some(c) = color {
-                style.border_color = Some(c);
-            }
-            style.border_style = bstyle;
+            style.border_color = [color; 4];
+            style.border_style = [bstyle; 4];
             true
         }
         "border-top" => apply_border_side(style, Side::Top, value),
@@ -1383,7 +1191,7 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "align-self" => {
-            ts.align_self = Some(parse_align(value));
+            ts.align_self = (value.trim() != "auto").then(|| parse_align(value));
             true
         }
         "align-content" => {
@@ -1399,89 +1207,26 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             });
             true
         }
-        "flex-grow" => {
-            ts.flex_grow = value.trim().parse::<f32>().unwrap_or(0.0);
-            true
-        }
-        "flex-shrink" => {
-            ts.flex_shrink = value.trim().parse::<f32>().unwrap_or(1.0);
-            true
-        }
-        "flex-basis" => {
-            apply_size_decl(&mut style.viewport.flex_basis, &mut ts.flex_basis, value);
-            true
-        }
-        "flex" => {
-            let toks: Vec<&str> = value.split_whitespace().collect();
-            match toks.as_slice() {
-                ["none"] => {
-                    ts.flex_grow = 0.0;
-                    ts.flex_shrink = 0.0;
-                    ts.flex_basis = Dimension::auto();
-                }
-                ["initial"] => {
-                    ts.flex_grow = 0.0;
-                    ts.flex_shrink = 1.0;
-                    ts.flex_basis = Dimension::auto();
-                }
-                ["auto"] => {
-                    ts.flex_grow = 1.0;
-                    ts.flex_shrink = 1.0;
-                    ts.flex_basis = Dimension::auto();
-                }
-                [g] => {
-                    // 单个数值表示 grow，此时 CSS 的 basis 初值为 0%。
-                    if let Ok(gv) = g.parse::<f32>() {
-                        ts.flex_grow = gv;
-                        ts.flex_shrink = 1.0;
-                        ts.flex_basis = Dimension::percent(0.0);
-                    } else if let Some(px) = g
-                        .strip_suffix("px")
-                        .and_then(|s| s.trim().parse::<f32>().ok())
-                    {
-                        ts.flex_grow = 1.0;
-                        ts.flex_shrink = 1.0;
-                        ts.flex_basis = Dimension::length(px);
-                    } else {
-                        return false;
-                    }
-                }
-                [g, sh] => {
-                    // 第二项为数值时表示 shrink，为长度时表示 basis。
-                    let gv = match g.parse::<f32>() {
-                        Ok(v) => v,
-                        Err(_) => return false,
-                    };
-                    ts.flex_grow = gv;
-                    if let Ok(sv) = sh.parse::<f32>() {
-                        ts.flex_shrink = sv;
-                        ts.flex_basis = Dimension::percent(0.0);
-                    } else if let Some(basis) = parse_flex_basis(sh) {
-                        ts.flex_shrink = 1.0;
-                        ts.flex_basis = basis;
-                    } else {
-                        return false;
-                    }
-                }
-                [g, sh, b] => {
-                    let gv = match g.parse::<f32>() {
-                        Ok(v) => v,
-                        Err(_) => return false,
-                    };
-                    let sv = match sh.parse::<f32>() {
-                        Ok(v) => v,
-                        Err(_) => return false,
-                    };
-                    let basis = match parse_flex_basis(b) {
-                        Some(b) => b,
-                        None => return false,
-                    };
-                    ts.flex_grow = gv;
-                    ts.flex_shrink = sv;
-                    ts.flex_basis = basis;
-                }
-                _ => return false,
+        "flex-grow" | "flex-shrink" => {
+            let Some(factor) = nonnegative(value.trim()) else {
+                return false;
+            };
+            if prop == "flex-grow" {
+                ts.flex_grow = factor;
+            } else {
+                ts.flex_shrink = factor;
             }
+            true
+        }
+        "flex-basis" => apply_size_decl(&mut style.viewport.flex_basis, &mut ts.flex_basis, value),
+        "flex" => {
+            let Some((grow, shrink, basis, deferred)) = parse_flex(value) else {
+                return false;
+            };
+            ts.flex_grow = grow;
+            ts.flex_shrink = shrink;
+            ts.flex_basis = basis;
+            style.viewport.flex_basis = deferred;
             true
         }
         "display" => {
@@ -1494,28 +1239,39 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                     ts.display = taffy::Display::Block;
                     style.display_mode = DisplayMode::Block;
                 }
-                _ => {
+                "flex" | "inline" => {
                     ts.display = taffy::Display::Flex;
                     style.display_mode = DisplayMode::Flex;
                 }
+                _ => return false,
             }
             true
         }
         "filter" => {
-            style.color_filter = parse_filter(value);
+            let Some(filters) = FilterList::parse(value) else {
+                return false;
+            };
+            style.color_filter = (!filters.is_empty()).then_some(filters);
             true
         }
-        "border-image-slice" => match parse_slice(value) {
-            Some(ins) => {
-                style.border_image_slice = Some(ins);
+        "border-image-source" => match parse_url(value) {
+            Some(url) => {
+                style.border_image_source = Some(url);
+                true
+            }
+            None if value == "none" => {
+                style.border_image_source = None;
                 true
             }
             None => false,
         },
-        "background-color" => {
-            style.background_color = parse_color(value);
-            true
-        }
+        "border-image-slice" => match parse_slice(value) {
+            Some(ins) => {
+                style.border_image_slice = ins;
+                true
+            }
+            None => false,
+        },
         "background-image" => {
             if value.trim() == "none" {
                 style.background_image = None;
@@ -1535,26 +1291,41 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             false
         }
         "background" => {
-            let v = value.trim();
-            if let Some(g) = parse_gradient(v) {
-                style.background_gradient = Some(g);
-                return true;
+            let value = value.trim();
+            let gradient = parse_gradient(value);
+            let image = parse_url(value);
+            let color = parse_color(value);
+            if gradient.is_none()
+                && image.is_none()
+                && color.is_none()
+                && !matches!(value, "transparent" | "none")
+            {
+                return false;
             }
-            if v.starts_with("url(") {
-                style.background_image = parse_url(v);
-                return style.background_image.is_some();
-            }
-            if let Some(c) = parse_color(v) {
-                style.background_color = Some(c);
-                return true;
-            }
-            false
+            style.background_gradient = gradient;
+            style.background_image = image;
+            style.background_color = color;
+            style.background_size = BackgroundSize::Auto;
+            style.background_repeat = crate::style::resolved::BackgroundRepeat::Repeat;
+            true
         }
         "background-size" => {
             style.background_size = match value.trim() {
                 "cover" => BackgroundSize::Cover,
                 "contain" => BackgroundSize::Contain,
-                "100%" | "stretch" => BackgroundSize::Stretch,
+                "auto" => BackgroundSize::Auto,
+                "100%" => BackgroundSize::Width,
+                v if v.split_ascii_whitespace().eq(["100%", "100%"]) => BackgroundSize::Stretch,
+                _ => return false,
+            };
+            true
+        }
+        "object-fit" => {
+            use crate::style::resolved::ObjectFit;
+            style.object_fit = match value.trim() {
+                "fill" => ObjectFit::Fill,
+                "contain" => ObjectFit::Contain,
+                "cover" => ObjectFit::Cover,
                 _ => return false,
             };
             true
@@ -1569,18 +1340,13 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             };
             true
         }
-        "border-color" => {
-            style.border_color = parse_color(value);
-            true
-        }
         "border-style" => {
-            style.border_style = match value.trim() {
+            style.border_style = [match value.trim() {
                 "solid" => BorderStyle::Solid,
                 "dashed" => BorderStyle::Dashed,
-                "dotted" => BorderStyle::Dotted,
-                "double" => BorderStyle::Double,
-                _ => BorderStyle::None,
-            };
+                "none" => BorderStyle::None,
+                _ => return false,
+            }; 4];
             true
         }
         "text-decoration" => {
@@ -1600,19 +1366,17 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "opacity" => {
-            style.opacity = value
-                .trim()
-                .trim_end_matches('%')
-                .parse::<f32>()
-                .unwrap_or(1.0)
-                .min(1.0);
+            let Some(n) = parse_opacity(value) else {
+                return false;
+            };
+            style.opacity = n;
             true
         }
         "overflow" => {
-            if let Some(m) = parse_overflow(value) {
-                style.overflow_x = m;
-                style.overflow_y = m;
-            }
+            let Some((x, y)) = parse_overflow_axes(value) else {
+                return false;
+            };
+            (style.overflow_x, style.overflow_y) = (x, y);
             true
         }
         "clip-path" => {
@@ -1630,15 +1394,17 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             }
         }
         "overflow-x" => {
-            if let Some(m) = parse_overflow(value) {
-                style.overflow_x = m;
-            }
+            let Some(x) = parse_overflow_axis(value) else {
+                return false;
+            };
+            style.overflow_x = x;
             true
         }
         "overflow-y" => {
-            if let Some(m) = parse_overflow(value) {
-                style.overflow_y = m;
-            }
+            let Some(y) = parse_overflow_axis(value) else {
+                return false;
+            };
+            style.overflow_y = y;
             true
         }
         "scroll-snap-type" => match parse_scroll_snap_type(value) {
@@ -1656,32 +1422,40 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             None => false,
         },
         "color" => {
-            let norm = value.trim().replace(' ', "").to_lowercase();
-            if norm == "transparent" || norm == "rgba(0,0,0,0)" {
-                style.color = [0.0, 0.0, 0.0, 0.0];
-            } else if let Some(c) = parse_color(value) {
-                style.color = c;
-            }
+            let Some(c) = stop_color(value.trim()) else {
+                return false;
+            };
+            style.color = c;
             true
         }
         "caret-color" => {
             if value.trim() == "auto" {
                 style.caret_color = None;
             } else {
-                style.caret_color = parse_color(value);
+                let Some(c) = parse_color(value) else {
+                    return false;
+                };
+                style.caret_color = Some(c);
             }
             true
         }
-        "selection-background" => {
-            style.selection_background = parse_color(value);
-            true
-        }
-        "selection-color" => {
-            style.selection_color = parse_color(value);
-            true
-        }
-        "placeholder-color" => {
-            style.placeholder_color = parse_color(value);
+        "background-color"
+        | "border-color"
+        | "selection-background"
+        | "selection-color"
+        | "placeholder-color" => {
+            let color = match parse_color(value) {
+                Some(c) => Some(c),
+                None if value.trim() == "transparent" => None,
+                None => return false,
+            };
+            match prop.trim() {
+                "background-color" => style.background_color = color,
+                "border-color" => style.border_color = [color; 4],
+                "selection-background" => style.selection_background = color,
+                "selection-color" => style.selection_color = color,
+                _ => style.placeholder_color = color,
+            }
             true
         }
         "-webkit-text-security" => {
@@ -1694,11 +1468,12 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "font-size" => {
-            if let Some(d) = try_deferred(value) {
-                style.viewport.font_size = Some(d);
-            } else if let Some(v) = parse_px(value) {
-                style.font_size = v;
-                style.viewport.font_size = None;
+            let Some((value, deferred)) = parse_px_or_deferred(value) else {
+                return false;
+            };
+            style.viewport.font_size = deferred;
+            if deferred.is_none() {
+                style.font_size = value.into_raw().value();
             }
             true
         }
@@ -1707,7 +1482,14 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "font-weight" => {
-            style.font_weight = value.trim().parse::<u16>().unwrap_or(400);
+            style.font_weight = match value.trim() {
+                "normal" => 400,
+                "bold" => 700,
+                number => match number.parse::<u16>() {
+                    Ok(weight @ 1..=1000) => weight,
+                    _ => return false,
+                },
+            };
             true
         }
         "text-align" => {
@@ -1738,7 +1520,8 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
                 match v.parse::<f32>() {
                     Ok(n) if n.is_finite() && n >= 0.0 => {
                         style.line_height = n;
-                        style.line_height_px = None;
+                        // Zero has the same inherited length for every font size; None + 0 denotes normal.
+                        style.line_height_px = (n == 0.0).then_some(0.0);
                         true
                     }
                     _ => false,
@@ -1785,46 +1568,49 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             };
             true
         }
+        "text-overflow" => {
+            style.text_overflow_ellipsis = match value.trim() {
+                "ellipsis" => true,
+                "clip" => false,
+                _ => return false,
+            };
+            true
+        }
         "text-wrap" => {
             style.text_wrap = match value.trim() {
-                "normal" => TextWrap::Normal,
+                "wrap" => TextWrap::Normal,
                 "nowrap" => TextWrap::Nowrap,
                 _ => return false,
             };
             true
         }
         "aspect-ratio" => {
-            let v = value.trim();
-            if v.eq_ignore_ascii_case("auto") {
+            let value = value.trim();
+            if value.eq_ignore_ascii_case("auto") {
                 ts.aspect_ratio = None;
                 return true;
             }
-            let ratio = match v.split_once('/') {
-                Some((a, b)) => {
-                    let (a, b): (f32, f32) = match (a.trim().parse(), b.trim().parse()) {
-                        (Ok(a), Ok(b)) => (a, b),
-                        _ => return false,
-                    };
-                    if b == 0.0 {
-                        return false;
-                    }
-                    a / b
-                }
-                None => match v.parse::<f32>() {
-                    Ok(n) => n,
-                    Err(_) => return false,
-                },
+            let (num, den) = value.split_once('/').unwrap_or((value, "1"));
+            let (Some(num), Some(den)) = (nonnegative(num.trim()), nonnegative(den.trim())) else {
+                return false;
             };
-            ts.aspect_ratio = Some(ratio);
+            let ratio = num / den;
+            if !ratio.is_finite() {
+                return false;
+            }
+            ts.aspect_ratio = (ratio > 0.).then_some(ratio);
             true
         }
-        "order" => {
-            style.order = value.trim().parse::<i32>().unwrap_or(0);
-            true
-        }
-        "z-index" => {
-            style.z_index = value.trim().parse::<i32>().unwrap_or(0);
-            style.z_declared = true;
+        "order" | "z-index" => {
+            let Ok(number) = value.trim().parse::<i32>() else {
+                return false;
+            };
+            if prop == "order" {
+                style.order = number;
+            } else {
+                style.z_index = number;
+                style.z_declared = true;
+            }
             true
         }
         "pointer-events" => {
@@ -1832,7 +1618,10 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "transform" => {
-            style.transform = parse_transform(value);
+            let Some(transform) = TransformList::parse(value) else {
+                return false;
+            };
+            style.transform = transform;
             true
         }
         "transform-origin" => match parse_transform_origin(value) {
@@ -1906,11 +1695,17 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             }
         }
         "transition" => {
-            style.transition = parse_transition(value);
+            let Ok(specs) = try_parse_transition(value) else {
+                return false;
+            };
+            style.transition = specs;
             true
         }
         "animation" => {
-            style.animation = parse_animation(value);
+            let Some(specs) = try_parse_animation(value) else {
+                return false;
+            };
+            style.animation = specs;
             true
         }
         "animation-name"
@@ -1922,10 +1717,9 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
         | "animation-fill-mode"
         | "animation-play-state" => apply_animation_longhand(style, prop, value.trim()),
         "text-shadow" => {
-            let shadows = parse_text_shadow(value);
-            if shadows.is_empty() {
+            let Some(shadows) = parse_text_shadow(value) else {
                 return false;
-            }
+            };
             // 更新文字阴影时保留其他文字效果。
             style
                 .text_effects
@@ -1934,35 +1728,59 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
             true
         }
         "-webkit-background-clip" | "background-clip" => {
-            style.background_clip_text = value.trim() == "text";
+            style.background_clip_text = match value.trim() {
+                "text" => true,
+                "border-box" => false,
+                _ => return false,
+            };
             true
         }
         "-webkit-text-stroke" => {
-            let parts: Vec<&str> = value.split_whitespace().collect();
-            if parts.len() < 2 {
+            let Some((width, color)) = value.trim().split_once(char::is_whitespace) else {
+                return false;
+            };
+            let Ok(w) = width.strip_suffix("px").unwrap_or(width).parse::<f32>() else {
+                return false;
+            };
+            if !w.is_finite() || w < 0.0 || (w != 0.0 && !width.ends_with("px")) {
                 return false;
             }
-            let w = match parse_number(parts[0].trim_end_matches("px")) {
-                Some(v) => v,
-                None => return false,
-            };
-            let color = match parse_color(parts[1]) {
-                Some(c) => c,
-                None => return false,
+            let color = color.trim();
+            let color = if color.eq_ignore_ascii_case("transparent") {
+                [0.0; 4]
+            } else if let Some(color) =
+                parse_color(color).filter(|_| color.starts_with('#') || color.contains('('))
+            {
+                color
+            } else {
+                return false;
             };
             style
                 .text_effects
-                .push(crate::text::font_effect::FontEffect::Stroke { w, color });
+                .retain(|fx| fx.property() != "-webkit-text-stroke");
+            if w > 0.0 && color[3] > 0.0 {
+                style
+                    .text_effects
+                    .push(crate::text::font_effect::FontEffect::Stroke { w, color });
+            }
             true
         }
         "font-effect" => {
-            let prev_len = style.text_effects.len();
-            for spec in value.split(',') {
-                if let Some(eff) = parse_font_effect(spec.trim()) {
-                    style.text_effects.push(eff);
-                }
-            }
-            style.text_effects.len() > prev_len
+            use crate::text::font_effect::FontEffect;
+            let effects: Option<Vec<_>> = if value.trim() == "none" {
+                Some(Vec::new())
+            } else {
+                split_top_level_commas(value)
+                    .into_iter()
+                    .map(parse_font_effect)
+                    .collect()
+            };
+            let Some(effects) = effects else { return false };
+            style
+                .text_effects
+                .retain(|e| !matches!(e, FontEffect::Glow { .. } | FontEffect::Blur { .. }));
+            style.text_effects.extend(effects);
+            true
         }
         "resize" => {
             // 围栏接受浏览器的 resize 声明，运行时没有拖拽尺寸手柄。
@@ -1972,13 +1790,18 @@ pub fn apply_decl(style: &mut ResolvedStyle, prop: &str, value: &str) -> bool {
     }
 }
 
-/// 解析逗号分隔的动画声明。忽略无效项，时长与延迟的单位为秒。
-pub fn parse_animation(value: &str) -> Vec<crate::style::resolved::AnimationSpec> {
-    use crate::style::resolved::AnimationSpec;
+pub fn try_parse_animation(value: &str) -> Option<Vec<crate::style::resolved::AnimationSpec>> {
+    if value.trim().eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
+    }
     split_top_level_commas(value)
         .into_iter()
-        .filter_map(|decl| parse_one_animation(decl.trim()))
-        .collect::<Vec<AnimationSpec>>()
+        .map(parse_one_animation)
+        .collect()
+}
+
+pub fn parse_animation(value: &str) -> Vec<crate::style::resolved::AnimationSpec> {
+    try_parse_animation(value).unwrap_or_default()
 }
 
 /// 没有 animation-name 时，先保存其他长属性，等名称到位后再启动。
@@ -2005,7 +1828,7 @@ fn apply_animation_longhand(
             iteration_count: Some(1),
             direction: AnimationDirection::Normal,
             fill_mode: AnimationFillMode::None,
-            timing_function: crate::tween::Ease::CubicOut,
+            timing_function: css_ease_keyword("ease").unwrap(),
             play_state: AnimationPlayState::Running,
         });
     }
@@ -2020,14 +1843,14 @@ fn apply_animation_longhand(
                 }
             }
             "animation-duration" | "animation-delay" => match parse_time_seconds(value) {
-                Some(secs) => {
+                Some(secs) if prop == "animation-delay" || secs >= 0.0 => {
                     if prop == "animation-duration" {
                         spec.duration = secs;
                     } else {
                         spec.delay = secs;
                     }
                 }
-                None => ok = false,
+                _ => ok = false,
             },
             "animation-timing-function" => match parse_ease(value) {
                 Some(e) => spec.timing_function = e,
@@ -2074,64 +1897,63 @@ fn parse_one_animation(decl: &str) -> Option<crate::style::resolved::AnimationSp
     use crate::style::resolved::{
         AnimationDirection, AnimationFillMode, AnimationPlayState, AnimationSpec,
     };
-    if decl.is_empty() || decl.eq_ignore_ascii_case("none") {
-        return None;
-    }
-    let mut tokens = decl.split_whitespace();
-    let name = tokens.next()?;
-    if !is_valid_animation_name(name) {
-        return None;
-    }
-    let mut spec = AnimationSpec {
-        name: name.to_string(),
-        duration: 0.0,
-        delay: 0.0,
-        iteration_count: Some(1),
-        direction: AnimationDirection::Normal,
-        fill_mode: AnimationFillMode::None,
-        timing_function: crate::tween::Ease::CubicBezier {
-            x1: 0.25,
-            y1: 0.1,
-            x2: 0.25,
-            y2: 1.0,
-        },
-        play_state: AnimationPlayState::Running,
-    };
-    let mut time_count = 0;
-    for tok in tokens {
-        if let Some(secs) = parse_time_seconds(tok) {
-            if time_count == 0 {
-                spec.duration = secs;
-            } else {
-                spec.delay = secs;
+    let mut times = Vec::with_capacity(2);
+    let mut name = None;
+    let mut count = None;
+    let mut direction = None;
+    let mut fill = None;
+    let mut play = None;
+    let mut ease = None;
+    for token in split_top_level_ws(decl) {
+        let t = token.as_str();
+        if let Some(secs) = parse_time_seconds(t) {
+            if times.len() == 2 || (times.is_empty() && secs < 0.0) {
+                return None;
             }
-            time_count += 1;
-        } else if tok.eq_ignore_ascii_case("infinite") {
-            spec.iteration_count = None;
-        } else if tok.chars().all(|c| c.is_ascii_digit()) {
-            spec.iteration_count = tok.parse::<u32>().ok();
-        } else if let Some(e) = parse_ease(tok) {
-            spec.timing_function = e;
-        } else {
-            match tok.to_ascii_lowercase().as_str() {
-                "normal" => spec.direction = AnimationDirection::Normal,
-                "reverse" => spec.direction = AnimationDirection::Reverse,
-                "alternate" => spec.direction = AnimationDirection::Alternate,
-                "alternate-reverse" => spec.direction = AnimationDirection::AlternateReverse,
-                "none" => spec.fill_mode = AnimationFillMode::None,
-                "forwards" => spec.fill_mode = AnimationFillMode::Forwards,
-                "backwards" => spec.fill_mode = AnimationFillMode::Backwards,
-                "both" => spec.fill_mode = AnimationFillMode::Both,
-                "running" => spec.play_state = AnimationPlayState::Running,
-                "paused" => spec.play_state = AnimationPlayState::Paused,
-                _ => {}
+            times.push(secs);
+            continue;
+        }
+        let duplicate = match t {
+            "normal" => direction.replace(AnimationDirection::Normal).is_some(),
+            "reverse" => direction.replace(AnimationDirection::Reverse).is_some(),
+            "alternate" => direction.replace(AnimationDirection::Alternate).is_some(),
+            "alternate-reverse" => direction
+                .replace(AnimationDirection::AlternateReverse)
+                .is_some(),
+            "none" => fill.replace(AnimationFillMode::None).is_some(),
+            "forwards" => fill.replace(AnimationFillMode::Forwards).is_some(),
+            "backwards" => fill.replace(AnimationFillMode::Backwards).is_some(),
+            "both" => fill.replace(AnimationFillMode::Both).is_some(),
+            "running" => play.replace(AnimationPlayState::Running).is_some(),
+            "paused" => play.replace(AnimationPlayState::Paused).is_some(),
+            "infinite" => count.replace(None).is_some(),
+            _ if t.bytes().all(|c| c.is_ascii_digit()) => {
+                count.replace(Some(t.parse().ok()?)).is_some()
             }
+            _ => {
+                if let Some(curve) = parse_ease(t) {
+                    ease.replace(curve).is_some()
+                } else if is_valid_animation_name(t) {
+                    name.replace(token).is_some()
+                } else {
+                    return None;
+                }
+            }
+        };
+        if duplicate {
+            return None;
         }
     }
-    if time_count == 0 {
-        return None;
-    }
-    Some(spec)
+    Some(AnimationSpec {
+        name: name?,
+        duration: *times.first()?,
+        delay: times.get(1).copied().unwrap_or(0.0),
+        iteration_count: count.unwrap_or(Some(1)),
+        direction: direction.unwrap_or(AnimationDirection::Normal),
+        fill_mode: fill.unwrap_or(AnimationFillMode::None),
+        timing_function: ease.unwrap_or_else(|| css_ease_keyword("ease").unwrap()),
+        play_state: play.unwrap_or(AnimationPlayState::Running),
+    })
 }
 
 fn is_valid_animation_name(s: &str) -> bool {
@@ -2154,69 +1976,105 @@ fn is_valid_animation_name(s: &str) -> bool {
         .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-/// 返回可执行的过渡列表。每条声明的第一个时间是时长，第二个是延迟。
-pub fn parse_transition(value: &str) -> Vec<crate::style::resolved::TransitionSpec> {
-    split_top_level_commas(value)
-        .into_iter()
-        .filter_map(parse_one_transition)
-        .collect()
+pub const TRANSITION_CHANNELS: &[(&str, crate::tween::TweenProp)] = &[
+    ("background-color", crate::tween::TweenProp::BgColor),
+    ("color", crate::tween::TweenProp::TextColor),
+    ("opacity", crate::tween::TweenProp::Opacity),
+    ("transform", crate::tween::TweenProp::Transform),
+    ("width", crate::tween::TweenProp::Width),
+    ("height", crate::tween::TweenProp::Height),
+    ("flex-grow", crate::tween::TweenProp::FlexGrow),
+    ("box-shadow", crate::tween::TweenProp::BoxShadow),
+    ("filter", crate::tween::TweenProp::Filter),
+];
+
+#[derive(Debug)]
+pub enum TransitionError {
+    Unsupported(String),
+    Invalid(String),
 }
 
-fn parse_one_transition(part: &str) -> Option<crate::style::resolved::TransitionSpec> {
-    use crate::style::resolved::TransitionSpec;
-    use crate::tween::{Ease, TweenProp};
-    let tokens: Vec<&str> = part.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
+pub fn try_parse_transition(
+    value: &str,
+) -> Result<Vec<crate::style::resolved::TransitionSpec>, TransitionError> {
+    if value.trim() == "none" {
+        return Ok(Vec::new());
     }
+    let mut specs = Vec::<crate::style::resolved::TransitionSpec>::new();
+    for part in split_top_level_commas(value) {
+        let spec = parse_one_transition(part)?;
+        specs.retain(|earlier| earlier.prop != spec.prop);
+        specs.push(spec);
+    }
+    Ok(specs)
+}
+
+pub fn parse_transition(value: &str) -> Vec<crate::style::resolved::TransitionSpec> {
+    try_parse_transition(value).unwrap_or_default()
+}
+
+fn parse_one_transition(
+    part: &str,
+) -> Result<crate::style::resolved::TransitionSpec, TransitionError> {
+    use crate::style::resolved::TransitionSpec;
     let mut prop = None;
-    let mut duration = 0.0f32;
-    let mut delay = 0.0f32;
-    let mut ease = Ease::CubicBezier {
-        x1: 0.25,
-        y1: 0.1,
-        x2: 0.25,
-        y2: 1.0,
+    let mut times = Vec::with_capacity(2);
+    let mut ease = None;
+    let invalid = || {
+        TransitionError::Invalid(format!(
+            "invalid transition \"{part}\"; expected one property, a nonnegative duration, optional easing and delay"
+        ))
     };
-    let mut time_count = 0;
-    for t in tokens {
-        match t {
-            "all" => prop = None,
-            "opacity" => prop = Some(TweenProp::Opacity),
-            "color" => prop = Some(TweenProp::TextColor),
-            "background-color" => prop = Some(TweenProp::BgColor),
-            "transform" => prop = Some(TweenProp::Transform),
-            "width" => prop = Some(TweenProp::Width),
-            "height" => prop = Some(TweenProp::Height),
-            "flex-grow" => prop = Some(TweenProp::FlexGrow),
-            "box-shadow" => prop = Some(TweenProp::BoxShadow),
-            _ => {
-                if let Some(secs) = parse_time_seconds(t) {
-                    if time_count == 0 {
-                        duration = secs;
-                    } else {
-                        delay = secs;
-                    }
-                    time_count += 1;
-                } else if let Some(e) = parse_ease(t) {
-                    ease = e;
-                }
+    for token in split_top_level_ws(part) {
+        if let Some(secs) = parse_time_seconds(&token) {
+            if !secs.is_finite() || times.len() == 2 || (times.is_empty() && secs < 0.0) {
+                return Err(invalid());
             }
+            times.push(secs);
+        } else if let Some(curve) = parse_ease(&token) {
+            if ease.replace(curve).is_some() {
+                return Err(invalid());
+            }
+        } else if let Some((_, channel)) =
+            TRANSITION_CHANNELS.iter().find(|(name, _)| *name == token)
+        {
+            if prop.replace(*channel).is_some() {
+                return Err(invalid());
+            }
+        } else {
+            return Err(TransitionError::Unsupported(token));
         }
     }
-    Some(TransitionSpec {
-        prop,
-        duration,
-        ease,
-        delay,
+    let prop = prop.ok_or_else(|| {
+        if part.is_empty() {
+            invalid()
+        } else {
+            TransitionError::Unsupported("all (implicit)".into())
+        }
+    })?;
+    Ok(TransitionSpec {
+        prop: Some(prop),
+        duration: times.first().copied().unwrap_or(0.0),
+        delay: times.get(1).copied().unwrap_or(0.0),
+        ease: ease.unwrap_or(crate::tween::Ease::CubicBezier {
+            x1: 0.25,
+            y1: 0.1,
+            x2: 0.25,
+            y2: 1.0,
+        }),
     })
 }
 
 fn parse_time_seconds(tok: &str) -> Option<f32> {
-    if let Some(num) = tok.strip_suffix("ms") {
-        return num.parse::<f32>().ok().map(|n| n / 1000.0);
-    }
-    tok.strip_suffix('s')?.parse::<f32>().ok()
+    let (number, scale) = tok
+        .strip_suffix("ms")
+        .map(|v| (v, 0.001))
+        .or_else(|| tok.strip_suffix('s').map(|v| (v, 1.0)))?;
+    number
+        .parse::<f32>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .map(|v| v * scale)
 }
 
 /// CSS 与 Yio 扩展的缓动关键字映射。
@@ -2268,7 +2126,10 @@ pub fn parse_ease(value: &str) -> Option<crate::tween::Ease> {
             .iter()
             .map(|p| p.parse::<f32>().ok())
             .collect::<Option<_>>()?;
-        if !(0.0..=1.0).contains(&n[0]) || !(0.0..=1.0).contains(&n[2]) {
+        if n.iter().any(|v| !v.is_finite())
+            || !(0.0..=1.0).contains(&n[0])
+            || !(0.0..=1.0).contains(&n[2])
+        {
             return None;
         }
         return Some(crate::tween::Ease::CubicBezier {
@@ -2281,161 +2142,101 @@ pub fn parse_ease(value: &str) -> Option<crate::tween::Ease> {
     css_ease_keyword(v)
 }
 
-fn parse_text_shadow(value: &str) -> Vec<crate::text::font_effect::FontEffect> {
-    value.split(',').filter_map(parse_one_text_shadow).collect()
-}
-
-fn parse_one_text_shadow(spec: &str) -> Option<crate::text::font_effect::FontEffect> {
-    use crate::text::font_effect::FontEffect;
-    let parts: Vec<&str> = spec.split_whitespace().collect();
-    if parts.len() < 2 {
-        return None;
+fn parse_text_shadow(value: &str) -> Option<Vec<crate::text::font_effect::FontEffect>> {
+    if value.trim().eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
     }
-    let ox = parse_number(parts[0].trim_end_matches("px"))?;
-    let oy = parse_number(parts[1].trim_end_matches("px"))?;
-    let (blur, color_idx) = match parts
-        .get(2)
-        .and_then(|s| parse_number(s.trim_end_matches("px")))
-    {
-        Some(b) => (b, 3),
-        None => (0.0, 2),
-    };
-    let color = match parts.get(color_idx).copied() {
-        None => [0.0, 0.0, 0.0, 1.0],
-        Some(c) => parse_color(c)?,
-    };
-    Some(FontEffect::Shadow {
-        ox,
-        oy,
-        blur,
-        color,
-    })
+    split_top_level_commas(value)
+        .into_iter()
+        .map(|spec| {
+            let shadow = parse_shadow_layer(spec, false)?;
+            Some(crate::text::font_effect::FontEffect::Shadow {
+                ox: shadow.ox,
+                oy: shadow.oy,
+                blur: shadow.blur,
+                color: shadow.color,
+            })
+        })
+        .collect()
 }
 
-/// `none` 返回空列表。任何一层无法解析或超出可绘制层数时，整条声明无效。
 pub fn parse_box_shadow(value: &str) -> Option<Vec<BoxShadow>> {
     if value.trim().eq_ignore_ascii_case("none") {
         return Some(Vec::new());
     }
-    let mut layers: Vec<String> = vec![String::new()];
-    let mut depth = 0;
-    for ch in value.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                layers.last_mut().unwrap().push(ch);
-            }
-            ')' => {
-                depth -= 1;
-                layers.last_mut().unwrap().push(ch);
-            }
-            ',' if depth == 0 => layers.push(String::new()),
-            _ => layers.last_mut().unwrap().push(ch),
-        }
-    }
-    let mut out = Vec::new();
-    for layer in &layers {
-        let bs = parse_one_box_shadow(layer.trim())?;
-        out.push(bs);
-    }
-    if out.iter().filter(|s| s.inset).count() > MAX_INSET_SHADOW_LAYERS
-        || out.iter().filter(|s| !s.inset).count() > MAX_OUTER_SHADOW_LAYERS
-    {
-        return None;
-    }
-    Some(out)
+    let shadows = split_top_level_commas(value)
+        .into_iter()
+        .map(|spec| parse_shadow_layer(spec, true))
+        .collect::<Option<Vec<_>>>()?;
+    let inset = shadows.iter().filter(|shadow| shadow.inset).count();
+    (inset <= MAX_INSET_SHADOW_LAYERS && shadows.len() - inset <= MAX_OUTER_SHADOW_LAYERS)
+        .then_some(shadows)
 }
 
-fn parse_one_box_shadow(s: &str) -> Option<BoxShadow> {
-    let mut tokens: Vec<String> = vec![String::new()];
-    let mut depth = 0;
-    for ch in s.chars() {
-        match ch {
-            '(' => {
-                depth += 1;
-                tokens.last_mut().unwrap().push(ch);
-            }
-            ')' => {
-                depth -= 1;
-                tokens.last_mut().unwrap().push(ch);
-            }
-            c if c.is_whitespace() && depth == 0 => tokens.push(String::new()),
-            _ => tokens.last_mut().unwrap().push(ch),
-        }
-    }
-    let tokens: Vec<&str> = tokens
-        .iter()
-        .map(|t| t.trim())
-        .filter(|t| !t.is_empty())
-        .collect();
+fn parse_shadow_layer(spec: &str, box_shadow: bool) -> Option<BoxShadow> {
+    let mut lengths = Vec::new();
     let mut inset = false;
-    let mut nums: Vec<f32> = Vec::new();
-    let mut color: Option<[f32; 4]> = None;
-    for t in &tokens {
-        if t.eq_ignore_ascii_case("inset") {
-            inset = true;
-            continue;
-        }
-        if let Some(c) = parse_color(t) {
-            color = Some(c);
-            continue;
-        }
-        match t.trim_end_matches("px").parse::<f32>() {
-            Ok(v) => nums.push(v),
-            Err(_) => return None,
+    let mut color = None;
+    let mut lengths_ended = false;
+    for token in split_top_level_ws(spec) {
+        if let Some(length) = parse_px(&token) {
+            if lengths_ended {
+                return None;
+            }
+            lengths.push(length);
+        } else {
+            lengths_ended |= !lengths.is_empty();
+            if box_shadow && token.eq_ignore_ascii_case("inset") && !inset {
+                inset = true;
+            } else if color.is_none() {
+                color = Some(parse_color(&token)?);
+            } else {
+                return None;
+            }
         }
     }
-    if nums.len() < 2 {
-        return None;
-    }
-    let ox = nums[0];
-    let oy = nums[1];
-    let blur = *nums.get(2).unwrap_or(&0.0);
-    let spread = *nums.get(3).unwrap_or(&0.0);
-    let color = color.unwrap_or([0.0, 0.0, 0.0, 0.3]);
+    let (ox, oy, blur, spread) = match *lengths.as_slice() {
+        [x, y] => (x, y, 0., 0.),
+        [x, y, blur] if blur >= 0. => (x, y, blur, 0.),
+        [x, y, blur, spread] if box_shadow && blur >= 0. => (x, y, blur, spread),
+        _ => return None,
+    };
     Some(BoxShadow {
         ox,
         oy,
+        blur,
         spread,
-        blur: blur.max(0.0),
-        color,
         inset,
+        color: color.unwrap_or([0., 0., 0., if box_shadow { 0.3 } else { 1. }]),
     })
 }
 
 fn parse_font_effect(s: &str) -> Option<crate::text::font_effect::FontEffect> {
     use crate::text::font_effect::FontEffect;
-    let s = s.trim();
-    if let Some(args) = s.strip_prefix("glow(").and_then(|x| x.strip_suffix(")")) {
-        let parts: Vec<&str> = args.split_whitespace().collect();
-        let w_raw = parts.first()?;
-        if w_raw.contains('%') {
-            return None;
-        }
-        let w = parse_number(w_raw.trim_end_matches("px"))?;
-        let color = parts
-            .get(1)
-            .and_then(|c| parse_color(c))
-            .unwrap_or([1.0, 1.0, 1.0, 1.0]);
-        Some(FontEffect::Glow { w, color })
-    } else if let Some(args) = s.strip_prefix("blur(").and_then(|x| x.strip_suffix(")")) {
-        let w_raw = args.trim();
-        if w_raw.contains('%') {
-            return None;
-        }
-        let w = parse_number(w_raw.trim_end_matches("px"))?;
-        Some(FontEffect::Blur { w })
-    } else {
-        None
+    let (name, args) = s.trim().split_once('(')?;
+    let args = split_top_level_ws(args.strip_suffix(')')?);
+    let width = args.first()?;
+    let w: f32 = width.strip_suffix("px").unwrap_or(width).parse().ok()?;
+    if !w.is_finite() || w < 0.0 {
+        return None;
+    }
+    match (name, args.as_slice()) {
+        ("blur", [_]) => Some(FontEffect::Blur { w }),
+        ("glow", [_]) => Some(FontEffect::Glow { w, color: [1.0; 4] }),
+        ("glow", [_, color]) => Some(FontEffect::Glow {
+            w,
+            color: parse_color(color)?,
+        }),
+        _ => None,
     }
 }
 
 fn parse_px(s: &str) -> Option<f32> {
     let s = s.trim();
-    if s.ends_with('%') {
-        return None;
+    if let Some(px) = s.strip_suffix("px") {
+        return finite_number(px);
     }
-    s.trim_end_matches("px").trim().parse::<f32>().ok()
+    finite_number(s).filter(|&n| n == 0.)
 }
 
 /// 只用列表首项匹配注册的字体族，缺字时查舞台配置的回退字体。

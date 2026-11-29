@@ -23,10 +23,11 @@ namespace Yio
             get => _acceptsInput;
             set { _acceptsInput=value; if (_serial!=0) RefreshLayers(GetViewport()); }
         }
-        public int WorldBindingCount => _worldBindings.Count;
+        public int WorldBindingCount => _worldBindings.Count - shaders.Count;
         void RegisterLayer()
         {
             var viewport=GetViewport();
+            if (Layers.Count == 0) GodotClipboard.Register();
             if (!Layers.TryGetValue(viewport,out var stages)) Layers[viewport]=stages=new();
             _serial=++serial;
             stages.Add(this);
@@ -41,6 +42,7 @@ namespace Yio
             SetInputOwner(false);
             RefreshLayers(viewport);
             if (Layers[viewport].Count==0) Layers.Remove(viewport);
+            if (Layers.Count == 0) GodotClipboard.Unregister();
         }
         static void RefreshLayers(Viewport viewport)
         {
@@ -130,7 +132,7 @@ namespace Yio
                 World2D=new World2D(), RenderTargetUpdateMode=SubViewport.UpdateMode.Always};
             AddChild(view);
             uint mount=++_nextMount;
-            _backend.SetMount(mount,view.World2D.Canvas);
+            _backend.SetMount(mount,view);
             _host.SetNodeMount(node._id,mount);
             var sprite=new Sprite3D {Texture=view.GetTexture(),PixelSize=pixelSize,Billboard=BaseMaterial3D.BillboardModeEnum.Enabled,
                 Shaded=false,TextureFilter=BaseMaterial3D.TextureFilterEnum.Nearest};
@@ -138,11 +140,11 @@ namespace Yio
             return Track(()=>{
                 if(node.IsDisposed || !Alive(target) || !Alive(sprite)) return false;
                 var size=SlotSize(node);
-                if(view.Size!=size)view.Size=size;
+                if(view.Size!=size) { view.Size=size; _backend.SetMount(mount,view); }
                 return true;
             },()=>{
                 if(!node.IsDisposed) _host.SetNodeMount(node._id,0);
-                _backend.ClearMount(mount);
+                _backend.ClearMount(mount,view.World2D.Canvas);
                 if(Alive(sprite)) sprite.QueueFree();
                 if(Alive(view)) view.QueueFree();
             });

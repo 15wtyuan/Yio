@@ -103,9 +103,9 @@ fn build_container_with_border_emits_border_node() {
         },
         Some([0.0, 0.0, 1.0, 1.0]),
     );
-    n.style.border_color = Some([1.0, 0.0, 0.0, 1.0]);
+    n.style.border_color = [Some([1.0, 0.0, 0.0, 1.0]); 4];
     n.style.taffy_style.border = taffy::geometry::Rect::length(4.0_f32);
-    n.style.border_style = crate::style::resolved::BorderStyle::Solid;
+    n.style.border_style = [crate::style::resolved::BorderStyle::Solid; 4];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
@@ -163,7 +163,7 @@ fn border_shorthand_renders_border_ring() {
         Some([0.0, 0.0, 0.0, 1.0]),
     );
     assert!(apply_decl(&mut n.style, "border", "2px solid #5fb2c4"));
-    let expected = n.style.border_color.expect("简写解析 color");
+    let expected = n.style.border_color[0].expect("简写解析 color");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);
@@ -232,7 +232,13 @@ fn border_bottom_longhand_renders_single_edge() {
     else {
         unreachable!()
     };
-    assert_eq!(verts.len(), 12, "背景4 + 边框8 = 12 顶点");
+    let red_positions: Vec<_> = verts
+        .iter()
+        .zip(colors)
+        .filter_map(|(v, c)| (*c == [1., 0., 0., 1.]).then_some(v))
+        .collect();
+    assert!(!red_positions.is_empty());
+    assert!(red_positions.iter().all(|p| (49.0..=50.0).contains(&p[1])));
     assert_eq!(
         indices.len(),
         12,
@@ -800,9 +806,8 @@ fn build_text_quad_scales_by_target_over_source() {
         &mut test_glyph_atlas(),
         &fonts48,
         &rect48,
-        &[],
+        &Default::default(),
         None,
-        false,
     );
     let (fonts24, layout24, rect24) = build_text_fixture(24.0);
     let m24 = build_text_mesh(
@@ -810,9 +815,8 @@ fn build_text_quad_scales_by_target_over_source() {
         &mut test_glyph_atlas(),
         &fonts24,
         &rect24,
-        &[],
+        &Default::default(),
         None,
-        false,
     );
     let w48 = quad_width(&m48);
     let w24 = quad_width(&m24);
@@ -862,18 +866,16 @@ fn measure_text_weight_bold_double_draws() {
         &mut test_glyph_atlas(),
         &fonts,
         &rect,
-        &[],
+        &Default::default(),
         None,
-        false,
     );
     let m_bold = build_text_mesh(
         &layout_bold,
         &mut test_glyph_atlas(),
         &fonts,
         &rect,
-        &[],
+        &Default::default(),
         None,
-        false,
     );
     assert_eq!(page_verts(&m_normal), 4, "1 glyph × 4 verts (normal)");
     assert_eq!(page_verts(&m_bold), 8, "bold 双绘 → 8 verts");
@@ -2091,7 +2093,7 @@ fn build_image_node_keeps_program_0() {
 }
 
 #[test]
-fn build_container_with_filter_sets_program_3() {
+fn solid_filter_is_applied_to_the_composite() {
     let mut n = container_node(
         0,
         None,
@@ -2103,7 +2105,7 @@ fn build_container_with_filter_sets_program_3() {
         },
         Some([1.0, 0.0, 0.0, 1.0]),
     );
-    n.style.color_filter = Some(crate::style::color_filter::grayscale());
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
     let fonts = test_font_table();
@@ -2114,24 +2116,14 @@ fn build_container_with_filter_sets_program_3() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh {
-            program,
-            color_matrix,
-            ..
-        } => {
-            assert_eq!(*program, 3, "filter → program=3");
-            assert!(
-                (color_matrix[0] - 0.299).abs() < 1e-4,
-                "color_matrix 含灰化矩阵"
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::grayscale()
+    );
 }
 
 #[test]
-fn build_container_with_bg_image_and_filter_sets_program_4() {
+fn background_image_is_drawn_before_the_filter() {
     let mut n = container_node(
         0,
         None,
@@ -2145,7 +2137,7 @@ fn build_container_with_bg_image_and_filter_sets_program_4() {
     );
     n.style.background_image = Some("a.png".into());
     n.style.background_size = BackgroundSize::Stretch;
-    n.style.color_filter = Some(crate::style::color_filter::grayscale());
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
 
     let fonts = test_font_table();
@@ -2157,162 +2149,75 @@ fn build_container_with_bg_image_and_filter_sets_program_4() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh {
-            program,
-            image_path,
-            color_matrix,
-            ..
-        } => {
-            assert_eq!(
-                *image_path,
-                Some("a.png".to_string()),
-                "bg-image → image_path=Some"
-            );
-            assert_eq!(
-                *program, 4,
-                "bg-image+filter → program=4（BG_COMPOSITE+COLOR_FILTER 双 keyword，spec §3.2）"
-            );
-            assert!(
-                (color_matrix[0] - 0.299).abs() < 1e-4,
-                "color_matrix 含灰化矩阵"
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
+    let NodePayload::Mesh {
+        image_path,
+        program,
+        ..
+    } = &frame.nodes[0].payload;
+    assert_eq!(image_path.as_deref(), Some("a.png"));
+    assert_eq!(*program, 2);
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::grayscale()
+    );
 }
 
 #[test]
-fn build_container_with_slice_uses_nine_slice() {
+fn border_image_draws_independently_above_the_panel_background() {
     let mut n = container_node(
         0,
         None,
         Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
+            x: 0.,
+            y: 0.,
+            w: 80.,
+            h: 80.,
         },
-        Some([1.0, 0.0, 0.0, 1.0]),
-    );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 10.0,
-        right: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-    });
-    let mut scene = Scene::from_nodes(vec![n], vec![]);
-    crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
-    let (frame, _, _) = build_render_nodes(
-        &scene,
-        &fonts,
-        &std::collections::HashMap::new(),
-        &empty_sizes(),
-        &mut test_glyph_atlas(),
-    );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { verts, .. } => {
-            assert_eq!(verts.len(), 16, "slice → nine_slice 16 顶点");
-        }
-        _ => panic!("expected Mesh"),
-    }
-}
-
-#[test]
-fn build_container_with_slice_uv_proportional_to_real_image_size() {
-    let mut n = container_node(
-        0,
         None,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
-        },
-        Some([1.0, 0.0, 0.0, 1.0]),
     );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 10.0,
-        right: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-    });
+    n.style.background_image = Some("background.png".into());
+    n.style.border_image_source = Some("skin.png".into());
+    n.style.border_image_slice = crate::style::mapping::parse_slice("10% 0.5 4 12 fill").unwrap();
+    crate::style::mapping::apply_decl(&mut n.style, "border", "4px solid #ff0000");
+    assert!(n.style.border_image_source.is_none());
+    n.style.border_image_source = Some("skin.png".into());
+    n.style.border_image_slice = crate::style::mapping::parse_slice("10% 0.5 4 12 fill").unwrap();
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
     let (frame, _, _) = build_render_nodes(
         &scene,
-        &fonts,
+        &test_font_table(),
         &std::collections::HashMap::new(),
-        &sizes("skin.png", 80, 80),
+        &sizes("skin.png", 80, 60),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { uvs, verts, .. } => {
-            assert_eq!(verts.len(), 16, "nine_slice 16 顶点");
-            assert!(
-                (uvs[1][0] - 0.125).abs() < 1e-4,
-                "左切片 UV.x=0.125（slice 10 / src 80），got {}",
-                uvs[1][0]
-            );
-            assert!(
-                (uvs[2][0] - 0.875).abs() < 1e-4,
-                "右切片 UV.x=0.875（(80-10)/80），got {}",
-                uvs[2][0]
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
-}
-
-#[test]
-fn build_container_with_slice_uv_falls_back_to_64_when_no_size() {
-    let mut n = container_node(
-        0,
-        None,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
-        },
-        Some([1.0, 0.0, 0.0, 1.0]),
-    );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 10.0,
-        right: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-    });
-    let mut scene = Scene::from_nodes(vec![n], vec![]);
-    crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
-    let (frame, _, _) = build_render_nodes(
-        &scene,
-        &fonts,
-        &std::collections::HashMap::new(),
-        &empty_sizes(),
-        &mut test_glyph_atlas(),
-    );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { uvs, .. } => {
-            let expected = 10.0 / 64.0;
-            assert!(
-                (uvs[1][0] - expected).abs() < 1e-4,
-                "fallback 64：左切片 UV.x={}（10/64），got {}",
-                expected,
-                uvs[1][0]
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
+    let find = |name| {
+        frame
+            .nodes
+            .iter()
+            .find(|row| {
+                matches!(&row.payload,
+        NodePayload::Mesh { image_path: Some(path), .. } if path == name)
+            })
+            .unwrap()
+    };
+    let skin = find("skin.png");
+    assert!(skin.sort_key > find("background.png").sort_key);
+    let NodePayload::Mesh {
+        verts,
+        uvs,
+        indices,
+        ..
+    } = &skin.payload
+    else {
+        unreachable!()
+    };
+    assert_eq!(verts.len(), 16);
+    assert_eq!(indices.len(), 54);
+    assert_eq!(verts[5], [4., 4.]);
+    assert!((uvs[5][0] - 12. / 80.).abs() < 1e-5);
+    assert!((uvs[5][1] - 0.9).abs() < 1e-5);
+    assert!((uvs[2][0] - (1. - 0.5 / 80.)).abs() < 1e-5);
 }
 
 #[test]
@@ -2872,7 +2777,7 @@ fn build_image_with_bg_color_uses_bg_composite() {
 }
 
 #[test]
-fn build_image_with_bg_color_and_filter_uses_program_4() {
+fn image_and_background_share_the_filter() {
     let mut n = container_node(
         0,
         None,
@@ -2885,7 +2790,7 @@ fn build_image_with_bg_color_and_filter_uses_program_4() {
         Some([0.5, 0.0, 0.5, 1.0]),
     );
     n.kind = NodeKind::Image;
-    n.style.color_filter = Some([0.0; 20]);
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("brightness(0)");
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     scene.image_srcs.insert(scene.roots[0], "icon.png".into());
 
@@ -2898,12 +2803,14 @@ fn build_image_with_bg_color_and_filter_uses_program_4() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { program, .. } => {
-            assert_eq!(*program, 4, "Image+bg-color+filter → program 4");
-        }
-        _ => panic!("expected Mesh"),
-    }
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::brightness(0.0)
+    );
+    assert!(frame
+        .nodes
+        .iter()
+        .all(|r| frame.composite.owners.get(&r.node_id) == Some(&frame.composite.groups[0].id)));
 }
 
 #[test]
@@ -3403,86 +3310,6 @@ fn shadow_sigma_is_monotonic_and_floored() {
 }
 
 #[test]
-fn nine_slice_percent_resolves_to_pixels() {
-    let mut slice = crate::style::resolved::SliceInsets {
-        top: 0.25,
-        right: 0.25,
-        bottom: 0.25,
-        left: 0.25,
-    };
-    let src_w = 100.0;
-    let src_h = 100.0;
-    let resolved = resolve_slice_percent(&slice, src_w, src_h);
-    assert!(
-        (resolved.left - 25.0).abs() < 1e-3,
-        "% resolve 成像素，got {}",
-        resolved.left
-    );
-    assert!((resolved.top - 25.0).abs() < 1e-3, "top % resolve 成像素");
-    slice.left = 10.0;
-    let r2 = resolve_slice_percent(&slice, src_w, src_h);
-    assert!(
-        (r2.left - 10.0).abs() < 1e-3,
-        "像素值 10 不动，got {}",
-        r2.left
-    );
-    slice.left = 0.25;
-    slice.right = 20.0;
-    let r3 = resolve_slice_percent(&slice, src_w, src_h);
-    assert!((r3.left - 25.0).abs() < 1e-3, "left % → 25px");
-    assert!((r3.right - 20.0).abs() < 1e-3, "right px → 20px 不动");
-}
-
-#[test]
-fn build_container_slice_percent_resolves_in_render() {
-    let mut n = container_node(
-        0,
-        None,
-        Rect {
-            x: 0.0,
-            y: 0.0,
-            w: 80.0,
-            h: 80.0,
-        },
-        Some([1.0, 0.0, 0.0, 1.0]),
-    );
-    n.style.background_image = Some("skin.png".into());
-    n.style.background_size = BackgroundSize::Stretch;
-    n.style.border_image_slice = Some(crate::style::resolved::SliceInsets {
-        top: 0.25,
-        right: 0.25,
-        bottom: 0.25,
-        left: 0.25,
-    });
-    let mut scene = Scene::from_nodes(vec![n], vec![]);
-    crate::scene::transform::compute_world_transforms(&mut scene);
-    let fonts = test_font_table();
-    let (frame, _, _) = build_render_nodes(
-        &scene,
-        &fonts,
-        &std::collections::HashMap::new(),
-        &sizes("skin.png", 80, 80),
-        &mut test_glyph_atlas(),
-    );
-    match &frame.nodes[0].payload {
-        NodePayload::Mesh { verts, uvs, .. } => {
-            assert_eq!(verts.len(), 16, "% resolve 后 nine_slice 16 顶点");
-            assert!(
-                (uvs[1][0] - 0.25).abs() < 1e-3,
-                "resolve 后 UV 左切片 = 0.25（非 0.003），实 {}",
-                uvs[1][0]
-            );
-            assert!(
-                (uvs[2][0] - 0.75).abs() < 1e-3,
-                "resolve 后 UV 右切片 = 0.75，实 {}",
-                uvs[2][0]
-            );
-        }
-        _ => panic!("expected Mesh"),
-    }
-}
-
-#[test]
 fn gradient_text_spans_whole_text_not_per_glyph() {
     use crate::render::node::NodePayload;
     use crate::style::resolved::{Gradient, GradientStop};
@@ -3492,6 +3319,7 @@ fn gradient_text_spans_whole_text_not_per_glyph() {
     n.style.font_size = 16.0;
     n.style.text_align = TextAlign::Left;
     n.style.background_clip_text = true;
+    n.style.color = [0.1, 0.2, 0.3, 0.4];
     n.style.background_gradient = Some(Gradient::Linear {
         angle_deg: 90.0,
         stops: vec![
@@ -3526,18 +3354,16 @@ fn gradient_text_spans_whole_text_not_per_glyph() {
         .iter()
         .find(|rn| matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 1))
         .expect("gradient text 应产出 program=1 base mesh");
-    let colors = match &text_rn.payload {
-        NodePayload::Mesh { colors, .. } => colors,
-        _ => unreachable!(),
+    let NodePayload::Mesh { verts, colors, .. } = &text_rn.payload else {
+        unreachable!()
     };
-    assert!(colors.len() >= 8, "两字应有 ≥8 顶点，实际 {}", colors.len());
-    let a_left_g = colors[0][1];
-    let b_left_g = colors[4][1];
-    assert!(
-        b_left_g - a_left_g > 0.2,
-        "整体渐变下右侧字左角色应更偏绿（G 差={:.2}）；每字独立渐变时两字左角色都=a，差=0",
-        b_left_g - a_left_g
-    );
+    assert!(colors.len() >= 8);
+    assert!(colors.iter().all(|color| *color == [0.1, 0.2, 0.3, 0.4]));
+    let g = &text_rn.gradient;
+    assert_eq!(g.stop_count, 2);
+    let left = super::gradient::sample_gradient(g, verts[0][0], verts[0][1]);
+    let right = super::gradient::sample_gradient(g, verts[4][0], verts[4][1]);
+    assert!(right[1] > left[1] + 0.2);
 }
 
 #[test]
@@ -3607,7 +3433,7 @@ fn background_gradient_emits_program6_local_uv_and_params() {
 }
 
 #[test]
-fn background_gradient_with_filter_emits_program7() {
+fn gradient_is_filtered_after_drawing() {
     use crate::render::node::NodePayload;
     use crate::style::resolved::{Gradient, GradientStop};
     let mut n = Node::default();
@@ -3625,7 +3451,7 @@ fn background_gradient_with_filter_emits_program7() {
             },
         ],
     });
-    n.style.color_filter = Some(crate::style::color_filter::grayscale());
+    n.style.color_filter = crate::style::color_filter::FilterList::parse("grayscale(1)");
     n.layout_rect = Rect {
         x: 0.0,
         y: 0.0,
@@ -3641,11 +3467,15 @@ fn background_gradient_with_filter_emits_program7() {
         &empty_sizes(),
         &mut test_glyph_atlas(),
     );
-    let has7 = frame
+    let gradient = frame
         .nodes
         .iter()
-        .any(|rn| matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 7));
-    assert!(has7, "渐变 + filter → program=7");
+        .any(|rn| matches!(&rn.payload, NodePayload::Mesh { program, .. } if *program == 6));
+    assert!(gradient);
+    assert_eq!(
+        frame.composite.groups[0].matrices[0],
+        crate::style::color_filter::grayscale()
+    );
 }
 
 #[test]
@@ -3800,7 +3630,7 @@ fn effect_block_to_bytes_stable() {
 fn build_text_packs_effects_into_meshes() {
     use crate::text::font_effect::FontEffect;
     let (fonts, layout, rect) = build_text_fixture(48.0);
-    let effects = vec![FontEffect::Shadow {
+    let effects = [FontEffect::Shadow {
         ox: 3.0,
         oy: 3.0,
         blur: 0.0,
@@ -3811,9 +3641,11 @@ fn build_text_packs_effects_into_meshes() {
         &mut test_glyph_atlas(),
         &fonts,
         &rect,
-        &effects,
+        &crate::style::resolved::ResolvedStyle {
+            text_effects: effects.to_vec(),
+            ..Default::default()
+        },
         None,
-        false,
     );
     assert_eq!(m.effect.underlay[0].offset_x, 3.0);
     assert_eq!(m.effect.underlay[0].offset_y, 3.0);
@@ -3923,8 +3755,8 @@ fn border_style_none_renders_no_border_even_with_width_and_color() {
         Some([0.0, 0.0, 1.0, 1.0]),
     );
     n.style.taffy_style.border = taffy::geometry::Rect::length(2.0_f32);
-    n.style.border_color = Some([1.0, 0.0, 0.0, 1.0]);
-    n.style.border_style = crate::style::resolved::BorderStyle::None;
+    n.style.border_color = [Some([1.0, 0.0, 0.0, 1.0]); 4];
+    n.style.border_style = [crate::style::resolved::BorderStyle::None; 4];
     let mut scene = Scene::from_nodes(vec![n], vec![]);
     let fonts = test_font_table();
     crate::scene::transform::compute_world_transforms(&mut scene);

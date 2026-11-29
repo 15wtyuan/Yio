@@ -1,0 +1,151 @@
+{
+  "productCommit": "89ff1f2dc144cb24f58640fcd4247ac344a7ce2b",
+  "deviceHarnessCommit": "c62dac1635a4b001aedb43df184084db28b11485",
+  "apk": {
+    "file": "Yio-Museum-0.2.0-8-android.apk",
+    "bytes": 195111781,
+    "sha256": "7f32a049362542fff38fb46ea7c60b61761ef7d5ac047505dda65ca74ad0902f",
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "museumPackageSha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b",
+    "signer": {
+      "version": 8,
+      "subject": "CN=Android Debug, O=Android, C=US",
+      "certificateSha256": "4e248f7c596fbb3973e194d7ba7ba57550416a3753c2bcdc6e87a1d53649d264"
+    }
+  },
+  "desktop": {
+    "scenarios": 60,
+    "steps": 556,
+    "observations": 1249,
+    "chromium": "158.0.8127.37",
+    "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+    "viewport": [
+      960,
+      640
+    ],
+    "managed": [
+      "api",
+      "controls",
+      "components",
+      "paint",
+      "type",
+      "interaction"
+    ],
+    "windowsInteraction": {
+      "scroll": [
+        0,
+        0
+      ],
+      "edgeClicks": 1,
+      "clipboard": null
+    },
+    "linuxSystemClipboard": {
+      "source": "89ff1f2dc144cb24f58640fcd4247ac344a7ce2b",
+      "job": "https://github.com/15wtyuan/Yio/actions/runs/46283168513/job/141409717360",
+      "state": {
+        "scroll": [
+          0,
+          0
+        ],
+        "edgeClicks": 1,
+        "clipboard": [
+          "AB",
+          "中\né",
+          "A中\néB"
+        ]
+      }
+    }
+  },
+  "engineering": {
+    "catalogPages": 70,
+    "cssCases": 199,
+    "cssForms": [
+      "inline",
+      "rule",
+      "state"
+    ],
+    "rejectedFixtures": 101,
+    "diagnosticCodes": 50,
+    "rustPassed": 1992,
+    "rustIgnored": 1
+  },
+  "android": {
+    "package": {
+      "name": "org.yio.museum",
+      "versionName": "0.2.0",
+      "versionCode": 8,
+      "minSdk": 24,
+      "targetSdk": 36,
+      "debuggable": false
+    },
+    "model": "2201123C",
+    "api": "35",
+    "abi": "x86_64",
+    "androidRelease": "15",
+    "screen": [
+      2560,
+      1440
+    ],
+    "viewport": [
+      2560,
+      1440
+    ],
+    "installedApkSha256": "7f32a049362542fff38fb46ea7c60b61761ef7d5ac047505dda65ca74ad0902f",
+    "A04": {
+      "initial": [
+        "e04040",
+        "409860",
+        "f8b934"
+      ],
+      "reversed": [
+        "e04040",
+        "409860",
+        "f8b934"
+      ],
+      "mid": [
+        "af4d4d",
+        "598f6d",
+        "e1ba69"
+      ],
+      "gray": [
+        "626262",
+        "818181",
+        "bdbdbd"
+      ],
+      "groupOpacity": [
+        "305070",
+        "305070"
+      ],
+      "nestedOpacity": [
+        "584050",
+        "584050"
+      ],
+      "chained": [
+        "7f4040",
+        "407f60",
+        "7f7f34"
+      ]
+    },
+    "catalogPages": 70,
+    "sections": [
+      "A04",
+      "E04",
+      "E05",
+      "H03",
+      "L04",
+      "L04-safe-area",
+      "L05",
+      "P04",
+      "S02",
+      "catalog",
+      "followup"
+    ],
+    "selectorMatrix": {
+      "bars": 15,
+      "pixelSamples": 30
+    }
+  }
+}

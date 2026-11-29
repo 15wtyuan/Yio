@@ -306,6 +306,12 @@ namespace Yio.Bindings
         internal static extern ulong yio_stage_focused_node(StageHandle* h);
 
         /// <summary>
+        ///  Returns the active modal for a null target (u64::MAX), or the modal ancestor delimiting a target's input route.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_stage_modal_scope", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern ulong yio_stage_modal_scope(StageHandle* h, ulong target);
+
+        /// <summary>
         ///  下一次 tick 清除焦点并派发失焦事件。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_blur", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
@@ -531,6 +537,15 @@ namespace Yio.Bindings
         [DllImport(__DllName, EntryPoint = "yio_stage_set_src", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_set_src(StageHandle* h, ulong node, byte* src, nuint len);
 
+        [DllImport(__DllName, EntryPoint = "yio_stage_set_image_texture", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_stage_set_image_texture(StageHandle* h, ulong node, ulong slot);
+
+        /// <summary>
+        ///  Managed setters check a declaration before exposing it through their per-frame write cache.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_validate_inline_override", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_validate_inline_override(byte* css, nuint len);
+
         /// <summary>
         ///  行内覆盖的优先级高于规则表。
         /// </summary>
@@ -548,6 +563,9 @@ namespace Yio.Bindings
 
         [DllImport(__DllName, EntryPoint = "yio_stage_remove_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_remove_class(StageHandle* h, ulong node, byte* name, nuint len);
+
+        [DllImport(__DllName, EntryPoint = "yio_stage_replace_class", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern int yio_stage_replace_class(StageHandle* h, ulong node, byte* old, nuint old_len, byte* @new, nuint new_len);
 
         /// <summary>
         ///  已存在返回 1，缺少类名返回 0，句柄或节点无效返回 -1。
@@ -764,7 +782,7 @@ namespace Yio.Bindings
         internal static extern int yio_stage_set_control_text(StageHandle* h, ulong node_id, byte* text, nuint len);
 
         /// <summary>
-        ///  读取 UTF-8 字节。容量不足时返回 -2 并写入所需字节数，控件无效时返回 -1。
+        ///  读取编辑缓冲区的 UTF-8 字节，包括数值框尚未完成的输入。容量不足时返回 -2 并写入所需字节数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_text(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);

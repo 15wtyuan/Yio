@@ -5,9 +5,7 @@ pub use super::fonts::{Font, FontStack, FontTable, MissingGlyphLog};
 use ttf_parser::Face;
 
 use crate::scene::node::NodeId;
-
-/// Yio 对 normal 行高采用固定倍数，让不同字体在同一布局中保持一致。
-const NORMAL_LINE_HEIGHT: f32 = 1.31;
+use crate::style::resolved::LineHeight;
 
 /// 换行判断和字形定位的浮点累加顺序不同。保留少量设计像素容差，防止刚好放下的字形掉到下一行。
 const WRAP_FIT_EPS: f32 = 0.05;
@@ -123,6 +121,7 @@ pub struct GlyphRun {
 
 #[derive(Debug, Clone)]
 pub struct Line {
+    pub x: f32,
     /// 相对布局原点的行顶坐标。
     pub y: f32,
     /// 包含行距的最终行高。
@@ -136,6 +135,7 @@ pub struct Line {
 /// 行内图片在内容区中的位置，已应用对齐。
 #[derive(Debug, Clone)]
 pub struct RichImagePlacement {
+    pub source: NodeId,
     pub src: String,
     pub x: f32,
     pub y: f32,
@@ -161,6 +161,86 @@ pub struct TextLayout {
     pub images: Vec<RichImagePlacement>,
     /// 保留每个来源节点的命中范围，即使相邻字形使用相同样式。
     pub run_rects: Vec<RichRunRect>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Ellipsis {
+    size: f32,
+    color: [f32; 4],
+    weight: crate::text::rich::RichWeight,
+}
+
+impl Ellipsis {
+    pub fn from_style(style: &crate::style::resolved::ResolvedStyle) -> Option<Self> {
+        (style.text_overflow_ellipsis
+            && style.overflow_x != crate::style::resolved::OverflowMode::Visible
+            && !style.wrap_control().wrap_enabled())
+        .then(|| Self {
+            size: style.font_size,
+            color: style.color,
+            weight: crate::text::rich::weight_from_font_weight(style.font_weight),
+        })
+    }
+
+    pub fn paint(self, layout: &mut TextLayout, stack: &FontStack<'_>, width: f32) {
+        if layout.text_width <= width {
+            return;
+        }
+        let mark = MeasuredGlyph::select(stack, '…', self.size);
+        let limit = (width - mark.advance).max(0.0);
+        for line in &mut layout.lines {
+            if line.width <= width {
+                continue;
+            }
+            let top = line.y;
+            let bottom = top + line.height;
+            let mut end: f32 = 0.0;
+            for run in &mut line.runs {
+                run.glyphs.retain(|glyph| {
+                    let right = glyph.x + glyph.advance;
+                    if right > limit {
+                        return false;
+                    }
+                    end = end.max(right);
+                    true
+                });
+            }
+            layout.images.retain(|image| {
+                if image.y < top || image.y >= bottom {
+                    return true;
+                }
+                if image.x + image.w > limit {
+                    return false;
+                }
+                end = end.max(image.x + image.w);
+                true
+            });
+            layout.run_rects.retain_mut(|rect| {
+                if rect.y < top || rect.y >= bottom {
+                    return true;
+                }
+                rect.w = rect.w.min((end - rect.x).max(0.0));
+                rect.w > 0.0
+            });
+            line.runs.retain(|run| !run.glyphs.is_empty());
+            line.runs.push(GlyphRun {
+                font_size: self.size,
+                font_id: stack.primary_id,
+                color: self.color,
+                weight: self.weight,
+                style: crate::text::rich::RichStyle::Normal,
+                deco: Default::default(),
+                link_id: None,
+                glyphs: vec![mark.positioned('…', end, line.y)],
+            });
+            line.width = (end + mark.advance).min(width);
+        }
+        layout.text_width = layout
+            .lines
+            .iter()
+            .map(|line| line.width)
+            .fold(0.0, f32::max);
+    }
 }
 
 /// 字偶距使用字体设计单位，调用方按实际字号换算。
@@ -285,7 +365,7 @@ pub struct TextMeasureCache {
 pub fn text_fingerprint(
     content: &str,
     font_size: f32,
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -299,7 +379,7 @@ pub fn text_fingerprint(
     let mut h = std::collections::hash_map::DefaultHasher::new();
     content.hash(&mut h);
     font_size.to_bits().hash(&mut h);
-    line_height.to_bits().hash(&mut h);
+    hash_line_height(line_height.into(), &mut h);
     letter_spacing.to_bits().hash(&mut h);
     align.hash(&mut h);
     wrap.hash(&mut h);
@@ -322,7 +402,7 @@ pub fn text_fingerprint(
 /// 来源节点也参与哈希，即使文字和样式相同，命中结果仍可能属于不同节点。
 pub fn rich_text_fingerprint(
     runs: &[crate::text::rich::RichRun],
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -337,6 +417,7 @@ pub fn rich_text_fingerprint(
     runs.len().hash(&mut h);
     for r in runs {
         match &r.kind {
+            RichKind::Break => 2u8.hash(&mut h),
             RichKind::Text { text } => {
                 0u8.hash(&mut h);
                 text.hash(&mut h);
@@ -358,7 +439,7 @@ pub fn rich_text_fingerprint(
             c.to_bits().hash(&mut h);
         }
         r.font_id.hash(&mut h);
-        r.size_px.hash(&mut h);
+        r.size_px.to_bits().hash(&mut h);
         r.weight.hash(&mut h);
         r.style.hash(&mut h);
         r.deco.lines.hash(&mut h);
@@ -382,7 +463,7 @@ pub fn rich_text_fingerprint(
         r.link_id.hash(&mut h);
         r.source.hash(&mut h);
     }
-    line_height.to_bits().hash(&mut h);
+    hash_line_height(line_height.into(), &mut h);
     align.hash(&mut h);
     family.hash(&mut h);
     match mw {
@@ -400,7 +481,7 @@ pub fn rich_text_fingerprint(
 pub fn measure_text(
     content: &str,
     font_size: f32,
-    line_height: f32,
+    line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
@@ -414,13 +495,13 @@ pub fn measure_text(
     let ascent = font.ascent(font_size);
     let descent = font.descent(font_size);
 
-    let lh = if line_height > 0.0 {
-        line_height
-    } else {
-        NORMAL_LINE_HEIGHT
-    };
-
-    let line_h = font_size * lh;
+    let line_h = strut_height(
+        line_height.into(),
+        font_size,
+        ascent,
+        descent,
+        font.line_gap(font_size),
+    );
     let baseline = (line_h + ascent - descent) / 2.0 - descent.abs();
 
     let measure_width =
@@ -564,11 +645,7 @@ pub fn measure_text(
     for (li, (text, lw)) in lines.iter().enumerate() {
         let line_y = li as f32 * line_h;
         let container_w = max_width.unwrap_or(text_width);
-        let x_offset = match align {
-            crate::style::resolved::TextAlign::Center => ((container_w - lw) / 2.0).max(0.0),
-            crate::style::resolved::TextAlign::Right => (container_w - lw).max(0.0),
-            crate::style::resolved::TextAlign::Left => 0.0,
-        };
+        let x_offset = horizontal_alignment(align, container_w, *lw);
         let mut pen_x = x_offset;
         let mut glyphs = Vec::with_capacity(text.chars().count());
         walk_glyphs(
@@ -583,6 +660,7 @@ pub fn measure_text(
             },
         );
         out_lines.push(Line {
+            x: x_offset,
             y: line_y,
             height: line_h,
             baseline: line_y + baseline,
@@ -614,13 +692,14 @@ pub fn measure_text(
 pub fn measure_rich_text(
     runs: &[crate::text::rich::RichRun],
     max_width: Option<f32>,
-    base_line_height: f32,
+    base_line_height: impl Into<LineHeight>,
     letter_spacing: f32,
     align: crate::style::resolved::TextAlign,
     wrap: WrapControl,
     stack: &FontStack<'_>,
 ) -> TextLayout {
     use crate::style::resolved::{OverflowWrap, WordBreak};
+    let base_line_height = base_line_height.into();
     let font = stack.primary;
 
     let stack_str_advance = |s: &str, size: f32| width(stack, s, size, letter_spacing, &mut None);
@@ -672,19 +751,15 @@ pub fn measure_rich_text(
     let mut tokens: Vec<Tok> = Vec::new();
     for (ri, r) in runs.iter().enumerate() {
         match &r.kind {
+            crate::text::rich::RichKind::Break => tokens.push(Tok {
+                text: "",
+                run_idx: ri,
+                w: 0.0,
+                is_break: true,
+                droppable_ws: false,
+            }),
             crate::text::rich::RichKind::Text { text } => {
-                if text == "\n" {
-                    // 独立的换行段可由 HTML 的 br 元素产生，在所有空白模式下都要断行。
-                    tokens.push(Tok {
-                        text: "\n",
-                        run_idx: ri,
-                        w: 0.0,
-                        is_break: true,
-                        droppable_ws: false,
-                    });
-                    continue;
-                }
-                let size = r.size_px as f32;
+                let size = r.size_px;
                 if collapse {
                     let mut word_start: Option<usize> = None;
                     let mut in_ws = false;
@@ -849,6 +924,11 @@ pub fn measure_rich_text(
     while ti < tokens.len() {
         let tok = tokens[ti];
         if tok.is_break {
+            let current = lines.last_mut().unwrap();
+            while current.last().is_some_and(|&i| tokens[i].droppable_ws) {
+                current.pop();
+            }
+            current.push(ti);
             lines.push(Vec::new());
             cur_w = 0.0;
             line_prev = None;
@@ -867,7 +947,7 @@ pub fn measure_rich_text(
             && max_width.is_some_and(|mw| tok.w > mw)
         {
             let ri = tok.run_idx;
-            let size = runs[ri].size_px as f32;
+            let size = runs[ri].size_px;
             let text = tok.text;
             let split: Vec<Tok> = text
                 .char_indices()
@@ -886,7 +966,7 @@ pub fn measure_rich_text(
             continue;
         }
         let kern0 = tok.text.chars().next().map_or(0., |ch| {
-            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px as f32).kern(line_prev)
+            MeasuredGlyph::select(stack, ch, runs[tok.run_idx].size_px).kern(line_prev)
         });
         let mut eff = tok.w + kern0;
         let fits = !soft_wrap
@@ -929,28 +1009,50 @@ pub fn measure_rich_text(
         ti += 1;
     }
 
+    if lines.last().is_some_and(Vec::is_empty)
+        && tokens
+            .iter()
+            .rev()
+            .find(|t| !t.droppable_ws)
+            .is_some_and(|t| matches!(runs[t.run_idx].kind, crate::text::rich::RichKind::Break))
+    {
+        lines.pop();
+    }
     let mut out_lines: Vec<Line> = Vec::new();
     let mut y = 0.0f32;
     for line_toks in &lines {
         let line_size = line_toks
             .iter()
-            .map(|&ti| runs[tokens[ti].run_idx].size_px as f32)
+            .map(|&ti| runs[tokens[ti].run_idx].size_px)
             .fold(0.0f32, f32::max)
             .max(1.0);
         let line_ascent = font.ascent(line_size);
         let line_descent = font.descent(line_size);
         let line_gap = font.line_gap(line_size);
-        let h = strut_height(
+        let strut = strut_height(
             base_line_height,
             line_size,
             line_ascent,
             line_descent,
             line_gap,
         );
-        let baseline = (h + line_ascent - line_descent) / 2.0 - line_descent.abs();
+        let text_baseline = (strut + line_ascent - line_descent) / 2.0 - line_descent.abs();
+        // A baseline-aligned image extends the ascent; subsequent lines still need the text descent.
+        let baseline = line_toks.iter().fold(text_baseline, |above, &i| {
+            match runs[tokens[i].run_idx].kind {
+                crate::text::rich::RichKind::Image {
+                    h,
+                    valign: crate::text::rich::RichVAlign::Baseline,
+                    ..
+                } => above.max(h),
+                _ => above,
+            }
+        });
+        let h = baseline + (strut - text_baseline);
 
         if line_toks.is_empty() {
             out_lines.push(Line {
+                x: horizontal_alignment(align, max_width.unwrap_or(0.), 0.),
                 y,
                 height: h,
                 baseline: y + baseline,
@@ -968,14 +1070,18 @@ pub fn measure_rich_text(
         let mut text_extents: Vec<(usize, f32, f32)> = Vec::new(); // (段索引, 左界, 右界)
         let mut img_extents: Vec<(usize, f32, f32, f32, f32)> = Vec::new(); // (段索引, x, y, 宽, 高)
         for &ti in line_toks {
+            if tokens[ti].is_break {
+                continue;
+            }
             let r = &runs[tokens[ti].run_idx];
             match &r.kind {
+                crate::text::rich::RichKind::Break => continue,
                 crate::text::rich::RichKind::Text { .. } => {
                     let mut glyphs: Vec<Glyph> = Vec::new();
                     walk_glyphs(
                         stack,
                         tokens[ti].text,
-                        r.size_px as f32,
+                        r.size_px,
                         letter_spacing,
                         &mut pen_x,
                         &mut prev,
@@ -997,7 +1103,7 @@ pub fn measure_rich_text(
                         }
                     }
                     let merged = runs_out.last_mut().filter(|gr: &&mut GlyphRun| {
-                        gr.font_size == r.size_px as f32
+                        gr.font_size == r.size_px
                             && gr.font_id == stack.primary_id
                             && gr.color == r.color
                             && gr.weight == r.weight
@@ -1009,7 +1115,7 @@ pub fn measure_rich_text(
                         gr.glyphs.extend(glyphs);
                     } else {
                         runs_out.push(GlyphRun {
-                            font_size: r.size_px as f32,
+                            font_size: r.size_px,
                             font_id: stack.primary_id,
                             color: r.color,
                             weight: r.weight,
@@ -1036,6 +1142,7 @@ pub fn measure_rich_text(
                         _ => baseline - img_h,
                     };
                     out_images.push(RichImagePlacement {
+                        source: r.source,
                         src: src.clone(),
                         x: pen_x,
                         y: y + y_top,
@@ -1049,15 +1156,7 @@ pub fn measure_rich_text(
         }
         let width = pen_x;
         // 整行只应用一次对齐偏移，字形、图片和命中区域保持同一坐标系。
-        let dx = match align {
-            crate::style::resolved::TextAlign::Left => 0.0,
-            crate::style::resolved::TextAlign::Center => {
-                max_width.map_or(0.0, |mw| ((mw - width) / 2.0).max(0.0))
-            }
-            crate::style::resolved::TextAlign::Right => {
-                max_width.map_or(0.0, |mw| (mw - width).max(0.0))
-            }
-        };
+        let dx = horizontal_alignment(align, max_width.unwrap_or(width), width);
         if dx != 0.0 {
             for run in &mut runs_out {
                 for g in &mut run.glyphs {
@@ -1087,6 +1186,7 @@ pub fn measure_rich_text(
             });
         }
         out_lines.push(Line {
+            x: dx,
             y,
             height: h,
             baseline: y + baseline,
@@ -1107,6 +1207,20 @@ pub fn measure_rich_text(
     }
 }
 
+fn horizontal_alignment(
+    align: crate::style::resolved::TextAlign,
+    container: f32,
+    text: f32,
+) -> f32 {
+    use crate::style::resolved::TextAlign;
+    let remaining = (container - text).max(0.);
+    match align {
+        TextAlign::Left => 0.,
+        TextAlign::Center => remaining * 0.5,
+        TextAlign::Right => remaining,
+    }
+}
+
 fn is_cjk(ch: char) -> bool {
     let c = ch as u32;
     (0x4E00..=0x9FFF).contains(&c) // CJK 统一表意文字
@@ -1115,13 +1229,27 @@ fn is_cjk(ch: char) -> bool {
         || (0x3040..=0x30FF).contains(&c) // 假名
 }
 
-fn strut_height(line_height: f32, size: f32, _ascent: f32, _descent: f32, _line_gap: f32) -> f32 {
-    let lh = if line_height > 0.0 {
-        line_height
-    } else {
-        NORMAL_LINE_HEIGHT
-    };
-    size * lh
+fn hash_line_height(line_height: LineHeight, state: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    std::mem::discriminant(&line_height).hash(state);
+    if let LineHeight::Multiple(value) | LineHeight::Pixels(value) = line_height {
+        value.to_bits().hash(state);
+    }
+}
+
+fn strut_height(
+    line_height: LineHeight,
+    size: f32,
+    ascent: f32,
+    descent: f32,
+    line_gap: f32,
+) -> f32 {
+    match line_height {
+        LineHeight::Pixels(px) => px,
+        LineHeight::Multiple(scale) => size * scale,
+        // Chromium snaps normal line metrics individually before placing the next line.
+        LineHeight::Normal => (ascent.round() - descent.round() + line_gap.round()).max(1.0),
+    }
 }
 
 #[cfg(test)]
@@ -1367,7 +1495,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: t.into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -1436,7 +1564,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: "x".into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -1483,7 +1611,7 @@ mod tests {
             kind: crate::text::rich::RichKind::Text { text: "abc".into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: Default::default(),
             style: crate::text::rich::RichStyle::Normal,
             deco: Default::default(),
@@ -2040,7 +2168,7 @@ mod tests {
             kind: RichKind::Text { text: text.into() },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2551,7 +2679,7 @@ mod tests {
             },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 16,
+            size_px: 16.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2580,7 +2708,7 @@ mod tests {
         assert_eq!(n.lines.len(), 1, "normal 超长 token 独行溢出");
     }
     #[test]
-    fn line_height_normal_uses_const_not_font_metrics() {
+    fn normal_line_height_uses_the_primary_typefaces_metrics() {
         let font = test_font();
         let font_size = 36.0;
         let result = measure_text(
@@ -2596,11 +2724,9 @@ mod tests {
             crate::text::rich::RichWeight::Normal,
         );
         let line_h = result.lines[0].height;
-        let expected = font_size * NORMAL_LINE_HEIGHT;
-        assert_eq!(
-            line_h, expected,
-            "normal line-height 该是 {NORMAL_LINE_HEIGHT}×font_size={expected}，实际 {line_h}"
-        );
+        let expected = font.ascent(font_size).round() - font.descent(font_size).round()
+            + font.line_gap(font_size).round();
+        assert_eq!(line_h, expected);
     }
 
     #[test]
@@ -2695,7 +2821,7 @@ mod tests {
                 },
                 color: [1.0, 0.0, 0.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2708,7 +2834,7 @@ mod tests {
                 },
                 color: [0.0, 0.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2740,7 +2866,7 @@ mod tests {
             },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2772,7 +2898,7 @@ mod tests {
             },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -2796,6 +2922,77 @@ mod tests {
     }
 
     #[test]
+    fn consecutive_breaks_keep_a_full_blank_line_under_nowrap() {
+        let font = test_font();
+        let stack = FontStack::single(&font, 0);
+        let text = |s: &str| RichRun::text(s, [1.; 4], 0, 24, NodeId(1));
+        let hard = RichRun {
+            kind: RichKind::Break,
+            ..text("")
+        };
+        let style = WrapControl {
+            white_space: crate::style::resolved::WhiteSpace::Nowrap,
+            ..Default::default()
+        };
+        for (runs, count) in [
+            (vec![text("A"), hard.clone(), hard.clone(), text("B")], 3),
+            (vec![text("A"), hard.clone()], 1),
+            (vec![hard.clone(), hard.clone()], 2),
+            (vec![text("A"), text("\n"), text("B")], 1),
+        ] {
+            let layout =
+                measure_rich_text(&runs, Some(10.), 1.25, 0., TextAlign::Left, style, &stack);
+            assert_eq!(layout.lines.len(), count);
+            assert!(layout
+                .lines
+                .iter()
+                .all(|line| (line.height - 30.).abs() < 0.01));
+        }
+    }
+
+    #[test]
+    fn ellipsis_keeps_only_fitting_glyphs_and_narrows_link_hit_rects() {
+        let font = test_font();
+        let stack = FontStack::single(&font, 0);
+        let runs = [RichRun::text("Foxtrot-Uniform", [1.; 4], 0, 24, NodeId(1))];
+        let full = measure_rich_text(
+            &runs,
+            None,
+            1.25,
+            0.,
+            TextAlign::Left,
+            Default::default(),
+            &stack,
+        );
+        let marker = Ellipsis {
+            size: 24.,
+            color: [1.; 4],
+            weight: RichWeight::Normal,
+        };
+        let visible = |layout: &TextLayout| {
+            layout.lines[0]
+                .runs
+                .iter()
+                .flat_map(|r| &r.glyphs)
+                .map(|g| char::from_u32(g.codepoint).unwrap())
+                .collect::<String>()
+        };
+        let mut drawn = full.clone();
+        marker.paint(&mut drawn, &stack, full.text_width);
+        assert_eq!(visible(&drawn), "Foxtrot-Uniform");
+        marker.paint(&mut drawn, &stack, 71.);
+        let painted = visible(&drawn);
+        assert!(
+            painted.ends_with('…') && painted.chars().count() > 1,
+            "{painted}"
+        );
+        let x = drawn.lines[0].runs.last().unwrap().glyphs[0].x;
+        assert!(drawn.run_rects.iter().all(|r| r.x + r.w <= x + 0.01));
+        assert!(drawn.text_width <= 71.);
+        assert_eq!(visible(&full), "Foxtrot-Uniform");
+    }
+
+    #[test]
     fn rich_newline_forces_break() {
         let font = test_font();
         let runs = vec![
@@ -2805,7 +3002,7 @@ mod tests {
                 },
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2813,10 +3010,10 @@ mod tests {
                 source: NodeId(0),
             },
             RichRun {
-                kind: RichKind::Text { text: "\n".into() },
+                kind: RichKind::Break,
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2829,7 +3026,7 @@ mod tests {
                 },
                 color: [1.0, 1.0, 1.0, 1.0],
                 font_id: 0,
-                size_px: 24,
+                size_px: 24.0,
                 weight: RichWeight::Normal,
                 style: RichStyle::Normal,
                 deco: RichDeco::default(),
@@ -2858,7 +3055,7 @@ mod tests {
             },
             color: [0.0, 1.0, 0.0, 1.0],
             font_id: 7,
-            size_px: 18,
+            size_px: 18.0,
             weight: RichWeight::Bold,
             style: RichStyle::Italic,
             deco: RichDeco {
@@ -2896,7 +3093,7 @@ mod tests {
             kind: RichKind::Text { text: "Hi".into() },
             color: [1.0, 1.0, 1.0, 1.0],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -3045,12 +3242,12 @@ mod tests {
             kind: RichKind::Image {
                 src: "icon".into(),
                 w: 20.0,
-                h: 16.0,
+                h: 48.0,
                 valign: crate::text::rich::RichVAlign::default(),
             },
             color: [1.0; 4],
             font_id: 0,
-            size_px: 24,
+            size_px: 24.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -3069,15 +3266,17 @@ mod tests {
         assert_eq!(lay.run_rects.len(), 1, "单个 image run → 1 rect");
         assert_eq!(lay.images.len(), 1, "前置：应有 1 个 image placement");
         let r = &lay.run_rects[0];
-        assert_eq!(r.source, NodeId(9), "image rect source = image run source");
+        assert_eq!(r.source, NodeId(9));
+        assert_eq!(lay.images[0].source, r.source);
+        assert!(lay.lines[0].height >= r.h && r.y >= 0.0);
         assert!(
             (r.w - 20.0).abs() < 0.01,
             "image rect w 应=20（got {}）",
             r.w
         );
         assert!(
-            (r.h - 16.0).abs() < 0.01,
-            "image rect h 应=16（got {}）",
+            (r.h - 48.0).abs() < 0.01,
+            "image rect h 应=48（got {}）",
             r.h
         );
         assert!(

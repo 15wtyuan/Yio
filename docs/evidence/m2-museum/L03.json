@@ -1,0 +1,371 @@
+{
+  "specimen": "L03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "B"
+        },
+        {
+          "color": "f0b43c"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "A"
+        }
+      ],
+      [
+        {
+          "pos": [
+            12,
+            4
+          ]
+        },
+        {
+          "pos": [
+            10,
+            6
+          ]
+        },
+        {
+          "size": [
+            110,
+            50
+          ]
+        },
+        {
+          "pos": [
+            78,
+            24
+          ]
+        }
+      ],
+      [
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "text": "back"
+        }
+      ],
+      [
+        {
+          "color": "70aed4"
+        },
+        {
+          "text": "sky"
+        }
+      ],
+      [
+        {
+          "pos": [
+            32,
+            8
+          ]
+        },
+        {
+          "pos": [
+            78,
+            24
+          ]
+        },
+        {
+          "pos": [
+            88,
+            32
+          ]
+        }
+      ],
+      [
+        {
+          "color": "ef896b"
+        },
+        {
+          "text": "ink"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "B"
+        },
+        {
+          "color": "f0b43c"
+        }
+      ],
+      [
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "A"
+        }
+      ],
+      [
+        {
+          "pos": [
+            12,
+            4
+          ]
+        },
+        {
+          "pos": [
+            10,
+            6
+          ]
+        },
+        {
+          "size": [
+            110,
+            50
+          ]
+        },
+        {
+          "pos": [
+            78,
+            24
+          ]
+        }
+      ],
+      [
+        {
+          "color": "b6a6c9"
+        },
+        {
+          "text": "back"
+        }
+      ],
+      [
+        {
+          "color": "70aed4"
+        },
+        {
+          "text": "sky"
+        }
+      ],
+      [
+        {
+          "pos": [
+            32,
+            8
+          ]
+        },
+        {
+          "pos": [
+            78,
+            24
+          ]
+        },
+        {
+          "pos": [
+            88,
+            32
+          ]
+        }
+      ],
+      [
+        {
+          "color": "ef896b"
+        },
+        {
+          "text": "ink"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "tap": [
+        "sample",
+        124,
+        50
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "B"
+        },
+        {
+          "id": "sample",
+          "at": [
+            124,
+            50
+          ],
+          "color": "f0b43c"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "sample",
+          "at": [
+            124,
+            50
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "sample",
+        124,
+        50
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "A"
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "id": "frame",
+          "relative": "plane",
+          "pos": [
+            12,
+            4
+          ]
+        },
+        {
+          "id": "log-back",
+          "relative": "frame",
+          "pos": [
+            10,
+            6
+          ]
+        },
+        {
+          "id": "log-back",
+          "size": [
+            110,
+            50
+          ]
+        },
+        {
+          "id": "log-ink",
+          "relative": "frame",
+          "pos": [
+            78,
+            24
+          ]
+        }
+      ]
+    },
+    {
+      "tap": [
+        "plane",
+        45,
+        32
+      ],
+      "checks": [
+        {
+          "id": "plane",
+          "at": [
+            45,
+            32
+          ],
+          "color": "b6a6c9"
+        },
+        {
+          "id": "readout",
+          "text": "back"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "plane",
+        120,
+        44
+      ],
+      "checks": [
+        {
+          "id": "plane",
+          "at": [
+            120,
+            44
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "readout",
+          "text": "sky"
+        }
+      ]
+    },
+    {
+      "click": "toggle-moved",
+      "checks": [
+        {
+          "id": "frame",
+          "relative": "plane",
+          "pos": [
+            32,
+            8
+          ]
+        },
+        {
+          "id": "log-ink",
+          "relative": "frame",
+          "pos": [
+            78,
+            24
+          ]
+        },
+        {
+          "id": "log-sky",
+          "relative": "plane",
+          "pos": [
+            88,
+            32
+          ]
+        }
+      ]
+    },
+    {
+      "tap": [
+        "plane",
+        120,
+        44
+      ],
+      "checks": [
+        {
+          "id": "plane",
+          "at": [
+            120,
+            44
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "readout",
+          "text": "ink"
+        }
+      ]
+    }
+  ]
+}

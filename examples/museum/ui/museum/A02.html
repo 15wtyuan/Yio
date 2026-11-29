@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>A02 · 过渡时序</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.bench { display:flex; flex-direction:column; gap:12px; }
+.rail { display:flex; position:relative; height:40px; background-color:#253c33; }
+.mark { position:absolute; top:0; bottom:0; width:2px; background-color:#819a89; }
+.start { left:64px; } .middle { left:112px; } .end { left:160px; }
+.bar { width:64px; height:24px; background-color:#506050; transition:2400ms width linear 400ms, background-color 2400ms linear 400ms; }
+.chip { width:24px; height:24px; background-color:#edbd65; transform:translateX(0px); transition:400ms transform cubic-bezier(.25, .1, .25, 1); }
+.variant .bar { width:160px; background-color:#b0c0b0; }
+.variant .chip { transform:translateX(136px); }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效  /  A02</span></div>
+    <div class="intro"><div class="heading">过渡时序</div><div class="caption">两条轨道共用开关，可以在移动途中折返。</div></div>
+    <div class="work"><div class="bench" id="sample">
+      <div class="work-label">宽度与颜色 · 延迟 400 毫秒，线性过渡 2.4 秒</div>
+      <div class="rail" id="bar-rail"><div class="mark start"></div><div class="mark middle"></div><div class="mark end"></div><div class="bar" id="bar"></div></div>
+      <div class="work-label">位移 · 立即开始，缓动 400 毫秒</div>
+      <div class="rail" id="chip-rail"><div class="mark end"></div><div class="chip" id="chip"></div></div>
+    </div></div>
+    <div class="controls"><button class="action" id="variant">前进 / 折返</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>金色方块到达终点时，上方色条开始延伸。色条经过中线时折返，观察当前长度与回程时间。</div><div class="source">ui/museum/A02.html</div></div>
+  </div>
+</body></html>

@@ -435,6 +435,24 @@ pub fn effective(ovf: OverflowMode, content: f32, viewport: f32) -> bool {
     capable(ovf) && (ovf == OverflowMode::Scroll || content > viewport)
 }
 
+pub(crate) fn effective_axes(scene: &Scene, id: NodeId) -> (bool, bool) {
+    let (Some(node), Some(state)) = (scene.get(id), scene.scroll.get(id)) else {
+        return (false, false);
+    };
+    (
+        effective(
+            node.style.overflow_x,
+            state.content_size.0,
+            state.viewport_size.0,
+        ),
+        effective(
+            node.style.overflow_y,
+            state.content_size.1,
+            state.viewport_size.1,
+        ),
+    )
+}
+
 /// 合成滚动条独立绘制，其位置需要扣除祖先滚动量。容器自身的滚动量只影响内容。
 fn ancestor_scroll_offset(scene: &Scene, id: NodeId) -> (f32, f32) {
     let mut off = (0.0f32, 0.0f32);
@@ -451,21 +469,19 @@ fn ancestor_scroll_offset(scene: &Scene, id: NodeId) -> (f32, f32) {
 
 pub fn v_thumb_rect(scene: &Scene, id: NodeId) -> Option<Rect> {
     let s = scene.scroll.get(id)?;
-    if s.overlap.1 <= 0.0 {
+    let node = scene.get(id)?;
+    if s.overlap.1 <= 0.0 || !effective(node.style.overflow_y, s.content_size.1, s.viewport_size.1)
+    {
         return None;
     }
-    let lr = scene.get_live(id, "scroll/v_thumb_rect").layout_rect;
+    let lr = node.layout_rect;
     let anc = ancestor_scroll_offset(scene, id);
     let track_w = SCROLLBAR_TRACK_THICKNESS;
     let track_h = lr.h;
     let thumb_h = (s.viewport_size.1 * (s.viewport_size.1 / s.content_size.1))
         .max(MIN_THUMB_SIZE)
         .min(track_h);
-    let perc = if s.overlap.1 > 0.0 {
-        (s.scroll_pos.1 / s.overlap.1).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let perc = (s.scroll_pos.1 / s.overlap.1).clamp(0.0, 1.0);
     let thumb_y = lr.y + (track_h - thumb_h) * perc - anc.1;
     Some(Rect {
         x: lr.x + lr.w - track_w - anc.0,
@@ -477,21 +493,19 @@ pub fn v_thumb_rect(scene: &Scene, id: NodeId) -> Option<Rect> {
 
 pub fn h_thumb_rect(scene: &Scene, id: NodeId) -> Option<Rect> {
     let s = scene.scroll.get(id)?;
-    if s.overlap.0 <= 0.0 {
+    let node = scene.get(id)?;
+    if s.overlap.0 <= 0.0 || !effective(node.style.overflow_x, s.content_size.0, s.viewport_size.0)
+    {
         return None;
     }
-    let lr = scene.get_live(id, "scroll/h_thumb_rect").layout_rect;
+    let lr = node.layout_rect;
     let anc = ancestor_scroll_offset(scene, id);
     let track_h = SCROLLBAR_TRACK_THICKNESS;
     let track_w = lr.w;
     let thumb_w = (s.viewport_size.0 * (s.viewport_size.0 / s.content_size.0))
         .max(MIN_THUMB_SIZE)
         .min(track_w);
-    let perc = if s.overlap.0 > 0.0 {
-        (s.scroll_pos.0 / s.overlap.0).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let perc = (s.scroll_pos.0 / s.overlap.0).clamp(0.0, 1.0);
     let thumb_x = lr.x + (track_w - thumb_w) * perc - anc.0;
     Some(Rect {
         x: thumb_x,
@@ -748,27 +762,23 @@ pub fn apply_wheel_to_hit(scene: &mut Scene, w: WheelEvent) {
             id
         };
         if let Some(n) = scene.get(id) {
-            let eff_y = effective(
-                n.style.overflow_y,
-                scene.scroll.get(id).map_or(0.0, |s| s.content_size.1),
-                scene.scroll.get(id).map_or(0.0, |s| s.viewport_size.1),
-            );
-            let eff_x = effective(
-                n.style.overflow_x,
-                scene.scroll.get(id).map_or(0.0, |s| s.content_size.0),
-                scene.scroll.get(id).map_or(0.0, |s| s.viewport_size.0),
-            );
-            if eff_y || eff_x {
+            let (eff_x, eff_y) = effective_axes(scene, id);
+            let dx = if eff_x { w.delta_x } else { 0.0 };
+            let dy = if eff_y { w.delta_y } else { 0.0 };
+            if dx != 0.0 || dy != 0.0 {
                 if let Some(s) = scene.scroll.get_mut(id) {
-                    s.apply_wheel((w.delta_x, w.delta_y));
+                    s.apply_wheel((dx, dy));
                 }
                 return;
             }
             let declared = capable(n.style.overflow_x) || capable(n.style.overflow_y);
-            if declared && dead_pane.is_none() {
+            if !eff_x && !eff_y && declared && dead_pane.is_none() {
                 dead_pane = Some(id);
             }
         } else {
+            break;
+        }
+        if crate::scene::dialog::active(scene) == Some(id) {
             break;
         }
         pane = scene.get_live(id, "scroll/apply_wheel_to_hit").parent;

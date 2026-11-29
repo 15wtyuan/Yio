@@ -37,22 +37,23 @@ struct PendingTag {
 
 #[derive(Default)]
 struct IrCallback {
+    source_offset: usize,
     pending_tag: Option<PendingTag>,
     current_attr: Option<(String, String, usize)>,
 }
 
 impl Callback<IrToken, usize> for IrCallback {
-    fn handle_event(&mut self, event: CallbackEvent<'_>, span: GumSpan<usize>) -> Option<IrToken> {
-        let s = Span {
-            start: span.start,
-            end: span.end,
+    fn handle_event(&mut self, event: CallbackEvent<'_>, raw: GumSpan<usize>) -> Option<IrToken> {
+        let span = Span {
+            start: self.source_offset + raw.start,
+            end: self.source_offset + raw.end,
         };
         match event {
             CallbackEvent::OpenStartTag { name } => {
                 self.pending_tag = Some(PendingTag {
                     name: String::from_utf8_lossy(name).into_owned(),
                     attributes: Vec::new(),
-                    start_span: s,
+                    start_span: span,
                 });
                 None
             }
@@ -110,29 +111,33 @@ impl Callback<IrToken, usize> for IrCallback {
             CallbackEvent::EndTag { name } => {
                 let mut name = String::from_utf8_lossy(name).into_owned();
                 name.make_ascii_lowercase();
-                Some(IrToken::EndTag { name, span: s })
+                Some(IrToken::EndTag { name, span })
             }
             CallbackEvent::String { value } => Some(IrToken::String {
                 text: String::from_utf8_lossy(value).into_owned(),
-                span: s,
+                span,
             }),
             CallbackEvent::Comment { value } => Some(IrToken::Comment {
                 text: String::from_utf8_lossy(value).into_owned(),
-                span: s,
+                span,
             }),
             CallbackEvent::Doctype { .. } => None,
             CallbackEvent::Error(error) => Some(IrToken::Error {
                 message: error.as_str().to_string(),
-                span: s,
+                span,
             }),
         }
     }
 }
 
 pub fn tokenize(html: &str) -> Vec<IrToken> {
-    let mut emitter = CallbackEmitter::new(IrCallback::default());
+    let input = html.strip_prefix('\u{feff}').unwrap_or(html);
+    let mut emitter = CallbackEmitter::new(IrCallback {
+        source_offset: html.len() - input.len(),
+        ..IrCallback::default()
+    });
     emitter.naively_switch_states(true);
-    Tokenizer::new_with_emitter(html, emitter)
+    Tokenizer::new_with_emitter(input, emitter)
         .flatten()
         .collect()
 }
@@ -248,15 +253,27 @@ impl TreeBuilder {
             }
             return;
         }
-        if name == "body" {
-            self.in_body = true;
-            self.in_head = false;
+        if matches!(name.as_str(), "html" | "body") {
+            for attr in &attributes {
+                if !matches!(attr.name.as_str(), "lang" | "xmlns") {
+                    self.diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::FenceUnknownAttr,
+                        format!(
+                            "put '{}' on the root UI element; <{name}> is a document wrapper",
+                            attr.name
+                        ),
+                        self.loc(attr.span.start),
+                    ));
+                }
+            }
+            if name == "body" {
+                self.in_body = true;
+                self.in_head = false;
+            }
             return;
         }
-        if name == "html" || name == "head" {
-            if name == "head" {
-                self.in_head = true;
-            }
+        if name == "head" {
+            self.in_head = true;
             return;
         }
         if is_shell_tag(&name) && !self.in_body {
@@ -272,8 +289,16 @@ impl TreeBuilder {
         let id = self.tree.push_element(element, span, parent);
 
         let is_void = find_tag(&name).map(|s| s.void).unwrap_or(false);
-        if !is_void && !self_closing {
-            self.stack.push(id);
+        if !is_void {
+            if self_closing {
+                self.diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::UnclosedTag,
+                    format!("<{name}/> needs an explicit </{name}> in HTML"),
+                    self.loc(span.start),
+                ));
+            } else {
+                self.stack.push(id);
+            }
         }
     }
 
@@ -367,11 +392,8 @@ pub fn parse_html_to_ir(html: &str) -> (IrTree, Vec<Diagnostic>) {
 }
 
 pub fn parse_html_to_ir_named(html: &str, file: String) -> RawParse {
-    // html5gum 会把文件首的 BOM 作为可见文本。
-    let html_stripped = html.strip_prefix('\u{feff}').unwrap_or(html);
-    let tokens = tokenize(html_stripped);
-    let mut builder = TreeBuilder::new(html_stripped, file);
-    for token in tokens {
+    let mut builder = TreeBuilder::new(html, file);
+    for token in tokenize(html) {
         builder.process_token(token);
     }
     builder.finish()
@@ -450,6 +472,37 @@ mod tests {
         assert!(diags.is_empty(), "unexpected diags: {diags:?}");
         let p = tree.roots[0];
         assert_eq!(tree.nodes[p.0].children.len(), 3);
+    }
+
+    #[test]
+    fn self_closing_syntax_is_only_valid_on_void_ui_elements() {
+        for tag in ["div", "button", "game-card"] {
+            let html = format!("<div><{tag}/><span>next</span></div>");
+            let (_, diagnostics) = parse_html_to_ir(&html);
+            assert!(diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == DiagnosticCode::UnclosedTag
+                    && diagnostic.message.contains(&format!("</{tag}>"))));
+        }
+        let (_, diagnostics) =
+            parse_html_to_ir("<div><img src='image.png'/><br/><input type='text'/></div>");
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+    }
+
+    #[test]
+    fn a_component_bom_preserves_stylesheet_bytes_and_diagnostic_positions() {
+        let css = ".sample{width:37px}";
+        let html = format!("\u{feff}<style>{css}</style>\n<div class='sample'>中</div>");
+        let raw = parse_html_to_ir_named(&html, "components/card.html".into());
+        let [StyleSource::Embedded(span)] = raw.stylesheets.as_slice() else {
+            panic!("expected the component stylesheet")
+        };
+        assert_eq!(&html[span.start..span.end], css);
+        let parsed = crate::pipeline::parse_template(&html, "components/card.html");
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        assert_eq!(parsed.dynamic_rules.len(), 1);
+        let map = LineMap::new(&html);
+        assert_eq!(map.locate(span.start), (1, 8));
     }
 
     #[test]

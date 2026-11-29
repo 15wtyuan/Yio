@@ -1,0 +1,22 @@
+--------- beginning of main
+11-29 12:10:48.487 31925 31925 V Godot   : Initializing Godot plugin registry
+11-29 12:10:48.488 31925 31925 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-29 12:10:48.493 31925 31925 V Godot   : Godot native layer initialization completed: true
+11-29 12:10:48.493 31925 31925 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+11-29 12:10:48.564 31925 31925 V Godot   : Godot native layer setup completed
+11-29 12:10:48.564 31925 31925 V Godot   : OnInitRenderView: GodotFragment{b2d0b11} (435d39f3-76cc-426e-b421-a52838970db1 id=0x7f07002c)
+11-29 12:10:48.568 31925 31925 D Godot   : Render view should be transparent: false
+11-29 12:10:48.569 31925 31925 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-29 12:10:48.569 31925 31925 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-29 12:10:48.570 31925 31925 V Godot   : OnStart: GodotFragment{b2d0b11} (435d39f3-76cc-426e-b421-a52838970db1 id=0x7f07002c)
+11-29 12:10:48.573 31925 31925 V Godot   : OnResume: GodotFragment{b2d0b11} (435d39f3-76cc-426e-b421-a52838970db1 id=0x7f07002c)
+11-29 12:10:49.524 31925 31951 I godot   : Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+11-29 12:10:50.093 31925 31951 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-29 12:10:50.093 31925 31951 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+11-29 12:10:54.276 31925 31951 I godot   : OpenGL API OpenGL ES 3.1 (4.5.0 NVIDIA 610.88) - Compatibility - Using Device: Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)
+11-29 12:10:54.289 31925 31951 I godot   : 
+11-29 12:10:55.211 31925 31951 V Godot   : OnGodotSetupCompleted
+11-29 12:10:56.218 31925 31951 V Godot   : OnGodotMainLoopStarted
+11-29 12:11:05.360 31925 31925 V Godot   : OnPause: GodotFragment{b2d0b11} (435d39f3-76cc-426e-b421-a52838970db1 id=0x7f07002c)
+11-29 12:11:05.833 31925 31925 V Godot   : OnResume: GodotFragment{b2d0b11} (435d39f3-76cc-426e-b421-a52838970db1 id=0x7f07002c)
+11-29 12:11:23.187 31925 31951 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":0,"backgroundCount":1,"resumeCount":1,"viewport":[2856,1303],"safeRect":[0,174,2856,1129]}

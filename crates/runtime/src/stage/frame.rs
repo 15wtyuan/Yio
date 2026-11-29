@@ -6,7 +6,7 @@ use crate::render::{self, dirty::RenderBuildCache, FrameData};
 use crate::scene::{animation, control, NodeId, Scene};
 use crate::scroll::{self, WheelEvent};
 use crate::style::dynamic::{rematch_pseudo_classes, sync_animation_players};
-use crate::tween::{self, TweenManager, TweenSpec};
+use crate::tween::{TweenManager, TweenSpec};
 use std::collections::HashMap;
 use std::mem;
 
@@ -68,21 +68,27 @@ fn update_styles(
 ) {
     let visible_rows = crate::list::plan_visible(scene);
     crate::list::execute_visible(scene, visible_rows);
+    let mut tabs = Vec::new();
+    let mut other_controls = Vec::new();
+    for (id, state) in scene.controls.iter() {
+        if matches!(state, crate::scene::node::ControlState::TabList { .. }) {
+            tabs.push(id);
+        } else {
+            other_controls.push(id);
+        }
+    }
+    // The cascade must see the selected panel before this frame's layout.
+    for id in tabs {
+        control::sync_control_visuals(scene, id, size.1);
+    }
     rematch_pseudo_classes(scene, size, insets);
+    tweens.cancel_unlisted_transitions(scene);
     crate::list::advance_exits(scene, dt);
     for transition in mem::take(&mut scene.pending_transitions) {
         let start = pad_values(&transition.start);
         let end = pad_values(&transition.end);
-        tween::apply(
-            &mut scene.anim,
-            transition.node,
-            transition.prop,
-            &start,
-            &end,
-            transition.shadow.as_deref(),
-            0.0,
-        );
-        tweens.tween(
+        tweens.transition(
+            scene,
             transition.node,
             TweenSpec {
                 prop: transition.prop,
@@ -94,13 +100,12 @@ fn update_styles(
                 tag: TRANSITION_TAG,
                 repeat: 0,
                 yoyo: false,
-                shadow: transition.shadow,
+                data: transition.data,
             },
         );
     }
     sync_animation_players(scene);
-    let controls: Vec<_> = scene.controls.iter().map(|(id, _)| id).collect();
-    for id in controls {
+    for id in other_controls {
         control::sync_control_visuals(scene, id, size.1);
     }
 }
@@ -171,6 +176,7 @@ impl Stage {
             self.safe_insets,
             dt,
         );
+        crate::scene::dialog::sync(scene, events);
         events.append(&mut scene.pending_anim_warnings);
 
         let mut host = self.host.borrow_mut();

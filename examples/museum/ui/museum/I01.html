@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>I01 · 点击穿透与键盘焦点</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.field { position:relative; width:272px; height:50px; }
+.field,.middle { display:flex; }
+.field button,.keys button { display:flex; align-items:center; justify-content:center; height:38px; width:92px; color:#21342a; background-color:#80b6a0; cursor:pointer; }
+.field .base,.veil,.middle,.film { position:absolute; left:0; top:0; width:272px; height:50px; }
+.veil { pointer-events:none; }
+.veil.variant { pointer-events:auto; }
+.film { background-color:rgba(69,100,87,.22); }
+.field .close { position:absolute; left:176px; top:6px; width:88px; pointer-events:auto; background-color:#f4bd54; }
+.keys { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; }
+.keys button:focus { background-color:#f4bd54; }
+.keys button:disabled,.keys button[aria-disabled="true"] { background-color:#c3c7c1; }
+
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I01</span></div>
+    <div class="intro"><div class="heading">点击穿透与键盘焦点</div><div class="caption">用同一块交叠区测试装饰层、可点子项与底层按钮</div></div>
+    <div class="work">
+      <div class="work-label">从色块左侧开始点击，再试右侧的关闭按钮。切换装饰层后重复。</div>
+      <div class="field" id="field"><button class="base" id="log-base" tabindex="-1">底层</button><div class="veil" id="sample"><div class="middle"><div class="film"></div><button class="close" id="log-close" tabindex="-1">关闭</button></div></div></div>
+      <div class="keys"><button id="count">计数</button><button id="native-off" disabled>禁用</button><button id="log-aria" aria-disabled="true">锁定</button><div id="hidden-wrap" hidden><button id="hidden-button" style="display:block">隐藏</button></div><button id="log-end">末项</button></div><span id="readout">0</span>
+    </div>
+    <div class="controls"><button class="action" id="variant">切换装饰层命中</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>初始点击左侧读 base，右侧读 close。计数按钮收到 Enter 按下或空格松开时加一。Tab 从计数到锁定，再到末项；锁定可获焦，不能激活。</div><div class="source">ui/museum/I01.html</div></div>
+  </div>
+</body></html>

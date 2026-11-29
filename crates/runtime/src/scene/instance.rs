@@ -2,7 +2,7 @@ use crate::asset::{ComponentTemplate, ControlInit, TemplateNode};
 use crate::style::dynamic::{DynamicRuleTable, ScopedRule};
 use crate::style::resolved::{OverflowMode, ResolvedStyle};
 
-use super::control::{reparent_options_into_popup, resolve_tree_initial_selection};
+use super::control::{initialize_dropdown, resolve_tree_initial_selection};
 use super::node::{ControlState, NodeFlags, NodeInteraction, RoleInfo};
 use super::{tree, Node, NodeId, NodeKind, Rect, Scene};
 
@@ -56,12 +56,25 @@ impl Scene {
         node.interaction.tabindex = source.tabindex.or_else(|| default_tabindex(source.kind));
         let flags = &mut node.interaction.flags;
         flags.set(NodeFlags::DISABLED, source.disabled);
+        flags.set(NodeFlags::SCOPE_ROOT, root || source.component_scope);
+        // A template's blueprint is accessible through GetTemplate, outside live descendant queries.
         flags.set(
-            NodeFlags::SCOPE_ROOT | NodeFlags::LOOKUP_SCOPE,
-            root || source.component_scope,
+            NodeFlags::LOOKUP_SCOPE,
+            root || source.component_scope || source.kind == NodeKind::Template,
         );
         flags.set(NodeFlags::HOST_IN_PARENT_SCOPE, source.component_scope);
-        let id = self.spawn(node, source.control_init.as_ref());
+        // Older packages omitted Slider state when aria-valuenow was absent, but kept its attributes.
+        let slider =
+            (source.kind == NodeKind::Slider && source.control_init.is_none()).then(|| {
+                ControlInit::slider_from_attrs(|name| {
+                    source
+                        .attrs
+                        .iter()
+                        .find(|(key, _)| key == name)
+                        .map(|(_, value)| value.as_str())
+                })
+            });
+        let id = self.spawn(node, source.control_init.as_ref().or(slider.as_ref()));
         if let Some(text) = &source.content {
             self.text_contents.insert(id, text.clone());
         }
@@ -71,18 +84,7 @@ impl Scene {
         if let Some(href) = &source.href {
             self.link_hrefs.insert(id, href.clone());
         }
-        self.roles.insert(
-            id,
-            RoleInfo {
-                role: source.role.clone(),
-                slots: source
-                    .data_slot
-                    .iter()
-                    .map(|slot| (slot.clone(), String::new()))
-                    .collect(),
-                attrs: source.attrs.clone(),
-            },
-        );
+        self.roles.insert(id, template_roles(source));
         id
     }
 
@@ -99,7 +101,7 @@ impl Scene {
         // Options and tree selection both refer to descendants, whose live IDs are now available.
         for (source, &id) in template.nodes.iter().zip(&ids) {
             match source.kind {
-                NodeKind::Dropdown => reparent_options_into_popup(self, id),
+                NodeKind::Dropdown => initialize_dropdown(self, id),
                 NodeKind::Tree => resolve_tree_initial_selection(self, id),
                 _ => {}
             }
@@ -149,6 +151,40 @@ fn validate_template(template: &ComponentTemplate) -> Result<(), String> {
         return Err(format!("invalid component scope anchor {index}"));
     }
     Ok(())
+}
+
+fn template_roles(source: &TemplateNode) -> RoleInfo {
+    let mut info = RoleInfo {
+        role: source.role.clone(),
+        slots: source
+            .data_slot
+            .iter()
+            .map(|slot| (slot.clone(), String::new()))
+            .collect(),
+        attrs: source.attrs.clone(),
+    };
+    // Earlier packages retained parsed fields but could not distinguish every empty or absent attribute.
+    if !source.classes.is_empty() && info.attr("class").is_none() {
+        info.attrs.push(("class".into(), source.classes.join(" ")));
+    }
+    if source.disabled && info.attr("disabled").is_none() {
+        info.attrs.push(("disabled".into(), String::new()));
+    }
+    if source.draggable && info.attr("draggable").is_none() {
+        info.attrs.push(("draggable".into(), "true".into()));
+    }
+    if info.attr("tabindex").is_none() {
+        // The preview wires these ARIA controls with an explicit tab stop. Native HTML inputs and buttons use an implicit one.
+        use NodeKind::*;
+        let wired = matches!(
+            source.kind,
+            NumberField | Dropdown | Slider | Toggle | RadioButton | TreeItem
+        );
+        if let Some(index) = source.tabindex.or(wired.then_some(0)) {
+            info.attrs.push(("tabindex".into(), index.to_string()));
+        }
+    }
+    info
 }
 
 fn default_tabindex(kind: NodeKind) -> Option<i32> {

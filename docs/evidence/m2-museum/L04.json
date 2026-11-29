@@ -1,0 +1,124 @@
+{
+  "specimen": "L04",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "size": [
+            240,
+            28
+          ]
+        },
+        {
+          "size": [
+            160,
+            28
+          ]
+        },
+        {
+          "size": [
+            160,
+            28
+          ]
+        },
+        {
+          "size": [
+            240,
+            28
+          ]
+        },
+        {
+          "size": [
+            216,
+            84
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "size": [
+            240,
+            28
+          ]
+        },
+        {
+          "size": [
+            160,
+            28
+          ]
+        },
+        {
+          "size": [
+            160,
+            28
+          ]
+        },
+        {
+          "size": [
+            240,
+            28
+          ]
+        },
+        {
+          "size": [
+            216,
+            84
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "vw",
+          "size": [
+            240,
+            28
+          ]
+        },
+        {
+          "id": "vh",
+          "size": [
+            160,
+            28
+          ]
+        },
+        {
+          "id": "vmin",
+          "size": [
+            160,
+            28
+          ]
+        },
+        {
+          "id": "vmax",
+          "size": [
+            240,
+            28
+          ]
+        },
+        {
+          "id": "safe-inner",
+          "size": [
+            216,
+            84
+          ]
+        }
+      ]
+    }
+  ]
+}

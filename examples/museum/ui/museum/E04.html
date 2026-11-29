@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>E04 · Android 安装与恢复</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .reading { display:flex; flex-direction:row; gap:16px; }
+  .field { width:104px; flex-shrink:0; color:#b5cdb7; }
+  .value { flex-grow:1; color:#f0eee6; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收  /  E04</span></div>
+  <div class="intro"><div class="heading">Android 安装与恢复</div><div class="caption">记录当前运行环境。将应用送到后台，再返回，检查计数与状态。</div></div>
+  <div class="work">
+    <div class="reading"><span class="field">平台 / ABI</span><span class="value" id="device-platform">等待运行环境</span></div>
+    <div class="reading"><span class="field">宿主版本</span><span class="value" id="device-host">等待读取</span></div>
+    <div class="reading"><span class="field">窗口 / 安全区</span><span class="value" id="device-window">等待读取</span></div>
+    <div class="reading"><span class="field">资源包</span><span class="value" id="device-package">等待读取</span></div>
+    <div class="reading"><span class="field">生命周期</span><span class="value" id="device-life">等待通知</span></div>
+  </div>
+  <div class="controls"><button class="action" id="device-mark">计数加一</button><button class="link" id="device-refresh">刷新读数</button></div>
+  <div class="notes"><div>安装文件的签名、双架构库和 SHA-256 由导出器校验。这里的资源摘要来自当前进程实际读取的 museum.pkg.bin。</div><div class="source">模拟器与真机按各自的设备信息分别留档。</div></div>
+</div></body></html>

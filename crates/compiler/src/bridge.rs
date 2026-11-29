@@ -4,7 +4,7 @@ use yio_core::asset::{ControlInit, EditInit, TemplateNode};
 use yio_core::scene::{
     AnimLen, AnimatableProps, KeyframeStopSelector, KeyframesRule, LenDomain, NodeKind,
 };
-use yio_core::style::mapping::{parse_box_shadow, parse_color, parse_ease, parse_transform_trs};
+use yio_core::style::mapping::{parse_box_shadow, parse_color, parse_ease, TransformList};
 use yio_fence::css_rules::{
     KeyframeStopSelector as FenceKeyframeStopSelector, KeyframesRule as FenceKeyframesRule,
 };
@@ -25,6 +25,12 @@ pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
     let mut nodes = Vec::new();
     for (index, node) in parsed.tree.nodes.iter().enumerate() {
         let parent = node.parent.and_then(|p| indices[p.0]);
+        if node
+            .parent
+            .is_some_and(|p| textarea_element(&parsed.tree.nodes[p.0].kind))
+        {
+            continue;
+        }
         if let Some(template) = lower_node(parsed, index, parent)? {
             indices[index] = Some(nodes.len());
             nodes.push(template);
@@ -34,6 +40,10 @@ pub fn bridge(parsed: &ParsedTemplate) -> Result<Vec<TemplateNode>, String> {
         return Err("组件无可实例化节点".into());
     }
     Ok(nodes)
+}
+
+pub(crate) fn textarea_element(kind: &IrNodeKind) -> bool {
+    matches!(kind, IrNodeKind::Element(el) if el.tag == "textarea")
 }
 
 pub(crate) fn lower_node(
@@ -72,12 +82,13 @@ pub(crate) fn lower_node(
                 id_attr: attr(el, "id"),
                 classes: extract_classes(el),
                 role: attr(el, "role"),
+                custom_tag: attr(el, "role").map(|_| el.tag.clone()),
                 data_slot: attr(el, "data-slot"),
                 attrs: extract_attrs(el),
                 tabindex: attr(el, "tabindex").and_then(|s| s.parse().ok()),
                 disabled: attr(el, "disabled").is_some(),
                 draggable: attr(el, "draggable").as_deref() == Some("true"),
-                rich_text_block: parsed.rich_text_blocks.contains(&index),
+                rich_text_block: el.tag != "textarea" && parsed.rich_text_blocks.contains(&index),
                 control_init: extract_control_init(kind, el, index, &parsed.tree),
                 ..TemplateNode::default()
             }
@@ -101,10 +112,11 @@ pub fn translate_keyframes(fence_kfs: &[FenceKeyframesRule]) -> Vec<KeyframesRul
                     for declaration in &fence_stop.declarations {
                         match declaration.prop.as_str() {
                             "opacity" => {
-                                props.opacity = declaration.value.parse::<f32>().ok();
+                                props.opacity =
+                                    yio_core::style::mapping::parse_opacity(&declaration.value);
                             }
                             "transform" => {
-                                props.transform = parse_transform_trs(&declaration.value);
+                                props.transform = TransformList::parse(&declaration.value);
                             }
                             "background-color" => {
                                 props.bg_color = parse_color(&declaration.value);
@@ -203,6 +215,7 @@ pub fn semantic_to_kind(s: SemanticKind) -> NodeKind {
     match s {
         SemanticKind::Container => NodeKind::Container,
         SemanticKind::TextElement => NodeKind::TextElement,
+        SemanticKind::LineBreak => NodeKind::LineBreak,
         SemanticKind::Button => NodeKind::Button,
         SemanticKind::Image => NodeKind::Image,
         SemanticKind::TextField => NodeKind::TextField,
@@ -244,14 +257,32 @@ pub(crate) fn attr(el: &IrElement, name: &str) -> Option<String> {
         .map(|a| a.value.clone())
 }
 
-/// 模板保留需要按属性名读取的 ARIA 引用和组件 part。
-pub(crate) const ATTR_STORE_WHITELIST: &[&str] = &["aria-controls", "aria-labelledby", "part"];
-
 /// 按属性名排序，让相同输入产生相同的包字节。
 pub(crate) fn extract_attrs(el: &IrElement) -> Vec<(String, String)> {
-    let mut attrs: Vec<(String, String)> = ATTR_STORE_WHITELIST
+    let mut attrs: Vec<_> = el
+        .attributes
         .iter()
-        .filter_map(|name| attr(el, name).map(|v| ((*name).to_string(), v)))
+        .filter(|attr| {
+            let name = attr.name.as_str();
+            name.starts_with("data-")
+                || name.starts_with("aria-")
+                || name.starts_with("--")
+                || matches!(
+                    name,
+                    "class"
+                        | "disabled"
+                        | "draggable"
+                        | "tabindex"
+                        | "hidden"
+                        | "part"
+                        | "readonly"
+                        | "type"
+                        | "placeholder"
+                        | "maxlength"
+                        | "value"
+                )
+        })
+        .map(|a| (a.name.clone(), a.value.clone()))
         .collect();
     attrs.sort_by(|a, b| a.0.cmp(&b.0));
     attrs
@@ -284,25 +315,12 @@ pub(crate) fn extract_control_init(
                 indeterminate,
             })
         }
-        NodeKind::Slider => attr(el, "aria-valuenow")
-            .and_then(|v| v.parse::<f32>().ok())
-            .map(|value| {
-                let min = attr(el, "aria-valuemin")
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(0.0);
-                let max = attr(el, "aria-valuemax")
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(100.0);
-                let step = attr(el, "data-step")
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(1.0);
-                ControlInit::Slider {
-                    value,
-                    min,
-                    max,
-                    step,
-                }
-            }),
+        NodeKind::Slider => Some(ControlInit::slider_from_attrs(|name| {
+            el.attributes
+                .iter()
+                .find(|attr| attr.name == name)
+                .map(|attr| attr.value.as_str())
+        })),
         NodeKind::Toggle => Some(ControlInit::Toggle {
             checked: bool_attr(el, "aria-checked"),
         }),
@@ -310,14 +328,28 @@ pub(crate) fn extract_control_init(
             checked: bool_attr(el, "aria-checked"),
             name: attr(el, "data-name").unwrap_or_default(),
         }),
-        NodeKind::TextField => Some(ControlInit::TextField(extract_edit_init_with_value(
-            el,
-            collect_element_text(ir_idx, tree),
-        ))),
-        NodeKind::TextArea => Some(ControlInit::TextArea(extract_edit_init_with_value(
-            el,
-            collect_element_text(ir_idx, tree),
-        ))),
+        NodeKind::TextField | NodeKind::TextArea => {
+            let value = if kind == NodeKind::TextField {
+                attr(el, "value")
+                    .unwrap_or_default()
+                    .replace(['\r', '\n'], "")
+            } else {
+                // HTML discards the first LF immediately following the textarea start tag.
+                let text = collect_element_text(ir_idx, tree);
+                text.strip_prefix('\n').unwrap_or(&text).to_owned()
+            };
+            let edit = EditInit {
+                value,
+                placeholder: attr(el, "placeholder").unwrap_or_default(),
+                max_length: attr(el, "maxlength").and_then(|v| v.parse().ok()),
+                readonly: attr(el, "readonly").is_some(),
+            };
+            Some(if kind == NodeKind::TextField {
+                ControlInit::TextField(edit)
+            } else {
+                ControlInit::TextArea(edit)
+            })
+        }
         NodeKind::Dropdown => Some(ControlInit::Dropdown {
             selected_index: dropdown_selected_index(ir_idx, tree),
             option_values: dropdown_option_values(ir_idx, tree),
@@ -367,9 +399,7 @@ fn extract_edit_init_with_value(el: &IrElement, value: String) -> EditInit {
     EditInit {
         value,
         placeholder: attr(el, "aria-placeholder").unwrap_or_default(),
-        max_length: attr(el, "data-maxlength")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
+        max_length: attr(el, "data-maxlength").and_then(|v| v.parse().ok()),
         readonly: bool_attr(el, "aria-readonly"),
     }
 }
@@ -465,9 +495,15 @@ fn has_nested_treeitem(root_idx: usize, tree: &IrTree) -> bool {
 }
 
 pub(crate) fn extract_classes(el: &IrElement) -> Vec<String> {
-    attr(el, "class")
-        .map(|c| c.split_whitespace().map(String::from).collect())
-        .unwrap_or_default()
+    let mut tokens = Vec::new();
+    if let Some(value) = attr(el, "class") {
+        for token in value.split_ascii_whitespace() {
+            if !tokens.iter().any(|old| old == token) {
+                tokens.push(token.to_owned());
+            }
+        }
+    }
+    tokens
 }
 
 #[cfg(test)]

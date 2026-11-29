@@ -1,0 +1,259 @@
+{
+  "apkSha256": "8245e78a1b5d78b47d2816e644fe916247b6939532aad05f24566bd3e827786e",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 2,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "model": "Android SDK built for x86_64",
+  "emulator": true,
+  "androidRelease": "16",
+  "gpu": "Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)",
+  "kernelPageBytes": 4096,
+  "api": "36",
+  "abi": "x86_64",
+  "viewport": [
+    960,
+    540
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "I06": [
+    {
+      "step": 0,
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 1　释放 0　点击 0"
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 1　释放 1　点击 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "checks": [
+        {
+          "id": "motion",
+          "text": "长按 0　开始 1　结束 0"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 2　释放 2　点击 1"
+        },
+        {
+          "id": "motion",
+          "text": "长按 0　开始 1　结束 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "70aed4"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 3　释放 3　点击 1"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "checks": [
+        {
+          "id": "motion",
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 4　释放 4　点击 2"
+        },
+        {
+          "id": "motion",
+          "text": "长按 1　开始 1　结束 1"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "ef896b"
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "checks": [
+        {
+          "id": "keys",
+          "text": "按键 1　松键 0"
+        }
+      ]
+    },
+    {
+      "step": 11,
+      "checks": [
+        {
+          "id": "keys",
+          "text": "按键 2　松键 0"
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "checks": [
+        {
+          "id": "keys",
+          "text": "按键 2　松键 1"
+        }
+      ]
+    },
+    {
+      "step": 13,
+      "checks": [
+        {
+          "id": "events",
+          "text": "按下 0　释放 0　点击 0"
+        },
+        {
+          "id": "motion",
+          "text": "长按 0　开始 0　结束 0"
+        },
+        {
+          "id": "pad",
+          "at": [
+            3,
+            3
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    }
+  ]
+}

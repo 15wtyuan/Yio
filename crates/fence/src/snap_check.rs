@@ -3,8 +3,10 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
 use crate::selector::selector_has_runtime_mutable_attr;
+use yio_core::scroll::capable;
 use yio_core::style::dynamic::DynamicRule;
-use yio_core::style::resolved::{OverflowMode, ResolvedStyle, SnapAlign, SnapTypeMode};
+use yio_core::style::mapping::{parse_overflow_axes, parse_overflow_axis};
+use yio_core::style::resolved::{ResolvedStyle, SnapAlign, SnapTypeMode};
 
 #[derive(Debug, Clone, Copy)]
 struct SnapFlags {
@@ -39,8 +41,18 @@ fn snap_flags(
                         }
                     }
                 }
-                "overflow-x" if capable(parse_overflow_decl(&d.value)) => x_capable = true,
-                "overflow-y" if capable(parse_overflow_decl(&d.value)) => y_capable = true,
+                "overflow" => {
+                    if let Some((x, y)) = parse_overflow_axes(&d.value) {
+                        x_capable |= capable(x);
+                        y_capable |= capable(y);
+                    }
+                }
+                "overflow-x" if parse_overflow_axis(&d.value).is_some_and(capable) => {
+                    x_capable = true
+                }
+                "overflow-y" if parse_overflow_axis(&d.value).is_some_and(capable) => {
+                    y_capable = true
+                }
                 _ => {}
             }
         }
@@ -78,19 +90,6 @@ fn snap_flags(
         snap_type,
         child_align_declared,
         snap_axis_scrollable,
-    }
-}
-
-fn capable(m: OverflowMode) -> bool {
-    matches!(m, OverflowMode::Scroll | OverflowMode::Auto)
-}
-
-fn parse_overflow_decl(v: &str) -> OverflowMode {
-    match v.trim() {
-        "scroll" => OverflowMode::Scroll,
-        "auto" => OverflowMode::Auto,
-        "hidden" => OverflowMode::Hidden,
-        _ => OverflowMode::Visible,
     }
 }
 
@@ -193,7 +192,7 @@ mod tests {
     #[test]
     fn class_rule_declarations_counted() {
         let html = r#"<style>
-.carousel { overflow-x: scroll; scroll-snap-type: x mandatory; }
+.carousel { overflow: hidden auto; scroll-snap-type: y mandatory; }
 .page { scroll-snap-align: start; }
 </style>
 <div class="carousel"><div class="page"></div></div>"#;

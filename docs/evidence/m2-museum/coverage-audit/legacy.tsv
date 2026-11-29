@@ -1,0 +1,133 @@
+legacy_source	line	case	specimens	status	current_evidence	remaining_or_disposition
+adapt.html	68	四边安全区	L04	馆内覆盖	L04.html:22，实体机安全区基线在 docs/evidence/m2-android/handset/observations.json	将安全线与物理屏幕边缘比较
+adapt.html	74	视口缩放与固定角标	L01,L03,L04	部分	L04.html:21 有 vw、vh、vmin、vmax 标尺	旧页在同一屏展示四角贴边、居中和随 vmin 改字号
+adapt.html	88	运行时切三种适配模式	L04	工程验证	tests/consumer/museum/MuseumAdaptAudit.cs:23 逐一切 letterbox、fit-width、fit-height	L04 只有复位按钮，工程验证和人工入口须区分
+api-infra.html	73	逐帧时钟、停订阅、恢复	C02	馆内缺失	MuseumClones.cs 只处理实例，没有可暂停时钟	逻辑帧读数停在原值、恢复后才增长
+api-infra.html	90	CallLater 一次性倒数	C02	馆内缺失	MuseumClones.cs 没有延时调度	倒数三次，零点只结算一次
+api-infra.html	100	CallNextFrame	C02	馆内缺失	MuseumClones.cs 没有下一帧操作	点击当帧显示已受理，下一帧再落地
+api-infra.html	110	下拉选中值与 option 派生值	I04	馆内覆盖	MuseumChoices.cs:20 读取 option.Selected、SelectedValue 和 Value	核对禁用项与实际提交项
+api-infra.html	131	标签选中态从父容器派生	I05	部分	I05.html:20 比较手动和自动的焦点、可见面板	旧页另外读 typed Tab.Selected，当前 I05 的自定义驱动只订阅树选择
+api-infra.html	148	多模板与头部增删	C03	馆内覆盖	MuseumList.cs:23 选择不同蓝图，支持头部增删、复用与读数	普通行和加高行按记录切换
+api-infra.html	154	全强调与空模板选择器	C03	部分	MuseumList.cs:23 设定固定的两模板选择器	旧馆能热换整批模板或把 selector 设为 null，对比填充和合同行为
+api-infra.html	170	包卸载、旧实例和旧模板句柄	C02,E03	馆内缺失	MuseumClones.cs 使用同一份已加载模板；E03 是打包专项	用副本别名实现卸载后旧实例存活、旧模板拒绝、新加载成功
+character.html	46	进度随按钮变化	I03	馆内覆盖	MuseumNumbers.cs 修改进度和显示文本	可复用 I03，角色皮肤可合并
+character.html	47	相同 600/1000 在不同下限下的填充率	I03	馆内缺失	I03.html:15 的所有数值控件下限均为 0	旧 Wiring:1269，min=0 与 min=500 对照 60%/20%，动态归零时两条同宽
+component-lab.html	45	注册类型与连接、逐个销毁、离页断连	C01,C02	工程验证	tests/consumer/managed/ComponentProbe.cs:20 有真实回调，MuseumClones.cs 删除普通行	馆里显示真实连接/断开数，销毁父时子也应断开
+component-lab.html	53	重复注册冲突	C01,E01	馆内缺失	E01.html 做编译诊断，没有运行时 RegisterComponent 重复冲突	该项也可归工程诊断
+component-lab.html	54	运行时样式注入 ::part	C01,S02	部分	C01.html:8 预声明 ::part，按钮切预声明 class	没有通过 StyleSheet.Add 添加后释放并比对不同实例
+component-lab.html	65	销毁包含组件的整棵虚拟列表	C02,C03	馆内缺失	MuseumList.cs 复用普通 ListItem，MuseumClones.cs 没有 typed 子组件	旧 Wiring:599，每个子组件都触发断连一次
+components/item-card.html	9	图标、名称、描述投影与 fallback	C01	馆内覆盖	C01.html 有命名/默认槽和独立实例，对照没有传值的第三份	槽位数可合并
+components/lifecycle-widget.html	9	具备外露 part 的 typed 组件连接/断开	C01,C02	部分	C01.html:8 覆盖静态 ::part，tests/consumer/managed/ComponentProbe.cs 单测生命周期	馆内的真实回调可与 component-lab 同一组观测
+components/nav-bar.html	4	游戏导航条	home,C01	合并场景	home.html/MuseumCatalog.cs 覆盖导航；C01 验组件	不需要再造游戏专用导航
+components/page-top.html	4	共用返回按钮、标题槽	C01	合并场景	C01.html 验 slot，各页返回已能操作	不为旧顶栏皮肤另建标本
+components/stat-bar.html	10	组件槽内的 typed 进度控件	C01,I03	部分	C01 插槽为普通子节点，I03 的进度条无组件包裹	可合到 character 的非零下限案例，一次验证组件中定位与写值
+components/widget-holder.html	7	父组件嵌 typed 子组件，处置父时断联	C01,C02	馆内缺失	MuseumClones.cs 删除普通行，未嵌套生命周期组件	和 component-lab 一起验，避免独立造页
+effects.html	25	宿主场景嵌入 UI	H01	馆内覆盖	MuseumStages.cs 真实 BindNativeScene，可安装、移除与重挂	旧 Unity 粒子资源不需保留
+effects.html	27	控制已挂载场景的播放/暂停	H01	部分	effects/section.tscn 是固定模型，H01 可切挂载	旧 Runner:220，可冻结和恢复场景内的运动，换成简单活动零件即可
+form.html	61	单行输入的变化、提交和长度	I02	部分	I02.html:22 支持原生 input、长度限制、手动数据读取	旧 Wiring:1299 订阅 ValueChanged 与 Submitted，I02 未显示提交次数
+form.html	62	掩码显示且值保留原文	I02	馆内缺失	I02.html 没有 -webkit-text-security 的样本	以 input type=text 验 disc/circle/square/none，读取原值长度
+form.html	64	只读字段和占位文字	I02	馆内覆盖	I02.html:22 有只读、可选择文本及 placeholder	旧 role=textbox 写法已换成原生元素
+form.html	69	下拉、多单选组	I04	馆内覆盖	I04.html、MuseumChoices.cs 有开关、按组选项及下拉提交	游戏职业和地区选项可合并
+form.html	93	可步进滑块	I03	馆内覆盖	I03.html、MuseumNumbers.cs 统计拖动变化与释放提交	重复三套属性条无需单列
+form.html	104	多行、选区与行内换行	I02	馆内覆盖	I02.html 使用原生 textarea，既有双端编辑验收	旧 role=textbox + aria-multiline 已替换
+home.html	52	导航首页与返回	home	合并场景	home.html 和 MuseumCatalog.cs 能按分类和关键词开馆	开始游戏和游戏皮肤留给 M3
+inventory.html	46	虚拟化长列表与行更新	C03	馆内覆盖	MuseumList.cs 有真实绑定、回收、稳定选中与修改操作	原物品格的皮肤可合并
+inventory.html	49	回收时更新图标、数量和耐久	C03,P02,I03	部分	C03 重绑文字与选中，P02 单独换 Image.Src	旧 Wiring:1341 同一复用项更换图标及进度；单独的三个页不能验本条的串数据
+lab.html	160	#1 主轴 justify 对齐和 grow	L02	部分	L02.html:23 有 space-evenly 和 grow	同一根轨道的 start/end/center/space-between 主轴对照未保留
+lab.html	168	#1 交叉轴及单项 grow	L02	馆内覆盖	L02.html:6 的交叉轴、align-self 与 flex 基础量可切	轨道尺寸清晰可比
+lab.html	173	#2 px、父宽比例、aspect-ratio	L01	馆内覆盖	L01.html:12 有 50% 与 2:1/3:1 可切	加了 min/max 边界
+lab.html	183	#3 padding 与各边 margin	L01	馆内覆盖	L01.html 展示 content/border box 和非对称 margin	可观察盒边和内容之间的距离
+lab.html	191	#4 边线、圆角和九宫格	P03,P04	馆内覆盖	P03 做四边描边，P04 有九宫源图和中心切换	九宫格用 M2 新写法，dotted/double 已移出
+lab.html	201	#5 实色、cover/contain、渐变、渐变字	P01,P02,T04	馆内覆盖	P02 对比位图填充，P01 和 T04 分别验渐变和字形裁切	旧渐变字动态背景位置归 #7 收紧
+lab.html	213	#6 字体、字距、白空格与溢出	T01,T02	馆内覆盖	T01.html:11 可以切字重和字距，T02 有换行/省略基线	无需照搬旧字体
+lab.html	224	#7 发光、投影、描边、渐变字	T04	馆内覆盖	T04.html:8–17 有单项和叠加，含两类文字裁剪	观察文字边缘、字孔与留白
+lab.html	229	#7 流光渐变字的 background-position 关键帧	T04	不在围栏	T04 支持静态渐变文字，当前 CSS 围栏没有 background-position	旧 lab.html:42–43 以不在围栏的属性尝试移动渐变，不作为必须复刻样本
+lab.html	234	#8 变换、群组透明度和基准滤镜	A01,A04,P03	馆内覆盖	A01 的位移、旋转、缩放可切，A04 整组灰度/亮度和透明性可见	旧示意方块无需复刻
+lab.html	241	#8 hue-rotate	A04	馆内缺失	A04.html 只实际写 grayscale/brightness	旧 hue 色片可恢复，当前另支持 contrast/saturate/invert/sepia
+lab.html	248	#9 overflow:scroll/auto/hidden 的滚动行为	L05	馆内覆盖	L05.html:8/28 能滚与固定的轴有对照	若要验 auto 和 scroll 的滚条区别，可让内容在短/长间切换
+lab.html	258	#10 命名 slot 与兜底	C01	馆内覆盖	C01.html 对照两份自定义和一份完全默认	与 item-card 模板合并
+lab.html	267	#11 多层内、外硬影	P03	馆内覆盖	P03.html:12 同时用两层 outer 与一层 inset	描边与阴影能分辨
+lab.html	270	#11 软阴影和正负 spread	P03	馆内缺失	P03 的三层均为 blur=0，没有 spread	比较小/大 blur 与负/正 spread 的可见边缘
+lab.html	282	#11 软阴影被圆角祖先裁剪	P03,P05	馆内缺失	P05 无带阴影子项，P03 无圆角裁剪祖先	柔边应在圆角外消失，裁剪边内仍保留模糊
+lab.html	291	#12 线性渐变停点、透明背景	P01,T04	馆内覆盖	P01 三停点含透明过渡，T04 有相邻同位置停点	新馆也能验透明像素的中间色
+lab.html	301	#12 任意斜向渐变	P01	馆内缺失	P01 只有横、竖方向，T04 的渐变也是 90deg	旧 137deg 适合用非方图观察起止位置
+lab.html	308	#12 具名半径、显式非圆椭圆和离心位置	P01	部分	P01.html 的圆心可左右移动	缺 closest/farthest、长短轴不等、显式像素半径对比
+lab.html	321	#14 重叠顺序	L03	馆内覆盖	L03 通过同一点绘制和事件目标验证 z-index	比静态图块更易验
+lab.html	331	#15 长按取消释放点击	I06	馆内缺失	MuseumGestures.cs:23 只累计 held 并染色，preview/pages/I06.js 在未拖动时仍计 click	旧 Wiring:1028 是 CancelClick(touchId)，应与普通点击独立读数
+lab.html	339	#15 捕获后拖出仍收移动/释放	I06	部分	MuseumGestures.cs:20 会 SetPointerCapture，松开记数	未在移动中显示捕获源对应的坐标/次数
+lab.html	345	#15 不定态条与确定进度	I03	馆内覆盖	I03 可在确定比例和持续往返色条间切换	不需要单独加载页
+lab.html	353	#16 分段 timing 和超调曲线	A03	馆内覆盖	A03.html 把各曲线停在指定时间点，同时可读回弹轨	step-start/step-end 的独立端点另见 m2-animation 第 8 节
+lab.html	368	#16 中心和边角旋转原点	A01	部分	A01.html:16 唯一显式原点是 center center	缺 left top 锚点不动与同样角度绕中心的并列
+lab.html	373	#16 百分比位移随自身盒重算	A01	馆内覆盖	A01.html:9–14 改宽后静态、class、关键帧均有中线	已有实际游戏居中定位样本
+lab.html	382	#16 程序化 tween 往返与完成回调	A02	馆内缺失	A02 只有 CSS transition	旧 Wiring:1050 repeat/yoyo 并 OnComplete，可并入 layout-anim
+lab.html	393	#17 模板实例独立值、事件和切类	C02	馆内覆盖	MuseumClones.cs 每个实例独立编号、点击和选择；可移除	观察顺序和剩余节点
+lab.html	394	#17 动态实例与 nth-child / hover 重算	C02,S02	部分	C02 可删第一行，S02 的 nth-child 只作用于固定按钮	增加/删除头部后与新奇偶顺序联动，悬停重用的节点
+lab.html	410	#18 五种白空格与 CJK/英文断词	T02	馆内覆盖	T02.html:8–21 有 normal/nowrap/pre/pre-line/pre-wrap 和断词切换	实体文本可观察行形
+lab.html	437	#18 行首不得出现句号、逗号、闭括号	T02	馆内缺失	T02.html:29 的 CJK 软折行样本没有标点	设宽度使朴素断行正好把句号/闭括号留在下一行首
+lab.html	457	#18 保留空格和原有换行，但 text-wrap:nowrap	T02	部分	T02 分开写 pre-wrap 及切换 text-wrap，没放在同一行	用源码双空格和硬换行验两种属性组合
+lab.html	465	#19 行内链接、嵌套字与点击空白	T03	馆内覆盖	T03.html 让相邻两个 href 随段落折行，文字可带嵌套 span	可读实际目标，避免只验整盒
+lab.html	474	#20 自动手形、禁用箭头、default/pointer/none	I01	馆内缺失	I01.html:8 显式给按钮 cursor:pointer，缺可区分的相邻区域	旧文本子项、disabled、普通 div、强制箭头、隐藏区域须在鼠标平台看
+lab.html	490	#21 可拖、禁用和运行时开关	I06	部分	I06.html:19 有 draggable=true，MuseumGestures.cs 仅捕获并计开始/结束	旧 Wiring:1135/1149 随 DragMove 坐标移动、切 Draggable，固定块作对照
+lab.html	518	#22 手动确认和自动激活标签	I05	馆内覆盖	I05.html 两组标签均有 disabled 对照，另有焦点/选择读数	键盘操作可以复现
+lab.html	549	#23 长按 Backspace 自动重复	I02,I06	部分	I02 有编辑，I06 给按下/松开事件计数	旧长串回填、长按连删和松开停删的单一判据没有收录
+layout-anim.html	56	0 到固定高度的折叠面板	A02	馆内缺失	A02.html:7 只给 width/background-color/transform 做过渡	展开全过程检查兄弟位置和终点高度，半程可折返
+layout-anim.html	74	关键帧循环改变布局宽度	A02,A03	部分	A02 给宽度做 transition，A03 的循环使用 transform	需观察影响布局位置的 width keyframes 充满再归零
+layout-anim.html	82	flex-grow 侧栏与主栏互让	A02,L02	馆内缺失	A02 没有 flex-grow 关键属性；L02 切布局立即生效	同一时刻看两栏互补的宽度
+layout-anim.html	96	视口单位宽度过渡	A02,L04	部分	A02 用 px，L04 单独展示 vw	半途缩放视口或变换终点，验 50vw↔80vw
+layout-anim.html	107	阴影添层淡入与 inset 冲突跳变	A02,P03	馆内缺失	P03.html:12 固定多层阴影，无阴影过渡	分别检查补透明层的连续插值和内外不配对的离散切换
+layout-anim.html	116	TweenBuilder 改高度	A02	馆内缺失	A02 没有 Node.Tween 驱动，实际只切预声明状态	可与 CSS 折叠共用参照条，读取完成事件
+m2-animation.html	108	位移与透明度联合入场	A01,A04	部分	A01 关键帧仅做 translate，A04 改整组透明度	缺同一动画多通道的初值与终值
+m2-animation.html	114	往返缩放脉冲	A01,A03	部分	A01 的缩放固定，A03 有 alternate 的平移轨道	复用一条缩放轨即可，无需旧图
+m2-animation.html	120	无限匀速整周旋转	A01,A03	部分	A01 可切固定角度，A03 的无限回合不旋转	可并入原点实验，看角落是否绕支点转
+m2-animation.html	126	关键帧往返改变底色	A02,A03	部分	A02 有颜色 transition，A03 的关键帧未变底色	同一关键帧内颜色往返，与位移可合并
+m2-animation.html	132	nth-child 与 animation-delay 错峰入场	S02,A03	馆内缺失	S02 有静态 nth-child，A03 用负延时定位时刻	同一组卡依次开始；验正 delay 时的静止状态
+m2-animation.html	147	none/forwards/backwards/both 四种填充	A03	部分	A03.html:6–23 确有 both 和 none，支持跳至结束	缺正 delay 前与结束后两端的 forwards/backwards 比对
+m2-animation.html	159	动画方向	A03	馆内覆盖	A03.html 的 normal、reverse、alternate、alternate-reverse 可切	取第二圈可辨反向
+m2-animation.html	169	不同缓动的轨迹	A03	部分	A03 有线性、贝塞尔、step-end 与三种回弹轨	旧快照另有 step-start 与 step-end 的极端位置对照
+m2-animation.html	179	由 :hover 触发过渡	S02,A02	部分	S02 可悬停，A02 用按钮切类触发颜色与宽度过渡	可合并一个 hover 高亮淡变，无需新页面
+m2-animation.html	185	父 opacity 影响重叠子内容	A04	馆内覆盖	A04.html 以整组与重叠图层验证透明度	新用有色底板、插画和数字作为对照
+m2-animation.html	197	命名动画开始、键帧、标记与结束	A03	馆内覆盖	MuseumAnimation.cs:23 使用 Play/OnKey/OnHook/OnEnd	浏览器有对应事件基线
+m2-animation.html	207	同一播放句柄 Pause/Resume/Stop/seek	A03	馆内缺失	A03 用 CSS class 控制一组轨，播放命名事件另有按钮	旧 Wiring:249/255/261/268；在上一份 Play 返回值上置 Time 并继续或停止
+m2-animation.html	221	简写与八项动画长写等价	A03	部分	A03 同时使用简写及多项覆盖，未摆同名动画的长写和简写两条轨道	同一时刻两版同位置即可
+mail.html	41	复用列表行及多行回复	C03,I02	合并场景	MuseumList.cs 真实复用，I02.html 有原生 textarea	邮件动作仅场景编排，独立能力已有
+mini-hud.html	25	第二舞台按钮独占输入	H01	馆内覆盖	MuseumStages.cs 创建第二个舞台，stage-overlay.html 接受点击并计数	与 world 的遮挡探针合并
+runtime-css.html	58	临时添加规则、撤回单个句柄	S02,S03	馆内缺失	S02.html 仅预声明选择器，actions 切状态	同一目标变红，Dispose 后回落原色
+runtime-css.html	62	等特异性后添加覆盖、Clear 全清	S02	馆内缺失	S02 有静态层叠，没有运行时规则栈	先红后橙，撤后项回红，全清后回基线
+runtime-css.html	66	错误样式运行时被拒	E01,S02	部分	E01 做构建时诊断	当场 StyleSheet.Add 一条非法 CSS，记录诊断且已生效规则保持
+runtime-css.html	69	SetVar/RemoveVar 覆盖主题颜色	S03	馆内缺失	S03.html:6 通过预声明 class 切颜色，preview/pages/S03.js 亦然	对同组边框、文本写变量，移除后回到父级
+runtime-css.html	73	注入变量经过多级 var 引用	S03	部分	S03.html 验嵌套回退/循环，未动态注入链上的变量	检查被多个消费者引用的末级被改后是否都刷新
+runtime-css.html	76	SetVar(Length) 与边宽联动	S03	馆内缺失	S03 的实际样本只消费颜色	边宽从基线加粗，释放后回原宽
+runtime-css.html	77	SetVar(float) 与透明度联动	S03,A04	馆内缺失	A04 通过 CSS 类改变透明度	动态小数值和移除各须可观察
+runtime-css.html	80	SetVar(string) 与 fallback	S03	部分	S03 能看未定义变量的静态 fallback 色	写入字符串变红，移除后回原色
+runtime-css.html	95	行内自定义属性参与消费	S03,S02	部分	S03 声明变量在样式表，S02 有行内普通属性	行内 --var 与规则源同名变量的优先级可合入设值对照
+settings.html	55	多页签对应显示内容	I05	馆内覆盖	I05 两套 role=tablist + aria-controls 面板	设置页主题和标签名称可合并
+settings.html	69	数值框、滑块与刻度	I03	馆内覆盖	MuseumNumbers.cs 使变化、提交、上下界可观察	不复制音量或亮度项
+settings.html	88	分辨率下拉、开关、方案单选	I04	馆内覆盖	MuseumChoices.cs 与 I04 的禁用、选中、提交分支	I02 单独承担文本输入
+shape-mask.html	111	A 圆形图像和原矩形	P05	馆内覆盖	P05 圆与露出底层的方形角有直接点击判据	换头像皮肤无需复刻
+shape-mask.html	117	B 凸多边形裁切	P05	馆内覆盖	P05.html:10 使用菱形，另有条形多边形做嵌套裁边	六边和八边只是同一机制的变体
+shape-mask.html	125	C 实际形状内外命中	P05	馆内覆盖	P05.html:27 点击圆心、被裁边角记录不同按钮	可重复检查
+shape-mask.html	132	D 滚动圆角祖先内的头像	P05,L05	部分	P05 有多层静态圈/多边形，L05 另有滚动	移动滚动内容跨圆角，在多个位置点可见交域；shape 应在滚动子项
+shape-mask.html	154	E 旋转使裁剪局部坐标跟着旋转	P05,A01	馆内缺失	P05 移动 left，A01 独立旋转未被裁剪的按钮	选变换前后只属于一个形状的点，同时检查颜色和命中
+shape-mask.html	160	F 动态规则和变量换遮罩	P05,S03	馆内缺失	P05 的切换是预声明 class，没有 StyleSheet.Add/SetVar	与 S03 运行时样式同组
+shape-mask.html	167	G 圆角 overflow:hidden 独立命中	P05	部分	P05 有 clip-path 的角落命中，没有仅使用 border-radius 与 overflow 的点击对照	两种剪法分开才能发现圆角路径的命中回归
+shape-mask.html	174	H 非方容器的百分比半径	P05	馆内覆盖	P05.html:13 的 160×72 外框有 circle(40%)	非方形百分比按归一化对角线算
+shape-mask.html	174	H 偏心及圆心出框后的交集	P05	馆内缺失	P05 的 circle 都居中	在 20% 与 115% 间切中心，检查本体矩形裁边和选中
+shop.html	76	购买弹窗确认和取消	I07	合并场景	I07 检查真模态与非模态、背景按键和焦点返回	商品皮肤无需再做
+stress.html	25	500 个屏幕投影条与离页清理	E05	馆内覆盖	MuseumPerformance.cs:41 创建 500 项，报告分位数、资源和残留	可按同一工作负载复测
+stress.html	26	切换世界坐标跟随	E05,H02	部分	E05 固定压测，H02 单目标可移动	旧同一批资源开关跟随可测边际成本
+stress.html	27	隐藏半数/全显对照	E05	部分	E05 只有完整工作负载	受控切 250/500，比较可见数与耗时
+swipe.html	65	Instant/smooth 的程序翻页及回调	L05	馆内覆盖	MuseumScroll.cs 支持即时首页、平滑下一页，L05 记录结算次数	首末和正反可由手势重复
+swipe.html	78	手拖翻页和边界钳制	L05	馆内覆盖	L05.html:30 有滑动的横向 snap 区	试首末、短拖和快速甩动
+swipe.html	92	中心对齐及露相邻卡	L05	馆内覆盖	L05.html:17 的切片有 start/center/end 和空位	比旧两条相同方向的轨道更易定位
+texture-lab.html	30	隐藏最后一项引用后真正逐出	E02	工程验证	tests/consumer/resources.ps1:46 对 A/B/A 检查加载、逐出及驻留计数	E02.html 只切两张已有图片，没有现场计数；按最后引用和冷却逐出见下项
+texture-lab.html	31	冷却、按页独立计时和多组错峰	E02	馆内缺失	hosts/godot/dotnet/GodotSpriteResolver.cs:148 有按页登记和宽限期	错峰隐藏页面应逐次回收，旧手动刷新可换实时计数
+texture-lab.html	38	再显示时重载正确原图	E02	工程验证	tests/consumer/resources.ps1 跨构建重载同一个键并比较像素	馆内切预载图没有触发重新加载
+tree.html	62	树形选中、展开和键盘漫游	I05	馆内覆盖	I05 有一个分支、叶及相邻项，Museum.cs 记录选中事件	旧背包分类皮肤可合并
+tree.html	68	ExpandAll/CollapseAll 改多层	I05	馆内缺失	I05.html:20 树只有一层分支且无批操作	旧 Wiring:980/981；检查批量操作后展开数与深层可见性
+tree.html	91	深层分支与被折叠项的可见性	I05	部分	I05 的树是两级	三级以上会暴露焦点、选择、ARIA 层级与隐藏后处理问题
+world.html	34	目标运动时修改跟随条	H02,I03	部分	H02 有绑定对象与相机，I03 有进度值	旧 Runner:359 将变化值与活动锚点放同一件标记内
+world.html	36	三个锚定对象上临时上浮、淡出、回收	H02,A02,C02	馆内缺失	MuseumProjection.cs 维护一份常驻标记和一块名牌	旧 Runner:375–401 将 Follow、Tween、CallLater、Dispose 一起观测，可把飘字换成标识
+world.html	41	世界名牌与屏幕标记路线	H02	馆内覆盖	MuseumProjection.cs:28 同时 MountInWorld 与 FollowWorld	相机移动、出视口、镜后和销毁都有可操作入口
+world.html	41	遮挡墙与透视大小的区别	H02	部分	MuseumProjection.cs:12 固定正交相机且没有遮挡墙	旧 Runner:335，世界名牌随距离缩放/受墙遮挡，屏幕投影仍可见
+world.html	45	双舞台切换与输入独占	H01	馆内覆盖	MuseumStages.cs 创建第二舞台，接受输入可切换	具体 mini-HUD 皮肤可共用
+world.html	52	遮挡区底层探针	H01	馆内覆盖	stage-overlay.html 与 MuseumStages.cs 同屏独立报上、下层点击	两项计数可直接查是否穿透

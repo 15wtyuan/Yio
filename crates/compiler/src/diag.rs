@@ -12,7 +12,6 @@ pub mod code {
     pub const ATLAS_IMAGE_OVERFLOW: &str = "AtlasImageOverflow";
     pub const PACK_ERROR: &str = "PackError";
     pub const CONFIG_INVALID: &str = "ConfigInvalid";
-    pub const BORDER_BG_EXCLUSIVE: &str = "BorderBgExclusive";
     pub const PREVIEW_DATA_FILL_WITHOUT_SIM: &str = "PreviewDataFillWithoutSim";
 }
 

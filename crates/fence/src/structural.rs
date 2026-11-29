@@ -146,12 +146,58 @@ fn validate_aria_relations(
     all_ids: &HashSet<String>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
+    let role = |element: &crate::ir::IrElement| {
+        element
+            .attributes
+            .iter()
+            .any(|a| a.name == "role" && a.value == "dialog")
+    };
+    let dialog_ids: HashSet<&str> = tree
+        .all_element_ids()
+        .into_iter()
+        .filter_map(|id| tree.element(id))
+        .filter(|el| role(el))
+        .filter_map(|el| {
+            el.attributes
+                .iter()
+                .find(|attr| attr.name == "id")
+                .map(|attr| attr.value.as_str())
+        })
+        .collect();
     for id in tree.all_element_ids() {
         let el = match &tree.nodes[id.0].kind {
             IrNodeKind::Element(e) => e,
             _ => continue,
         };
         for attr in &el.attributes {
+            let reason = match attr.name.as_str() {
+                "aria-modal" if !role(el) || !matches!(attr.value.as_str(), "true" | "false") => {
+                    Some("aria-modal requires role=dialog and a true or false value")
+                }
+                "data-open-dialog"
+                    if el.tag != "button" || !dialog_ids.contains(attr.value.as_str()) =>
+                {
+                    Some("data-open-dialog must name one dialog ID on a button")
+                }
+                "data-close-dialog"
+                    if el.tag != "button"
+                        || !std::iter::successors(tree.nodes[id.0].parent, |p| {
+                            tree.nodes[p.0].parent
+                        })
+                        .any(|p| tree.element(p).is_some_and(role)) =>
+                {
+                    Some("data-close-dialog requires a button inside a dialog")
+                }
+                _ => None,
+            };
+            if let Some(reason) = reason {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::InvalidAriaRelation,
+                    format!("{reason}: {}", attr.value),
+                    loc(file, attr.span.start, line_map),
+                ));
+                continue;
+            }
             if !ARIA_IDREF_ATTRS.contains(&attr.name.as_str()) {
                 continue;
             }

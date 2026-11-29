@@ -111,17 +111,11 @@ pub extern "C" fn yio_stage_set_control_checked(
             Some(s) => s,
             None => return -1,
         };
-        let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
-            return -1;
-        };
-        let new_state = match state {
-            ControlState::Toggle { .. } => ControlState::Toggle { checked },
-            ControlState::Radio { name, .. } => ControlState::Radio { checked, name },
-            _ => return -1,
-        };
-        scene.controls.ensure(id, new_state);
-        0
+        if yio_core::scene::control::set_checked(scene, NodeId(node_id), checked).is_some() {
+            0
+        } else {
+            -1
+        }
     })
 }
 
@@ -406,13 +400,14 @@ fn renumber_edit_value(edit: &mut EditState, min: f32, max: f32, step: f32) {
     let Ok(v) = edit.value.parse::<f32>() else {
         return;
     };
-    let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
-    let quantized = if step > 0.0 {
-        ((v.clamp(lo, hi) - lo) / step).round() * step + lo
-    } else {
-        v.clamp(lo, hi)
+    let Some(value) = yio_core::scene::control::bounded_number(v, min, max, step) else {
+        return;
     };
-    edit.value = format_number(quantized.clamp(lo, hi));
+    if value == v {
+        return;
+    }
+    edit.value = value.to_string();
+    edit.composition = None;
     edit.cursor = edit.cursor.min(edit.value.len());
     edit.anchor = edit.anchor.min(edit.value.len());
 }
@@ -762,10 +757,9 @@ pub extern "C" fn yio_stage_set_tablist_selected_index(
         let Some(scene) = sh.stage.scene.as_mut() else {
             return -1;
         };
-        if let Some(ControlState::TabList { selected_index, .. }) =
-            scene.controls.get_mut(NodeId(node_id))
+        if yio_core::scene::control::set_tab_selection(scene, NodeId(node_id), index as usize)
+            .is_some()
         {
-            *selected_index = index as usize;
             0
         } else {
             -1
@@ -866,20 +860,6 @@ pub extern "C" fn yio_stage_set_number_value(h: *mut StageHandle, node_id: u64, 
         }
         0
     })
-}
-
-fn format_number(v: f32) -> String {
-    if v.fract() == 0.0 && v.is_finite() {
-        format!("{:.0}", v)
-    } else {
-        let s = format!("{:.6}", v);
-        let trimmed = s.trim_end_matches('0').trim_end_matches('.');
-        if trimmed.is_empty() {
-            "0".to_string()
-        } else {
-            trimmed.to_string()
-        }
-    }
 }
 
 /// 手动激活写入 1，自动激活写入 0。

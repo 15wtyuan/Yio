@@ -9,4 +9,8 @@ item-card {display:flex}
 <div class="cards"><div class="row">
 <item-card id="first" class="hot"><img slot="icon" id="icon-a" src="icons/a.png" style="width:12px;height:12px"><span id="name-a">Map</span></item-card>
 <item-card id="second"><img slot="icon" id="icon-b" src="icons/b.png" style="width:12px;height:12px"><span id="name-b">Lamp</span></item-card>
-</div><item-card id="fallback"></item-card><div id="progress" role="progressbar" aria-valuenow="25" aria-valuemax="100"><div data-slot="fill" id="fill"></div></div></div>
+</div><div class="row"><item-card id="fallback"></item-card>
+<note-panel id="note" style="width:116px">
+<a id="map-link" href="open-map">Map</a><br><a id="bag-link" href="open-bag">Bag</a>
+<button id="note-action" slot="action">Go</button>
+</note-panel></div><div id="progress" role="progressbar" aria-valuenow="25" aria-valuemax="100"><div data-slot="fill" id="fill"></div></div></div>

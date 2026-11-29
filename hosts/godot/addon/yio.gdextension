@@ -5,3 +5,5 @@ compatibility_minimum = "4.6"
 [libraries]
 windows.x86_64 = "res://addons/yio/bin/yio_godot.dll"
 linux.x86_64 = "res://addons/yio/bin/libyio_godot.so"
+android.arm64 = "res://addons/yio/bin/android/arm64-v8a/libyio_godot.so"
+android.x86_64 = "res://addons/yio/bin/android/x86_64/libyio_godot.so"

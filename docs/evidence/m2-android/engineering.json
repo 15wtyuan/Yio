@@ -1,0 +1,121 @@
+{
+  "apkSha256": "cb9513fa7e0c08cc8135f7d7d078b50ce9aa854a7727050805cf61ef990160af",
+  "model": "Android SDK built for x86_64",
+  "emulator": true,
+  "api": "36",
+  "abi": "x86_64",
+  "viewport": [
+    960,
+    540
+  ],
+  "L04": {
+    "vw": {
+      "left": 50,
+      "width": 240,
+      "expected": 240.0
+    },
+    "vh": {
+      "left": 50,
+      "width": 135,
+      "expected": 135.0
+    },
+    "vmin": {
+      "left": 50,
+      "width": 135,
+      "expected": 135.0
+    }
+  },
+  "L05": {
+    "short": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    },
+    "long": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "E04": {
+    "before": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "9c75374a6ce3f5b8663ab535dad6c7f0def0d05e900afcd57a310bb4baf18958",
+      "marker": 1,
+      "backgroundCount": 1,
+      "resumeCount": 1,
+      "viewport": [
+        960,
+        540
+      ],
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ]
+    },
+    "resumed": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "9c75374a6ce3f5b8663ab535dad6c7f0def0d05e900afcd57a310bb4baf18958",
+      "marker": 1,
+      "backgroundCount": 2,
+      "resumeCount": 2,
+      "viewport": [
+        960,
+        540
+      ],
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ]
+    }
+  },
+  "E05": {
+    "before": 41,
+    "after": 41,
+    "remaining": 0,
+    "workloads": [
+      {
+        "Workload": "500-bars",
+        "P50": 16.572,
+        "P95": 18.454,
+        "P99": 20.043,
+        "nodes": 1041,
+        "world": 500,
+        "frames": 120
+      },
+      {
+        "Workload": "C03",
+        "P50": 16.88,
+        "P95": 22.598,
+        "P99": 31.694,
+        "nodes": 87,
+        "world": 0,
+        "frames": 120
+      },
+      {
+        "Workload": "A04",
+        "P50": 16.521,
+        "P95": 18.881,
+        "P99": 19.608,
+        "nodes": 63,
+        "world": 0,
+        "frames": 120
+      }
+    ]
+  }
+}

@@ -1,0 +1,2619 @@
+{
+  "specimen": "E01",
+  "cli_sha256": "5a76fa233bc0ad46ba2637fa444d7923e16e6ae5031d07fe97819a4b5ebe6896",
+  "accepted_package_sha256": "656311403c4c99ecd2fdc840eaf5d87ba5ba0fa34ccb7f3493e63344fd8b3016",
+  "cycle_diagnostics": [
+    {
+      "code": "FenceCustomPropCycle",
+      "column": 8,
+      "component": "main",
+      "file": "./main.html",
+      "help": null,
+      "line": 2,
+      "message": "custom property cycle var(--a) -> var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle",
+      "severity": "warning"
+    }
+  ],
+  "cases": [
+    {
+      "form": "structure",
+      "declaration": "unknown tag",
+      "observed": {
+        "check": {
+          "code": "FenceUnknownTag",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "<video> is not a recognized fence tag",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceUnknownTag",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "<video> is not a recognized fence tag",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "structure",
+      "declaration": "duplicate id",
+      "observed": {
+        "check": {
+          "code": "DuplicateId",
+          "column": 6,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "ID \"sample\" is defined more than once",
+          "severity": "error"
+        },
+        "build": {
+          "code": "DuplicateId",
+          "column": 6,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "ID \"sample\" is defined more than once",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "structure",
+      "declaration": "phrasing child",
+      "observed": {
+        "check": {
+          "code": "InvalidContentModel",
+          "column": 7,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "<div> cannot appear inside <span> (content model conflict)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "InvalidContentModel",
+          "column": 7,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "<div> cannot appear inside <span> (content model conflict)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "layout",
+      "declaration": "button without flex parent",
+      "observed": {
+        "check": {
+          "code": "FenceInlineElementInBlockContext",
+          "column": 6,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "inline element <button> is directly inside a block container — Yio renders it block-level (fills width + stacks vertically), which differs from the browser's inline behavior (shrink-to-fit + horizontal flow). Yio has no inline flow outside flex. Fix (pick one): (1) make the parent a flex container (add display:flex; add flex-wrap:wrap for multi-element rows); (2) set display:block on the element if you intentionally want it to fill width / behave as a block.",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceInlineElementInBlockContext",
+          "column": 6,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "inline element <button> is directly inside a block container — Yio renders it block-level (fills width + stacks vertically), which differs from the browser's inline behavior (shrink-to-fit + horizontal flow). Yio has no inline flow outside flex. Fix (pick one): (1) make the parent a flex container (add display:flex; add flex-wrap:wrap for multi-element rows); (2) set display:block on the element if you intentionally want it to fill width / behave as a block.",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "keyframe",
+      "declaration": "filter: grayscale(1)",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 32,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "@keyframes trace, filter: property is outside the keyframe channels",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 32,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "@keyframes trace, filter: property is outside the keyframe channels",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "keyframe",
+      "declaration": "border-radius: 4px",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 32,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "@keyframes trace, border-radius: property is outside the keyframe channels",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 32,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "@keyframes trace, border-radius: property is outside the keyframe channels",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "keyframe",
+      "declaration": "opacity: var(--alpha, .5)",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 32,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "@keyframes trace, opacity: variable endpoints cannot be resolved inside keyframes",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 32,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "@keyframes trace, opacity: variable endpoints cannot be resolved inside keyframes",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "dialog",
+      "declaration": "aria-modal",
+      "observed": {
+        "check": {
+          "code": "InvalidAriaRelation",
+          "column": 20,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "aria-modal requires role=dialog and a true or false value: maybe",
+          "severity": "error"
+        },
+        "build": {
+          "code": "InvalidAriaRelation",
+          "column": 20,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "aria-modal requires role=dialog and a true or false value: maybe",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "dialog",
+      "declaration": "data-open-dialog",
+      "observed": {
+        "check": {
+          "code": "InvalidAriaRelation",
+          "column": 9,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "data-open-dialog must name one dialog ID on a button: missing",
+          "severity": "error"
+        },
+        "build": {
+          "code": "InvalidAriaRelation",
+          "column": 9,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "data-open-dialog must name one dialog ID on a button: missing",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "dialog",
+      "declaration": "data-close-dialog",
+      "observed": {
+        "check": {
+          "code": "InvalidAriaRelation",
+          "column": 9,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "data-close-dialog requires a button inside a dialog: ",
+          "severity": "error"
+        },
+        "build": {
+          "code": "InvalidAriaRelation",
+          "column": 9,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "data-close-dialog requires a button inside a dialog: ",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "selector",
+      "declaration": ".a + .b",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \".a + .b\" in <style>: combinator \"+\" is outside the fence (only descendant \" \" and child \">\" combinators)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \".a + .b\" in <style>: combinator \"+\" is outside the fence (only descendant \" \" and child \">\" combinators)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "selector",
+      "declaration": ".a ~ .b",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \".a ~ .b\" in <style>: combinator \"~\" is outside the fence (only descendant \" \" and child \">\" combinators)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \".a ~ .b\" in <style>: combinator \"~\" is outside the fence (only descendant \" \" and child \">\" combinators)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "selector",
+      "declaration": "[class^=panel]",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \"[class^=panel]\" in <style>: attribute operator \"^=\" is outside the fence (only [attr] and [attr=\"value\"])",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \"[class^=panel]\" in <style>: attribute operator \"^=\" is outside the fence (only [attr] and [attr=\"value\"])",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "selector",
+      "declaration": ".a:checked",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \".a:checked\" in <style>: :checked requires a native checkable control; use [aria-checked=\"true\"] for Yio role controls",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 8,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported selector \".a:checked\" in <style>: :checked requires a native checkable control; use [aria-checked=\"true\"] for Yio role controls",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "clip",
+      "declaration": "scroll with shape",
+      "observed": {
+        "check": {
+          "code": "FenceClipPathScrollCombo",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "clip-path and overflow:scroll/auto can apply to this element together. Put the shape on a child or use overflow:hidden.",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceClipPathScrollCombo",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "clip-path and overflow:scroll/auto can apply to this element together. Put the shape on a child or use overflow:hidden.",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "clip",
+      "declaration": "five clippers",
+      "observed": {
+        "check": {
+          "code": "FenceClipChainTooDeep",
+          "column": 117,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceClipChainTooDeep",
+          "column": 117,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "clip",
+      "declaration": "17 polygon vertices",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"polygon(0% 0%,1% 1%,2% 2%,3% 3%,4% 4%,5% 5%,6% 6%,7% 7%,8% 8%,9% 9%,10% 10%,11% 11%,12% 12%,13% 13%,14% 14%,15% 15%,16% 16%)\" is not valid for CSS property \"clip-path\"                  (fence subset: none | circle(<length|%> [at <length|%> <length|%>]) |                  polygon(<x> <y>, ...) with 3..=16 points; ellipse()/inset()/                  closest-side/farthest-side/fill-rule are outside the fence)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"polygon(0% 0%,1% 1%,2% 2%,3% 3%,4% 4%,5% 5%,6% 6%,7% 7%,8% 8%,9% 9%,10% 10%,11% 11%,12% 12%,13% 13%,14% 14%,15% 15%,16% 16%)\" is not valid for CSS property \"clip-path\"                  (fence subset: none | circle(<length|%> [at <length|%> <length|%>]) |                  polygon(<x> <y>, ...) with 3..=16 points; ellipse()/inset()/                  closest-side/farthest-side/fill-rule are outside the fence)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "background-size: stretch",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "background-size: stretch",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "background-size: stretch",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "object-fit: scale-down",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"scale-down\" is not valid for CSS property \"object-fit\" (allowed: fill | contain | cover)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"scale-down\" is not valid for CSS property \"object-fit\" (allowed: fill | contain | cover)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "object-fit: scale-down",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"scale-down\" is not valid for CSS property \"object-fit\" (allowed: fill | contain | cover)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"scale-down\" is not valid for CSS property \"object-fit\" (allowed: fill | contain | cover)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "object-fit: scale-down",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"scale-down\" is not valid for CSS property \"object-fit\" (allowed: fill | contain | cover)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"scale-down\" is not valid for CSS property \"object-fit\" (allowed: fill | contain | cover)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "overflow-x: hidden auto",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"hidden auto\" is not valid for CSS property \"overflow-x\" (expected one keyword from visible | hidden | scroll | auto)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"hidden auto\" is not valid for CSS property \"overflow-x\" (expected one keyword from visible | hidden | scroll | auto)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "overflow-x: hidden auto",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"hidden auto\" is not valid for CSS property \"overflow-x\" (expected one keyword from visible | hidden | scroll | auto)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"hidden auto\" is not valid for CSS property \"overflow-x\" (expected one keyword from visible | hidden | scroll | auto)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "overflow-x: hidden auto",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"hidden auto\" is not valid for CSS property \"overflow-x\" (expected one keyword from visible | hidden | scroll | auto)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"hidden auto\" is not valid for CSS property \"overflow-x\" (expected one keyword from visible | hidden | scroll | auto)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "box-sizing: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"box-sizing\" (allowed: content-box | border-box)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"box-sizing\" (allowed: content-box | border-box)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "box-sizing: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"box-sizing\" (allowed: content-box | border-box)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"box-sizing\" (allowed: content-box | border-box)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "box-sizing: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"box-sizing\" (allowed: content-box | border-box)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"box-sizing\" (allowed: content-box | border-box)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "text-wrap: normal",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"normal\" is not valid for CSS property \"text-wrap\" (allowed: wrap | nowrap)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"normal\" is not valid for CSS property \"text-wrap\" (allowed: wrap | nowrap)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "text-wrap: normal",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"normal\" is not valid for CSS property \"text-wrap\" (allowed: wrap | nowrap)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"normal\" is not valid for CSS property \"text-wrap\" (allowed: wrap | nowrap)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "text-wrap: normal",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"normal\" is not valid for CSS property \"text-wrap\" (allowed: wrap | nowrap)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"normal\" is not valid for CSS property \"text-wrap\" (allowed: wrap | nowrap)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "text-overflow: fade",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"fade\" is not valid for CSS property \"text-overflow\" (allowed: clip | ellipsis)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"fade\" is not valid for CSS property \"text-overflow\" (allowed: clip | ellipsis)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "text-overflow: fade",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"fade\" is not valid for CSS property \"text-overflow\" (allowed: clip | ellipsis)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"fade\" is not valid for CSS property \"text-overflow\" (allowed: clip | ellipsis)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "text-overflow: fade",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"fade\" is not valid for CSS property \"text-overflow\" (allowed: clip | ellipsis)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"fade\" is not valid for CSS property \"text-overflow\" (allowed: clip | ellipsis)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "-webkit-text-stroke: 3 #ffffff",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "invalid -webkit-text-stroke: 3 #ffffff. Use a nonnegative px width (or zero) and a color.",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "invalid -webkit-text-stroke: 3 #ffffff. Use a nonnegative px width (or zero) and a color.",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "-webkit-text-stroke: 3 #ffffff",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "invalid -webkit-text-stroke: 3 #ffffff. Use a nonnegative px width (or zero) and a color.",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "invalid -webkit-text-stroke: 3 #ffffff. Use a nonnegative px width (or zero) and a color.",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "-webkit-text-stroke: 3 #ffffff",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "invalid -webkit-text-stroke: 3 #ffffff. Use a nonnegative px width (or zero) and a color.",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "invalid -webkit-text-stroke: 3 #ffffff. Use a nonnegative px width (or zero) and a color.",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "transition: margin-left 200ms",
+      "observed": {
+        "check": {
+          "code": "FenceTransitionUnsupportedProp",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "transition \"margin-left 200ms\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceTransitionUnsupportedProp",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "transition \"margin-left 200ms\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "transition: margin-left 200ms",
+      "observed": {
+        "check": {
+          "code": "FenceTransitionUnsupportedProp",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "transition \"margin-left 200ms\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceTransitionUnsupportedProp",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "transition \"margin-left 200ms\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "transition: margin-left 200ms",
+      "observed": {
+        "check": {
+          "code": "FenceTransitionUnsupportedProp",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "transition \"margin-left 200ms\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceTransitionUnsupportedProp",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Use the indicated element, role and required children in fence.md.",
+          "line": 2,
+          "message": "transition \"margin-left 200ms\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "background-clip: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "background-clip: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "background-clip: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "background-clip: content-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "background-clip: content-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "background-clip: content-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "-webkit-background-clip: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "-webkit-background-clip: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "-webkit-background-clip: padding-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"padding-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "-webkit-background-clip: content-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "-webkit-background-clip: content-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "-webkit-background-clip: content-box",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"content-box\" is not valid for CSS property \"-webkit-background-clip\" (allowed: border-box | text)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "resize: both",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"both\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"both\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "resize: both",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"both\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"both\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "resize: both",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"both\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"both\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "resize: vertical",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"vertical\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"vertical\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "resize: vertical",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"vertical\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"vertical\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "resize: vertical",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"vertical\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"vertical\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "resize: horizontal",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"horizontal\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"horizontal\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "resize: horizontal",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"horizontal\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"horizontal\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "resize: horizontal",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"horizontal\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"horizontal\" is not valid for CSS property \"resize\" (allowed: none)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-style: dotted",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"dotted\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"dotted\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-style: dotted",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"dotted\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"dotted\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-style: dotted",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"dotted\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"dotted\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-top: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-top: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-top: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-right: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-right: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-right: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-bottom: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-bottom: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-bottom: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-left: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-left: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-left: 4px dotted #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px dotted #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-style: double",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"double\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"double\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-style: double",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"double\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"double\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-style: double",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"double\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "value \"double\" is not valid for CSS property \"border-style\" (allowed: none | solid | dashed)",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-top: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-top: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-top: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-top: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-right: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-right: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-right: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-right: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-bottom: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-bottom: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-bottom: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-bottom: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "inline",
+      "declaration": "border-left: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "rule",
+      "declaration": "border-left: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 17,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "state",
+      "declaration": "border-left: 4px double #80b6a0",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 23,
+          "component": "main",
+          "file": "./main.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border-left: 4px double #80b6a0; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "stylesheet",
+      "declaration": "background-size: stretch",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 10,
+          "component": "main",
+          "file": "invalid.css",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 10,
+          "component": "main",
+          "file": "invalid.css",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+          "severity": "error"
+        }
+      }
+    },
+    {
+      "form": "component",
+      "declaration": "border: 2px double #ffffff",
+      "observed": {
+        "check": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "invalid-panel",
+          "file": "./components/invalid-panel.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 2px double #ffffff; use none, solid or dashed",
+          "severity": "error"
+        },
+        "build": {
+          "code": "FenceBadCssValue",
+          "column": 1,
+          "component": "invalid-panel",
+          "file": "./components/invalid-panel.html",
+          "help": "Replace the indicated declaration with a property and value in fence.md.",
+          "line": 2,
+          "message": "unsupported border style in border: 2px double #ffffff; use none, solid or dashed",
+          "severity": "error"
+        }
+      }
+    }
+  ]
+}

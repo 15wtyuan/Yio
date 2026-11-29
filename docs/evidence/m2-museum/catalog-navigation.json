@@ -1,0 +1,90 @@
+{
+  "museumSource": "5ccc9f046613fffbb83118839c413f0c24b03fd8",
+  "artifact": "Yio-Museum-0.2.0-7-android.apk",
+  "sha256": "7657a19724aa7067a0cf716ba4ebb0db7b827b4f9dd30a498bf7733e3e2fa108",
+  "bytes": 195064099,
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "uiPackageSha256": {
+    "museum": "c6b07ea29d484f01aaaf1ff2369ec61bab035ea2576ef210e23bce590ec85a85",
+    "swatch": "fc94dececb84b1a228fed3566670fafc5859ec9906ad01fcf9895c40823df093"
+  },
+  "categoryCounts": {
+    "S": 5,
+    "L": 9,
+    "P": 10,
+    "T": 5,
+    "I": 12,
+    "A": 9,
+    "C": 8,
+    "H": 4,
+    "E": 8
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "directEntries": 70,
+    "returnedToPriorScroll": 70,
+    "lowestEntryScroll": {
+      "out": 3445,
+      "back": 3445
+    },
+    "filterAfterReset": "S",
+    "searchAfterReset": "[attr=value]"
+  },
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "catalogMatchCounts": {
+      "all": "70 项",
+      "border-image-slice": "2 项",
+      "layoutWithQuery": "无匹配标本",
+      "paintingWithQuery": "2 项",
+      "returnedWithQuery": "2 项",
+      "engineering": "8 项",
+      "allAgain": "70 项"
+    },
+    "restoredFilter": "P",
+    "restoredSearch": "border-image-slice",
+    "s04ResetAndReturn": true,
+    "bottomOfDirectoryReturn": true
+  },
+  "sharedDesktop": {
+    "scenarios": 60,
+    "stepsPerPlatform": 555,
+    "observationsPerPlatform": 1234
+  },
+  "android": {
+    "package": {
+      "name": "org.yio.museum",
+      "versionName": "0.2.0",
+      "versionCode": 7,
+      "minSdk": 24,
+      "targetSdk": 36,
+      "debuggable": false
+    },
+    "androidRelease": "16",
+    "api": "36",
+    "abi": "x86_64",
+    "screen": [
+      960,
+      540
+    ],
+    "installedApkSha256": "7657a19724aa7067a0cf716ba4ebb0db7b827b4f9dd30a498bf7733e3e2fa108",
+    "emulator": "Android SDK built for x86_64",
+    "directEntries": 70,
+    "confirmedReturns": 70,
+    "logErrors": 0
+  },
+  "mumu": {
+    "model": "2201123C",
+    "android": "15",
+    "abi": "x86_64",
+    "installedApkSha256": "7657a19724aa7067a0cf716ba4ebb0db7b827b4f9dd30a498bf7733e3e2fa108",
+    "homeLabelInkMatch": {
+      "70 项": 0.943,
+      "S04": 1.0,
+      "属性选择器": 1.0
+    }
+  }
+}

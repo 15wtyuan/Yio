@@ -6,7 +6,8 @@ use crate::text::{
     rich::RichRun,
 };
 use taffy::prelude::*;
-use taffy::tree::{LayoutInput, LayoutOutput};
+use taffy::tree::{Baselines, LayoutInput, LayoutOutput, RunMode};
+use taffy::util::ResolveOrZero;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Content {
@@ -23,15 +24,44 @@ enum Content {
 pub(super) struct Paragraph {
     content: Content,
     family: Option<String>,
-    line_height: f32,
+    line_height: resolved::LineHeight,
     spacing: f32,
     align: TextAlign,
     wrap: WrapControl,
-    inset: f32,
+    center_vertically: bool,
+    ellipsis: Option<layout::Ellipsis>,
 }
 
 impl Paragraph {
-    fn fingerprint(&self, stack: &FontStack<'_>, width: Option<f32>) -> u64 {
+    fn cached_layout<'a>(
+        &self,
+        stack: &FontStack<'_>,
+        available: AvailableSpace,
+        cache: &'a mut TextMeasureCache,
+    ) -> &'a TextLayout {
+        let mut wrap = self.wrap;
+        let width = match available {
+            AvailableSpace::Definite(width) => Some(width.max(0.0)),
+            AvailableSpace::MaxContent => None,
+            AvailableSpace::MinContent => {
+                // Emergency break-word breaks do not contribute to CSS min-content.
+                wrap.overflow_wrap = resolved::OverflowWrap::Normal;
+                Some(0.0)
+            }
+        };
+        let hash = self.fingerprint(stack, width, wrap);
+        let entry = if width.is_some() {
+            &mut cache.constrained
+        } else {
+            &mut cache.intrinsic
+        };
+        if !matches!(entry, Some((old, _)) if *old == hash) {
+            *entry = Some((hash, self.measure(stack, width, wrap)));
+        }
+        &entry.as_ref().unwrap().1
+    }
+
+    fn fingerprint(&self, stack: &FontStack<'_>, width: Option<f32>, wrap: WrapControl) -> u64 {
         match &self.content {
             Content::Plain {
                 text,
@@ -48,7 +78,7 @@ impl Paragraph {
                     self.line_height,
                     self.spacing,
                     self.align,
-                    self.wrap,
+                    wrap,
                     *weight,
                     self.family.as_deref(),
                     *color,
@@ -61,14 +91,14 @@ impl Paragraph {
                 self.line_height,
                 self.spacing,
                 self.align,
-                self.wrap,
+                wrap,
                 self.family.as_deref(),
                 width,
             ),
         }
     }
 
-    fn measure(&self, stack: &FontStack<'_>, width: Option<f32>) -> TextLayout {
+    fn measure(&self, stack: &FontStack<'_>, width: Option<f32>, wrap: WrapControl) -> TextLayout {
         match &self.content {
             Content::Plain {
                 text,
@@ -81,7 +111,7 @@ impl Paragraph {
                 self.line_height,
                 self.spacing,
                 self.align,
-                self.wrap,
+                wrap,
                 width,
                 stack,
                 *color,
@@ -93,7 +123,7 @@ impl Paragraph {
                 self.line_height,
                 self.spacing,
                 self.align,
-                self.wrap,
+                wrap,
                 stack,
             ),
         }
@@ -185,28 +215,13 @@ pub(super) fn content(
             _ => return None,
         }
     };
-    let inset = [
-        css.padding.left,
-        css.padding.right,
-        css.border.left,
-        css.border.right,
-    ]
-    .iter()
-    .map(|length| {
-        let raw = length.into_raw();
-        if raw.tag() == taffy::style::CompactLength::LENGTH_TAG {
-            raw.value()
-        } else {
-            0.0
-        }
-    })
-    .sum();
     Some(Intrinsic::Text(Paragraph {
         content,
         wrap,
-        inset,
+        center_vertically: node.kind == NodeKind::TextField,
         family: style.font_family.clone(),
-        line_height: style.effective_line_height(),
+        ellipsis: layout::Ellipsis::from_style(style),
+        line_height: style.text_line_height(),
         spacing: style.letter_spacing,
         align: style.text_align,
     }))
@@ -216,7 +231,6 @@ pub(super) struct Measurements {
     pub layouts: Vec<Option<TextLayout>>,
     pub versions: Vec<u32>,
     pub memo: Vec<Option<TextMeasureCache>>,
-    measured: Vec<bool>,
 }
 
 impl Measurements {
@@ -232,7 +246,6 @@ impl Measurements {
             layouts,
             versions,
             memo,
-            measured: vec![false; count],
         }
     }
 
@@ -269,43 +282,67 @@ impl Measurements {
             }
             Some(Intrinsic::Text(text)) => {
                 let stack = fonts.stack_for(text.family.as_deref());
-                taffy::compute_leaf_layout(
+                let index = owner.index();
+                let memo = self.memo[index].get_or_insert_with(TextMeasureCache::default);
+                let metrics = |layout: &TextLayout| {
+                    (
+                        Baselines {
+                            first: layout.lines.first().map(|line| line.baseline),
+                            last: layout.lines.last().map(|line| line.baseline),
+                        },
+                        layout.text_height,
+                    )
+                };
+                let mut measured = (Baselines::NONE, 0.0);
+                let mut output = taffy::compute_leaf_layout(
                     input,
                     style,
                     |_, _| 0.0,
-                    |known, available| {
-                        let width = known
-                            .width
-                            .map(|w| (w - text.inset).max(0.0))
-                            .or(match available.width {
-                                AvailableSpace::Definite(w) => Some(w),
-                                _ => None,
-                            })
-                            .filter(|w| *w > f32::EPSILON);
-                        let index = owner.index();
-                        let hash = text.fingerprint(&stack, width);
-                        let memo = self.memo[index].get_or_insert_with(TextMeasureCache::default);
-                        let entry = if width.is_some() {
-                            &mut memo.constrained
-                        } else {
-                            &mut memo.intrinsic
-                        };
-                        if !matches!(entry, Some((old, _)) if *old == hash) {
-                            *entry = Some((hash, text.measure(&stack, width)));
-                        }
-                        let layout = &entry.as_ref().unwrap().1;
-                        // Taffy can probe multiple widths. Painting needs the final constrained measurement.
-                        if !self.measured[index] || known.width.is_some() {
-                            self.layouts[index] = Some(layout.clone());
-                            self.versions[index] += 1;
-                        }
-                        self.measured[index] = true;
+                    |_, available| {
+                        let layout = text.cached_layout(&stack, available.width, memo);
+                        measured = metrics(layout);
                         Size {
                             width: layout.text_width,
                             height: layout.text_height,
                         }
                     },
-                )
+                );
+                let padding = style
+                    .padding
+                    .resolve_or_zero(input.parent_size.width, |_, _| 0.);
+                let border = style
+                    .border
+                    .resolve_or_zero(input.parent_size.width, |_, _| 0.);
+                let inset = padding + border;
+                if input.run_mode == RunMode::PerformLayout {
+                    // Taffy may offer a shrink-to-fit paragraph its parent's entire width when probing.
+                    let gutter = if style.overflow.y == taffy::Overflow::Scroll {
+                        style.scrollbar_width
+                    } else {
+                        0.
+                    };
+                    let width = (output.size.width - inset.horizontal_axis_sum() - gutter).max(0.);
+                    let layout = text.cached_layout(&stack, AvailableSpace::Definite(width), memo);
+                    measured = metrics(layout);
+                    let painted = self.layouts[index].insert(layout.clone());
+                    if let Some(marker) = text.ellipsis {
+                        marker.paint(painted, &stack, width);
+                    }
+                    self.versions[index] += 1;
+                }
+                let (baselines, text_height) = measured;
+                let offset = if text.center_vertically {
+                    inset.top
+                        + ((output.size.height - inset.vertical_axis_sum() - text_height) * 0.5)
+                            .max(0.0)
+                } else {
+                    inset.top
+                };
+                output.baselines = Baselines {
+                    first: baselines.first.map(|y| y + offset),
+                    last: baselines.last.map(|y| y + offset),
+                };
+                output
             }
             None => taffy::compute_leaf_layout(input, style, |_, _| 0.0, |_, _| Size::ZERO),
         }

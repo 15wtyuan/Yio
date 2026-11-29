@@ -1,0 +1,23 @@
+[
+  {"checks":[{"id":"mask","ink":{}},{"id":"memo","at":[47,18],"color":"a34329"},{"id":"line-reading","text":"none　原文 HHHH　变化 0　提交 0"}]},
+  {"click":"change-mask","checks":[{"id":"mask","ink":{"different":0}},{"id":"line-reading","text":"disc　原文 HHHH　变化 0　提交 0"}]},
+  {"click":"change-mask","checks":[{"id":"mask","ink":{"different":1}},{"id":"line-reading","text":"circle　原文 HHHH　变化 0　提交 0"}]},
+  {"click":"change-mask","checks":[{"id":"mask","ink":{"different":2}},{"id":"line-reading","text":"square　原文 HHHH　变化 0　提交 0"}]},
+  {"click":"change-mask","checks":[{"id":"mask","ink":{"different":3}}]},
+  {"click":"select-middle","checks":[{"id":"mask","focus":"mask","at":[29,19],"color":"ffec75"},{"id":"mask","at":[32,18],"color":"803644"}]},
+  {"text_input":"A","checks":[{"id":"line-reading","text":"none　原文 HAH　变化 1　提交 0"}]},
+  {"key":["Enter",true],"checks":[{"id":"last-submit","text":"已提交 HAH"},{"id":"line-reading","text":"none　原文 HAH　变化 1　提交 1"}]},
+  {"key":["Enter",false],"checks":[]},
+  {"click":"memo","text_input":"😀","checks":[{"id":"memo-reading","text":"多行长度 2　换行 0"}]},
+  {"key":["Enter",true],"checks":[{"id":"memo-reading","text":"多行长度 3　换行 1"},{"id":"line-reading","text":"none　原文 HAH　变化 1　提交 1"}]},
+  {"key":["Enter",false],"text_input":"X","checks":[{"id":"memo-reading","text":"多行长度 3　换行 1"}]},
+  {"click":"readonly-note","text_input":"X","checks":[{"id":"readonly-note","focus":"readonly-note"}]},
+  {"tap":["disabled-note",15,15],"text_input":"X","checks":[]},
+  {"tap":["disabled-line",15,15],"text_input":"X","checks":[]},
+  {"click":"inspect-editors","checks":[{"id":"locks-reading","text":"只读 / 禁用 / 禁用"}]},
+  {"click":"restore-line","checks":[{"id":"line-reading","text":"none　原文 12345678　变化 2　提交 1"}]},
+  {"key":["Backspace",true],"checks":[{"id":"line-reading","text":"none　原文 1234567　变化 3　提交 1"}]},
+  {"key":["Backspace",true],"checks":[{"id":"line-reading","text":"none　原文 123456　变化 4　提交 1"}]},
+  {"key":["Backspace",true],"checks":[{"id":"line-reading","text":"none　原文 12345　变化 5　提交 1"}]},
+  {"key":["Backspace",false],"wait_ms":320,"checks":[{"id":"line-reading","text":"none　原文 12345　变化 5　提交 1"}]}
+]

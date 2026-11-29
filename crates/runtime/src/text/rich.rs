@@ -83,7 +83,7 @@ pub struct RichRun {
     pub kind: RichKind,
     pub color: [f32; 4],
     pub font_id: u32,
-    pub size_px: u16,
+    pub size_px: f32,
     pub weight: RichWeight,
     pub style: RichStyle,
     pub deco: RichDeco,
@@ -94,6 +94,7 @@ pub struct RichRun {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum RichKind {
+    Break,
     Text {
         text: String,
     },
@@ -117,7 +118,7 @@ impl RichRun {
             kind: RichKind::Text { text: text.into() },
             color,
             font_id,
-            size_px,
+            size_px: f32::from(size_px),
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -156,7 +157,7 @@ mod tests {
             kind: RichKind::Text { text: "hi".into() },
             color: [0., 0., 0., 1.],
             font_id: 0,
-            size_px: 14,
+            size_px: 14.0,
             weight: RichWeight::Normal,
             style: RichStyle::Normal,
             deco: RichDeco::default(),
@@ -171,10 +172,10 @@ mod tests {
         let r = RichRun::text("hello", [0.0, 0.0, 0.0, 1.0], 1, 14, NodeId(3));
         match &r.kind {
             RichKind::Text { text } => assert_eq!(text, "hello"),
-            RichKind::Image { .. } => panic!("expected Text"),
+            _ => panic!("expected Text"),
         }
         assert_eq!(r.font_id, 1);
-        assert_eq!(r.size_px, 14);
+        assert_eq!(r.size_px, 14.0);
         assert_eq!(r.weight, RichWeight::Normal);
         assert_eq!(r.source, NodeId(3));
     }

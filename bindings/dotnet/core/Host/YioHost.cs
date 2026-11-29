@@ -54,6 +54,8 @@ namespace Yio
             return Native.yio_stage_set_safe_area(_stage, scale, offX, offY, safeX, safeY, safeW, safeH) == 0;
         }
 
+        internal bool HasModalInput => _stage != null && Native.yio_stage_modal_scope(_stage, ulong.MaxValue) != ulong.MaxValue;
+
         internal IntPtr StagePtr => (IntPtr)_stage;
 
         /// <summary>只切换节点绘制行的可见性，布局和命中仍然有效。</summary>
@@ -71,6 +73,9 @@ namespace Yio
         }
 
         public YioBackend Backend => _backend;
+
+        internal int SetImageTexture(ulong node, ulong texture) =>
+            _stage == null ? -1 : Native.yio_stage_set_image_texture(_stage, node, texture);
 
         /// <summary>每个字体族和缺失字符的组合只报告一次。</summary>
         public event Action<string> MissingGlyphReport;

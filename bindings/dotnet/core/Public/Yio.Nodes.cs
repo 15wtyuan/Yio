@@ -370,6 +370,7 @@ namespace Yio
         {
             "div" => NodeKind.Container,
             "span" => NodeKind.TextElement,
+            "br" => NodeKind.LineBreak,
             "button" => NodeKind.Button,
             "img" => NodeKind.Image,
             "input" => NodeKind.TextField, // 无 type 的 input 按文本框匹配。
@@ -2051,6 +2052,18 @@ namespace Yio
     {
         internal Dropdown(UIContext ctx, ulong id) : base(ctx, id) { }
 
+        public bool IsOpen
+        {
+            get
+            {
+                ThrowIfDisposed();
+                byte open = 0;
+                if (Native.yio_stage_get_dropdown_open(Handle(), _id, &open) != 0)
+                    throw new InvalidOperationException($"get_dropdown_open failed (node {_id})");
+                return open != 0;
+            }
+        }
+
         public int SelectedIndex
         {
             get { ThrowIfDisposed(); return (int)GetDropdownSelectedIndex(); }
@@ -2493,7 +2506,9 @@ namespace Yio
                 if (_expandedChangedBacking == null)
                     _expandedChangedBacking = new Dictionary<Action<ExpandChangedEvent>, EventRegistration>();
                 if (_expandedChangedBacking.ContainsKey(value)) return;
-                var reg = On<ControlExpandChangedEvent>(e => value(new ExpandChangedEvent { _item = this, _expanded = e.Expanded }));
+                var reg = On<ControlExpandChangedEvent>(e => {
+                    if (e.Target == this) value(new ExpandChangedEvent { _item = this, _expanded = e.Expanded });
+                });
                 _expandedChangedBacking[value] = reg;
             }
             remove
@@ -2551,10 +2566,9 @@ namespace Yio
         {
             ThrowIfDisposed();
             if (durationSec <= 0f) { Value = target; return; }
-            float max = GetControlMax();
-            if (max <= 0f) max = 1f;
+            float min = GetControlMin(), max = GetControlMax();
             _animFrom = GetControlValue();
-            _animTarget = Math.Max(0f, Math.Min(target, max));
+            _animTarget = Math.Clamp(target, Math.Min(min, max), Math.Max(min, max));
             _animElapsed = 0f;
             _animDuration = durationSec;
             if (!_animating)
@@ -3083,8 +3097,20 @@ namespace Yio
             return rc == 1;
         }
         public void Toggle(string name) { _owner.ThrowIfDisposed(); if (Contains(name)) Remove(name); else Add(name); }
-        public void Set(string name, bool on) { _owner.ThrowIfDisposed(); if (on) Add(name); else Remove(name); }
-        public void Replace(string oldName, string newName) { _owner.ThrowIfDisposed(); Remove(oldName); Add(newName); }
+        public void Set(string name, bool on)
+        {
+            if (Contains(name) == on) return;
+            if (on) CallAdd(name); else CallRemove(name);
+        }
+        public void Replace(string oldName, string newName)
+        {
+            _owner.ThrowIfDisposed();
+            var stage = (StageHandle*)_owner._ctx._stage.ToPointer();
+            byte[] oldToken = Encoding.UTF8.GetBytes(oldName), newToken = Encoding.UTF8.GetBytes(newName);
+            fixed (byte* oldPtr = oldToken, newPtr = newToken)
+                if (Native.yio_stage_replace_class(stage, _owner._id, oldPtr, (nuint)oldToken.Length, newPtr, (nuint)newToken.Length) != 0)
+                    throw new InvalidOperationException($"replace_class failed for node {_owner._id}");
+        }
 
         void CallAdd(string name)
         {

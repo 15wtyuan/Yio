@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "design": { "w": 960, "h": 640 },
+  "match_mode": "fit-width",
+  "packages": [{ "name": "museum", "dirs": ["museum"] }, { "name": "swatch", "dirs": ["swatch"] }],
+  "atlases": [
+    { "name": "reference", "dirs": ["reference"], "max_size": 512, "padding": 2 },
+    { "name": "cache-samples", "dirs": ["cache-samples"], "standalone": true, "max_size": 32, "padding": 1 }
+  ],
+  "fonts": [
+    { "family": "Museum Sans", "file": "fonts/wqy-microhei.ttf", "default": true, "fallback": true },
+    { "family": "Museum Symbols", "file": "fonts/DejaVuSans.ttf", "fallback": true }
+  ]
+}

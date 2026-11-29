@@ -1,6 +1,7 @@
 //! 将排版好的场景转换为宿主绘制列表。
 
 pub mod batch;
+mod bitmap;
 pub mod border;
 pub mod dirty;
 pub mod gradient;
@@ -21,6 +22,10 @@ use taffy::style::LengthPercentage;
 const LOW_56_BITS: u64 = 0x00FF_FFFF_FFFF_FFFF;
 const FRONT_SHADOW_SYNTH_BYTE: u64 = 36;
 const BACK_SHADOW_SYNTH_BYTE: u64 = 44;
+const BORDER_IMAGE_SYNTH_BYTE: u64 = 48;
+const REPLACED_BACKGROUND: u64 = 49;
+const REPLACED_BORDER: u64 = 50;
+const BACKGROUND_GAPS: u64 = 51;
 
 fn front_shadow_id(primary: u64, idx: u32) -> u64 {
     (primary & LOW_56_BITS) | ((FRONT_SHADOW_SYNTH_BYTE + idx as u64) << 56)
@@ -49,19 +54,32 @@ pub(crate) fn font_atlas_path(page: usize) -> String {
     format!("yio://font-atlas/p{page}")
 }
 
-/// 文字渐变以整段文字的盒子为参照，在每个字形的四个角取样。
-fn gradient_glyph_colors(
-    g: &crate::render::gradient::GradientParams,
-    glyph_x: f32,
-    glyph_advance: f32,
-    glyph_top: f32,
-    glyph_bottom: f32,
-) -> [[f32; 4]; 4] {
-    let bl = crate::render::gradient::sample_gradient(g, glyph_x, glyph_bottom);
-    let br = crate::render::gradient::sample_gradient(g, glyph_x + glyph_advance, glyph_bottom);
-    let tr = crate::render::gradient::sample_gradient(g, glyph_x + glyph_advance, glyph_top);
-    let tl = crate::render::gradient::sample_gradient(g, glyph_x, glyph_top);
-    [bl, br, tr, tl]
+fn clipped_glyph_background(
+    style: &crate::style::resolved::ResolvedStyle,
+    rect: &Rect,
+) -> gradient::GradientParams {
+    if !style.background_clip_text {
+        return Default::default();
+    }
+    let solid = style.background_color.unwrap_or([0.0; 4]);
+    let Some(source) = &style.background_gradient else {
+        let mut result = gradient::GradientParams::default();
+        result.stop_count = 1;
+        result.stops[0][..4].copy_from_slice(&solid);
+        return result;
+    };
+    let mut result = gradient::resolve_gradient(source, rect.w, rect.h);
+    for stop in &mut result.stops[..result.stop_count as usize] {
+        let behind = solid[3] * (1.0 - stop[3]);
+        let alpha = stop[3] + behind;
+        if alpha > 0.0 {
+            for c in 0..3 {
+                stop[c] = (stop[c] * stop[3] + solid[c] * behind) / alpha;
+            }
+        }
+        stop[3] = alpha;
+    }
+    result
 }
 
 fn src_size(image_sizes: &ImageSizeTable, path: &str) -> (f32, f32) {
@@ -70,21 +88,6 @@ fn src_size(image_sizes: &ImageSizeTable, path: &str) -> (f32, f32) {
         .filter(|(w, h)| *w != 0 && *h != 0)
         .map(|&(w, h)| (w as f32, h as f32))
         .unwrap_or((64.0, 64.0))
-}
-
-/// 介于 0 和 1 之间的切片值表示源图边长的比例，其他值沿用像素单位。
-pub fn resolve_slice_percent(
-    s: &crate::style::resolved::SliceInsets,
-    src_w: f32,
-    src_h: f32,
-) -> crate::style::resolved::SliceInsets {
-    let r = |v: f32, src: f32| if v > 0.0 && v < 1.0 { v * src } else { v };
-    crate::style::resolved::SliceInsets {
-        top: r(s.top, src_h),
-        bottom: r(s.bottom, src_h),
-        left: r(s.left, src_w),
-        right: r(s.right, src_w),
-    }
 }
 
 /// 以裁剪盒左上角为原点。`radii` 为 None 表示直角。
@@ -114,6 +117,74 @@ pub struct FrameData {
     pub nodes: Vec<RenderNode>,
     pub clips: Vec<ClipEntry>,
     pub warnings: Vec<String>,
+    pub composite: CompositeFrame,
+}
+
+#[derive(Debug, Clone)]
+pub struct CompositeGroup {
+    pub id: u64,
+    pub parent: Option<u64>,
+    pub mount: u32,
+    pub sort: u32,
+    pub opacity: f32,
+    pub matrices: Vec<[f32; 20]>,
+    /// min-x, min-y, max-x, max-y in this mount's design coordinates.
+    pub bounds: [f32; 4],
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct CompositeFrame {
+    pub groups: Vec<CompositeGroup>,
+    pub owners: std::collections::HashMap<u64, u64>,
+}
+
+impl CompositeFrame {
+    fn finish(&mut self, rows: &[RenderNode]) {
+        if self.groups.is_empty() {
+            return;
+        }
+        let indices: std::collections::HashMap<_, _> = self
+            .groups
+            .iter()
+            .enumerate()
+            .map(|(i, g)| (g.id, i))
+            .collect();
+        for row in rows.iter().filter(|r| r.visible) {
+            let Some(id) = self.owners.get(&row.node_id) else {
+                continue;
+            };
+            let group = &mut self.groups[indices[id]];
+            group.sort = group.sort.min(row.sort_key);
+            let NodePayload::Mesh { verts, .. } = &row.payload;
+            let translated = crate::transform::is_pure_translation(&row.world_matrix);
+            for &[x, y] in verts {
+                let (x, y) = if translated {
+                    (x, y)
+                } else {
+                    crate::transform::apply_point(&row.world_matrix, x, y)
+                };
+                group.bounds[0] = group.bounds[0].min(x);
+                group.bounds[1] = group.bounds[1].min(y);
+                group.bounds[2] = group.bounds[2].max(x);
+                group.bounds[3] = group.bounds[3].max(y);
+            }
+        }
+        for i in (0..self.groups.len()).rev() {
+            let group = &self.groups[i];
+            let Some(parent) = group.parent else {
+                continue;
+            };
+            let (sort, bounds) = (group.sort, group.bounds);
+            let parent = &mut self.groups[indices[&parent]];
+            parent.sort = parent.sort.min(sort);
+            parent.bounds[0] = parent.bounds[0].min(bounds[0]);
+            parent.bounds[1] = parent.bounds[1].min(bounds[1]);
+            parent.bounds[2] = parent.bounds[2].max(bounds[2]);
+            parent.bounds[3] = parent.bounds[3].max(bounds[3]);
+        }
+        self.groups
+            .retain(|g| g.bounds[0] <= g.bounds[2] && g.bounds[1] <= g.bounds[3]);
+    }
 }
 
 fn thumb_render_node(node_id: u64, rect: Rect, sort_key: u32) -> RenderNode {
@@ -158,8 +229,6 @@ fn build_container_mesh(
     wm: [f32; 6],
     alpha: f32,
     color_tint: [f32; 4],
-    has_filter: bool,
-    color_matrix: [f32; 20],
     anim: Option<&crate::scene::node::NodeAnim>,
     image_sizes: &ImageSizeTable,
 ) -> RenderNode {
@@ -184,33 +253,8 @@ fn build_container_mesh(
     let (rw, rh) = (rect.w, rect.h);
     let radii = n.style.border_radius.as_corners(rw, rh);
     let all_zero = radii.iter().all(|&(rx, ry)| rx <= 0.0 || ry <= 0.0);
-    let has_slice = n.style.border_image_slice.is_some();
-    let use_gradient =
-        !has_image && !has_slice && !clip_text && n.style.background_gradient.is_some();
-    let draw_rect = if !use_gradient
-        && !has_slice
-        && matches!(
-            n.style.background_size,
-            crate::style::resolved::BackgroundSize::Contain
-        ) {
-        let s = (rect.w / src_w.max(1.0)).min(rect.h / src_h.max(1.0));
-        crate::scene::node::Rect {
-            x: rect.x,
-            y: rect.y,
-            w: src_w.max(1.0) * s,
-            h: src_h.max(1.0) * s,
-        }
-    } else {
-        *rect
-    };
-    // 圆角裁剪使用单张图片。只有直角盒才能沿选定的轴平铺。
-    let repeat = n.style.background_repeat;
-    let do_tile = has_image
-        && !has_slice
-        && !clip_text
-        && all_zero
-        && repeat != crate::style::resolved::BackgroundRepeat::NoRepeat
-        && (draw_rect.w < rect.w - 0.5 || draw_rect.h < rect.h - 0.5);
+    let use_gradient = !has_image && !clip_text && n.style.background_gradient.is_some();
+    let draw_rect = *rect;
     let grad_params = if use_gradient {
         let g = n
             .style
@@ -226,25 +270,15 @@ fn build_container_mesh(
         None
     };
     let analytic_fill = !has_image
-        && !has_slice
         && !use_gradient
-        && !has_filter
         && !all_zero
         && draw_rect.w > 0.0
         && draw_rect.h > 0.0
         && radii.iter().all(|r| *r == radii[0]);
     let mut background = if analytic_fill {
         mesh::rounded_fill(&draw_rect, color, radii[0])
-    } else if do_tile {
-        crate::render::mesh::tile_image(
-            rect,
-            draw_rect.w,
-            draw_rect.h,
-            repeat,
-            color,
-            [u_min[0], u_max[1]],
-            [u_max[0], u_min[1]],
-        )
+    } else if has_image && !clip_text {
+        bitmap::Background::new(*rect, &n.style, (src_w, src_h)).image(&radii, color)
     } else if grad_params.is_some() {
         // 渐变着色器把 UV 作为盒内的像素坐标。
         if all_zero {
@@ -259,103 +293,44 @@ fn build_container_mesh(
             )
         }
     } else {
-        match (has_slice, all_zero) {
-            (false, true) => crate::render::mesh::quad(
+        if all_zero {
+            mesh::quad(
                 &draw_rect,
                 color,
                 [u_min[0], u_max[1]],
                 [u_max[0], u_min[1]],
-            ),
-            (false, false) => crate::render::mesh::rounded_rect(
+            )
+        } else {
+            mesh::rounded_rect(
                 &draw_rect,
                 color,
                 &radii,
                 [u_min[0], u_max[1]],
                 [u_max[0], u_min[1]],
-            ),
-            (true, true) => {
-                let resolved_slice = resolve_slice_percent(
-                    n.style.border_image_slice.as_ref().unwrap(),
-                    src_w,
-                    src_h,
-                );
-                crate::render::mesh::nine_slice(
-                    rect,
-                    color,
-                    &resolved_slice,
-                    src_w,
-                    src_h,
-                    [u_min[0], u_max[1]],
-                    [u_max[0], u_min[1]],
-                )
-            }
-            (true, false) => {
-                let resolved_slice = resolve_slice_percent(
-                    n.style.border_image_slice.as_ref().unwrap(),
-                    src_w,
-                    src_h,
-                );
-                crate::render::mesh::nine_slice_rounded(
-                    rect,
-                    color,
-                    &resolved_slice,
-                    &radii,
-                    src_w,
-                    src_h,
-                    [u_min[0], u_max[1]],
-                    [u_max[0], u_min[1]],
-                )
-            }
+            )
         }
     };
-    if !analytic_fill && !all_zero && !has_image && !has_slice && !use_gradient && color[3] > 0.0 {
+    let rounded_solid = !all_zero && !has_image && !use_gradient;
+    if !analytic_fill && rounded_solid {
+        background.1.fill([0.; 2]);
         let count = background.0.len();
         let half_width = 0.5 * draw_rect.w.min(draw_rect.h).clamp(0.0, 1.0);
         mesh::feather_contour(&mut background, 1..count, |_| half_width);
     }
     let (mut v, mut uvc, mut col, mut idx) = background;
     // 纯色边框可以追加到背景网格。图片或渐变使用不同的着色方式，需要独立的绘制行。
-    if !has_image
-        && !use_gradient
-        && n.style.border_style != crate::style::resolved::BorderStyle::None
-    {
-        if let Some(border_col) = n.style.border_color {
-            let bw = &n.style.taffy_style.border;
-            let widths = crate::render::border::BorderWidths {
-                top: resolve_lp(bw.top),
-                right: resolve_lp(bw.right),
-                bottom: resolve_lp(bw.bottom),
-                left: resolve_lp(bw.left),
-            };
-            if widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0 || widths.left > 0.0 {
-                let mut br = crate::render::border::border_ring(rect, &radii, widths, border_col);
-                if !all_zero {
-                    border::soften_rounded_border(&mut br);
-                }
-                if !br.3.is_empty() {
-                    let base = v.len() as u32;
-                    v.extend_from_slice(&br.0);
-                    uvc.extend_from_slice(&br.1);
-                    col.extend_from_slice(&br.2);
-                    idx.extend(br.3.iter().map(|i| i + base));
-                }
-            }
-        }
+    if !has_image && !use_gradient && n.style.border_image_source.is_none() {
+        let ring = border::paint_border(rect, &n.style);
+        let base = v.len() as u32;
+        v.extend(ring.0);
+        uvc.extend(ring.1);
+        col.extend(ring.2);
+        idx.extend(ring.3.into_iter().map(|i| i + base));
     }
-    let program = if analytic_fill {
+    let program = if rounded_solid {
         ROUND_FILL_PROGRAM
     } else if use_gradient {
-        if has_filter {
-            7u32
-        } else {
-            6u32
-        }
-    } else if has_filter {
-        if has_image {
-            4u32
-        } else {
-            3u32
-        }
+        6u32
     } else if has_image {
         2u32
     } else {
@@ -384,7 +359,7 @@ fn build_container_mesh(
             indices: idx,
             image_path,
             program,
-            color_matrix,
+            color_matrix: [0.0; 20],
         },
     }
 }
@@ -434,7 +409,7 @@ pub fn build_render_nodes_cached(
     std::collections::HashMap<u64, (u64, u64)>,
     Vec<u32>,
 ) {
-    let plan = plan::PaintPlan::from_scene(scene);
+    let mut plan = plan::PaintPlan::from_scene(scene);
     let mut nodes = Vec::with_capacity(plan.main.len());
     let mut id_to_pos = std::collections::HashMap::with_capacity(plan.main.len());
     let mut ph_reuse = std::collections::HashMap::with_capacity(nodes.capacity());
@@ -464,6 +439,9 @@ pub fn build_render_nodes_cached(
                 let base = nodes.len();
                 for (i, rn) in entry.nodes.iter().enumerate() {
                     nodes.push(rn.clone());
+                    if let Some(group) = item.group {
+                        plan.composite.owners.insert(rn.node_id, group.0);
+                    }
                     if let Some(&ph) = entry.phs.get(i) {
                         ph_reuse.insert(rn.node_id, ph);
                     }
@@ -484,7 +462,7 @@ pub fn build_render_nodes_cached(
             &mut nodes,
             &mut id_to_pos,
             &mut back_pairs,
-            true,
+            None,
             alpha,
             visible,
         );
@@ -495,6 +473,11 @@ pub fn build_render_nodes_cached(
             }
         }
         let emitted = nodes[before..].to_vec();
+        if let Some(group) = item.group {
+            for row in &emitted {
+                plan.composite.owners.insert(row.node_id, group.0);
+            }
+        }
         let primary_idx = id_to_pos[&id] - before;
         let phs: Vec<u64> = emitted.iter().map(dirty::payload_hash).collect();
         for (rn, &ph) in emitted.iter().zip(phs.iter()) {
@@ -523,7 +506,7 @@ pub fn build_render_nodes_cached(
             first..first + entry.nodes.len()
         },
     );
-    batch::reorder_for_batching(scene, &mut nodes);
+    batch::reorder_for_groups(scene, &mut nodes, &plan.composite.owners);
     // A control's draw row is also its stable host handle.
     let control_ids = plan
         .main
@@ -531,10 +514,15 @@ pub fn build_render_nodes_cached(
         .filter(|&&id| dirty::control_row(scene.get(id).unwrap().kind))
         .map(|id| id.0)
         .collect();
-    let mut nodes = merge::merge_adjacent(&control_ids, nodes, |anchor, _, _| {
-        // Cached hashes describe individual rows, before their vertices were joined.
-        ph_reuse.remove(&anchor);
-    });
+    let mut nodes = merge::merge_in_groups(
+        &control_ids,
+        nodes,
+        &plan.composite.owners,
+        |anchor, _, _| {
+            // Cached hashes describe individual rows, before their vertices were joined.
+            ph_reuse.remove(&anchor);
+        },
+    );
     // 屏幕空间的裁剪平面无法随 3D 挂载容器移动，因此挂载行清除裁剪上下文。
     for rn in &mut nodes {
         if rn.mount_root_id != 0 {
@@ -550,26 +538,21 @@ pub fn build_render_nodes_cached(
         .collect();
     scrollbars.sort_by_key(|id| sort_keys[id.index()]);
     for id in scrollbars {
-        let node = scene.get(id).unwrap();
-        let state = scene.scroll.get(id).unwrap();
-        for (mode, content, viewport, flag, rect) in [
+        for (flag, rect) in [
             (
-                node.style.overflow_y,
-                state.content_size.1,
-                state.viewport_size.1,
                 crate::scroll::V_THUMB_FLAG,
                 crate::scroll::v_thumb_rect(scene, id),
             ),
             (
-                node.style.overflow_x,
-                state.content_size.0,
-                state.viewport_size.0,
                 crate::scroll::H_THUMB_FLAG,
                 crate::scroll::h_thumb_rect(scene, id),
             ),
         ] {
-            if let Some(rect) = rect.filter(|_| crate::scroll::effective(mode, content, viewport)) {
+            if let Some(rect) = rect {
                 let mut thumb = thumb_render_node(id.0 | flag, rect, next_key);
+                if let Some(group) = plan.item(id).unwrap().group {
+                    plan.composite.owners.insert(thumb.node_id, group.0);
+                }
                 thumb.visible = plan.item(id).unwrap().visible;
                 nodes.push(thumb);
                 next_key += 1;
@@ -595,13 +578,16 @@ pub fn build_render_nodes_cached(
                 &mut nodes,
                 &mut positions,
                 &mut Vec::new(),
-                true,
+                None,
                 item.opacity,
                 item.visible,
             );
             let span = start..nodes.len();
             sort_keys[id.index()] = next_key;
             for row in &mut nodes[span.clone()] {
+                if let Some(group) = item.group {
+                    plan.composite.owners.insert(row.node_id, group.0);
+                }
                 row.sort_key = next_key;
                 next_key += 1;
             }
@@ -625,9 +611,15 @@ pub fn build_render_nodes_cached(
             }
         }
     }
+    plan.composite.finish(&nodes);
     let mut new_hashes = std::collections::HashMap::with_capacity(nodes.len());
     for rn in &mut nodes {
-        let hh = crate::render::dirty::header_hash(rn);
+        let hh = crate::render::dirty::header_hash(rn)
+            ^ plan
+                .composite
+                .owners
+                .get(&rn.node_id)
+                .map_or(0, |id| id.wrapping_add(1).rotate_left(23));
         let ph = ph_reuse
             .get(&rn.node_id)
             .copied()
@@ -651,6 +643,7 @@ pub fn build_render_nodes_cached(
             nodes,
             clips,
             warnings: clip_warns,
+            composite: plan.composite,
         },
         new_hashes,
         sort_keys,
@@ -713,7 +706,12 @@ pub(crate) fn bake_content_offset(
     off_x: f32,
     off_y: f32,
 ) {
+    for image in &mut layout.images {
+        image.x += off_x;
+        image.y += off_y;
+    }
     for line in &mut layout.lines {
+        line.x += off_x;
         line.y += off_y;
         line.baseline += off_y;
         for run in &mut line.runs {
@@ -726,6 +724,7 @@ pub(crate) fn bake_content_offset(
 }
 
 struct TextMeshes {
+    glyph_background: gradient::GradientParams,
     base: Vec<(u32, Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>)>,
     effect: EffectBlock,
 }
@@ -769,25 +768,29 @@ pub(crate) fn pack_effects(effects: &[crate::text::font_effect::FontEffect]) -> 
     eb
 }
 
+struct SelectedText<'a> {
+    lines: &'a [(usize, usize)],
+    bytes: std::ops::Range<usize>,
+    color: [f32; 4],
+}
+
 /// 按字形图集页生成网格，同一段文字的所有页共享一组材质效果。
 fn build_text_mesh(
     layout: &crate::text::layout::TextLayout,
     atlas: &mut GlyphAtlas,
     fonts: &crate::text::layout::FontTable,
     rect: &crate::scene::node::Rect,
-    text_effects: &[crate::text::font_effect::FontEffect],
-    background_gradient: Option<&crate::style::resolved::Gradient>,
-    background_clip_text: bool,
+    style: &crate::style::resolved::ResolvedStyle,
+    selection: Option<SelectedText<'_>>,
 ) -> TextMeshes {
     use std::collections::BTreeMap;
-    let grad_params =
-        background_gradient.map(|g| crate::render::gradient::resolve_gradient(g, rect.w, rect.h));
-    let effect = pack_effects(text_effects);
+    let effect = pack_effects(&style.text_effects);
     // 字形度量从轮廓起算，图集位图还包含距离场的留白。
     let pad = crate::text::atlas::GLYPH_PAD as f32;
     let mut base_pages: BTreeMap<u32, (Vec<[f32; 2]>, Vec<[f32; 2]>, Vec<[f32; 4]>, Vec<u32>)> =
         BTreeMap::new();
-    for line in &layout.lines {
+    for (li, line) in layout.lines.iter().enumerate() {
+        let mut byte = selection.as_ref().map_or(0, |ink| ink.lines[li].0);
         for run in &line.runs {
             let italic_skew = if matches!(run.style, crate::text::rich::RichStyle::Italic) {
                 0.3
@@ -803,6 +806,19 @@ fn build_text_mesh(
             let mut run_x_start: Option<f32> = None;
             let mut run_w = 0.0f32;
             for g in &run.glyphs {
+                let color = if let Some(ink) = &selection {
+                    let selected = ink.bytes.contains(&byte);
+                    byte += char::from_u32(g.codepoint)
+                        .unwrap_or(char::REPLACEMENT_CHARACTER)
+                        .len_utf8();
+                    if selected {
+                        ink.color
+                    } else {
+                        run.color
+                    }
+                } else {
+                    run.color
+                };
                 if run_x_start.is_none() {
                     run_x_start = Some(g.x);
                 }
@@ -836,22 +852,7 @@ fn build_text_mesh(
                         p.1.push([r.u1, r.v1]);
                         p.1.push([r.u1, r.v0]);
                         p.1.push([r.u0, r.v0]);
-                        let quad_colors: [[f32; 4]; 4] = if background_clip_text {
-                            if let Some(p) = grad_params.as_ref() {
-                                let gx0 = g.x + g.bearing_x - pad_scaled;
-                                let gx1 = gx0 + r.px_w as f32 * scale;
-                                let gy0 = line.baseline - g.bearing_y - pad_scaled;
-                                let gy1 = gy0 + r.px_h as f32 * scale;
-                                gradient_glyph_colors(p, gx0, gx1 - gx0, gy0, gy1)
-                            } else {
-                                [run.color; 4]
-                            }
-                        } else {
-                            [run.color; 4]
-                        };
-                        for c in &quad_colors {
-                            p.2.push(*c);
-                        }
+                        p.2.extend([color; 4]);
                         p.3.extend_from_slice(&[
                             base,
                             base + 1,
@@ -863,7 +864,9 @@ fn build_text_mesh(
                     }
                 }
             }
-            if run.deco.lines.0 != 0 {
+            let underline = run.deco.lines.underline()
+                || style.text_decoration == crate::style::resolved::TextDecoration::Underline;
+            if underline || run.deco.lines.0 != 0 {
                 if let Some(x0) = run_x_start {
                     let solid = atlas.ensure_solid();
                     let face = fonts.font_by_id(run.font_id).face();
@@ -890,7 +893,7 @@ fn build_text_mesh(
                             .unwrap_or(run.font_size * 0.3);
                     let overline_y = line.y + deco_thick * 0.5;
                     let line_infos: [(f32, bool); 3] = [
-                        (underline_y, run.deco.lines.underline()),
+                        (underline_y, underline),
                         (strike_y, run.deco.lines.strike()),
                         (overline_y, run.deco.lines.overline()),
                     ];
@@ -978,7 +981,11 @@ fn build_text_mesh(
         .into_iter()
         .map(|(pg, (v, u, c, i))| (pg, v, u, c, i))
         .collect();
-    TextMeshes { base, effect }
+    TextMeshes {
+        base,
+        effect,
+        glyph_background: clipped_glyph_background(style, rect),
+    }
 }
 
 fn emit_deco_quad(
@@ -1060,7 +1067,11 @@ fn push_text_meshes(
     wm: [f32; 6],
     register_id_map: bool,
 ) {
-    let TextMeshes { base, effect } = meshes;
+    let TextMeshes {
+        base,
+        effect,
+        glyph_background,
+    } = meshes;
     if base.is_empty() {
         if register_id_map {
             id_to_pos.insert(n.id, nodes.len());
@@ -1084,7 +1095,7 @@ fn push_text_meshes(
             },
             effect,
             shadow_params: [0.0; 6],
-            gradient: crate::render::gradient::GradientParams::default(),
+            gradient: glyph_background,
             payload: NodePayload::Mesh {
                 verts: vec![],
                 uvs: vec![],
@@ -1123,7 +1134,7 @@ fn push_text_meshes(
             },
             effect,
             shadow_params: [0.0; 6],
-            gradient: crate::render::gradient::GradientParams::default(),
+            gradient: glyph_background,
             payload: NodePayload::Mesh {
                 verts: verts0.clone(),
                 uvs: uvs0.clone(),
@@ -1153,7 +1164,7 @@ fn push_text_meshes(
             reuse_key: 0,
             effect,
             shadow_params: [0.0; 6],
-            gradient: crate::render::gradient::GradientParams::default(),
+            gradient: glyph_background,
             payload: NodePayload::Mesh {
                 verts: verts.clone(),
                 uvs: uvs.clone(),
@@ -1188,7 +1199,15 @@ fn push_solid_quad(
     let colors = vec![color; 4];
     let indices = vec![0u32, 1, 2, 0, 2, 3];
     push_solid_mesh(
-        visible, nodes, node_id, parent_id, wm, alpha, reuse_key, verts, uvs, colors, indices,
+        visible,
+        nodes,
+        node_id,
+        parent_id,
+        wm,
+        alpha,
+        reuse_key,
+        (verts, uvs, colors, indices),
+        0,
     );
 }
 
@@ -1201,10 +1220,8 @@ fn push_solid_mesh(
     wm: [f32; 6],
     alpha: f32,
     reuse_key: u32,
-    verts: Vec<[f32; 2]>,
-    uvs: Vec<[f32; 2]>,
-    colors: Vec<[f32; 4]>,
-    indices: Vec<u32>,
+    (verts, uvs, colors, indices): mesh::Mesh,
+    program: u32,
 ) {
     nodes.push(RenderNode {
         mount_root_id: 0,
@@ -1228,7 +1245,7 @@ fn push_solid_mesh(
             colors,
             indices,
             image_path: None,
-            program: 0,
+            program,
             color_matrix: [0.0; 20],
         },
     });
@@ -1244,37 +1261,133 @@ fn render_one_node(
     nodes: &mut Vec<RenderNode>,
     id_to_pos: &mut std::collections::HashMap<NodeId, usize>,
     back_layer_pairs: &mut Vec<(u64, u64)>,
-    register_id_map: bool,
+    inline_box: Option<(Rect, crate::transform::Affine2)>,
     alpha: f32,
     visible: bool,
 ) {
     let anim = scene.anim.get(n.id);
-    let wm = scene
-        .world_transforms
-        .get(n.id.index())
-        .copied()
-        .unwrap_or(crate::transform::IDENTITY);
-    let rect = if crate::transform::is_pure_translation(&wm) {
-        crate::scene::node::Rect {
-            x: wm[4],
-            y: wm[5],
-            w: n.layout_rect.w,
-            h: n.layout_rect.h,
-        }
-    } else {
-        crate::scene::node::Rect {
-            x: 0.0,
-            y: 0.0,
-            w: n.layout_rect.w,
-            h: n.layout_rect.h,
-        }
-    };
+    let register_id_map = inline_box.is_none();
+    let (rect, wm) = inline_box.unwrap_or_else(|| {
+        let wm = scene
+            .world_transforms
+            .get(n.id.index())
+            .copied()
+            .unwrap_or(crate::transform::IDENTITY);
+        let (x, y) = if crate::transform::is_pure_translation(&wm) {
+            (wm[4], wm[5])
+        } else {
+            (0., 0.)
+        };
+        (
+            Rect {
+                x,
+                y,
+                w: n.layout_rect.w,
+                h: n.layout_rect.h,
+            },
+            wm,
+        )
+    });
     let rect = &rect;
-    let has_filter = n.style.color_filter.is_some();
-    let color_matrix = n.style.color_filter.unwrap_or([0.0; 20]);
     let node_id = n.id.0;
     let parent_id = n.parent.map(|p| p.0);
     let color_tint = anim.and_then(|a| a.text_color).unwrap_or(n.style.color);
+    if let Some(source) = &n.style.background_image {
+        if let Some(color) = anim
+            .and_then(|a| a.bg_color)
+            .or(n.style.background_color)
+            .filter(|c| c[3] > 0. && !n.style.background_clip_text)
+        {
+            let background =
+                bitmap::Background::new(*rect, &n.style, src_size(image_sizes, source));
+            let radii = n.style.border_radius.as_corners(rect.w, rect.h);
+            let (verts, uvs, colors, indices) = background.gaps(&radii, color);
+            if !indices.is_empty() {
+                push_solid_mesh(
+                    visible,
+                    nodes,
+                    tf_synth_id(node_id, BACKGROUND_GAPS),
+                    parent_id,
+                    wm,
+                    alpha,
+                    n.reuse_key,
+                    (verts, uvs, colors, indices),
+                    0,
+                );
+            }
+        }
+    }
+    if n.style.border_image_source.is_none()
+        && (n.style.background_image.is_some()
+            || (!n.style.background_clip_text && n.style.background_gradient.is_some()))
+    {
+        let (verts, uvs, colors, indices) = border::paint_border(rect, &n.style);
+        if !indices.is_empty() {
+            let layer = if n.kind == NodeKind::Image {
+                REPLACED_BORDER
+            } else {
+                BORDER_IMAGE_SYNTH_BYTE
+            };
+            push_solid_mesh(
+                visible,
+                nodes,
+                tf_synth_id(node_id, layer),
+                parent_id,
+                wm,
+                alpha,
+                n.reuse_key,
+                (verts, uvs, colors, indices),
+                ROUND_FILL_PROGRAM,
+            );
+        }
+    }
+    if let Some(source) = &n.style.border_image_source {
+        let bw = n.style.taffy_style.border;
+        let mut widths = [bw.top, bw.right, bw.bottom, bw.left].map(resolve_lp);
+        for (width, kind) in widths.iter_mut().zip(n.style.border_style) {
+            if kind == crate::style::resolved::BorderStyle::None {
+                *width = 0.;
+            }
+        }
+        let (w, h) = src_size(image_sizes, source);
+        let (verts, uvs, colors, indices) =
+            mesh::border_image(rect, widths, &n.style.border_image_slice, w, h);
+        if !indices.is_empty() {
+            nodes.push(RenderNode {
+                mount_root_id: 0,
+                node_id: tf_synth_id(
+                    node_id,
+                    if n.kind == NodeKind::Image {
+                        REPLACED_BORDER
+                    } else {
+                        BORDER_IMAGE_SYNTH_BYTE
+                    },
+                ),
+                parent_id,
+                visible,
+                alpha,
+                color_tint,
+                world_matrix: wm,
+                blend: BlendMode::Normal,
+                mask_context: MaskContext(0),
+                sort_key: 0,
+                change_level: ChangeLevel::Full,
+                reuse_key: n.reuse_key,
+                effect: EffectBlock::default(),
+                shadow_params: [0.0; 6],
+                gradient: Default::default(),
+                payload: NodePayload::Mesh {
+                    verts,
+                    uvs,
+                    colors,
+                    indices,
+                    image_path: Some(source.clone()),
+                    program: 0,
+                    color_matrix: [0.0; 20],
+                },
+            });
+        }
+    }
     let rn = match n.kind {
         // 这些控件靠自身背景显示，空的控件也需要绘制一行。
         k if k.is_container()
@@ -1299,8 +1412,6 @@ fn render_one_node(
                     wm,
                     alpha,
                     color_tint,
-                    has_filter,
-                    color_matrix,
                     anim,
                     image_sizes,
                 );
@@ -1329,25 +1440,49 @@ fn render_one_node(
                         crate::text::layout::measure_rich_text(
                             &runs,
                             Some(content_w),
-                            s.effective_line_height(),
+                            s.text_line_height(),
                             s.letter_spacing,
                             s.text_align,
                             s.wrap_control(),
                             &stack,
                         )
                     });
+                if let Some(marker) = crate::text::layout::Ellipsis::from_style(s) {
+                    marker.paint(&mut layout, &stack, content_w);
+                }
                 if off_left != 0.0 || off_top != 0.0 {
                     bake_content_offset(&mut layout, off_left, off_top);
                 }
-                let meshes = build_text_mesh(
-                    &layout,
-                    atlas,
-                    fonts,
-                    rect,
-                    &n.style.text_effects,
-                    n.style.background_gradient.as_ref(),
-                    n.style.background_clip_text,
-                );
+                for image in &layout.images {
+                    let Some(child) = scene.get(image.source) else {
+                        continue;
+                    };
+                    let placed = Rect {
+                        x: rect.x + image.x,
+                        y: rect.y + image.y,
+                        w: image.w,
+                        h: image.h,
+                    };
+                    let opacity = scene
+                        .anim
+                        .get(child.id)
+                        .and_then(|a| a.opacity)
+                        .unwrap_or(child.style.opacity);
+                    render_one_node(
+                        scene,
+                        child,
+                        fonts,
+                        image_sizes,
+                        atlas,
+                        nodes,
+                        id_to_pos,
+                        back_layer_pairs,
+                        Some((placed, wm)),
+                        alpha * opacity,
+                        visible && !child.render_hidden,
+                    );
+                }
+                let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style, None);
                 push_text_meshes(
                     visible,
                     nodes,
@@ -1377,7 +1512,7 @@ fn render_one_node(
                         alpha,
                         color_tint,
                         shadows,
-                        &n.style.border_radius,
+                        &n.style,
                     );
                 }
                 return;
@@ -1391,53 +1526,49 @@ fn render_one_node(
                 wm,
                 alpha,
                 color_tint,
-                has_filter,
-                color_matrix,
                 anim,
                 image_sizes,
             )
         }
         NodeKind::Image => {
             let src = scene.image_srcs.get(&n.id).cloned().unwrap_or_default();
-            let image_path = Some(src.clone());
-            let uv_min = [0.0, 0.0];
-            let uv_max = [1.0, 1.0];
-            let (src_w, src_h) = src_size(image_sizes, &src);
-            // 纹理依透明度覆盖元素底色。
+            let image_path = Some(crate::scene::dynamic::image_draw_path(
+                src.clone(),
+                n.image_texture,
+            ));
+            let content = bitmap::content_box(rect, &n.style);
             let bg_opt = anim.and_then(|a| a.bg_color).or(n.style.background_color);
-            let has_bg = bg_opt.map(|c| c[3] > 0.0).unwrap_or(false);
-            let vertex_color = if has_bg { bg_opt.unwrap() } else { [1.0; 4] };
-            let program = if has_filter {
-                if has_bg {
-                    4u32
-                } else {
-                    3u32
-                }
-            } else if has_bg {
-                2u32
-            } else {
-                0u32
-            };
-            let (v, uvc, col, idx) = match &n.style.border_image_slice {
-                Some(slice) => {
-                    let resolved = resolve_slice_percent(slice, src_w, src_h);
-                    crate::render::mesh::nine_slice(
-                        rect,
-                        vertex_color,
-                        &resolved,
-                        src_w,
-                        src_h,
-                        [uv_min[0], uv_max[1]],
-                        [uv_max[0], uv_min[1]],
-                    )
-                }
-                None => crate::render::mesh::quad(
+            let decorated = n.style.background_image.is_some()
+                || n.style.background_gradient.is_some()
+                || n.style.border_style != [crate::style::resolved::BorderStyle::None; 4];
+            let separate = decorated
+                || (bg_opt.is_some()
+                    && (n.style.object_fit == crate::style::resolved::ObjectFit::Contain
+                        || content.w != rect.w
+                        || content.h != rect.h));
+            if separate {
+                nodes.push(build_container_mesh(
+                    visible,
+                    n,
+                    tf_synth_id(node_id, REPLACED_BACKGROUND),
+                    parent_id,
                     rect,
-                    vertex_color,
-                    [uv_min[0], uv_max[1]],
-                    [uv_max[0], uv_min[1]],
-                ),
-            };
+                    wm,
+                    alpha,
+                    color_tint,
+                    anim,
+                    image_sizes,
+                ));
+            }
+            let has_bg = !separate && bg_opt.is_some_and(|c| c[3] > 0.0);
+            let vertex_color = if has_bg { bg_opt.unwrap() } else { [1.0; 4] };
+            let program = if has_bg { 2u32 } else { 0u32 };
+            let (v, uvc, col, idx) = bitmap::fit(
+                &content,
+                src_size(image_sizes, &src),
+                n.style.object_fit,
+                vertex_color,
+            );
             RenderNode {
                 mount_root_id: 0,
                 node_id,
@@ -1461,7 +1592,7 @@ fn render_one_node(
                     indices: idx,
                     image_path,
                     program,
-                    color_matrix,
+                    color_matrix: [0.0; 20],
                 },
             }
         }
@@ -1487,7 +1618,7 @@ fn render_one_node(
                     measure_text(
                         &content,
                         s.font_size,
-                        s.effective_line_height(),
+                        s.text_line_height(),
                         s.letter_spacing,
                         s.text_align,
                         s.wrap_control(),
@@ -1497,18 +1628,13 @@ fn render_one_node(
                         crate::text::rich::weight_from_font_weight(s.font_weight),
                     )
                 });
+            if let Some(marker) = crate::text::layout::Ellipsis::from_style(s) {
+                marker.paint(&mut layout, &stack, content_w);
+            }
             if off_left != 0.0 || off_top != 0.0 {
                 bake_content_offset(&mut layout, off_left, off_top);
             }
-            let meshes = build_text_mesh(
-                &layout,
-                atlas,
-                fonts,
-                rect,
-                &n.style.text_effects,
-                n.style.background_gradient.as_ref(),
-                n.style.background_clip_text,
-            );
+            let meshes = build_text_mesh(&layout, atlas, fonts, rect, &n.style, None);
             push_text_meshes(
                 visible,
                 nodes,
@@ -1535,8 +1661,6 @@ fn render_one_node(
                 wm,
                 alpha,
                 color_tint,
-                has_filter,
-                color_matrix,
                 anim,
                 image_sizes,
             );
@@ -1563,8 +1687,6 @@ fn render_one_node(
                 dv
             };
             let s = &n.style;
-            // 单行文本和光标共用水平滚动偏移，背景固定。
-            let vx = e.view_x;
             let stack = fonts.stack_for(s.font_family.as_deref());
             let base_text_color = anim.and_then(|a| a.text_color).unwrap_or(s.color);
             let text_color = if is_placeholder {
@@ -1576,8 +1698,10 @@ fn render_one_node(
                 base_text_color
             };
             let field_origin = (rect.x, rect.y);
+            let first_foreground = nodes.len();
             let rect = Rect {
-                x: rect.x - vx,
+                x: rect.x - e.view_x,
+                y: rect.y - e.view_y,
                 ..*rect
             };
             let off_left =
@@ -1592,7 +1716,7 @@ fn render_one_node(
                 measure_text(
                     &display,
                     s.font_size,
-                    s.effective_line_height(),
+                    s.text_line_height(),
                     s.letter_spacing,
                     s.text_align,
                     crate::style::resolved::control_wrap_control(s),
@@ -1603,21 +1727,29 @@ fn render_one_node(
                 )
             });
             let caret = if scene.focused_node == Some(n.id) && !e.readonly && e.cursor_visible {
-                crate::scene::control::caret_rect(e, &layout, &display, comp_range, s, rect.w)
+                crate::scene::control::caret_rect(e, &layout, &display, comp_range, n)
             } else {
                 None
             };
-            if off_left != 0.0 || off_top != 0.0 {
-                bake_content_offset(&mut layout, off_left, off_top);
+            let text_top = off_top + crate::scene::control::single_line_inset(n, &layout);
+            if off_left != 0.0 || text_top != 0.0 {
+                bake_content_offset(&mut layout, off_left, text_top);
             }
             let (sel_b, sel_e) = e.selection_range();
+            let ranges;
+            let mut selection = None;
             if e.composition.is_none() && sel_b < sel_e {
-                let ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);
+                ranges = crate::scene::text_cursor::line_byte_ranges(&layout, &display);
                 // 选区记录原值的 UTF-8 字节偏移。掩码可能改变每个字符的字节数，绘制前须换算。
                 let sel_b_d =
                     crate::scene::control::value_to_display_byte(&value_plain, &display, sel_b);
                 let sel_e_d =
                     crate::scene::control::value_to_display_byte(&value_plain, &display, sel_e);
+                selection = Some(SelectedText {
+                    lines: &ranges,
+                    bytes: sel_b_d..sel_e_d,
+                    color: s.selection_color.unwrap_or([1.0; 4]),
+                });
                 let (xb, lib) =
                     crate::scene::text_cursor::cursor_pixel_x(&layout, &ranges, sel_b_d);
                 let (xe, lie) =
@@ -1631,16 +1763,8 @@ fn render_one_node(
                     let Some(line) = layout.lines.get(li) else {
                         break;
                     };
-                    let line_x0 = if li == lib {
-                        off_left + xb
-                    } else {
-                        off_left // 跨行选区的后续行从行首开始。
-                    };
-                    let line_x1 = if li == lie {
-                        off_left + xe
-                    } else {
-                        off_left + line.width
-                    };
+                    let line_x0 = if li == lib { xb } else { line.x };
+                    let line_x1 = if li == lie { xe } else { line.x + line.width };
                     if line_x1 <= line_x0 {
                         continue;
                     }
@@ -1670,22 +1794,12 @@ fn render_one_node(
                         wm,
                         alpha,
                         0,
-                        verts,
-                        uvs,
-                        colors,
-                        indices,
+                        (verts, uvs, colors, indices),
+                        0,
                     );
                 }
             }
-            let meshes = build_text_mesh(
-                &layout,
-                atlas,
-                fonts,
-                &rect,
-                &n.style.text_effects,
-                n.style.background_gradient.as_ref(),
-                n.style.background_clip_text,
-            );
+            let meshes = build_text_mesh(&layout, atlas, fonts, &rect, &n.style, selection);
             push_text_meshes(
                 visible,
                 nodes,
@@ -1716,12 +1830,8 @@ fn render_one_node(
                         let Some(line) = layout.lines.get(li) else {
                             break;
                         };
-                        let line_x0 = if li == lis { off_left + xs } else { off_left };
-                        let line_x1 = if li == lie {
-                            off_left + xe
-                        } else {
-                            off_left + line.width
-                        };
+                        let line_x0 = if li == lis { xs } else { line.x };
+                        let line_x1 = if li == lie { xe } else { line.x + line.width };
                         if line_x1 <= line_x0 {
                             continue;
                         }
@@ -1751,10 +1861,8 @@ fn render_one_node(
                             wm,
                             alpha,
                             0,
-                            verts,
-                            uvs,
-                            colors,
-                            indices,
+                            (verts, uvs, colors, indices),
+                            0,
                         );
                     }
                 }
@@ -1774,6 +1882,22 @@ fn render_one_node(
                     caret.h,
                     s.caret_color.unwrap_or(text_color),
                 );
+            }
+            let bounds = Rect {
+                x: field_origin.0 + off_left,
+                y: field_origin.1 + off_top,
+                w: content_w,
+                h: (rect.h
+                    - off_top
+                    - resolve_lp(s.taffy_style.border.bottom)
+                    - resolve_lp(s.taffy_style.padding.bottom))
+                .max(0.0),
+            };
+            for row in &mut nodes[first_foreground..] {
+                let NodePayload::Mesh {
+                    verts, uvs, colors, ..
+                } = &mut row.payload;
+                mesh::clip_editor_quads(verts, uvs, colors, &bounds);
             }
             return;
         }
@@ -1800,7 +1924,7 @@ fn render_one_node(
                 indices: vec![],
                 image_path: None,
                 program: 0,
-                color_matrix,
+                color_matrix: [0.0; 20],
             },
         },
     };
@@ -1819,7 +1943,7 @@ fn render_one_node(
             alpha,
             color_tint,
             shadows,
-            &n.style.border_radius,
+            &n.style,
         );
     }
     if register_id_map {
@@ -1840,9 +1964,9 @@ fn push_container_shadows(
     alpha: f32,
     color_tint: [f32; 4],
     shadows: &[crate::style::resolved::BoxShadow],
-    border_radius: &crate::style::resolved::BorderRadius,
+    style: &crate::style::resolved::ResolvedStyle,
 ) {
-    let radii = border_radius.as_corners(rect.w, rect.h);
+    let radii = style.border_radius.as_corners(rect.w, rect.h);
     // 行内样式可以直接来自运行时 API，这里也要限制合成 ID 能表示的层数。
     for (i, sh) in shadows
         .iter()
@@ -1891,12 +2015,31 @@ fn push_container_shadows(
         .filter(|(_, s)| s.inset)
         .take(crate::style::resolved::MAX_INSET_SHADOW_LAYERS)
         .collect();
+    if inset_layers.is_empty() {
+        return;
+    }
+    let b = style.taffy_style.border;
+    let [top, right, bottom, left] = [b.top, b.right, b.bottom, b.left].map(resolve_lp);
+    let padding_box = Rect {
+        x: rect.x + left,
+        y: rect.y + top,
+        w: (rect.w - left - right).max(0.),
+        h: (rect.h - top - bottom).max(0.),
+    };
+    let mut inner_radii = radii;
+    for (radius, (dx, dy)) in
+        inner_radii
+            .iter_mut()
+            .zip([(left, top), (right, top), (right, bottom), (left, bottom)])
+    {
+        *radius = ((radius.0 - dx).max(0.), (radius.1 - dy).max(0.));
+    }
     for &(css_idx, sh) in inset_layers.iter().rev() {
         let sigma = shadow_sigma(sh.blur);
         let inset_idx = shadows.iter().take(css_idx).filter(|s| s.inset).count() as u32;
         let sid = front_shadow_id(node_id, inset_idx);
         let (v, uvc, col, idx, params) =
-            crate::render::border::shadow_quad(rect, &radii, sh, sigma);
+            crate::render::border::shadow_quad(&padding_box, &inner_radii, sh, sigma);
         if v.is_empty() {
             continue;
         }

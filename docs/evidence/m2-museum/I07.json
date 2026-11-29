@@ -1,0 +1,529 @@
+{
+  "specimen": "I07",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "focus": "cancel"
+        },
+        {
+          "color": "e1e9d9"
+        }
+      ],
+      [
+        {
+          "focus": "confirm"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "cancel"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "confirm"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "confirm",
+          "text": "0"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "confirm",
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "text": "0"
+        },
+        {
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "text": "0"
+        },
+        {
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "focus": "launch",
+          "text": "1"
+        },
+        {
+          "color": "334740"
+        }
+      ],
+      [
+        {
+          "focus": "cancel"
+        }
+      ],
+      [
+        {
+          "focus": "launch"
+        },
+        {
+          "color": "334740"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "close-hud"
+        },
+        {
+          "color": "e1d4b4"
+        }
+      ],
+      [
+        {
+          "focus": "background",
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "text": "1"
+        },
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "text": "1"
+        },
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "focus": "launch-hud"
+        },
+        {
+          "color": "334740"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "focus": "cancel"
+        },
+        {
+          "color": "e1e9d9"
+        }
+      ],
+      [
+        {
+          "focus": "confirm"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "cancel"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "confirm"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "confirm",
+          "text": "0"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "confirm",
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "text": "0"
+        },
+        {
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "text": "0"
+        },
+        {
+          "text": "0"
+        }
+      ],
+      [
+        {
+          "focus": "launch",
+          "text": "1"
+        },
+        {
+          "color": "334740"
+        }
+      ],
+      [
+        {
+          "focus": "cancel"
+        }
+      ],
+      [
+        {
+          "focus": "launch"
+        },
+        {
+          "color": "334740"
+        }
+      ],
+      [],
+      [
+        {
+          "focus": "close-hud"
+        },
+        {
+          "color": "e1d4b4"
+        }
+      ],
+      [
+        {
+          "focus": "background",
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "text": "1"
+        },
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "text": "1"
+        },
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "focus": "launch-hud"
+        },
+        {
+          "color": "334740"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "click": "launch",
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "cancel"
+        },
+        {
+          "id": "tray",
+          "at": [
+            17,
+            11
+          ],
+          "color": "e1e9d9"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        true
+      ],
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "confirm"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Tab",
+        true
+      ],
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "cancel"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "Tab",
+        true,
+        true
+      ],
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "confirm"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Tab",
+        false,
+        true
+      ],
+      "checks": []
+    },
+    {
+      "tap": [
+        "background",
+        6,
+        8
+      ],
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "confirm",
+          "text": "0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "start",
+        "background",
+        6,
+        8
+      ],
+      "checks": []
+    },
+    {
+      "touch": [
+        "end",
+        "background",
+        6,
+        8
+      ],
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "confirm",
+          "text": "0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "m",
+        true
+      ],
+      "checks": [
+        {
+          "id": "ui-keys",
+          "text": "0"
+        },
+        {
+          "id": "host-keys",
+          "text": "0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "m",
+        false
+      ],
+      "checks": [
+        {
+          "id": "ui-keys",
+          "text": "0"
+        },
+        {
+          "id": "host-keys",
+          "text": "0"
+        }
+      ]
+    },
+    {
+      "click": "confirm",
+      "checks": [
+        {
+          "id": "decisions",
+          "focus": "launch",
+          "text": "1"
+        },
+        {
+          "id": "tray",
+          "at": [
+            17,
+            11
+          ],
+          "color": "334740"
+        }
+      ]
+    },
+    {
+      "click": "launch",
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "cancel"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Escape",
+        true
+      ],
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "launch"
+        },
+        {
+          "id": "tray",
+          "at": [
+            17,
+            11
+          ],
+          "color": "334740"
+        }
+      ]
+    },
+    {
+      "key": [
+        "Escape",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "launch-hud",
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "close-hud"
+        },
+        {
+          "id": "tray",
+          "at": [
+            17,
+            11
+          ],
+          "color": "e1d4b4"
+        }
+      ]
+    },
+    {
+      "click": "background",
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "background",
+          "text": "1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "m",
+        true
+      ],
+      "checks": [
+        {
+          "id": "ui-keys",
+          "text": "1"
+        },
+        {
+          "id": "host-keys",
+          "text": "1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "m",
+        false
+      ],
+      "checks": [
+        {
+          "id": "ui-keys",
+          "text": "1"
+        },
+        {
+          "id": "host-keys",
+          "text": "1"
+        }
+      ]
+    },
+    {
+      "click": "close-hud",
+      "checks": [
+        {
+          "id": "clicks",
+          "focus": "launch-hud"
+        },
+        {
+          "id": "tray",
+          "at": [
+            17,
+            11
+          ],
+          "color": "334740"
+        }
+      ]
+    }
+  ]
+}

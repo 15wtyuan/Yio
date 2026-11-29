@@ -3,7 +3,7 @@ use yio_core::scene::animation::{
 };
 use yio_core::scene::NodeId;
 use yio_core::style::resolved::BoxShadow;
-use yio_core::tween::{ease_from_ffi, prop_value_size, ShadowPair, TweenProp, TweenSpec};
+use yio_core::tween::{ease_from_ffi, prop_value_size, TweenData, TweenProp, TweenSpec};
 
 use crate::{ffi_guard, StageHandle};
 
@@ -73,7 +73,7 @@ pub extern "C" fn yio_stage_tween_spec(
                 tag: spec.tag,
                 repeat: spec.repeat,
                 yoyo: spec.yoyo != 0,
-                shadow: None,
+                data: None,
             },
         );
     })
@@ -143,7 +143,7 @@ pub extern "C" fn yio_stage_tween_shadow(
                 tag: spec.tag,
                 repeat: spec.repeat,
                 yoyo: spec.yoyo != 0,
-                shadow: Some(Box::new(ShadowPair {
+                data: Some(Box::new(TweenData::BoxShadow {
                     start: start_list,
                     end: end_list,
                 })),

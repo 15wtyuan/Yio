@@ -18,6 +18,9 @@ namespace Yio
         Rid _canvas;
         float _designW, _designH;
         uint _modeU32;
+        float _keyboardPan;
+        Transform2D _baseTransform = Transform2D.Identity;
+        Vector2I _compositeTargetSize;
 
         public YioHost Host => _host;
         public GodotYioBackend Backend => _host != null ? _backend : null;
@@ -150,10 +153,20 @@ namespace Yio
             if (_ownsInput) _textInput?.Frame();
         }
 
+        readonly System.Collections.Generic.HashSet<Godot.Key> _modalKeys = new();
+
         public override void _Input(InputEvent @event)
         {
             if (_input == null || !IsInputOwner()) return;
-            if (@event is InputEventKey {Pressed:true, Unicode:>=32}) _textInput?.SetPreedit("");
+            bool modal = _host.HasModalInput;
+            bool captured = false;
+            if (@event is InputEventKey key)
+            {
+                if (key.Pressed && modal) _modalKeys.Add(key.Keycode);
+                if (!key.Pressed) captured = _modalKeys.Remove(key.Keycode);
+            }
+            if (modal || captured) GetViewport().SetInputAsHandled();
+            if (_textInput?.HandleInput(@event) == true) return;
             _input?.OnInputEvent(@event);
         }
 
@@ -163,7 +176,7 @@ namespace Yio
         {
             if (what == NotificationOsImeUpdate && _ownsInput)
                 _textInput?.SetPreedit(DisplayServer.ImeGetText(), DisplayServer.ImeGetSelection().X);
-            if (what == NotificationWMWindowFocusOut) { _input?.CancelTouches(); _textInput?.Release(); }
+            if (what == NotificationWMWindowFocusOut) { _modalKeys.Clear(); _input?.CancelTouches(); _textInput?.Release(); }
             if (what == NotificationWMSizeChanged)
                 RecomputeAdaptation();
         }
@@ -199,22 +212,43 @@ namespace Yio
                 GD.PrintErr("[GodotStageDriver] yio_compute_adaptation failed — keeping current mapping");
                 return;
             }
-            _input.MapScale = r.scale;
-            _input.MapOffX = r.offset_x;
-            _input.MapOffY = r.offset_y;
-
-            // 这里的画布由 RenderingServer 直接创建，视口缩放与偏移须施加到这个画布上。
-            var adaptT = new Transform2D(
-                new Vector2(r.scale, 0f), new Vector2(0f, r.scale),
-                new Vector2(r.offset_x, r.offset_y));
-            LayoutTransform = adaptT;
+            _baseTransform = new Transform2D(
+                new Vector2(r.scale, 0f), new Vector2(0f, r.scale), new Vector2(r.offset_x, r.offset_y));
             LayoutSize = new Vector2(r.root_w,r.root_h);
-            RenderingServer.ViewportSetCanvasTransform(GetViewport().GetViewportRid(), _canvas, adaptT);
-
-            _materials.SetAdaptation(adaptT.Origin,r.scale);
-
+            _compositeTargetSize = (Vector2I)vpSize.Ceil();
+            ApplyCanvasTransform();
             if (!_host.SetRootSize(r.root_w, r.root_h) || !_host.SetSafeArea(r.scale, r.offset_x, r.offset_y, safeX, safeY, safeW, safeH))
                 GD.PrintErr($"[GodotStageDriver] set_root_size({r.root_w},{r.root_h}) rejected");
+        }
+
+        internal void KeepCaretAboveKeyboard(Vector2 caret, int keyboardHeight)
+        {
+            float pan = 0f;
+            if (keyboardHeight > 0)
+            {
+                var window = GetWindow();
+                int screen = window.CurrentScreen;
+                float keyboardTop = DisplayServer.ScreenGetPosition(screen).Y + DisplayServer.ScreenGetSize(screen).Y - keyboardHeight;
+                var toScreen = GetViewport().GetScreenTransform();
+                float visibleBottom = (toScreen.AffineInverse() * new Vector2(window.Position.X, keyboardTop)).Y;
+                float caretBottom = (_baseTransform * caret).Y;
+                pan = Mathf.Max(0, caretBottom + 8f * _baseTransform.X.X - visibleBottom);
+            }
+            if (Mathf.IsEqualApprox(pan, _keyboardPan)) return;
+            _keyboardPan = pan;
+            ApplyCanvasTransform();
+        }
+
+        void ApplyCanvasTransform()
+        {
+            var transform = _baseTransform;
+            transform.Origin -= new Vector2(0, _keyboardPan);
+            LayoutTransform = transform;
+            _input.MapScale = transform.X.X;
+            _input.MapOffX = transform.Origin.X;
+            _input.MapOffY = transform.Origin.Y;
+            RenderingServer.ViewportSetCanvasTransform(GetViewport().GetViewportRid(), _canvas, transform);
+            _backend.SetCompositeTarget(_canvas, GetViewport().GetViewportRid(), transform.Origin, transform.X.X, _compositeTargetSize);
         }
 
         public override void _ExitTree()

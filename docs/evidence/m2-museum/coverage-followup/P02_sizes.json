@@ -1,0 +1,279 @@
+{
+  "specimen": "P02_sizes",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "a9db1b380d51913d36c6d111d3d090b030039bb1",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "size": [
+            160,
+            80
+          ]
+        },
+        {
+          "size": [
+            112,
+            56
+          ]
+        },
+        {
+          "size": [
+            72,
+            36
+          ]
+        },
+        {
+          "size": [
+            111,
+            83
+          ]
+        },
+        {
+          "size": [
+            84,
+            44
+          ]
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        }
+      ],
+      [
+        {
+          "size": [
+            64,
+            32
+          ]
+        },
+        {
+          "size": [
+            84,
+            42
+          ]
+        },
+        {
+          "size": [
+            112,
+            56
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            111,
+            83
+          ]
+        },
+        {
+          "size": [
+            84,
+            44
+          ]
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "size": [
+            160,
+            80
+          ]
+        },
+        {
+          "size": [
+            112,
+            56
+          ]
+        },
+        {
+          "size": [
+            72,
+            36
+          ]
+        },
+        {
+          "size": [
+            111,
+            83
+          ]
+        },
+        {
+          "size": [
+            84,
+            44
+          ]
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        }
+      ],
+      [
+        {
+          "size": [
+            64,
+            32
+          ]
+        },
+        {
+          "size": [
+            84,
+            42
+          ]
+        },
+        {
+          "size": [
+            112,
+            56
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            111,
+            83
+          ]
+        },
+        {
+          "size": [
+            84,
+            44
+          ]
+        }
+      ]
+    ]
+  },
+  "package_sha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "natural",
+          "size": [
+            160,
+            80
+          ]
+        },
+        {
+          "id": "width-only",
+          "size": [
+            112,
+            56
+          ]
+        },
+        {
+          "id": "height-only",
+          "size": [
+            72,
+            36
+          ]
+        },
+        {
+          "id": "both",
+          "size": [
+            111,
+            83
+          ]
+        },
+        {
+          "id": "inline",
+          "size": [
+            84,
+            44
+          ]
+        },
+        {
+          "id": "inline-line",
+          "at": [
+            76,
+            12
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "inline-line",
+          "at": [
+            95,
+            12
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "inline-line",
+          "at": [
+            115,
+            12
+          ],
+          "color": "70aed4"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "both",
+          "size": [
+            64,
+            32
+          ]
+        },
+        {
+          "id": "inline",
+          "size": [
+            84,
+            42
+          ]
+        },
+        {
+          "id": "width-only",
+          "size": [
+            112,
+            56
+          ]
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "both",
+          "size": [
+            111,
+            83
+          ]
+        },
+        {
+          "id": "inline",
+          "size": [
+            84,
+            44
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -42,8 +42,7 @@ button:hover { border-color: var(--accent); }
           overflow: hidden; }
 /* 缩放外层设备框，保留 iframe 用于布局的视口尺寸。 */
 #device-scale { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-#frame { position: absolute; left: 0; top: 0; border: 0; background: #fff;
-         transform-origin: 0 0; }
+#frame { position: absolute; left: 0; top: 0; border: 0; background: #fff; }
 .safe-band { position: absolute; left: 0; right: 0; display: none; pointer-events: none;
              background: #f04b4b26; border-bottom: 1px dashed #f04b4b88; z-index: 2; }
 #safe-top { top: 0; }

@@ -11,9 +11,13 @@ namespace Yio
         // 片元裁剪与核心命中测试都使用设计坐标。
         const string ClipUniforms = @"
 varying vec4 yio_vertex_color;
-void vertex() { yio_vertex_color = COLOR; }
-uniform vec2 yio_adapt_off = vec2(0.0);
-uniform float yio_adapt_scale = 1.0;
+varying vec2 yio_design_pos;
+varying vec2 yio_local_pos;
+void vertex() {
+    yio_vertex_color = COLOR;
+    yio_local_pos = VERTEX;
+    yio_design_pos = (MODEL_MATRIX * vec4(VERTEX,0.0,1.0)).xy;
+}
 uniform vec4 clip_frame0[4];   // (A, C, Tx, shapeKind)
 uniform vec4 clip_frame1[4];   // (B, D, Ty, rectKind)
 uniform vec4 clip_rect[4];     // (w, h, poly_count, _)
@@ -27,8 +31,7 @@ float edge_coverage(float distance_to_edge) {
 }
 ";
         const string ClipApply = @"
-    // 宿主为每个材质设置视口变换，用它将片元位置还原到裁剪使用的设计坐标。
-    vec2 design_pos = (FRAGCOORD.xy - yio_adapt_off) / yio_adapt_scale;
+    vec2 design_pos = yio_design_pos;
     for (int e = 0; e < 4; e++) {
         if (e >= int(clip_count)) break;
         vec2 lp = vec2(dot(clip_frame0[e].xy, design_pos) + clip_frame0[e].z,
@@ -119,7 +122,8 @@ void fragment() {
 
         const string SdfCode = @"
 shader_type canvas_item;
-" + ClipUniforms + @"
+" + ClipUniforms + GradCommon + @"
+uniform bool glyph_background = false;
 uniform float gradient_scale = 13.0;
 uniform float face_dilate = 0.0;
 uniform float outline_width = 0.0;
@@ -132,6 +136,12 @@ uniform vec4 glow_color = vec4(0.0);
 uniform float blur_width = 0.0;
 void fragment() {
     vec4 vcol = yio_vertex_color;
+    if (glyph_background) {
+        vec4 bg = grad_sample(yio_local_pos);
+        float behind = bg.a * (1.0 - vcol.a);
+        float alpha = vcol.a + behind;
+        vcol = vec4((vcol.rgb * vcol.a + bg.rgb * behind) / max(alpha, 1e-6), alpha);
+    }
     float d = texture(TEXTURE, UV).r;
     vec2 uv_dx = dFdx(UV);
     vec2 uv_dy = dFdy(UV);
@@ -334,24 +344,6 @@ void fragment() {
         // 节点独占的效果材质也要随祖先裁剪链和视口适配更新。
         readonly Dictionary<Rid, uint> _itemMats = new();
 
-        Vector2 _viewOffset;
-        float _viewScale = 1;
-
-        public void SetAdaptation(Vector2 offset, float scale)
-        {
-            if (offset == _viewOffset && scale == _viewScale) return;
-            _viewOffset = offset;
-            _viewScale = scale;
-            foreach (var mat in _cache.Values) ApplyAdaptation(mat);
-            foreach (var mat in _itemMats.Keys) ApplyAdaptation(mat);
-        }
-
-        void ApplyAdaptation(Rid mat)
-        {
-            RenderingServer.MaterialSetParam(mat, "yio_adapt_off", _viewOffset);
-            RenderingServer.MaterialSetParam(mat, "yio_adapt_scale", _viewScale);
-        }
-
         sealed class ClipArrays
         {
             public Vector4[] F0 = new Vector4[MaxEntries];
@@ -381,7 +373,6 @@ void fragment() {
             if (_cache.TryGetValue(key, out var rid)) return rid;
             rid = RenderingServer.MaterialCreate();
             RenderingServer.MaterialSetShader(rid, GetShader(program).GetRid());
-            ApplyAdaptation(rid);
             if (maskContext > 0 && _clipByCtx.TryGetValue(maskContext, out var c))
                 ApplyClip(rid, c);
             _cache[key] = rid;
@@ -393,7 +384,6 @@ void fragment() {
         {
             Rid rid = RenderingServer.MaterialCreate();
             RenderingServer.MaterialSetShader(rid, GetShader(program).GetRid());
-            ApplyAdaptation(rid);
             if (maskContext > 0 && _clipByCtx.TryGetValue(maskContext, out var c))
                 ApplyClip(rid, c);
             _itemMats[rid] = maskContext;

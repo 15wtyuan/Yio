@@ -23,7 +23,6 @@ pub enum DiagnosticCode {
     FenceBorderWithoutStyle,
     /// 同一批静态声明形成了自定义属性引用环。
     FenceCustomPropCycle,
-    FenceBgImageWithoutSize,
     FenceControlWithoutCss,
     FenceControlChildWithoutCss,
     FenceControlStructureCss,
@@ -44,6 +43,7 @@ pub enum DiagnosticCode {
     FenceTabpanelHiddenByAuthor,
     FenceLinkHrefRequired,
     FenceLinkOutsideRich,
+    FenceBreakOutsideRich,
     FenceLinkInvalidChild,
     FenceZIndexOnStatic,
     FenceMixedPaintOrder,
@@ -134,7 +134,8 @@ pub struct LineMap {
 
 impl LineMap {
     pub fn new(source: &str) -> Self {
-        let mut line_starts = vec![0];
+        let first = source.len() - source.strip_prefix('\u{feff}').unwrap_or(source).len();
+        let mut line_starts = vec![first];
         for (i, b) in source.bytes().enumerate() {
             if b == b'\n' {
                 line_starts.push(i + 1);
@@ -152,10 +153,10 @@ impl LineMap {
             Ok(idx) => idx,
             Err(idx) => idx.saturating_sub(1),
         };
-        let col = self.source[self.line_starts[line_idx]
-            ..self
-                .source
-                .floor_char_boundary(offset.min(self.source.len()))]
+        let end = self
+            .source
+            .floor_char_boundary(offset.min(self.source.len()));
+        let col = self.source[self.line_starts[line_idx].min(end)..end]
             .chars()
             .count();
         ((line_idx + 1) as u32, (col + 1) as u32)

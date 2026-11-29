@@ -49,13 +49,41 @@ fn validate_element(
         .iter()
         .find(|a| a.name == "role")
         .map(|a| a.value.as_str());
-    let aria_multiline = element
-        .attributes
-        .iter()
-        .find(|a| a.name == "aria-multiline")
-        .is_some_and(|a| a.value == "true");
-    let semantic = resolve_semantic(tag, role, aria_multiline);
+    let semantic = resolve_semantic(tag, role);
     for attr in &element.attributes {
+        if matches!(tag, "input" | "textarea") {
+            let invalid = match attr.name.as_str() {
+                "type" if tag == "input" && !attr.value.eq_ignore_ascii_case("text") => {
+                    Some("only <input type=\"text\"> is supported")
+                }
+                "type" if tag == "textarea" => Some("<textarea> has no type attribute"),
+                "maxlength"
+                    if attr
+                        .value
+                        .parse::<u32>()
+                        .ok()
+                        .filter(|n| *n <= i32::MAX as u32)
+                        .is_none() =>
+                {
+                    Some("maxlength must be a nonnegative integer up to 2147483647")
+                }
+                "role" if attr.value != "textbox" => {
+                    Some("native text fields cannot change control type")
+                }
+                _ => None,
+            };
+            if let Some(message) = invalid {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::FenceBadAttrValue,
+                    message,
+                    loc(file, attr.span.start, line_map),
+                ));
+                continue;
+            }
+            if attr.name == "role" && attr.value == "textbox" {
+                continue;
+            }
+        }
         if is_global_attr(&attr.name) {
             if attr.name == "style" {
                 validate_inline_style(&attr.value, attr.span, file, line_map, diagnostics);
@@ -251,7 +279,7 @@ mod tests {
     fn known_roles_pass_gate() {
         let html = "<div role=\"tabpanel\"></div>\
                     <div role=\"dialog\"></div>\
-                    <div role=\"textbox\" aria-multiline=\"true\"></div>\
+                    <textarea></textarea>\
                     <div role=\"combobox\"><div role=\"listbox\">\
                     <div role=\"option\" value=\"en\">English</div></div></div>\
                     <div role=\"slider\"><div data-slot=\"thumb\"></div></div>";

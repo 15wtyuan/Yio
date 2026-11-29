@@ -11,10 +11,10 @@ prices.forEach((value, i) => document.querySelector('#buy-' + i).addEventListene
 document.querySelector('#buy-confirm').addEventListener('click', () => {
   const cost = price * Number(qty.getAttribute('aria-valuenow'));
   if (cost > wallet) {
-    document.querySelector('#buy-dialog').style.display = 'flex';
     balance.textContent = '余额不足 · ' + wallet;
     return;
   }
+  document.querySelector('#buy-dialog').hidden = true;
   wallet -= cost;
   document.querySelector('#shop-credit').setAttribute('aria-valuenow', wallet);
   balance.textContent = '余额 ' + wallet;

@@ -1,0 +1,228 @@
+{
+  "specimen": "C02",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "无实例"
+        },
+        {
+          "text": "点击 0"
+        }
+      ],
+      [
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "text": "1 · 2"
+        }
+      ],
+      [
+        {
+          "text": "点击 1 · 1"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "text": "2"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "2 · 3"
+        }
+      ],
+      [
+        {
+          "text": "点击 2 · 2"
+        }
+      ],
+      [
+        {
+          "text": "无实例"
+        },
+        {
+          "text": "点击 0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "无实例"
+        },
+        {
+          "text": "点击 0"
+        }
+      ],
+      [
+        {
+          "text": "1"
+        }
+      ],
+      [
+        {
+          "text": "1 · 2"
+        }
+      ],
+      [
+        {
+          "text": "点击 1 · 1"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ],
+      [
+        {
+          "text": "2"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "2 · 3"
+        }
+      ],
+      [
+        {
+          "text": "点击 2 · 2"
+        }
+      ],
+      [
+        {
+          "text": "无实例"
+        },
+        {
+          "text": "点击 0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "order",
+          "text": "无实例"
+        },
+        {
+          "id": "readout",
+          "text": "点击 0"
+        }
+      ]
+    },
+    {
+      "click": "clone-row",
+      "checks": [
+        {
+          "id": "order",
+          "text": "1"
+        }
+      ]
+    },
+    {
+      "click": "clone-row",
+      "checks": [
+        {
+          "id": "order",
+          "text": "1 · 2"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "rack",
+        8,
+        12
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "点击 1 · 1"
+        },
+        {
+          "id": "rack",
+          "at": [
+            4,
+            4
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    },
+    {
+      "click": "remove-row",
+      "checks": [
+        {
+          "id": "order",
+          "text": "2"
+        },
+        {
+          "id": "rack",
+          "at": [
+            4,
+            4
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "click": "clone-row",
+      "checks": [
+        {
+          "id": "order",
+          "text": "2 · 3"
+        }
+      ]
+    },
+    {
+      "tap": [
+        "rack",
+        8,
+        12
+      ],
+      "checks": [
+        {
+          "id": "readout",
+          "text": "点击 2 · 2"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "order",
+          "text": "无实例"
+        },
+        {
+          "id": "readout",
+          "text": "点击 0"
+        }
+      ]
+    }
+  ]
+}

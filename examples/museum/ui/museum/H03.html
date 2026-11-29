@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>H03 · 作者着色器</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .foils { display:flex; flex-direction:row; gap:32px; }
+    .swatch { display:flex; flex-direction:column; gap:6px; }
+    .mask { box-sizing:border-box; display:flex; width:152px; height:96px;
+      overflow:hidden; border-radius:18px; }
+    .foil-button { display:flex; width:170px; height:104px; flex-shrink:0; padding:0; }
+    .foil { width:170px; height:104px; pointer-events:none; }
+    .hits { font-size:17px; color:#d9ecbf; }
+  </style></head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">宿主与世界 UI  /  H03</span></div>
+    <div class="intro"><div class="heading">作者着色器</div><div class="caption">同一张图、同一个 canvas_item shader、两个独立的 ink 参数</div></div>
+    <div class="work"><div class="foils">
+      <div class="swatch"><span class="work-label">A · 可调</span><div id="mask-a" class="mask"><button id="shader-hit-a" class="foil-button"><img id="foil-a" class="foil" src="../reference/foil-neutral.png" alt="色样 A"></button></div></div>
+      <div class="swatch"><span class="work-label">B · 对照</span><div id="mask-b" class="mask"><button id="shader-hit-b" class="foil-button"><img id="foil-b" class="foil" src="../reference/foil-neutral.png" alt="色样 B"></button></div></div>
+    </div><span class="hits" id="shader-hits">A 0  /  B 0</span></div>
+    <div class="controls"><button class="action" id="shader-tint">切换 A 的颜色</button><button class="link" id="shader-release">释放 A 材质</button><button class="link" id="shader-source">采样蓝金原图 / 返回着色</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>释放后 A 恢复灰色原图，B 保持金色。点击色样中央计数加一，圆角外侧的点应落空。</div><div class="source">浏览器使用预生成色样。Godot 与 Android 执行 effects/foil.gdshader。</div></div>
+  </div></body></html>

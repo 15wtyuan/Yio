@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>E08 · 显示与跟随对照</title>
+<link rel="stylesheet" href="museum.css"><style>
+  .bench { position:relative; height:120px; background-color:#30483d; overflow:hidden; }
+  .bar { position:absolute; left:0; top:0; width:24px; height:3px; background-color:#162b21; pointer-events:none; }
+  .bar-fill { height:3px; background-color:#a4ce8e; }
+  .reading { position:relative; z-index:0; color:#d6e9ca; font-size:15px; }
+  .controls { flex-wrap:wrap; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">工程验收  /  E08</span></div>
+  <div class="intro"><span class="heading">显示与跟随对照</span><span class="caption">同一批 500 个实例分别改变可见数和投影绑定数。静止条停在解绑位置，重新挂接后跟随镜头。</span></div>
+  <div class="work"><div class="bench" id="stress-bench"><template id="meter"><div class="bar" role="listitem"><div class="bar-fill" id="fill"></div></div></template></div>
+    <span class="reading" id="meter-count">正在挂接</span><span class="reading" id="meter-time">等待采样</span><span class="reading" id="meter-prev">上次 · 无</span>
+  </div>
+  <div class="controls"><button class="action" id="toggle-half">隐藏 / 恢复半数</button><button class="link" id="cycle-follow">跟随 500 / 250 / 0</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>每次切换按同一条相机路径预热 1 秒，再记录 120 帧的 P50 / P95 / P99。上一组完成的读数保留在下方。</div></div>
+</div></body></html>

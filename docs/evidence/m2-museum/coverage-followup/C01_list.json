@@ -1,0 +1,191 @@
+{
+  "specimen": "C01_list",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "a9db1b380d51913d36c6d111d3d090b030039bb1",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "已绑定 3 / 断开 0"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "行组件仍在更新"
+        }
+      ],
+      [
+        {
+          "text": "已绑定 3 / 断开 3"
+        },
+        {
+          "color": "263c32"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "行组件更新已停止"
+        }
+      ],
+      [
+        {
+          "text": "已绑定 3 / 断开 0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "已绑定 3 / 断开 0"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "text": "行组件仍在更新"
+        }
+      ],
+      [
+        {
+          "text": "已绑定 3 / 断开 3"
+        },
+        {
+          "color": "263c32"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "行组件更新已停止"
+        }
+      ],
+      [
+        {
+          "text": "已绑定 3 / 断开 0"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "list-life",
+          "text": "已绑定 3 / 断开 0"
+        },
+        {
+          "id": "list-window",
+          "at": [
+            12,
+            12
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "list-window",
+          "at": [
+            12,
+            68
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "list-window",
+          "at": [
+            12,
+            124
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "click": "sample-list",
+      "checks": [
+        {
+          "id": "list-sampling",
+          "text": "行组件仍在更新"
+        }
+      ]
+    },
+    {
+      "click": "dispose-list",
+      "checks": [
+        {
+          "id": "list-life",
+          "text": "已绑定 3 / 断开 3"
+        },
+        {
+          "id": "list-window",
+          "at": [
+            12,
+            68
+          ],
+          "color": "263c32"
+        }
+      ]
+    },
+    {
+      "click": "sample-list",
+      "checks": []
+    },
+    {
+      "click": "sample-list",
+      "checks": [
+        {
+          "id": "list-sampling",
+          "text": "行组件更新已停止"
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "list-life",
+          "text": "已绑定 3 / 断开 0"
+        },
+        {
+          "id": "list-window",
+          "at": [
+            12,
+            68
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    }
+  ]
+}

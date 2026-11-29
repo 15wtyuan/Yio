@@ -1,0 +1,6 @@
+11-29 18:54:51.154  3071  3132 E godot   : ERROR: System.InvalidOperationException: read text failed rc=-1 (node 73014444049)
+11-29 18:54:51.154  3071  3132 E godot   :    at Yio.TextControlFFI.ReadText(StageHandle* h, UInt64 id, ReadTextFn fn)
+11-29 18:54:51.154  3071  3132 E godot   :    at Yio.TextControlFFI.GetControlText(StageHandle* h, UInt64 id)
+11-29 18:54:51.154  3071  3132 E godot   :    at Yio.GodotTextInput.ShowKeyboard(Node focused, StageHandle* stage)
+11-29 18:54:51.154  3071  3132 E godot   :    at Yio.GodotTextInput.Frame()
+11-29 18:54:51.154  3071  3132 E godot   :    at Yio.GodotStageDriver._Process(Double delta)

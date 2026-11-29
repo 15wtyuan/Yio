@@ -70,10 +70,11 @@ fn specs_cover(specs: &[yio_core::style::resolved::TransitionSpec], prop: TweenP
         .any(|ts| ts.duration > 0.0 && (ts.prop.is_none() || ts.prop == Some(prop)))
 }
 
-pub fn check_layout_transition_endpoints(
+pub(crate) fn check_layout_transition_endpoints(
     tree: &IrTree,
     styles: &[ResolvedStyle],
     rules: &[DynamicRule],
+    expansions: &crate::transition_vars::Expansions,
     file: &str,
     line_map: &LineMap,
 ) -> Vec<Diagnostic> {
@@ -94,11 +95,17 @@ pub fn check_layout_transition_endpoints(
             })
             .collect();
         for (prop, prop_name) in [(TweenProp::Width, "width"), (TweenProp::Height, "height")] {
-            let rule_side = matched.iter().any(|r| {
-                r.declarations.iter().any(|d| {
-                    d.prop == "transition" && specs_cover(&parse_transition(&d.value), prop)
-                })
-            });
+            let rule_side = matched
+                .iter()
+                .flat_map(|r| &r.declarations)
+                .chain(&style.deferred_inline)
+                .filter(|d| d.prop == "transition")
+                .any(|d| match expansions.get(&d.value) {
+                    Some(values) => values
+                        .iter()
+                        .any(|v| specs_cover(&parse_transition(v), prop)),
+                    None => specs_cover(&parse_transition(&d.value), prop),
+                });
             if !rule_side && !specs_cover(&style.transition, prop) {
                 continue;
             }

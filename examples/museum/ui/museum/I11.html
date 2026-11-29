@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>I11 · 多层树与批量收展</title><link rel="stylesheet" href="museum.css"><style>
+  .tree { width:280px; display:flex; flex-direction:column; }
+  .item { display:flex; flex-direction:column; }
+  .label { height:30px; box-sizing:border-box; padding-left:12px; background-color:#dbe6d6; color:#213c2e; }
+  .item[aria-level="2"] > .label { padding-left:32px; }
+  .item[aria-level="3"] > .label { padding-left:52px; }
+  .item[aria-selected="true"] > .label { background-color:#f4bd54; }
+  .item[aria-expanded="true"] > .label { border-left:4px solid #507d68; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I11</span></div>
+  <div class="intro"><div class="heading">多层树与批量收展</div><div class="caption">逐级展开昆虫条目，再收起所有分支，观察深层选择与可见行。</div></div>
+  <div class="work">
+    <div id="branches" class="tree" role="tree">
+      <div id="insect" class="item" role="treeitem" aria-expanded="false"><div id="insect-label" class="label">昆虫</div>
+        <div id="beetle" class="item" role="treeitem"><div id="beetle-label" class="label">甲虫</div>
+          <div id="stag" class="item" role="treeitem"><div id="stag-label" class="label">锹形虫</div></div>
+        </div>
+      </div>
+      <div id="plant" class="item" role="treeitem" aria-expanded="true"><div id="plant-label" class="label">植物</div>
+        <div id="fern" class="item" role="treeitem"><div class="label">蕨类</div></div>
+      </div>
+    </div>
+    <span id="tree-reading">展开 1 / 3　选中 insect · 1 层</span><span id="tree-event">尚无手动收展</span>
+  </div>
+  <div class="controls"><button class="action" id="expand-all">全部展开</button><button class="link" id="collapse-all">全部收起</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>金色表示当前选中，左缘色条表示分支展开。方向键仅遍历可见行。批量收展保留选中项，事件栏只记录手动操作。</div></div>
+</div></body></html>

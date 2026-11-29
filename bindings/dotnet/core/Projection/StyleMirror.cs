@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Yio.Bindings;
@@ -21,14 +22,19 @@ namespace Yio
             string css = CssValueConvert.ToCss(value);
             if (css == null)
             {
-                properties.Remove(property);
                 // An override already applied to the stage survives omission from the next batch.
                 byte[] name = Encoding.UTF8.GetBytes(property);
                 fixed (byte* ptr = name)
-                    Native.yio_stage_unset_inline_override((StageHandle*)owner._ctx._stage, owner._id, ptr, (nuint)name.Length);
+                    if (Native.yio_stage_unset_inline_override((StageHandle*)owner._ctx._stage, owner._id, ptr, (nuint)name.Length) != 0)
+                        throw new UIContractException($"Could not clear {property} on node {owner._id}.");
+                properties.Remove(property);
             }
             else
             {
+                byte[] declaration = Encoding.UTF8.GetBytes(property + ":" + css);
+                fixed (byte* ptr = declaration)
+                    if (Native.yio_validate_inline_override(ptr, (nuint)declaration.Length) != 0)
+                        throw new ArgumentException($"Unsupported inline declaration {property}: {css}", property);
                 properties[property] = (value, css);
             }
             owner._ctx._registry.MarkStyleDirty(owner);
@@ -42,7 +48,8 @@ namespace Yio
                 declarations.Append(name).Append(':').Append(entry.Css).Append(';');
             byte[] bytes = Encoding.UTF8.GetBytes(declarations.ToString());
             fixed (byte* ptr = bytes)
-                Native.yio_stage_set_inline_override((StageHandle*)owner._ctx._stage, owner._id, ptr, (nuint)bytes.Length);
+                if (Native.yio_stage_set_inline_override((StageHandle*)owner._ctx._stage, owner._id, ptr, (nuint)bytes.Length) != 0)
+                    throw new UIContractException($"Could not apply inline declarations to node {owner._id}.");
         }
     }
 }

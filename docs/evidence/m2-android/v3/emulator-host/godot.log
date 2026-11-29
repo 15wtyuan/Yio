@@ -1,0 +1,94 @@
+--------- beginning of main
+11-29 11:50:22.459 25083 25083 V Godot   : Initializing Godot plugin registry
+11-29 11:50:22.460 25083 25083 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-29 11:50:22.485 25083 25083 V Godot   : Godot native layer initialization completed: true
+11-29 11:50:22.485 25083 25083 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+11-29 11:50:22.515 25083 25083 V Godot   : Godot native layer setup completed
+11-29 11:50:22.516 25083 25083 V Godot   : OnInitRenderView: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+11-29 11:50:22.525 25083 25083 D Godot   : Render view should be transparent: false
+11-29 11:50:22.526 25083 25083 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-29 11:50:22.526 25083 25083 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-29 11:50:22.537 25083 25083 V Godot   : OnStart: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+11-29 11:50:22.541 25083 25083 V Godot   : OnResume: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+11-29 11:50:22.700 25083 25106 I godot   : Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+11-29 11:50:22.900 25083 25106 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-29 11:50:22.901 25083 25106 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+11-29 11:50:23.968 25083 25106 I godot   : OpenGL API OpenGL ES 3.1 (4.5.0 NVIDIA 610.88) - Compatibility - Using Device: Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)
+11-29 11:50:23.981 25083 25106 I godot   : 
+11-29 11:50:24.839 25083 25106 V Godot   : OnGodotSetupCompleted
+11-29 11:50:26.293 25083 25106 V Godot   : OnGodotMainLoopStarted
+11-29 11:50:32.028 25083 25083 V Godot   : OnPause: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+11-29 11:50:32.167 25083 25083 V Godot   : OnResume: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+11-29 11:50:44.008 25083 25106 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":0,"backgroundCount":1,"resumeCount":1,"viewport":[960,540],"safeRect":[0,0,960,540]}
+11-29 11:51:16.795 25083 25106 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":0,"backgroundCount":1,"resumeCount":1,"viewport":[960,540],"safeRect":[0,0,960,540]}
+11-29 11:52:09.933 25083 25106 E godot   : [Yio] custom property cycle: var(--b) resolves back to itself — every property on the cycle is invalid
+11-29 11:52:09.933 25083 25106 E godot   : [Yio] custom property var(--a) is invalid (broken reference chain) — declarations using it fall back
+11-29 11:52:09.934 25083 25106 E godot   : [Yio] custom property var(--b) is invalid (broken reference chain) — declarations using it fall back
+11-29 11:52:09.999 25083 25106 E godot   : [Yio] custom property cycle: var(--a) resolves back to itself — every property on the cycle is invalid
+11-29 11:52:33.421 25083 25083 V Godot   : OnPause: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+11-29 11:52:33.424 25083 25083 V Godot   : OnStop: GodotFragment{b2d0b11} (3acd2d24-0b14-4d81-950e-372dd091e82c id=0x7f07002c)
+--------- beginning of main
+11-29 11:52:34.165 27032 27032 V Godot   : Initializing Godot plugin registry
+11-29 11:52:34.166 27032 27032 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-29 11:52:34.170 27032 27032 V Godot   : Godot native layer initialization completed: true
+11-29 11:52:34.170 27032 27032 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+11-29 11:52:34.194 27032 27032 V Godot   : Godot native layer setup completed
+11-29 11:52:34.194 27032 27032 V Godot   : OnInitRenderView: GodotFragment{b2d0b11} (d1396d68-072d-48f2-a104-b2d7fa529816 id=0x7f07002c)
+11-29 11:52:34.203 27032 27032 D Godot   : Render view should be transparent: false
+11-29 11:52:34.206 27032 27032 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-29 11:52:34.206 27032 27032 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-29 11:52:34.208 27032 27032 V Godot   : OnStart: GodotFragment{b2d0b11} (d1396d68-072d-48f2-a104-b2d7fa529816 id=0x7f07002c)
+11-29 11:52:34.211 27032 27032 V Godot   : OnResume: GodotFragment{b2d0b11} (d1396d68-072d-48f2-a104-b2d7fa529816 id=0x7f07002c)
+11-29 11:52:34.351 27032 27058 I godot   : Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+11-29 11:52:34.435 27032 27058 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-29 11:52:34.435 27032 27058 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+11-29 11:52:35.229 27032 27058 I godot   : OpenGL API OpenGL ES 3.1 (4.5.0 NVIDIA 610.88) - Compatibility - Using Device: Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)
+11-29 11:52:35.243 27032 27058 I godot   : 
+11-29 11:52:36.041 27032 27058 V Godot   : OnGodotSetupCompleted
+11-29 11:52:37.057 27032 27058 V Godot   : OnGodotMainLoopStarted
+11-29 11:52:39.249 27032 27058 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":0,"backgroundCount":0,"resumeCount":0,"viewport":[960,540],"safeRect":[0,72,960,468]}
+11-29 11:52:43.464 27032 27032 V Godot   : OnPause: GodotFragment{b2d0b11} (d1396d68-072d-48f2-a104-b2d7fa529816 id=0x7f07002c)
+11-29 11:52:43.472 27032 27032 V Godot   : OnStop: GodotFragment{b2d0b11} (d1396d68-072d-48f2-a104-b2d7fa529816 id=0x7f07002c)
+11-29 11:52:43.653 27032 27058 V Godot   : OnGodotTerminating
+11-29 11:52:43.659 27032 27032 V Godot   : OnDestroy: GodotFragment{b2d0b11} (d1396d68-072d-48f2-a104-b2d7fa529816 id=0x7f07002c)
+--------- beginning of main
+11-29 11:52:44.740 27217 27217 V Godot   : Initializing Godot plugin registry
+11-29 11:52:44.741 27217 27217 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-29 11:52:44.772 27217 27217 V Godot   : Godot native layer initialization completed: true
+11-29 11:52:44.772 27217 27217 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+11-29 11:52:44.816 27217 27217 V Godot   : Godot native layer setup completed
+11-29 11:52:44.816 27217 27217 V Godot   : OnInitRenderView: GodotFragment{b2d0b11} (27462338-afc3-478c-8276-dcc3974d702d id=0x7f07002c)
+11-29 11:52:44.820 27217 27217 D Godot   : Render view should be transparent: false
+11-29 11:52:44.820 27217 27217 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-29 11:52:44.820 27217 27217 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-29 11:52:44.824 27217 27217 V Godot   : OnStart: GodotFragment{b2d0b11} (27462338-afc3-478c-8276-dcc3974d702d id=0x7f07002c)
+11-29 11:52:44.825 27217 27217 V Godot   : OnResume: GodotFragment{b2d0b11} (27462338-afc3-478c-8276-dcc3974d702d id=0x7f07002c)
+11-29 11:52:44.916 27217 27238 I godot   : Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+11-29 11:52:45.001 27217 27238 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-29 11:52:45.001 27217 27238 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+11-29 11:52:45.886 27217 27238 I godot   : OpenGL API OpenGL ES 3.1 (4.5.0 NVIDIA 610.88) - Compatibility - Using Device: Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)
+11-29 11:52:45.900 27217 27238 I godot   : 
+11-29 11:52:46.657 27217 27238 V Godot   : OnGodotSetupCompleted
+11-29 11:52:47.620 27217 27238 V Godot   : OnGodotMainLoopStarted
+11-29 11:52:49.982 27217 27238 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":0,"backgroundCount":0,"resumeCount":0,"viewport":[960,540],"safeRect":[0,0,960,540]}
+11-29 11:52:50.552 27217 27238 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":1,"backgroundCount":0,"resumeCount":0,"viewport":[960,540],"safeRect":[0,0,960,540]}
+11-29 11:52:50.710 27217 27217 V Godot   : OnPause: GodotFragment{b2d0b11} (27462338-afc3-478c-8276-dcc3974d702d id=0x7f07002c)
+11-29 11:52:50.735 27217 27238 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":1,"backgroundCount":1,"resumeCount":0,"viewport":[960,540],"safeRect":[0,0,960,540]}
+11-29 11:52:51.059 27217 27217 V Godot   : OnResume: GodotFragment{b2d0b11} (27462338-afc3-478c-8276-dcc3974d702d id=0x7f07002c)
+11-29 11:52:51.077 27217 27238 I godot   : MUSEUM_DEVICE {"platform":"Android","abi":"x86_64","engine":"4.7.2-stable (official)","packageFormat":67,"packageSha256":"76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6","marker":1,"backgroundCount":1,"resumeCount":1,"viewport":[960,540],"safeRect":[0,0,960,540]}
+11-29 11:53:04.143 27217 27238 I godot   : MUSEUM_PROFILE_TIMING {"Workload":"500-bars","P50":16.702,"P95":20.726,"P99":29.493,"Max":29.746,"Active":{"Nodes":1041,"VisibleBatches":26,"MirrorCapacity":26,"AtlasPages":0,"WorldBindings":500,"MeshUploads":1858}}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"500-bars","offset":0,"samples":[16.702,15.017,15.963,14.95,17.501,17.401,16.476,17.204,15.638,16.04,19.59,15.848,16.311,15.559,19.712,16.505,18.303,13.681,17.291,16.002,15.874,15.805,24.932,13.439,14.13,16.233,15.304,15.31,18.441,16.554]}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"500-bars","offset":30,"samples":[16.321,16.011,16.823,15.83,18.886,16.446,16.376,16.671,18.51,20.401,29.746,17.184,16.841,15.179,15.284,16.318,15.476,18.404,17.508,15.975,15.131,17.889,15.131,18.385,15.908,16.544,17.417,15.908,15.605,18.148]}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"500-bars","offset":60,"samples":[15.893,17.184,17.548,16.36,17.423,15.774,16.9,18.087,14.85,17.22,15.742,16.695,16.266,17.354,18.034,15.426,17.335,17.244,17.171,15.415,20.629,20.726,28.371,15.59,17.849,15.192,15.83,15.77,17.059,19.374]}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"500-bars","offset":90,"samples":[18.754,14.063,17.806,17.585,22.443,22.237,19.327,18.437,14.038,19.508,16.915,19.044,29.493,17.424,18.066,17.201,15.222,16.116,14.692,16.898,16.158,14.528,16.911,15.743,18.125,17.206,16.067,17.164,18.087,17.258]}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_TIMING {"Workload":"C03","P50":18.348,"P95":27.711,"P99":30.426,"Max":31.979,"Active":{"Nodes":87,"VisibleBatches":63,"MirrorCapacity":65,"AtlasPages":0,"WorldBindings":0,"MeshUploads":4199}}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"C03","offset":0,"samples":[30.079,30.426,29.876,26.039,20.449,27.337,22.262,25.809,19.569,26.768,21.923,23.794,22.819,22.422,22.289,27.332,18.833,26.176,21.178,17.685,17.953,27.819,20.507,19.624,27.711,21.114,15.698,19.841,26.817,16.833]}
+11-29 11:53:04.168 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"C03","offset":30,"samples":[22.795,25.046,16.813,19.106,17.701,17.085,17.581,17.055,16.24,17.447,16.108,16.586,15.888,17.284,16.46,17.169,15.785,16.206,18.93,18.041,26.347,19.712,18.835,20.15,25.816,16.13,18.86,17.928,26.179,18.568]}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"C03","offset":60,"samples":[19.402,18.422,17.086,16.99,16.786,15.631,18.942,15.766,17.788,18.255,24.628,19.547,17.202,18.348,17.283,18.244,29.244,17.319,20.994,25.33,17.82,31.979,17.622,16.391,17.414,16.632,16.16,18.419,15.754,16.179]}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"C03","offset":90,"samples":[20.465,16.283,16.554,18.986,16.399,17.309,27.246,17.65,18.317,19.741,19.603,23.98,18.733,17.486,17.159,20.725,26.505,18.278,18.63,16.805,22.227,23.192,16.253,17.739,17.952,18.047,18.208,17.374,18.223,15.677]}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_TIMING {"Workload":"A04","P50":16.566,"P95":19.33,"P99":21.304,"Max":21.478,"Active":{"Nodes":63,"VisibleBatches":37,"MirrorCapacity":37,"AtlasPages":0,"WorldBindings":0,"MeshUploads":4235}}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"A04","offset":0,"samples":[17.24,17.304,15.861,16.724,17.194,21.478,13.326,14.639,18.028,16.004,15.726,17.181,19.33,15.036,16.335,18.169,14.796,16.817,15.198,17.155,16.288,17.609,17.372,17.557,14.712,16.471,16.342,16.048,17.583,16.463]}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"A04","offset":30,"samples":[17.925,15.625,16.504,19.047,13.279,18.121,15.798,17.936,16.333,15.896,18.998,14.536,16.376,16.107,17.263,17.369,15.748,17.22,21.304,12.764,16.191,17.282,15.943,16.876,16.809,20.586,17.23,14.992,16.744,15.608]}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"A04","offset":60,"samples":[15.853,16.385,15.663,16.047,15.743,16.758,19.635,14.066,17.293,17.148,15.981,16.161,18.441,16.867,15.511,19.288,14.152,17.443,15.708,18.498,15.14,16.95,15.944,16.138,17.672,15.546,16.187,20.732,13.704,16.039]}
+11-29 11:53:04.169 27217 27238 I godot   : MUSEUM_PROFILE_SAMPLES {"Workload":"A04","offset":90,"samples":[16.913,15.746,17.64,17.79,14.745,17.251,18.001,17.258,14.657,16.732,17.326,17.569,18.359,13.656,18.508,16.218,17.135,15.256,15.148,17.965,17.002,19.651,14.065,15.586,17.134,15.83,17.554,17.337,16.566,15.437]}
+11-29 11:53:04.193 27217 27238 I godot   : MUSEUM_PROFILE {"before":41,"after":41,"remaining":0,"workloads":[{"Workload":"500-bars","P50":16.702,"P95":20.726,"P99":29.493,"nodes":1041,"world":500,"frames":120},{"Workload":"C03","P50":18.348,"P95":27.711,"P99":30.426,"nodes":87,"world":0,"frames":120},{"Workload":"A04","P50":16.566,"P95":19.33,"P99":21.304,"nodes":63,"world":0,"frames":120}]}

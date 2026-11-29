@@ -5,7 +5,7 @@ use crate::ir::{IrNodeKind, IrTree};
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
 use crate::selector::{selector_matches_node, unconditional};
 use crate::static_display::{self, NodeDisplay};
-use yio_core::style::dynamic::{DynamicRule, ParsedSelector};
+use yio_core::style::dynamic::{DynamicRule, DynamicRuleTable, ParsedSelector};
 use yio_core::style::resolved::ResolvedStyle;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -19,7 +19,7 @@ fn classify_child(kind: &IrNodeKind, display: NodeDisplay) -> ChildRole {
     match kind {
         IrNodeKind::Text(t) if !t.trim().is_empty() => ChildRole::Inline,
         IrNodeKind::Element(el) => match el.semantic {
-            Some(SemanticKind::Image) => ChildRole::Inline,
+            Some(SemanticKind::Image | SemanticKind::LineBreak) => ChildRole::Inline,
             Some(SemanticKind::TextElement | SemanticKind::Link) if !display.explicit_flex => {
                 ChildRole::Inline
             }
@@ -90,6 +90,9 @@ pub(crate) fn classify_with_display(
             continue;
         }
 
+        if display[idx].children_pending_projection {
+            continue;
+        }
         let mut inline_cnt = 0usize;
         let mut block_cnt = 0usize;
         for child in &node.children {
@@ -130,7 +133,7 @@ pub(crate) fn classify_with_display(
 }
 
 /// 链接需要非空 href，且只能出现在能生成文本片段的上下文中。
-pub(crate) fn check_links(
+pub(crate) fn check_inline_content(
     tree: &IrTree,
     rich_text_blocks: &[usize],
     display: &[NodeDisplay],
@@ -142,10 +145,42 @@ pub(crate) fn check_links(
         let IrNodeKind::Element(el) = &node.kind else {
             continue;
         };
-        if el.semantic != Some(SemanticKind::Link) {
+        if !matches!(
+            el.semantic,
+            Some(SemanticKind::Link | SemanticKind::LineBreak)
+        ) {
             continue;
         }
-
+        let outside = match node.parent {
+            None => true,
+            Some(parent_id) => {
+                let parent = &tree.nodes[parent_id.0];
+                let parent_legal = match &parent.kind {
+                    IrNodeKind::Element(pel) => {
+                        (matches!(pel.semantic, Some(SemanticKind::TextElement))
+                            && !display[parent_id.0].explicit_flex)
+                            || rich_text_blocks.contains(&parent_id.0)
+                    }
+                    _ => false,
+                };
+                !display[parent_id.0].children_pending_projection
+                    && !parent_legal
+                    && !matches!(
+                        &parent.kind,
+                        IrNodeKind::Element(p) if p.semantic == Some(SemanticKind::Link)
+                    )
+            }
+        };
+        if el.semantic == Some(SemanticKind::LineBreak) {
+            if outside {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::FenceBreakOutsideRich,
+                    "<br> requires an inline paragraph. Put it inside a span or a block containing only text and inline children.".to_owned(),
+                    line_map.source_location(node.span.start, file.to_string()),
+                ));
+            }
+            continue;
+        }
         let href_ok = el
             .attributes
             .iter()
@@ -162,25 +197,6 @@ pub(crate) fn check_links(
             ));
         }
 
-        let outside = match node.parent {
-            None => true,
-            Some(parent_id) => {
-                let parent = &tree.nodes[parent_id.0];
-                let parent_legal = match &parent.kind {
-                    IrNodeKind::Element(pel) => {
-                        (matches!(pel.semantic, Some(SemanticKind::TextElement))
-                            && !display[parent_id.0].explicit_flex)
-                            || rich_text_blocks.contains(&parent_id.0)
-                    }
-                    _ => false,
-                };
-                !parent_legal
-                    && !matches!(
-                        &parent.kind,
-                        IrNodeKind::Element(p) if p.semantic == Some(SemanticKind::Link)
-                    )
-            }
-        };
         if outside {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceLinkOutsideRich,
@@ -200,13 +216,14 @@ pub(crate) fn check_links(
                 continue;
             };
             let legal_span = matches!(cel.semantic, Some(SemanticKind::TextElement))
-                && !display[child.0].explicit_flex;
-            if !legal_span {
+                && (!display[child.0].explicit_flex
+                    || display[child.0].children_pending_projection);
+            if !legal_span && cel.semantic != Some(SemanticKind::LineBreak) {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceLinkInvalidChild,
                     format!(
                         "<{}> is not allowed inside <a> — links are text-level: nest only \
-                         text and non-flex <span>. Nested links (<a><a>) and image links \
+                         text, <br> and non-flex <span>. Nested links (<a><a>) and image links \
                          (<a><img>) are both rejected; the hit model resolves link runs to \
                          the <a> node and only defines text runs",
                         cel.tag
@@ -217,6 +234,32 @@ pub(crate) fn check_links(
         }
     }
     diagnostics
+}
+
+pub fn check_expanded<'a>(
+    tree: &IrTree,
+    styles: impl Iterator<Item = &'a ResolvedStyle>,
+    rules: &[DynamicRule],
+    scopes: &[(usize, DynamicRuleTable)],
+    file: &str,
+    lines: &LineMap,
+) -> (Vec<usize>, Vec<Diagnostic>) {
+    let display = static_display::resolve_scoped(tree, styles, rules, scopes);
+    check_layout(tree, &display, file, lines)
+}
+
+pub(crate) fn check_layout(
+    tree: &IrTree,
+    display: &[NodeDisplay],
+    file: &str,
+    lines: &LineMap,
+) -> (Vec<usize>, Vec<Diagnostic>) {
+    let (rich, mut diagnostics) = classify_with_display(tree, display, file, lines);
+    diagnostics.extend(check_inline_content(tree, &rich, display, file, lines));
+    diagnostics.extend(crate::inline_context_check::check_with_display(
+        tree, display, &rich, file, lines,
+    ));
+    (rich, diagnostics)
 }
 
 const SIZING_PROPS: &[&str] = &[

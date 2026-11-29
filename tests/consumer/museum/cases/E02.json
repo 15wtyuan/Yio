@@ -1,0 +1,5 @@
+[
+  {"checks":[{"id":"first-sprite","at":[36,36],"color":"38734d"},{"id":"shared-sprite","at":[36,36],"color":"ddb05c"}]},
+  {"click":"variant","checks":[{"id":"revised-sprite","at":[36,36],"color":"66b6c9"},{"id":"shared-sprite","at":[36,36],"color":"ddb05c"}]},
+  {"click":"variant","checks":[{"id":"first-sprite","at":[36,36],"color":"38734d"}]}
+]

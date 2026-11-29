@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>A06 · 过渡通道与接管</title><link rel="stylesheet" href="museum.css"><style>
+  .bench { --speed:1000ms; display:flex; flex-direction:column; gap:10px; }
+  .row { display:flex; flex-direction:row; gap:14px; align-items:center; height:40px; }
+  .label { width:140px; font-size:16px; }
+  .rail { display:flex; align-items:flex-start; width:240px; height:36px; background-color:#24382f; }
+  .area { width:10vw; height:12px; background-color:#80b6a0; transition:width var(--speed) linear, height var(--speed) linear; }
+  .variant .area { width:20vw; height:32px; }
+  .grow, .other { flex-basis:40px; flex-grow:1; height:24px; }
+  .grow { background-color:#80b6a0; transition:flex-grow var(--speed) linear; } .other { background-color:#aba7dc; }
+  .variant .grow { flex-grow:3; }
+  .fade { width:70px; height:32px; background-color:#e0b060; opacity:1; transition:opacity var(--speed) linear; }
+  .variant .fade { opacity:.25; }
+  .letter { width:56px; height:36px; line-height:36px; font-size:30px; color:#fff; transition:color var(--speed) linear; }
+  .variant .letter { color:#80b6a0; }
+  .card { width:30px; height:20px; background-color:#80b6a0; box-shadow:4px 0 0 #f4bd54; transition:box-shadow var(--speed) linear; }
+  .variant .card { box-shadow:8px 0 0 #f4bd54, 20px 0 0 #ef896b; }
+  .variant .inset { box-shadow:inset 7px 0 0 #f4bd54; }
+  .instant .area, .instant .grow { transition:none; }
+  .manual { width:48px; height:22px; background-color:#f4bd54; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A06</span></div>
+  <div class="intro"><div class="heading">过渡通道与接管</div><div class="caption">切换同一个状态，观察视口宽度、高度、剩余空间、字色和阴影的中间帧。</div></div>
+  <div class="work bench" id="sample">
+    <div class="row"><span class="label">宽高 · 10 / 20vw</span><div class="rail"><div id="area" class="area"></div></div></div>
+    <div class="row"><span class="label">增长权重 · 1 / 3</span><div class="rail"><div class="grow" id="grow"></div><div class="other"></div></div></div>
+    <div class="row"><span class="label">透明度 / 字色</span><div class="rail"><div class="fade" id="fade"></div><div class="letter" id="letter">H</div></div></div>
+    <div class="row"><span class="label">添层 / 内外切换</span><div class="rail" id="layers"><div class="card"></div></div><div class="rail" id="inset"><div class="card inset"></div></div></div>
+    <div class="row"><span class="label">脚本补间</span><div class="rail"><div class="manual" id="manual"></div></div><span id="tween-reading">完成 0</span></div>
+  </div>
+  <div class="controls"><button class="action" id="variant">前进 / 折返</button><button class="link" id="toggle-instant">关闭 / 开启布局过渡</button><button class="link" id="reset">复位</button></div>
+  <div class="controls"><button class="link" id="tween-long">补间到 192 px</button><button class="link" id="tween-short">改到 96 px</button><button class="link" id="tween-return">自动往返一次</button></div>
+  <div class="notes"><div>中途改目标时，只有到达终点的补间计入完成。自动往返会从 48 px 长到 192 px，回到 48 px 时计一次完成。</div><div class="source">ui/museum/A06.html</div></div>
+</div></body></html>

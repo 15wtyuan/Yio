@@ -1,0 +1,122 @@
+{
+  "specimen": "S02",
+  "typeface": "WenQuanYi Micro Hei, 2048 units/em, hhea ascent 1918, descent -483, line gap 0; A glyph yMin 0",
+  "colorProbe": [
+    55,
+    238
+  ],
+  "baselineMethod": "Exclusive lower edge of the capital A ink, measured in design pixels with RGB max < 99.",
+  "safeRect": [
+    0,
+    0,
+    960,
+    540
+  ],
+  "androidWindow": "API 36 x86_64 emulator, display 960x540, cutout insets 0/0/0/0, statusBars and navigationBars visible=false",
+  "godotSafeViewportRect": [
+    0,
+    0,
+    960,
+    540
+  ],
+  "browserViewport": [
+    0,
+    0,
+    960,
+    540
+  ],
+  "beforeApkSha256": "ee45fa6fdacd86dbafc88350d5aca54448189cc28bacd13dee96941cd9a97aed",
+  "afterApkSha256": "8c612f8b9252b4bb6bd43861e1a9d8138cf0215dfd078ff95e3379422c98ea83",
+  "figures": {
+    "browser": {
+      "imageSize": [
+        960,
+        540
+      ],
+      "box": [
+        50,
+        233,
+        82,
+        66
+      ],
+      "ink": [
+        257,
+        274
+      ],
+      "baselineFromInk": 274,
+      "browserAnchor5Color": "80b6a0"
+    },
+    "godotBefore": {
+      "imageSize": [
+        960,
+        540
+      ],
+      "box": [
+        50,
+        242,
+        82,
+        66
+      ],
+      "ink": [
+        266,
+        283
+      ],
+      "baselineFromInk": 283,
+      "browserAnchor5Color": "1f322d"
+    },
+    "androidBefore": {
+      "imageSize": [
+        960,
+        540
+      ],
+      "box": [
+        50,
+        242,
+        82,
+        66
+      ],
+      "ink": [
+        266,
+        283
+      ],
+      "baselineFromInk": 283,
+      "browserAnchor5Color": "1f322d"
+    },
+    "godotAfter": {
+      "imageSize": [
+        960,
+        540
+      ],
+      "box": [
+        50,
+        233,
+        82,
+        66
+      ],
+      "ink": [
+        257,
+        274
+      ],
+      "baselineFromInk": 274,
+      "browserAnchor5Color": "80b6a0"
+    },
+    "androidAfter": {
+      "imageSize": [
+        960,
+        540
+      ],
+      "box": [
+        50,
+        233,
+        82,
+        66
+      ],
+      "ink": [
+        257,
+        274
+      ],
+      "baselineFromInk": 274,
+      "browserAnchor5Color": "80b6a0"
+    }
+  }
+}

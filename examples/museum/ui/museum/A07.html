@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>A07 · 错峰入场与展开</title><link rel="stylesheet" href="museum.css"><style>
+  .bench { display:flex; flex-direction:column; gap:12px; }
+  .row { display:flex; align-items:flex-start; gap:12px; height:50px; }
+  .name { width:96px; }
+  .rack { display:flex; gap:10px; width:240px; background-color:#203428; }
+  .place { position:relative; width:64px; height:34px; }
+  .dot { position:absolute; width:16px; height:20px; top:6px; left:0; opacity:.25; background-color:#ffc65a; }
+  @keyframes enter { from { transform:translateX(0px); opacity:.25; } to { transform:translateX(40px); opacity:1; } }
+  .playing .dot { animation:enter 1s linear both; }
+  .playing .place:nth-child(2) .dot { animation-delay:500ms; }
+  .playing .place:nth-child(3) .dot { animation-delay:1s; }
+  .track { width:120px; height:48px; background-color:#364b59; }
+  .fold { width:120px; height:0px; background-color:#80b6a0; transition:height 700ms linear; }
+  .variant .fold { height:48px; }
+  .manual { width:120px; height:8px; background-color:#aba7dc; }
+  .hover { display:flex; width:64px; height:28px; background-color:#80b6a0; transition:width 700ms linear; }
+  .hover:hover { width:112px; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效 / A07</span></div>
+  <div class="intro"><div class="heading">错峰入场与展开</div><div class="caption">三枚金签相隔半秒从左侧淡入。下面分别用 CSS 状态和脚本补间控制面板高度。</div></div>
+  <div class="work bench" id="sample">
+    <div class="row"><span class="name">错峰入场</span><div class="rack"><div class="place" id="r1"><div class="dot" id="d1"></div></div><div class="place" id="r2"><div class="dot" id="d2"></div></div><div class="place" id="r3"><div class="dot" id="d3"></div></div></div></div>
+    <div class="row"><span class="name">展开 / 收起</span><div class="track"><div class="fold" id="fold"></div></div><div class="track"><div class="manual" id="manual"></div></div><span id="reading">完成 0</span></div>
+    <div class="row"><span class="name">悬停过渡</span><div class="track" id="hover-rail"><div class="hover" id="hover"></div></div></div>
+  </div>
+  <div class="controls"><button class="action" id="toggle-playing">入场 / 清除</button><button class="link" id="variant">展开 / 收起</button><button class="link" id="height-tween">补间高度</button><button class="link" id="reset">复位</button></div>
+  <div class="notes"><div>把鼠标移到绿色短条上，移出后原路折返。触屏可用上方两个面板比较同一段高度变化。</div><div class="source">ui/museum/A07.html</div></div>
+</div></body></html>

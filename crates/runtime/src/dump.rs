@@ -1,4 +1,5 @@
 //! 整树 JSON dump（调试用）。
+pub use crate::scene::node::kind_to_html_tag;
 use crate::scene::node::{Node, NodeId, NodeKind, Scene};
 
 pub fn json_escape(s: &str) -> String {
@@ -15,35 +16,6 @@ pub fn json_escape(s: &str) -> String {
         }
     }
     out
-}
-
-/// 为与浏览器的 DOM 比对，语义控件使用对应的 HTML 标签名。
-pub fn kind_to_html_tag(k: NodeKind) -> &'static str {
-    match k {
-        NodeKind::Container => "div",
-        NodeKind::TextNode => "#text",
-        NodeKind::TextElement => "span",
-        NodeKind::Button => "button",
-        NodeKind::Image => "img",
-        NodeKind::TextField
-        | NodeKind::NumberField
-        | NodeKind::Slider
-        | NodeKind::Toggle
-        | NodeKind::RadioButton => "input",
-        NodeKind::TextArea => "textarea",
-        NodeKind::Dropdown => "select",
-        NodeKind::OptionItem => "option",
-        NodeKind::ProgressBar => "progress",
-        NodeKind::ListView => "ul",
-        NodeKind::ListItem => "li",
-        NodeKind::Slot => "slot",
-        NodeKind::CustomElement => "custom",
-        NodeKind::Template => "template",
-        NodeKind::TabList => "div",
-        NodeKind::Tab => "button",
-        NodeKind::Tree | NodeKind::TreeItem => "div",
-        NodeKind::Link => "a",
-    }
 }
 
 pub const ALL_NODE_KINDS: &[NodeKind] = &[
@@ -83,6 +55,7 @@ pub fn dump_scene_json(scene: &Scene) -> String {
         let (tag, kind_str): (&'static str, String) = match n.kind {
             NodeKind::Container => ("div", "Container".into()),
             NodeKind::TextNode => ("span", "TextNode".into()),
+            NodeKind::LineBreak => ("br", "LineBreak".into()),
             NodeKind::TextElement => ("span", "TextElement".into()),
             NodeKind::Button => ("button", "Button".into()),
             NodeKind::Image => ("img", "Image".into()),
@@ -131,7 +104,7 @@ pub fn dump_scene_json(scene: &Scene) -> String {
             .and_then(|o| o.as_ref())
             .map(|tl| {
                 let eff = n.style.effective_line_height();
-                let lh = if eff > 0.0 {
+                let lh = if n.style.text_line_height() != crate::style::resolved::LineHeight::Normal {
                     format!("{eff:.2}x")
                 } else {
                     "normal".into()
@@ -288,7 +261,7 @@ fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut
         .and_then(|o| o.as_ref())
     {
         let eff = n.style.effective_line_height();
-        let lh = if eff > 0.0 {
+        let lh = if n.style.text_line_height() != crate::style::resolved::LineHeight::Normal {
             format!("{eff:.2}x")
         } else {
             "normal".into()
@@ -339,6 +312,7 @@ fn write_subtree(scene: &Scene, id: &NodeId, prefix: &str, last: bool, out: &mut
 fn kind_tag(k: NodeKind) -> &'static str {
     match k {
         NodeKind::Container => "div",
+        NodeKind::LineBreak => "br",
         NodeKind::TextNode | NodeKind::TextElement => "span",
         NodeKind::Button | NodeKind::Tab => "button",
         NodeKind::Tree | NodeKind::TreeItem => "div",
@@ -477,6 +451,7 @@ mod tests {
                 text_height: 832.0,
                 lines: vec![
                     crate::text::layout::Line {
+                        x: 0.0,
                         y: 0.0,
                         height: 416.0,
                         baseline: 400.0,
@@ -484,6 +459,7 @@ mod tests {
                         runs: vec![],
                     },
                     crate::text::layout::Line {
+                        x: 0.0,
                         y: 416.0,
                         height: 416.0,
                         baseline: 800.0,

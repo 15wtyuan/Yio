@@ -1,0 +1,5 @@
+[
+  {"checks":[{"id":"one","size":[104,72],"at":[14,4],"color":"519579"},{"id":"one","at":[46,35],"color":"364b59"},{"id":"two","at":[14,4],"color":"f4bd54"},{"id":"two","at":[3,56],"color":"aba7dc"},{"id":"two","at":[46,35],"color":"597f63"},{"id":"three","at":[3,56],"color":"4ca9ae"},{"id":"three","at":[46,35],"color":"364b59"},{"id":"four","at":[14,4],"color":"519579"},{"id":"four","at":[46,35],"color":"597f63"}]},
+  {"click":"variant","checks":[{"id":"one","size":[128,84],"at":[14,4],"color":"519579"},{"id":"two","size":[128,84],"at":[14,4],"color":"f4bd54"},{"id":"three","at":[3,68],"color":"4ca9ae"},{"id":"four","size":[128,84],"at":[14,4],"color":"70aed4"},{"id":"four","at":[46,35],"color":"364b59"}]},
+  {"click":"variant","checks":[{"id":"two","size":[104,72],"at":[46,35],"color":"597f63"},{"id":"four","size":[104,72],"at":[14,4],"color":"519579"},{"id":"four","at":[46,35],"color":"597f63"}]}
+]

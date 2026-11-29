@@ -2,9 +2,7 @@
 
 mod decode;
 mod encode;
-use crate::scene::animation::{
-    AnimatableProps, KeyframeStop, KeyframeStopSelector, KeyframesRule, TransformAnim,
-};
+use crate::scene::animation::{AnimatableProps, KeyframeStop, KeyframeStopSelector, KeyframesRule};
 use crate::scene::NodeKind;
 use crate::style::dynamic::DynamicRuleTable;
 use crate::style::resolved::ResolvedStyle;
@@ -14,7 +12,7 @@ use decode::{string_at, Reader};
 pub use encode::{try_write_package, write_package, write_package_with_scopes};
 
 pub const PKG_MAGIC: u32 = u32::from_le_bytes(*b"YPKG");
-pub const PKG_FORMAT_VERSION: u32 = 59;
+pub const PKG_FORMAT_VERSION: u32 = 67;
 pub(crate) const MIN_VERSION: u32 = PKG_FORMAT_VERSION;
 pub(crate) const MAX_VERSION: u32 = PKG_FORMAT_VERSION;
 const NULL_IDX: u16 = 0xFFFF;
@@ -41,7 +39,7 @@ pub struct ComponentTemplate {
 pub struct EditInit {
     pub value: String,
     pub placeholder: String,
-    pub max_length: usize, // 0 表示不限长度。
+    pub max_length: Option<usize>,
     pub readonly: bool,
 }
 
@@ -90,6 +88,23 @@ pub enum ControlInit {
     TreeItem {
         expanded: bool,
     },
+}
+
+impl ControlInit {
+    pub fn slider_from_attrs<'a>(attr: impl Fn(&str) -> Option<&'a str>) -> Self {
+        let number = |name, default| {
+            attr(name)
+                .and_then(|v| v.parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .unwrap_or(default)
+        };
+        Self::Slider {
+            value: number("aria-valuenow", 0.0),
+            min: number("aria-valuemin", 0.0),
+            max: number("aria-valuemax", 100.0),
+            step: number("data-step", 1.0),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -267,37 +282,7 @@ fn encode_keyframes<'a>(
                 }
                 None => out.push(0),
             }
-            match stop.props.transform {
-                Some(t) => {
-                    out.push(1);
-                    match t.translate {
-                        Some([x, y]) => {
-                            out.push(1);
-                            out.extend_from_slice(&x.px.to_le_bytes());
-                            out.extend_from_slice(&x.pct.to_le_bytes());
-                            out.extend_from_slice(&y.px.to_le_bytes());
-                            out.extend_from_slice(&y.pct.to_le_bytes());
-                        }
-                        None => out.push(0),
-                    }
-                    match t.scale {
-                        Some([x, y]) => {
-                            out.push(1);
-                            out.extend_from_slice(&x.to_le_bytes());
-                            out.extend_from_slice(&y.to_le_bytes());
-                        }
-                        None => out.push(0),
-                    }
-                    match t.rotate {
-                        Some(r) => {
-                            out.push(1);
-                            out.extend_from_slice(&r.to_le_bytes());
-                        }
-                        None => out.push(0),
-                    }
-                }
-                None => out.push(0),
-            }
+            encode::payload(&mut out, &stop.props.transform)?;
             match stop.props.bg_color {
                 Some(c) => {
                     out.push(1);
@@ -387,39 +372,7 @@ fn decode_keyframes(bytes: &[u8], strings: &[String]) -> Result<Vec<KeyframesRul
             } else {
                 None
             };
-            let transform = if r.u8("kf_transform_flag")? != 0 {
-                let translate = if r.u8("kf_translate_flag")? != 0 {
-                    Some([
-                        crate::transform::LenPct {
-                            px: r.f32("kf_translate_x_px")?,
-                            pct: r.f32("kf_translate_x_pct")?,
-                        },
-                        crate::transform::LenPct {
-                            px: r.f32("kf_translate_y_px")?,
-                            pct: r.f32("kf_translate_y_pct")?,
-                        },
-                    ])
-                } else {
-                    None
-                };
-                let scale = if r.u8("kf_scale_flag")? != 0 {
-                    Some([r.f32("kf_scale_x")?, r.f32("kf_scale_y")?])
-                } else {
-                    None
-                };
-                let rotate = if r.u8("kf_rotate_flag")? != 0 {
-                    Some(r.f32("kf_rotate")?)
-                } else {
-                    None
-                };
-                Some(TransformAnim {
-                    translate,
-                    scale,
-                    rotate,
-                })
-            } else {
-                None
-            };
+            let transform = decode::unpack(r.blob("kf_transform")?)?;
             let bg_color = if r.u8("kf_bg_color_flag")? != 0 {
                 Some([
                     r.f32("kf_bg_color_0")?,

@@ -41,20 +41,14 @@ pub fn cursor_pixel_x(
     for (li, &(start, end)) in ranges.iter().enumerate() {
         if offset < end || li == ranges.len() - 1 {
             let line = &layout.lines[li];
-            let mut x = 0.0;
             let mut cur = start;
-            'outer: for run in &line.runs {
-                for g in &run.glyphs {
-                    if cur >= offset {
-                        break 'outer;
-                    }
-                    x += g.advance;
-                    cur += char::from_u32(g.codepoint)
-                        .map(|c| c.len_utf8())
-                        .unwrap_or(1);
+            for glyph in line.runs.iter().flat_map(|run| &run.glyphs) {
+                if cur >= offset {
+                    return (glyph.x, li);
                 }
+                cur += char::from_u32(glyph.codepoint).map_or(1, char::len_utf8);
             }
-            return (x, li);
+            return (line.x + line.width, li);
         }
     }
     (0.0, 0)
@@ -73,19 +67,14 @@ pub fn hit_byte_offset(layout: &TextLayout, ranges: &[(usize, usize)], x: f32, y
     }
     let line = &layout.lines[li];
     let (start, _end) = ranges[li];
-    let mut pen = 0.0;
     let mut cur = start;
-    for run in &line.runs {
-        for g in &run.glyphs {
-            let mid = pen + g.advance / 2.0;
-            if x < mid {
-                return cur;
-            }
-            pen += g.advance;
-            cur += char::from_u32(g.codepoint)
-                .map(|c| c.len_utf8())
-                .unwrap_or(1);
+    let mut glyphs = line.runs.iter().flat_map(|run| &run.glyphs).peekable();
+    while let Some(glyph) = glyphs.next() {
+        let next_x = glyphs.peek().map_or(line.x + line.width, |next| next.x);
+        if x < (glyph.x + next_x) * 0.5 {
+            return cur;
         }
+        cur += char::from_u32(glyph.codepoint).map_or(1, char::len_utf8);
     }
     cur
 }

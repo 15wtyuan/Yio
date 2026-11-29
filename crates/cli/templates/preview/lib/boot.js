@@ -1,4 +1,5 @@
 import { expandComponents, fetchRegistry } from './expand.js';
+import { wireFontEffects } from './font-effect.js';
 import { wireControls } from './controls.js';
 
 export const ready = boot();
@@ -9,8 +10,8 @@ async function boot() {
     const reg = await fetchRegistry();
     if (Object.keys(reg).length) expandComponents(reg);
   } catch (error) { console.error("Yio component preview", error); }
-  wireNineSlices();
   wireControls();
+  wireFontEffects();
 }
 
 function injectBaseCss() {

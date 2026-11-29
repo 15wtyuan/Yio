@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>I12 · 跟手拖动与事件路由</title><link rel="stylesheet" href="museum.css"><style>
+  .board { position:relative; width:380px; height:115px; background-color:#29453c; }
+  .surface { position:absolute; left:16px; top:8px; width:350px; height:92px; background-color:#496659;
+    transform-origin:0px 0px; transform:rotate(4deg) scale(0.92); }
+  .token,.fixed { position:absolute; width:74px; height:44px; display:flex; align-items:center; justify-content:center; color:#21372a; }
+  .token { top:16px; left:12px; background-color:#f4bd54; } .fixed { top:16px; left:150px; background-color:#c3cbbf; }
+  .row { display:flex; flex-direction:row; align-items:center; gap:10px; }
+  .route { display:flex; width:156px; height:48px; align-items:center; justify-content:center; background-color:#70917d; }
+  .route button { width:100px; height:32px; color:#20342f; background-color:#d3e0ca; }
+</style></head><body><div class="sheet">
+  <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I12</span></div>
+  <div class="intro"><div class="heading">跟手拖动与事件路由</div><div class="caption">在旋转、缩放后的板上拖动金块。按住移出板外，再松开或取消。</div></div>
+  <div class="work">
+    <div id="board" class="board"><div id="surface" class="surface"><div id="token" class="token" draggable="true">可拖</div><div id="fixed" class="fixed" draggable="false">固定</div></div></div>
+    <span id="drag-reading">拖动开　开始 0　结束 0　释放 0</span><span id="coordinates">等待拖动</span>
+    <div class="row"><div id="route" class="route"><button id="child">子按钮</button></div><span id="route-reading">等待点击</span></div>
+    <span id="focus-reading">等待焦点</span>
+  </div>
+  <div class="controls"><button id="switch-drag" class="action">开关金块拖动</button><button id="switch-route" class="link">开关子项阻断</button><button id="reset" class="link">复位</button></div>
+  <div class="notes"><div>坐标依次为舞台与板内位置，往返误差不超过一个像素。子按钮默认经历父捕获、目标和父冒泡，打开阻断后最后一段消失。</div></div>
+</div></body></html>

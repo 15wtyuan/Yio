@@ -1,0 +1,14 @@
+<style>
+  .ticket { display:flex; flex-direction:column; gap:10px; width:122px; padding:14px;
+            background-color:#e7ecdf; color:#20342f; }
+  .ink { width:76px; height:8px; background-color:#80b6a0; }
+  .fallback { width:32px; height:16px; background-color:#b6a6c9; }
+.badge-a, .badge-b { width:32px; height:16px; }
+.badge-a { background-color:#70aed4; }
+.badge-b { background-color:#ef896b; }
+</style>
+<div class="ticket">
+  <div id="ink" part="ink" class="ink"></div>
+  <slot name="badge"><div id="default-badge" class="fallback"></div></slot>
+  <slot><span id="default-name">未命名</span></slot>
+</div>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>P07 · 图片的 HTML 尺寸</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .rack { display:flex; flex-direction:row; flex-wrap:wrap; gap:18px; }
+    .tile { display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+    .variant .sized { width:64px; height:auto; }
+    .size-note { color:#d9ecbf; font-size:15px; }
+    .inline-line { line-height:24px; color:#1f322d; background-color:#edf2e7; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">图像与绘制  /  P07</span></div>
+    <div class="intro"><div class="heading">图片的 HTML 尺寸</div><div class="caption">同一张 160 × 80 的位图，对照原图、HTML 尺寸与 CSS 覆盖。</div></div>
+    <div class="work" id="sample">
+      <div class="rack">
+        <div class="tile"><span class="work-label">原图</span><img id="natural" src="../reference/wide.png" alt="原图"><span class="size-note">160 × 80</span></div>
+        <div class="tile"><span class="work-label">仅 width=112</span><img id="width-only" src="../reference/wide.png" width="112" alt="仅指定宽度"><span class="size-note">112 × 56</span></div>
+        <div class="tile"><span class="work-label">仅 height=36</span><img id="height-only" src="../reference/wide.png" height="36" alt="仅指定高度"><span class="size-note">72 × 36</span></div>
+        <div class="tile"><span class="work-label">宽高均指定</span><img class="sized" id="both" src="../reference/wide.png" width="111" height="83" alt="两个尺寸属性"><span class="size-note">111 × 83</span></div>
+        <div class="tile"><span class="work-label">行内宽 84 px</span><img class="sized" id="inline" src="../reference/wide.png" width="111" height="44" style="width:84px" alt="行内覆盖"><span class="size-note">84 × 44</span></div>
+      </div>
+      <div class="inline-line" id="inline-line">段内图标 <img src="../reference/wide.png" width="48" alt="行内图"> 随文本基线排列</div>
+    </div>
+    <div class="controls"><button class="action" id="variant">切换 CSS 尺寸</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>切换后，末两图使用 64 px 宽、自动高度的规则。第一张变为 64 × 32，带行内宽度的仍为 84 × 42。再点一次恢复原高。</div><div class="source">ui/museum/P07.html</div></div>
+  </div>
+</body></html>

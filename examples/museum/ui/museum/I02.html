@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>I02 · 单行与多行输入</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .fields { display:flex; flex-direction:row; gap:20px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    .editor { box-sizing:border-box; width:196px; height:40px; padding:6px 10px;
+      background-color:#edf2e7; color:#18382b; font-family:Museum Sans, Museum Symbols; font-size:18px;
+      border:2px solid #84a890; caret-color:#9e3e29; }
+    .editor:focus { border-color:#f0b43c; }
+    .locked { background-color:#ced6c9; }
+    .memo { width:360px; height:88px; line-height:24px; resize:none; white-space:pre-wrap; }
+    .memo.variant { width:194px; }
+    .reading { color:#d9ecbf; font-size:16px; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">输入与控件  /  I02</span></div>
+    <div class="intro"><div class="heading">单行与多行输入</div><div class="caption">输入、选区替换、换行与 UTF-16 长度</div></div>
+    <div class="work">
+      <div class="fields">
+        <div class="field"><span class="work-label">可编辑 · 上限 2</span><input class="editor" id="limited" type="text" maxlength="2" placeholder="两个汉字或一个 😀"></div>
+        <div class="field"><span class="work-label">只读 · 可选择文本</span><input class="editor locked" id="locked" type="text" value="校对本" readonly></div>
+      </div>
+      <div class="field"><span class="work-label">多行 · 回车写入换行</span><textarea class="editor memo" id="sample" placeholder="输入观察记录">一行较长的文字，缩窄后会自然折行。
+第二行保留。</textarea></div>
+      <span class="reading" id="input-reading">单行长度 0　手动换行 1　只读值 校对本</span>
+    </div>
+    <div class="controls"><button class="action" id="inspect-input">读取当前值</button><button class="link" id="variant">切换行宽</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>粘贴一个 😀 后再输入，长度应为 2。缩窄多行框，手动换行数仍为 1。用中文输入法确认候选词后，再读取一次。</div><div class="source">ui/museum/I02.html</div></div>
+  </div>
+</body></html>

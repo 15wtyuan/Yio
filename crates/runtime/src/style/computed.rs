@@ -28,7 +28,7 @@ impl ComputedNodeStyle {
             color: r.color,
             background_color: r.background_color,
             opacity: r.opacity,
-            border_color: r.border_color,
+            border_color: r.border_color[0],
             font_size: r.font_size,
             font_weight: r.font_weight,
             text_align: r.text_align,
@@ -52,7 +52,7 @@ mod tests {
         r.overflow_y = OverflowMode::Scroll;
         r.color = [0.1, 0.2, 0.3, 1.0];
         r.background_color = Some([1.0, 0.0, 0.0, 1.0]);
-        r.border_color = Some([0.0, 1.0, 0.0, 1.0]);
+        r.border_color = [Some([0.0, 1.0, 0.0, 1.0]); 4];
         r.opacity = 0.5;
         r.font_size = 24.0;
         r.font_weight = 700;

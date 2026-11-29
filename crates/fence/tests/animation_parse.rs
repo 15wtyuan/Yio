@@ -171,13 +171,10 @@ fn transition_prop_duration_ease_delay() {
 }
 
 #[test]
-fn transition_all_is_none_prop() {
-    let ts = parse_transition_value("all .2s linear");
-    assert_eq!(ts.len(), 1);
-    assert_eq!(ts[0].prop, None);
-    assert!((ts[0].duration - 0.2).abs() < 1e-6);
-    assert_eq!(ts[0].ease, Ease::Linear);
-    assert_eq!(ts[0].delay, 0.0);
+fn transition_requires_named_properties() {
+    for value in ["all .2s linear", ".3s ease", "bogus .3s", ""] {
+        assert!(parse_transition_value(value).is_empty(), "{value}");
+    }
 }
 
 #[test]
@@ -207,13 +204,6 @@ fn transition_multi_declaration_comma() {
 }
 
 #[test]
-fn transition_missing_prop_defaults_to_all() {
-    let ts = parse_transition_value(".3s ease");
-    assert_eq!(ts[0].prop, None);
-    assert!((ts[0].duration - 0.3).abs() < 1e-6);
-}
-
-#[test]
 fn transition_defaults_match_css_initial() {
     let ts = parse_transition_value("opacity .3s");
     assert_eq!(
@@ -235,12 +225,13 @@ fn transition_ms_duration() {
 }
 
 #[test]
-fn transition_garbage_is_noop_spec() {
-    let ts = parse_transition_value("bogus .3s");
+fn last_transition_for_a_property_controls_its_duration() {
+    let ts = parse_transition_value("opacity 12s, 200ms linear opacity -50ms");
     assert_eq!(ts.len(), 1);
-    assert_eq!(ts[0].prop, None);
-    assert!((ts[0].duration - 0.3).abs() < 1e-6);
-    assert!(parse_transition_value("").is_empty(), "空值 → 空 Vec");
+    assert_eq!(ts[0].prop, Some(TweenProp::Opacity));
+    assert_eq!(ts[0].ease, Ease::Linear);
+    assert!((ts[0].duration - 0.2).abs() < 1e-6);
+    assert!((ts[0].delay + 0.05).abs() < 1e-6);
 }
 
 #[test]
@@ -271,4 +262,19 @@ fn inline_transition_bakes_into_base_style() {
             y2: 1.0,
         }
     );
+}
+
+#[test]
+fn duration_first_negative_delay_and_spaced_bezier_share_the_package_grammar() {
+    let s = &parse_animation_value("2s cubic-bezier(.3, .1, .7, 1) -.4s pulse")[0];
+    assert_eq!(s.name, "pulse");
+    assert!((s.delay + 0.4).abs() < 1e-6);
+    for bad in [
+        "pulse -1s",
+        "pulse 100ms 100ms 1s",
+        "pulse 1s paused running",
+        "pulse 1s, typo 2s ghost",
+    ] {
+        assert!(!validate_animation_value(bad), "{bad}");
+    }
 }

@@ -1,9 +1,12 @@
 html, body { width: 100%; height: 100%; margin: 0; }
 body { font: 16px/1 sans-serif; }
-body > div { box-sizing: border-box; width: 100% !important; height: 100% !important; }
+body > div { box-sizing: border-box !important; width: 100% !important; height: 100% !important; }
 span, button { display: flex; align-items: center; white-space: nowrap; }
 button {
   appearance: none; box-sizing: content-box; justify-content: center;
   margin: 0; padding: 0; border: 0; background: transparent; color: inherit;
   font: inherit; cursor: pointer;
 }
+
+[role="dialog"][hidden] { display: none !important; }
+[data-yio-tab-inactive] { display: none !important; }

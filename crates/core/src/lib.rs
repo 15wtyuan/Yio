@@ -35,6 +35,8 @@ pub enum Property {
     Flex,
     Row,
     Column,
+    ContentBox,
+    BorderBox,
     Width(f32),
     Height(f32),
     Padding(f32),

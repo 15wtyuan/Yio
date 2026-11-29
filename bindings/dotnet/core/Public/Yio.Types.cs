@@ -86,7 +86,7 @@ namespace Yio
     {
         Opacity = 0, Translate = 1, Scale = 2, Rotation = 3,
         BgColor = 4, TextColor = 5, Transform = 6,
-        Width = 7, Height = 8, FlexGrow = 9, BoxShadow = 10,
+        Width = 7, Height = 8, FlexGrow = 9, BoxShadow = 10, Filter = 11,
     }
 
     /// <summary>宽高补间两端须使用相同的长度单位。</summary>

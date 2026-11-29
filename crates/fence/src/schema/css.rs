@@ -19,7 +19,7 @@ pub enum CssValueParser {
     Color,
     Number,
     Integer,
-    FourSidedPx,
+    BorderImageSlice,
     FourSidedMargin,
     BorderRadius,
     Transform,
@@ -46,13 +46,19 @@ pub struct ShorthandSpec {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShorthandKind {
     Box,
-    Replicate,
+    Axes,
     FallThrough,
     BorderShorthand,
     BackgroundShorthand,
 }
 
 pub static CSS_PROPS: &[CssPropSpec] = &[
+    CssPropSpec {
+        name: "box-sizing",
+        default: "content-box",
+        inherited: false,
+        parser: CssValueParser::Keyword(&["content-box", "border-box"]),
+    },
     CssPropSpec {
         name: "width",
         default: "auto",
@@ -301,7 +307,7 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         name: "border-style",
         default: "none",
         inherited: false,
-        parser: CssValueParser::Keyword(&["none", "solid", "dashed", "dotted", "double"]),
+        parser: CssValueParser::Keyword(&["none", "solid", "dashed"]),
     },
     CssPropSpec {
         name: "border-radius",
@@ -310,10 +316,16 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         parser: CssValueParser::BorderRadius,
     },
     CssPropSpec {
-        name: "border-image-slice",
+        name: "border-image-source",
         default: "none",
         inherited: false,
-        parser: CssValueParser::FourSidedPx,
+        parser: CssValueParser::Raw,
+    },
+    CssPropSpec {
+        name: "border-image-slice",
+        default: "100%",
+        inherited: false,
+        parser: CssValueParser::BorderImageSlice,
     },
     CssPropSpec {
         name: "background-color",
@@ -328,10 +340,16 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         parser: CssValueParser::BackgroundImage,
     },
     CssPropSpec {
-        name: "background-size",
-        default: "stretch",
+        name: "object-fit",
+        default: "fill",
         inherited: false,
-        parser: CssValueParser::Keyword(&["cover", "contain", "100%", "stretch"]),
+        parser: CssValueParser::Keyword(&["fill", "contain", "cover"]),
+    },
+    CssPropSpec {
+        name: "background-size",
+        default: "auto",
+        inherited: false,
+        parser: CssValueParser::Keyword(&["auto", "cover", "contain", "100%", "100% 100%"]),
     },
     CssPropSpec {
         name: "background-repeat",
@@ -343,13 +361,13 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         name: "background-clip",
         default: "border-box",
         inherited: false,
-        parser: CssValueParser::Keyword(&["border-box", "padding-box", "content-box", "text"]),
+        parser: CssValueParser::Keyword(&["border-box", "text"]),
     },
     CssPropSpec {
         name: "-webkit-background-clip",
         default: "border-box",
         inherited: false,
-        parser: CssValueParser::Keyword(&["border-box", "padding-box", "content-box", "text"]),
+        parser: CssValueParser::Keyword(&["border-box", "text"]),
     },
     CssPropSpec {
         name: "opacity",
@@ -433,7 +451,7 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
     CssPropSpec {
         name: "pointer-events",
         default: "auto",
-        inherited: false,
+        inherited: true,
         parser: CssValueParser::Keyword(&["auto", "none"]),
     },
     CssPropSpec {
@@ -442,12 +460,11 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         inherited: false,
         parser: CssValueParser::Keyword(&["auto", "default", "none", "pointer"]),
     },
-    // 浏览器预览用 resize 关闭拖动手柄，游戏运行时直接忽略。
     CssPropSpec {
         name: "resize",
         default: "none",
         inherited: false,
-        parser: CssValueParser::Keyword(&["none", "both", "horizontal", "vertical"]),
+        parser: CssValueParser::Keyword(&["none"]),
     },
     CssPropSpec {
         name: "transform",
@@ -493,7 +510,7 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
     },
     CssPropSpec {
         name: "line-height",
-        default: "0",
+        default: "normal",
         inherited: true,
         parser: CssValueParser::NumberOrLength,
     },
@@ -522,10 +539,16 @@ pub static CSS_PROPS: &[CssPropSpec] = &[
         parser: CssValueParser::Keyword(&["normal", "break-all", "keep-all"]),
     },
     CssPropSpec {
+        name: "text-overflow",
+        default: "clip",
+        inherited: false,
+        parser: CssValueParser::Keyword(&["clip", "ellipsis"]),
+    },
+    CssPropSpec {
         name: "text-wrap",
-        default: "normal",
+        default: "wrap",
         inherited: true,
-        parser: CssValueParser::Keyword(&["normal", "nowrap"]),
+        parser: CssValueParser::Keyword(&["wrap", "nowrap"]),
     },
     CssPropSpec {
         name: "text-decoration",
@@ -638,7 +661,7 @@ pub static CSS_SHORTHANDS: &[ShorthandSpec] = &[
     ShorthandSpec {
         name: "overflow",
         expands_to: &["overflow-x", "overflow-y"],
-        kind: ShorthandKind::Replicate,
+        kind: ShorthandKind::Axes,
     },
     ShorthandSpec {
         name: "border",
@@ -692,38 +715,7 @@ pub fn find_shorthand(name: &str) -> Option<&'static ShorthandSpec> {
 
 /// 校验动画简写，逗号分隔的每一段各自描述一个动画。
 pub fn validate_animation_value(value: &str) -> bool {
-    let v = value.trim();
-    if v.is_empty() {
-        return false;
-    }
-    yio_core::style::mapping::split_top_level_commas(v)
-        .into_iter()
-        .all(|decl| validate_one_animation_decl(decl.trim()))
-}
-
-fn validate_one_animation_decl(decl: &str) -> bool {
-    if decl.is_empty() {
-        return false;
-    }
-    if decl.eq_ignore_ascii_case("none") {
-        return true;
-    }
-    let mut tokens = decl.split_whitespace();
-    let Some(name) = tokens.next() else {
-        return false;
-    };
-    if !is_valid_animation_name(name) {
-        return false;
-    }
-    let mut saw_time = false;
-    for tok in tokens {
-        if is_time_token(tok) {
-            saw_time = true;
-        } else if !is_animation_keyword(tok) {
-            return false;
-        }
-    }
-    saw_time
+    yio_core::style::mapping::try_parse_animation(value).is_some()
 }
 
 pub fn parse_animation_value(value: &str) -> Vec<AnimationSpec> {
@@ -732,58 +724,6 @@ pub fn parse_animation_value(value: &str) -> Vec<AnimationSpec> {
 
 pub fn parse_transition_value(value: &str) -> Vec<TransitionSpec> {
     yio_core::style::mapping::parse_transition(value)
-}
-
-fn is_valid_animation_name(s: &str) -> bool {
-    let mut chars = s.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    if !(first.is_ascii_alphabetic() || first == '_' || first == '-') {
-        return false;
-    }
-    if first == '-' {
-        match chars.next() {
-            Some('-') => return false,
-            Some(c) if !(c.is_ascii_alphanumeric() || c == '_' || c == '-') => return false,
-            None => return false,
-            _ => {}
-        }
-    }
-    s.chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-}
-
-fn is_time_token(s: &str) -> bool {
-    let stripped = s.strip_suffix("ms").or_else(|| s.strip_suffix("s"));
-    let Some(num_part) = stripped else {
-        return false;
-    };
-    !num_part.is_empty() && num_part.chars().all(|c| c.is_ascii_digit() || c == '.')
-}
-
-fn is_animation_keyword(s: &str) -> bool {
-    matches!(
-        s.trim().to_ascii_lowercase().as_str(),
-        |"infinite"| "linear"
-            | "ease"
-            | "ease-in"
-            | "ease-out"
-            | "ease-in-out"
-            | "step-start"
-            | "step-end"
-            | "none"
-            | "forwards"
-            | "backwards"
-            | "both"
-            | "normal"
-            | "reverse"
-            | "alternate"
-            | "alternate-reverse"
-            | "running"
-            | "paused"
-    ) || s.chars().all(|c| c.is_ascii_digit())
-        || yio_core::style::mapping::parse_ease(s.trim()).is_some()
 }
 
 #[cfg(test)]
@@ -825,9 +765,9 @@ mod tests {
     }
 
     #[test]
-    fn overflow_is_replicate() {
+    fn overflow_expands_in_axis_order() {
         let sh = find_shorthand("overflow").unwrap();
-        assert_eq!(sh.kind, ShorthandKind::Replicate);
+        assert_eq!(sh.kind, ShorthandKind::Axes);
         assert_eq!(sh.expands_to, &["overflow-x", "overflow-y"]);
     }
 
@@ -872,11 +812,18 @@ mod tests {
     }
 
     #[test]
-    fn resize_prop_accepted_as_noop() {
-        assert!(find_css_prop("resize").is_some());
-        let (_, _, diags) = parse_style_block("textarea { resize: none }");
-        let resize_diag = diags.iter().find(|d| d.message.contains("resize"));
-        assert!(resize_diag.is_none(), "resize 不该报 prop 名错：{diags:?}");
+    fn text_area_has_fixed_geometry() {
+        for value in ["none", "both", "horizontal", "vertical"] {
+            for html in [
+                format!("<style>textarea {{resize:{value};width:100px}}</style><textarea></textarea>"),
+                format!("<style>textarea {{width:100px}}</style><textarea style='resize:{value}'></textarea>"),
+            ] {
+                let parsed = crate::parse_template(&html, "field.html");
+                let rejected = parsed.diagnostics.iter().any(|d|
+                    d.severity == crate::diagnostic::Severity::Error && d.message.contains("resize"));
+                assert_eq!(rejected, value != "none", "{value}: {:?}", parsed.diagnostics);
+            }
+        }
     }
 
     #[test]

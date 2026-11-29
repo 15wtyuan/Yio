@@ -712,7 +712,7 @@ fn animtable_clear_prop_keeps_other_channels() {
     let mut t = AnimTable::default();
     let a = t.ensure(id);
     a.opacity = Some(0.5);
-    a.transform = Some(crate::transform::from_scale(2.0, 2.0));
+    a.transform = Some(crate::transform::from_scale(2.0, 2.0).into());
     t.clear_prop(id, crate::tween::TweenProp::Scale);
     assert!(t.get(id).unwrap().transform.is_none(), "清 transform 通道");
     assert_eq!(t.get(id).unwrap().opacity, Some(0.5), "opacity 通道保留");
@@ -724,7 +724,7 @@ fn animtable_clear_prop_all_variants() {
     let mut t = AnimTable::default();
     let a = t.ensure(id);
     a.opacity = Some(0.5);
-    a.transform = Some(crate::transform::from_scale(2.0, 2.0));
+    a.transform = Some(crate::transform::from_scale(2.0, 2.0).into());
     a.bg_color = Some([1.0; 4]);
     a.text_color = Some([2.0; 4]);
     macro_rules! raw {
@@ -737,10 +737,10 @@ fn animtable_clear_prop_all_variants() {
     assert!(raw!().transform.is_some(), "opacity 清了，transform 保留");
     t.clear_prop(id, crate::tween::TweenProp::Translate);
     assert!(raw!().transform.is_none(), "Translate 清 transform");
-    t.ensure(id).transform = Some(crate::transform::from_scale(2.0, 2.0));
+    t.ensure(id).transform = Some(crate::transform::from_scale(2.0, 2.0).into());
     t.clear_prop(id, crate::tween::TweenProp::Scale);
     assert!(raw!().transform.is_none(), "Scale 清 transform");
-    t.ensure(id).transform = Some(crate::transform::from_rotate(0.5));
+    t.ensure(id).transform = Some(crate::transform::from_rotate(0.5).into());
     t.clear_prop(id, crate::tween::TweenProp::Rotation);
     assert!(raw!().transform.is_none(), "Rotation 清 transform");
     t.clear_prop(id, crate::tween::TweenProp::BgColor);
@@ -971,7 +971,7 @@ fn instantiate_fills_textfield_edit_state_from_init() {
             crate::asset::EditInit {
                 value: "hi".into(),
                 placeholder: "p".into(),
-                max_length: 10,
+                max_length: Some(10),
                 readonly: false,
             },
         )),
@@ -982,7 +982,7 @@ fn instantiate_fills_textfield_edit_state_from_init() {
             assert_eq!(e.value, "hi", "value 原样透传");
             assert_eq!(e.cursor, 2, "cursor 初始为 value.len()（光标在末尾）");
             assert_eq!(e.anchor, 2, "anchor 初始同 cursor（无选区）");
-            assert_eq!(e.max_length, 10);
+            assert_eq!(e.max_length, Some(10));
             assert!(!e.readonly);
             assert!(e.cursor_visible, "cursor 初始可见");
             assert_eq!(e.cursor_timer, 0.0);

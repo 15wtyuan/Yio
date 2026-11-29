@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>A04 · 整组滤镜与透明度</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+.samples { display:flex; flex-direction:column; gap:10px; }
+.boards { display:flex; flex-direction:row; flex-wrap:wrap; gap:24px; }
+.palette { display:flex; flex-direction:column; gap:8px; }
+.palette-row { display:flex; flex-direction:row; gap:8px; }
+.swatch { display:flex; flex-direction:column; gap:4px; width:112px; font-size:14px; }
+.chip { display:flex; flex-direction:row; width:100px; height:20px; background-color:#4080c0; }
+.chip span { width:36px; height:20px; background-color:#f4bd54; }
+.contrast { filter:contrast(1.5); }
+.saturate { filter:saturate(0); }
+.hue { filter:hue-rotate(90deg); }
+.invert { filter:invert(1); }
+.sepia { filter:sepia(1); }
+.dim-first { filter:brightness(.5) invert(1); }
+.invert-first { filter:invert(1) brightness(.5); }
+.cleared { filter:none; }
+.plate { position:relative; width:180px; height:68px; background-color:#e04040; filter:grayscale(0); transition:filter 2400ms linear; }
+.variant .plate { filter:grayscale(100%); }
+.chained .plate { filter:brightness(2) brightness(.5); }
+.art { position:absolute; left:14px; top:12px; width:94px; height:44px; background-color:#409860; }
+.cost { position:absolute; right:12px; top:8px; width:38px; height:46px; display:flex; align-items:center; justify-content:center; background-color:#24352c; color:#f8b934; font-size:32px; font-weight:700; }
+.pair { display:flex; flex-direction:row; gap:14px; }
+.slot { width:146px; height:44px; background-color:#202020; }
+.stack { position:relative; width:126px; height:38px; background-color:#e04040; }
+.front { position:absolute; left:25px; top:6px; width:84px; height:26px; }
+.ink { width:84px; height:26px; background-color:#4080c0; }
+.faded .fraction { opacity:.5; }
+.faded .percent { opacity:50%; }
+.nested .front { opacity:.5; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">动效  /  A04</span></div>
+    <div class="intro"><div class="heading">整组滤镜与透明度</div><div class="caption">一次状态切换同时作用于底板、插画和费用数字。</div></div>
+    <div class="work"><div class="boards"><div class="samples" id="sample">
+      <div class="work-label">卡面 · 线性灰化 2.4 秒</div>
+      <div class="plate" id="plate"><div class="art" id="art"></div><span class="cost" id="cost">8</span></div>
+      <div class="work-label">叠片 · 左侧 .5，右侧 50%</div>
+      <div class="pair">
+        <div class="slot"><div class="stack fraction" id="fraction"><div class="front"><div class="ink" id="first-ink"></div></div></div></div>
+        <div class="slot"><div class="stack percent" id="percent"><div class="front"><div class="ink" id="second-ink"></div></div></div></div>
+      </div>
+    </div>
+    <div class="palette">
+      <div class="work-label">同一对金蓝色样 · 对照滤镜</div>
+      <div class="palette-row">
+        <div class="swatch"><div class="chip" id="chip-original"><span></span></div><span>原色</span></div>
+        <div class="swatch"><div class="chip contrast" id="chip-contrast"><span></span></div><span>contrast(1.5)</span></div>
+        <div class="swatch"><div class="chip saturate" id="chip-saturate"><span></span></div><span>saturate(0)</span></div>
+      </div>
+      <div class="palette-row">
+        <div class="swatch"><div class="chip hue" id="chip-hue"><span></span></div><span>hue-rotate(90deg)</span></div>
+        <div class="swatch"><div class="chip invert" id="chip-invert"><span></span></div><span>invert(1)</span></div>
+        <div class="swatch"><div class="chip sepia" id="chip-sepia"><span></span></div><span>sepia(1)</span></div>
+      </div>
+      <div class="palette-row">
+        <div class="swatch"><div class="chip dim-first" id="dim-first"><span></span></div><span>先减亮再反色</span></div>
+        <div class="swatch"><div class="chip invert-first" id="invert-first"><span></span></div><span>先反色再减亮</span></div>
+        <div class="swatch"><div class="chip invert-first cleared" id="cleared"><span></span></div><span>清除滤镜</span></div>
+      </div>
+    </div></div></div>
+    <div class="controls"><button class="action" id="variant">灰化 / 恢复</button><button class="link" id="toggle-chained">先提亮再减半</button></div>
+    <div class="controls"><button class="link" id="toggle-faded">整组淡出</button><button class="link" id="toggle-nested">淡出上层</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>灰化途中再次点击会从当前颜色折返。仅整组淡出时两张叠片的蓝色区域始终相同。单独淡出上层可看到被它遮住的红底。</div><div class="source">ui/museum/A04.html</div></div>
+  </div>
+</body></html>

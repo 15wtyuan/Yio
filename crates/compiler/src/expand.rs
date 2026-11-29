@@ -61,6 +61,15 @@ impl ComponentRegistry {
         for (name, src, html_rel) in sources {
             reg.register(name.clone(), src, html_rel, load_css, &mut diagnostics);
         }
+        for (name, src, file) in sources {
+            if let Some(def) = reg.defs.get(name).filter(|def| def.html_rel == *file) {
+                diagnostics.extend(
+                    reg.unregistered_tags(&def.parsed, src, file)
+                        .iter()
+                        .map(|d| crate::diag::PackDiagnostic::from_fence(d, name, file)),
+                );
+            }
+        }
         if diagnostics
             .iter()
             .any(|d| d.severity == crate::diag::Severity::Error)
@@ -71,6 +80,45 @@ impl ComponentRegistry {
             ));
         }
         Ok((reg, diagnostics))
+    }
+
+    pub(crate) fn unregistered_tags(
+        &self,
+        parsed: &ParsedTemplate,
+        source: &str,
+        file: &str,
+    ) -> Vec<yio_fence::diagnostic::Diagnostic> {
+        use yio_fence::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
+        let mut lines = None;
+        parsed
+            .tree
+            .nodes
+            .iter()
+            .filter_map(|node| {
+                let IrNodeKind::Element(element) = &node.kind else {
+                    return None;
+                };
+                if element.semantic != Some(SemanticKind::CustomElement)
+                    || self.defs.contains_key(&element.tag)
+                {
+                    return None;
+                }
+                let tag = &element.tag;
+                let location = lines
+                    .get_or_insert_with(|| LineMap::new(source))
+                    .source_location(node.span.start, file.to_string());
+                Some(
+                    Diagnostic::error(
+                        DiagnosticCode::UnregisteredCustomElement,
+                        format!("Custom element <{tag}> has no registered component."),
+                        location,
+                    )
+                    .with_help(format!(
+                        "Add components/{tag}.html in a package source directory."
+                    )),
+                )
+            })
+            .collect()
     }
 
     /// 无效组件保留诊断并跳过注册，其他组件继续检查。
@@ -293,6 +341,7 @@ fn detect_cycle<'a>(
 }
 
 pub struct ExpansionOutput {
+    pub(crate) expanded_tree: Option<IrTree>,
     pub nodes: Vec<TemplateNode>,
     /// 每个实例的局部规则都以宿主在模板中的索引为界。
     pub scopes: Vec<(usize, DynamicRuleTable)>,
@@ -305,6 +354,8 @@ pub struct ExpansionOutput {
 type SlotAssignment = HashMap<Option<String>, Vec<yio_fence::ir::IrNodeId>>;
 
 struct Walker<'a> {
+    source_file: &'a str,
+    expanded_tree: Option<IrTree>,
     registry: &'a ComponentRegistry,
     stack: Vec<String>,
     scopes: Vec<(usize, DynamicRuleTable)>,
@@ -327,7 +378,13 @@ pub fn bridge_with_components(
         ));
     }
     validate_template_children(&parsed.tree)?;
+    let expands_nodes = parsed.tree.nodes.iter().any(|n| {
+        matches!(&n.kind,
+        IrNodeKind::Element(el) if matches!(el.semantic, Some(SemanticKind::CustomElement | SemanticKind::Slot)))
+    });
     let mut w = Walker {
+        source_file: html_rel,
+        expanded_tree: expands_nodes.then(IrTree::default),
         registry,
         stack: Vec::new(),
         scopes: Vec::new(),
@@ -345,6 +402,7 @@ pub fn bridge_with_components(
         return Err("组件无可实例化节点，产物为空".into());
     }
     Ok(ExpansionOutput {
+        expanded_tree: w.expanded_tree,
         nodes: w.nodes,
         scopes: w.scopes,
         extra_keyframes: w.extra_keyframes,
@@ -405,6 +463,9 @@ impl<'a> Walker<'a> {
                     ));
                 }
                 let tpl_idx = self.emit_node(parsed, html_rel, nid, parent_tpl, in_projection)?;
+                if crate::bridge::textarea_element(&node.kind) {
+                    return Ok(());
+                }
                 for &c in &node.children {
                     self.walk_node(parsed, html_rel, c, Some(tpl_idx), in_projection)?;
                 }
@@ -489,6 +550,9 @@ impl<'a> Walker<'a> {
                     return self.expand_host(comp, comp_rel, nid, parent_tpl, true);
                 }
                 let tpl_idx = self.emit_node(comp, comp_rel, nid, parent_tpl, true)?;
+                if crate::bridge::textarea_element(&node.kind) {
+                    return Ok(());
+                }
                 for &c in &node.children {
                     self.walk_component_node(
                         comp,
@@ -614,7 +678,31 @@ impl<'a> Walker<'a> {
         if let Some(path) = &mut node.style.background_image {
             *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
         }
+        if let Some(path) = &mut node.style.border_image_source {
+            *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
+        }
+        crate::build::normalize_bg_declarations(
+            &mut node.style.deferred_inline,
+            file,
+            &mut self.bg_refs,
+        );
         let index = self.nodes.len();
+        if let Some(tree) = &mut self.expanded_tree {
+            // 组件内跨界形成的诊断定位到页面中的实例，投影内容保留其调用处的源位置。
+            let original = &parsed.tree.nodes[id.0];
+            let parent = parent.map(yio_fence::ir::IrNodeId);
+            let span = if file == self.source_file {
+                original.span
+            } else {
+                parent.map(|p| tree.nodes[p.0].span).unwrap_or_default()
+            };
+            let mirrored = match &original.kind {
+                IrNodeKind::Element(el) => tree.push_element(el.clone(), span, parent),
+                IrNodeKind::Text(text) => tree.push_text(text.clone(), span, parent),
+                _ => unreachable!("non-content elements were filtered before emission"),
+            };
+            debug_assert_eq!(mirrored.0, index);
+        }
         self.nodes.push(node);
         Ok(index)
     }
@@ -637,7 +725,7 @@ mod tests {
     use super::*;
     use crate::build::{pack_components_with_registry, Component, PackResult};
 
-    const CARD_HTML: &str = r#"<div class="gic">
+    const CARD_HTML: &str = r#"<div class="gic" style="display:flex;flex-direction:column">
     <slot name="title"><span class="gic-title">默认标题</span></slot>
     <slot name="action"></slot>
 </div>"#;
@@ -701,6 +789,131 @@ mod tests {
             registry,
         )
         .expect_err("pack should fail")
+    }
+
+    #[test]
+    fn projected_inline_content_uses_the_expanded_paragraph_and_fallback() {
+        let template =
+            r#"<div id="note">Before <slot><a href="fallback">Default</a><br>Tail</slot></div>"#;
+        let registry = registry_with(template);
+        for (name, file, source, expected_href) in [
+            (
+                "page",
+                "page.html",
+                r#"<game-item-card><a href="open">Map</a><br>Bag</game-item-card>"#,
+                "open",
+            ),
+            (
+                "page",
+                "page.html",
+                "<game-item-card></game-item-card>",
+                "fallback",
+            ),
+            (
+                "game-item-card",
+                "components/game-item-card.html",
+                template,
+                "fallback",
+            ),
+        ] {
+            let packed = pack_components_with_registry(
+                &[Component {
+                    name: name.into(),
+                    html_rel: file.into(),
+                    src: source.into(),
+                }],
+                &registry,
+            )
+            .unwrap();
+            let package = yio_core::asset::read_package(&packed.bytes).unwrap();
+            let nodes = &package.components[name].nodes;
+            let paragraph = nodes
+                .iter()
+                .position(|n| n.id_attr.as_deref() == Some("note"))
+                .unwrap();
+            assert!(nodes[paragraph].rich_text_block);
+            assert!(nodes.iter().any(
+                |n| n.parent_idx == Some(paragraph) && n.href.as_deref() == Some(expected_href)
+            ));
+            assert!(nodes
+                .iter()
+                .any(|n| n.parent_idx == Some(paragraph) && n.kind == NodeKind::LineBreak));
+        }
+    }
+
+    #[test]
+    fn projected_layout_errors_use_real_parents_and_component_rules() {
+        let template = "<div class='surface'><slot></slot></div>";
+        let block = registry_with(template);
+        let row = registry_with(&format!(
+            "<style>.surface {{display:flex}}</style>{template}"
+        ));
+        let button =
+            "<div class='outside'><game-item-card>\n<button>Go</button></game-item-card></div>";
+        for (source, registry, expected, line) in [
+            (button, &block, "FenceInlineElementInBlockContext", 2),
+            ("<style>.surface {display:flex}</style><game-item-card>\n<button>Go</button></game-item-card>", &block, "FenceInlineElementInBlockContext", 2),
+            ("<div>\n<game-item-card>text<div>Block</div></game-item-card></div>", &block, "FenceMixedInlineBlock", 2),
+            ("<game-item-card>\n<a href='open'>Map</a></game-item-card>", &row, "FenceLinkOutsideRich", 2),
+            ("<game-item-card>\n<br></game-item-card>", &row, "FenceBreakOutsideRich", 2),
+            ("<game-item-card>\n<a>Map</a></game-item-card>", &block, "FenceLinkHrefRequired", 2),
+        ] {
+            let errors = pack_page_err(registry, source).diagnostics;
+            assert!(errors.iter().any(|d| d.code == expected && d.file == "page.html" && d.line == line), "{errors:?}");
+        }
+        pack_page(&row, button);
+
+        let projected_row = registry_with(&format!(
+            "<style>.surface > .actions {{display:flex}}</style>{template}"
+        ));
+        pack_page(
+            &projected_row,
+            "<game-item-card><div class='actions'><button>Go</button></div></game-item-card>",
+        );
+        let outer = registry_with(&format!(
+            "<style>.outside .surface {{display:flex}}</style>{template}"
+        ));
+        let errors = pack_page_err(&outer, button).diagnostics;
+        assert!(errors
+            .iter()
+            .any(|d| d.code == "FenceInlineElementInBlockContext" && d.line == 2));
+    }
+
+    #[test]
+    fn validate_clips_after_component_and_slot_expansion() {
+        let registry = registry_with(
+            r#"<style>.frame { overflow:hidden }</style>
+            <div class="frame"><div class="frame" part="surface"><slot></slot></div></div>"#,
+        );
+        let page = r#"<style>.root { overflow:hidden } .clip {clip-path:circle(40%)}</style>
+            <div class="root"><div class="root"><game-item-card><div class="clip" style="clip-path:circle(40%)"></div></game-item-card></div></div>"#;
+        let failure = pack_page_err(&registry, page);
+        assert!(failure
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "FenceClipChainTooDeep" && d.file == "page.html" && d.line == 2));
+        pack_page(
+            &registry,
+            &page.replace("style=\"clip-path:circle(40%)\"", ""),
+        );
+        pack_page(
+            &registry,
+            r#"<style>.projected {overflow:auto}</style><div><game-item-card><div class="projected" style="clip-path:circle(25%)"></div></game-item-card></div>"#,
+        );
+        let scroller =
+            registry_with(r#"<div class="surface" part="face" style="overflow:auto"></div>"#);
+        let failure = pack_page_err(
+            &scroller,
+            r#"<style>game-item-card:hover::part(face) {clip-path:circle(40%)}</style><div><game-item-card></game-item-card></div>"#,
+        );
+        assert!(failure
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "FenceClipPathScrollCombo"));
+        pack_page(
+            &scroller,
+            r#"<style>.surface {clip-path:circle(40%)}</style><div><game-item-card></game-item-card></div>"#,
+        );
     }
 
     fn err_text(err: &crate::diag::BuildFailure) -> String {
@@ -860,14 +1073,16 @@ mod tests {
     #[test]
     fn unregistered_custom_element_errors() {
         let reg = ComponentRegistry::empty();
-        let err = pack_page_err(
-            &reg,
-            r#"<div style="display:flex"><ghost-widget></ghost-widget></div>"#,
-        );
-        let text = err_text(&err);
-        assert!(
-            text.contains("UnregisteredCustomElement") && text.contains("ghost-widget"),
-            "error should name the tag: {text}"
+        let err = pack_page_err(&reg, "<div>\n  <ghost-widget></ghost-widget>\n</div>");
+        let diagnostic = err
+            .diagnostics
+            .iter()
+            .find(|d| d.code == "UnregisteredCustomElement")
+            .unwrap();
+        assert!(diagnostic.message.contains("ghost-widget"));
+        assert_eq!(
+            (diagnostic.file.as_str(), diagnostic.line, diagnostic.column),
+            ("page.html", 2, 3)
         );
     }
 
@@ -1131,7 +1346,7 @@ mod tests {
         let (reg, _) = ComponentRegistry::from_sources(&[(
             "game-item-card".to_string(),
             r#"<style>.gic-body { background-color: #0000ff }</style>
-<div class="gic"><slot name="title"></slot><div class="gic-body">内容</div></div>"#
+<div class="gic" style="display:flex;flex-direction:column"><slot name="title"></slot><div class="gic-body">内容</div></div>"#
                 .to_string(),
             "components/game-item-card.html".to_string(),
         )])

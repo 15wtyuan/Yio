@@ -1,0 +1,650 @@
+{
+  "package": "org.yio.museum",
+  "version": "0.2.0 (4)",
+  "installedBaseApkSha256": "862a47ab9a3e474b08e8feddbb9e4a490ba360e1e82c5b0061c447f32c4a0983",
+  "platform": {
+    "manufacturer": "OPPO",
+    "model": "PKJ110",
+    "physical": true,
+    "android": 16,
+    "api": 36,
+    "abi": "arm64-v8a",
+    "gpu": "Qualcomm - Adreno (TM) 830",
+    "viewport": [
+      3168,
+      1440
+    ],
+    "kernelPageBytes": 4096
+  },
+  "specimens": {
+    "E04": {
+      "before": {
+        "platform": "Android",
+        "abi": "arm64-v8a",
+        "engine": "4.7.2-stable (official)",
+        "packageFormat": 67,
+        "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+        "marker": 1,
+        "backgroundCount": 0,
+        "resumeCount": 0,
+        "viewport": [
+          3168,
+          1440
+        ],
+        "safeRect": [
+          160,
+          0,
+          3008,
+          1440
+        ]
+      },
+      "resumed": {
+        "platform": "Android",
+        "abi": "arm64-v8a",
+        "engine": "4.7.2-stable (official)",
+        "packageFormat": 67,
+        "packageSha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+        "marker": 1,
+        "backgroundCount": 1,
+        "resumeCount": 1,
+        "viewport": [
+          3168,
+          1440
+        ],
+        "safeRect": [
+          160,
+          0,
+          3008,
+          1440
+        ]
+      }
+    },
+    "P04": {
+      "initial": {
+        "corners": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4"
+        ],
+        "center": [
+          "364b59",
+          "364b59",
+          "364b59",
+          "364b59"
+        ],
+        "counter": 1,
+        "cornerColorExtentsDevicePx": [
+          [
+            25,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            25,
+            52
+          ],
+          [
+            26,
+            52
+          ]
+        ]
+      },
+      "wide": {
+        "corners": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4"
+        ],
+        "center": [
+          "364b59",
+          "364b59",
+          "364b59",
+          "364b59"
+        ],
+        "counter": 2,
+        "cornerColorExtentsDevicePx": [
+          [
+            25,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            25,
+            52
+          ],
+          [
+            26,
+            52
+          ]
+        ]
+      },
+      "tall": {
+        "corners": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4"
+        ],
+        "center": [
+          "364b59",
+          "364b59",
+          "364b59",
+          "364b59"
+        ],
+        "counter": 3,
+        "cornerColorExtentsDevicePx": [
+          [
+            25,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            25,
+            51
+          ],
+          [
+            26,
+            51
+          ]
+        ]
+      },
+      "filled": {
+        "corners": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4"
+        ],
+        "center": [
+          "597f63",
+          "97b987",
+          "597f63",
+          "97b987"
+        ],
+        "counter": 4,
+        "cornerColorExtentsDevicePx": [
+          [
+            25,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            25,
+            52
+          ],
+          [
+            26,
+            52
+          ]
+        ]
+      },
+      "empty": {
+        "corners": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4"
+        ],
+        "center": [
+          "364b59",
+          "364b59",
+          "364b59",
+          "364b59"
+        ],
+        "counter": 5,
+        "cornerColorExtentsDevicePx": [
+          [
+            25,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            25,
+            52
+          ],
+          [
+            26,
+            52
+          ]
+        ]
+      },
+      "reset": {
+        "corners": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4"
+        ],
+        "center": [
+          "364b59",
+          "364b59",
+          "364b59",
+          "364b59"
+        ],
+        "counter": 1,
+        "cornerColorExtentsDevicePx": [
+          [
+            25,
+            39
+          ],
+          [
+            26,
+            39
+          ],
+          [
+            25,
+            52
+          ],
+          [
+            26,
+            52
+          ]
+        ]
+      }
+    },
+    "H03": {
+      "initial": {
+        "a": [
+          "80b6a0",
+          "b5d5c8",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "hits": {
+          "A": 1,
+          "B": 1
+        }
+      },
+      "tinted": {
+        "a": [
+          "e3836e",
+          "efb7ab",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "hits": {
+          "A": 1,
+          "B": 1
+        }
+      },
+      "released": {
+        "a": [
+          "828889",
+          "828889",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "hits": {
+          "A": 1,
+          "B": 1
+        }
+      },
+      "rebound": {
+        "a": [
+          "e3836e",
+          "efb7ab",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "hits": {
+          "A": 1,
+          "B": 1
+        }
+      }
+    },
+    "A04": {
+      "initial": [
+        "e04040",
+        "409860",
+        "f8b934"
+      ],
+      "mid": [
+        "a74f4f",
+        "5d8e6f",
+        "ddbb72"
+      ],
+      "reversed": [
+        "e04040",
+        "409860",
+        "f8b934"
+      ],
+      "gray": [
+        "626262",
+        "818181",
+        "bdbdbd"
+      ]
+    },
+    "L04": {
+      "barsDevicePx": {
+        "25vw": 792,
+        "25vh": 360,
+        "25vmin": 360,
+        "25vmax": 792
+      },
+      "safeBoxLTRB": [
+        165,
+        569,
+        878,
+        846
+      ],
+      "paintedInsetsLTRB": [
+        160,
+        0,
+        0,
+        0
+      ],
+      "scanLinesDevicePx": {
+        "25vw": {
+          "y": 22,
+          "xHalfOpen": [
+            325,
+            1117
+          ],
+          "rgb": "80b6a0"
+        },
+        "25vh": {
+          "y": 87,
+          "xHalfOpen": [
+            325,
+            685
+          ],
+          "rgb": "ef896b"
+        },
+        "25vmin": {
+          "y": 206,
+          "xHalfOpen": [
+            325,
+            685
+          ],
+          "rgb": "f0b43c"
+        },
+        "25vmax": {
+          "y": 325,
+          "xHalfOpen": [
+            325,
+            1117
+          ],
+          "rgb": "afa6d1"
+        }
+      }
+    },
+    "I02": {
+      "ime": "com.tencent.wetype/.plugin.hld.WxHldService",
+      "keyboard": "微信输入法九键",
+      "keys": [
+        "MNO",
+        "GHI"
+      ],
+      "composition": "ni",
+      "candidate": "你",
+      "singleLineValue": "你",
+      "utf16Length": 1,
+      "multiLineValue": "一行较长的文字，缩窄后会自然折行。\n第二行保留。你",
+      "manualBreaks": 1
+    },
+    "I06": {
+      "order": [
+        "short",
+        "hold",
+        "dragout"
+      ],
+      "pointerDown": [
+        1,
+        2,
+        3
+      ],
+      "pointerUp": [
+        1,
+        2,
+        3
+      ],
+      "clicks": [
+        1,
+        2,
+        2
+      ],
+      "longPress": [
+        0,
+        1,
+        1
+      ],
+      "dragStart": [
+        0,
+        0,
+        1
+      ],
+      "dragEnd": [
+        0,
+        0,
+        1
+      ]
+    },
+    "L05": {
+      "shortScrolledBeforeLong": true,
+      "touchSnap": {
+        "page": 2,
+        "offset": 180,
+        "settled": 2
+      },
+      "next": {
+        "page": 3,
+        "offset": 360,
+        "settled": 3
+      }
+    }
+  },
+  "frameCropLTRB": {
+    "I02/single-result.png": [
+      130,
+      245,
+      1570,
+      960
+    ],
+    "I02/multi-result.png": [
+      130,
+      245,
+      1570,
+      960
+    ],
+    "E04/resumed.png": [
+      75,
+      303,
+      2190,
+      933
+    ],
+    "I06/short.png": [
+      120,
+      635,
+      1440,
+      1335
+    ],
+    "I06/hold.png": [
+      120,
+      635,
+      1440,
+      1335
+    ],
+    "I06/dragout.png": [
+      120,
+      635,
+      1440,
+      1335
+    ],
+    "L04/safe.png": [
+      0,
+      0,
+      1220,
+      900
+    ],
+    "L05/short-end.png": [
+      106,
+      730,
+      1630,
+      1130
+    ],
+    "L05/long-end.png": [
+      106,
+      730,
+      1630,
+      1130
+    ],
+    "L05/snapped.png": [
+      106,
+      540,
+      1300,
+      915
+    ],
+    "L05/next.png": [
+      106,
+      540,
+      1300,
+      915
+    ],
+    "P04/initial.png": [
+      555,
+      360,
+      1770,
+      1310
+    ],
+    "P04/wide.png": [
+      555,
+      360,
+      1770,
+      1310
+    ],
+    "P04/tall.png": [
+      555,
+      360,
+      1770,
+      1310
+    ],
+    "P04/filled.png": [
+      555,
+      360,
+      1770,
+      1310
+    ],
+    "P04/empty.png": [
+      555,
+      360,
+      1770,
+      1310
+    ],
+    "P04/reset.png": [
+      555,
+      360,
+      1770,
+      1310
+    ],
+    "H03/initial.png": [
+      107,
+      638,
+      1410,
+      1230
+    ],
+    "H03/tinted.png": [
+      107,
+      638,
+      1410,
+      1230
+    ],
+    "H03/released.png": [
+      107,
+      638,
+      1410,
+      1230
+    ],
+    "H03/rebound.png": [
+      107,
+      638,
+      1410,
+      1230
+    ],
+    "A04/initial.png": [
+      140,
+      110,
+      790,
+      390
+    ],
+    "A04/mid.png": [
+      140,
+      110,
+      790,
+      390
+    ],
+    "A04/reversed.png": [
+      140,
+      110,
+      790,
+      390
+    ],
+    "A04/gray.png": [
+      140,
+      110,
+      790,
+      390
+    ]
+  },
+  "frameSha256": {
+    "I02/single-candidate.png": "9a596637315694302d7fc54d53537d2ffb2e46b58d1556b5099ae8b97e731f30",
+    "I02/single-result.png": "7e266664829d0e97abb7023c27e22314c5f2c109443802afc4e3fdc9128dc6f8",
+    "I02/multi-candidate.png": "9a596637315694302d7fc54d53537d2ffb2e46b58d1556b5099ae8b97e731f30",
+    "I02/multi-result.png": "a14151a9c96a9795f40a8a66038afc7a0230cc8b6fdd5805077334a0365d9582",
+    "E04/resumed.png": "f1d2a3fc9636410a09c7aa570e1a96a95c8de5e94e6394cef251c896d5f6c2b5",
+    "I06/short.png": "0a50db4a72825ffc1c85a6fbd1e6a2ee238ba143024492777a44e4cdee00e250",
+    "I06/hold.png": "da5b2bf3a0e1fe7d1b77d1c57cb0f232f497f765213cb18318e398d234c09095",
+    "I06/dragout.png": "7fd638af1c66a7967ec8128eb719fdf6c6253655939b11d438be5992c56a0fab",
+    "L04/safe.png": "dc5d0b630d940957e3e1ccb16850e65967983ad6b301f61e5220b21eb830e28f",
+    "L05/short-end.png": "c932c788cfdd65b1ee8c7dde0c3f6313bb4437f7072a2b622b1e038fb180edb3",
+    "L05/long-end.png": "f6e795f7d9f91041aa352cf56be0ddfad7e593012d71e9a9fe5e34a9e2054536",
+    "L05/snapped.png": "f5798446d3f8e7ae83be01bd7db268f2ca4cff841671c242f86999035517cbc6",
+    "L05/next.png": "7af6fe1ca03f1f57ae2a2467fcbbfd3ff4e15f7c2198bef214839d1363aca468",
+    "P04/initial.png": "134aad9e874bf9aaaa6450c006cd5d51d86d06dc081d4d7a879cc0fa128c9ce8",
+    "P04/wide.png": "daa9c93ee9012560690d0014575e92fbe1535b7e988b4457d94f7f72a82b71ba",
+    "P04/tall.png": "54bb69563d852f5ae71e0707b713693c2c403102b00939f37297920eb9fafa7f",
+    "P04/filled.png": "fa116100c6a30ef6c0393c00390b0813eef422b9b0028ede77c9a6f6eca9a38d",
+    "P04/empty.png": "43aafd4d68dc264b56ec84eb446b5a7d8c537f3f6775ee5668d7d77cd2c6b4b0",
+    "P04/reset.png": "134aad9e874bf9aaaa6450c006cd5d51d86d06dc081d4d7a879cc0fa128c9ce8",
+    "H03/initial.png": "f18a7a2b375a2d70ae3fa99b13d0e90a340a9f2bd3c38c8b4faad53783a6e488",
+    "H03/tinted.png": "e614dae1c1d020d30fe1a7e9a70ed84afa59d3e0cc443be95bb2b13fc9fbe069",
+    "H03/released.png": "fe3875d5b05ee663477775995fa2fc791152644a21649af2da71b6277068c09c",
+    "H03/rebound.png": "e614dae1c1d020d30fe1a7e9a70ed84afa59d3e0cc443be95bb2b13fc9fbe069",
+    "A04/initial.png": "62c4761e41ebc25fdb69d0943044818727e94159e17d7b9f3e87ab43134042a6",
+    "A04/mid.png": "b46e20a7e58d4780a03e6aeba4c43840d154c476c7748657be9061e3b340c79e",
+    "A04/reversed.png": "62c4761e41ebc25fdb69d0943044818727e94159e17d7b9f3e87ab43134042a6",
+    "A04/gray.png": "e72baf7a11dadf4baee1f36fdeba936996c9a7d5cb51714f08cbadee7d88e4f7"
+  }
+}

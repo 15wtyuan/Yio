@@ -1,0 +1,7 @@
+[
+  {"checks":[{"id":"count","relative":"rail-edge","pos":[40,10]},{"id":"ratio","relative":"rail-ratio","pos":[80,10]},{"id":"offset","relative":"rail-offset","pos":[80,10]},{"id":"axis","size":[40,30]}]},
+  {"tap":["rail-edge",50,20],"checks":[{"id":"readout","text":"1"}]},
+  {"click":"variant","checks":[{"id":"count","relative":"rail-edge","pos":[0,10]},{"id":"ratio","relative":"rail-ratio","pos":[60,10]},{"id":"offset","relative":"rail-offset","pos":[40,10]},{"id":"axis","size":[60,30]}]},
+  {"click":"toggle-cleared","checks":[{"id":"count","relative":"rail-edge","pos":[120,10]},{"id":"ratio","relative":"rail-ratio","pos":[120,10]},{"id":"axis","size":[120,20]}]},
+  {"tap":["rail-edge",20,20],"checks":[{"id":"readout","text":"1"}]}
+]

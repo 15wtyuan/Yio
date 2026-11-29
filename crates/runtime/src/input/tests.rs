@@ -3932,6 +3932,55 @@ fn grip_scroll_scene() -> Scene {
 }
 
 #[test]
+fn scrollbar_drag_respects_the_overflow_of_each_axis() {
+    use crate::style::resolved::OverflowMode::{Auto, Hidden, Scroll};
+
+    let mouse = |kind, (x, y)| PointerEvent {
+        kind,
+        x,
+        y,
+        button: 0,
+        pad: [0; 2],
+        touch_id: -1,
+    };
+    for (vertical, start, end) in [
+        (true, (96.0, 25.0), (96.0, 65.0)),
+        (false, (25.0, 96.0), (65.0, 96.0)),
+    ] {
+        for mode in [Hidden, Auto, Scroll] {
+            let mut scene = grip_scroll_scene();
+            let pane = scene.roots[0];
+            let content = scene.get(pane).unwrap().children[1];
+            scene.get_mut(content).unwrap().layout_rect.w = 200.0;
+            let style = &mut scene.get_mut(pane).unwrap().style;
+            style.overflow_x = if vertical { Hidden } else { mode };
+            style.overflow_y = if vertical { mode } else { Hidden };
+            crate::scroll::refresh_content_sizes(&mut scene);
+            let mut pointer = PointerState::new();
+            let down = pointer.process(&mut scene, &[mouse(PointerKind::Down, start)]);
+            assert_eq!(
+                down.iter().any(|event| event.kind() == EVT_DOWN),
+                mode == Hidden
+            );
+            pointer.process(
+                &mut scene,
+                &[mouse(PointerKind::Move, end), mouse(PointerKind::Up, end)],
+            );
+            let position = scene.scroll.get(pane).unwrap().scroll_pos;
+            let distance = if mode == Hidden { 0.0 } else { 80.0 };
+            assert_eq!(
+                position,
+                if vertical {
+                    (0.0, distance)
+                } else {
+                    (distance, 0.0)
+                }
+            );
+        }
+    }
+}
+
+#[test]
 fn grip_down_sets_grip_dragging_and_cancels_click() {
     let mut s = grip_scroll_scene();
     let root_id = s.roots[0];
@@ -5078,18 +5127,14 @@ fn escape_closes_and_reverts() {
 }
 
 #[test]
-fn keyboard_ignored_when_dropdown_closed() {
+fn down_opens_the_closed_dropdown_without_committing_a_selection() {
     let (mut s, select, _popup, _opts) = dropdown_scene(&[("A", false), ("B", false)], 0, false);
     focus_node(&mut s, Some(select), &mut Vec::new());
     let mut out = Vec::new();
     process_keys(&mut s, &[key_down(KEY_DOWN)], &mut out);
-    assert_eq!(dropdown_selected(&s, select), 0, "closed 时 Down 不改选中");
-    assert!(!dropdown_open(&s, select), "closed 时 Down 不展开");
-    assert!(
-        out.iter()
-            .any(|e| e.kind() == EVT_KEY_DOWN && e.target.0 == select.0),
-        "closed 时 Down 透传为 keydown（不路由）"
-    );
+    assert!(dropdown_open(&s, select));
+    assert_eq!(dropdown_selected(&s, select), 0);
+    assert!(out.iter().all(|e| e.kind() != EVT_SELECTION_CHANGED));
 }
 
 #[test]
@@ -5564,6 +5609,46 @@ fn focused_numberfield_scene(value: &str) -> (Scene, NodeId) {
 
 fn cps(s: &str) -> Vec<u32> {
     s.chars().map(|c| c as u32).collect()
+}
+
+#[test]
+fn number_field_steps_from_zero_without_a_lower_bound_and_reports_partial_edits() {
+    let (mut scene, field) = focused_numberfield_scene("2");
+    let mut events = Vec::new();
+    process_keys(&mut scene, &[key_down(KEY_UP)], &mut events);
+    assert_eq!(nf_edit(&scene, field).value, "3");
+    assert!(events
+        .iter()
+        .any(|e| matches!(e.signal, Signal::ValueChanged(3.0))));
+    events.clear();
+    process_text_input(&mut scene, &cps("e"), &mut events);
+    assert_eq!(nf_edit(&scene, field).value, "3e");
+    assert!(events
+        .iter()
+        .any(|e| matches!(e.signal, Signal::ValueChanged(v) if v.is_nan())));
+}
+
+#[test]
+fn fractional_number_steps_keep_the_visible_decimal_value() {
+    for (start, direction, expected) in [
+        ("5", KEY_UP, ["5.1", "5.2"]),
+        ("0.1", KEY_UP, ["0.2", "0.3"]),
+        ("-0.1", KEY_DOWN, ["-0.2", "-0.3"]),
+    ] {
+        let (mut scene, field) = focused_numberfield_scene(start);
+        let Some(ControlState::NumberField { step, .. }) = scene.controls.get_mut(field) else {
+            panic!("expected number field");
+        };
+        *step = 0.1;
+        for text in expected {
+            let mut events = Vec::new();
+            process_keys(&mut scene, &[key_down(direction)], &mut events);
+            assert_eq!(nf_edit(&scene, field).value, text);
+            assert!(events.iter().any(|event| matches!(
+                event.signal, Signal::ValueChanged(value) if value == text.parse::<f32>().unwrap()
+            )));
+        }
+    }
 }
 
 #[test]

@@ -1,0 +1,484 @@
+{
+  "specimen": "P03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "size": [
+            140,
+            72
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "80b6a0"
+        }
+      ],
+      [
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "70aed4"
+        },
+        {
+          "color": "ef896b"
+        },
+        {
+          "color": "80b6a0"
+        },
+        {
+          "size": [
+            140,
+            72
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "color": "f4bd54"
+        },
+        {
+          "color": "364b59"
+        },
+        {
+          "color": "f4bd54"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "plain",
+          "at": [
+            49,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "plain",
+          "at": [
+            95,
+            36
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "plain",
+          "at": [
+            49,
+            69
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "plain",
+          "at": [
+            3,
+            36
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "image",
+          "at": [
+            49,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "image",
+          "at": [
+            95,
+            36
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "image",
+          "at": [
+            49,
+            69
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "image",
+          "at": [
+            3,
+            36
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            49,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            95,
+            36
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            49,
+            69
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            3,
+            36
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "round",
+          "at": [
+            70,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "round",
+          "at": [
+            70,
+            6
+          ],
+          "color": "80b6a0"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "checks": [
+        {
+          "id": "plain",
+          "at": [
+            49,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "plain",
+          "at": [
+            95,
+            36
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "plain",
+          "at": [
+            49,
+            69
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "plain",
+          "at": [
+            3,
+            36
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "image",
+          "at": [
+            49,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "image",
+          "at": [
+            95,
+            36
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "image",
+          "at": [
+            49,
+            69
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "image",
+          "at": [
+            3,
+            36
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            49,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            95,
+            36
+          ],
+          "color": "70aed4"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            49,
+            69
+          ],
+          "color": "ef896b"
+        },
+        {
+          "id": "gradient",
+          "at": [
+            3,
+            36
+          ],
+          "color": "80b6a0"
+        },
+        {
+          "id": "round",
+          "size": [
+            140,
+            72
+          ],
+          "at": [
+            21,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "round",
+          "at": [
+            27,
+            2
+          ],
+          "color": "364b59"
+        },
+        {
+          "id": "round",
+          "at": [
+            33,
+            2
+          ],
+          "color": "f4bd54"
+        },
+        {
+          "id": "round",
+          "at": [
+            39,
+            2
+          ],
+          "color": "364b59"
+        },
+        {
+          "id": "round",
+          "at": [
+            57,
+            2
+          ],
+          "color": "f4bd54"
+        }
+      ]
+    }
+  ]
+}

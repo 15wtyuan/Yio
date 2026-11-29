@@ -47,6 +47,8 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `link` | 外部 CSS 引用（`rel=stylesheet`） |
 | `script` | 脚本（围栏外，打包期报错或跳过） |
 
+`<html>` 和 `<body>` 可保留 `lang`、`xmlns` 文档元数据。页面的 `id`、类名、样式和交互属性写在最外层 UI 元素上。选择器直接引用 `html`、`body` 或在文档壳上设置 UI 属性时，构建会指出对应位置。
+
 这些标签在 `tree_builder` 阶段被消费，不产生运行时对象。其中两个承载 CSS 来源语义：
 
 - **`<style>`**：内联 CSS，整块文本交阶段 4.5 解析。
@@ -60,9 +62,9 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `<link rel="stylesheet">` 的 href | 相对所在 HTML 文件 |
 | CSS 内 `url()`（如 background-image） | 内联 `<style>` 相对所在 HTML 文件；外部 CSS 相对**该 CSS 文件**（打包期改写成等价的 HTML 相对路径后统一归一） |
 
-### 2.2 运行时标签（7 个）
+### 2.2 运行时标签
 
-下表是完整的运行时标签注册表。控件与列表没有专属标签——作者在 `<div>` 上写 WAI-ARIA `role` 表达（spec §2.2），如 `<div role="slider">`、`<div role="list">`。列含义：
+下表是完整的运行时标签注册表。文本输入使用原生标签；复合控件和列表在 `<div>` 上写 WAI-ARIA `role` 表达（spec §2.2），如 `<div role="slider">`、`<div role="list">`。列含义：
 
 - **SemanticKind**：打包期标注的稳定语义类型（base 标签按 tag、控件/列表按 `role`）。
 - **Display**：不写 CSS `display` 时的默认显示值。**注意：Yio 运行时不实现 CSS inline flow**——`Inline` 标签运行时被当作 block-level flex（撑满父宽、竖向堆叠），与浏览器的横向 inline 行为不同。为防止 AI 先验错误，inline 布局 box（button/img）**必须放进 flex 容器**，不能裸放在 block 容器里，否则打包报错（见阶段 6.5）。文本级 `span`/`slot` 豁免（其行内混排走 rich-text 模型；但阶段 6.4 的混排检查仍把 slot 按 block 级对待——两次保守判定同因：rich-text 标志打包期烘焙）。
@@ -71,6 +73,9 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 
 | 标签 | SemanticKind | Display | Category | ContentModel | Void |
 |---|---|---|---|---|---|
+| `input` | TextField | Inline | Void | None | 是 |
+| `textarea` | TextArea | Inline | Phrasing | Text | |
+| `br` | LineBreak | Inline | Void | None | 段内强制换行，连续两个保留一空行。 |
 | `div` | Container | Block | Block | Flow | |
 | `span` | TextElement | Inline | Phrasing | Phrasing | |
 | `button` | Button | Inline | Phrasing | Flow | |
@@ -82,7 +87,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 两个高频踩点：
 
 - **`<slot>` 在模板结构校验里按块级对待**（阶段 6.4 的混排检查）：slot 不与文本/`span` 混排在同一块容器的直接子里。slot 的 fallback 文本放进投影内容（使用处给子），或让 slot 与文本分属不同容器；`<span>` 只包 slot 不夹文本是合法包装。根因是 rich-text inline flow 标志在打包期烘焙，模板期无法预知投影进来的内容是行内还是块级，保守判定防止标志烘错。
-- **没有 `<br>`**：多行文案拆多个块级容器。围栏刻意不做文本内换行标签——一切换行都是结构。
+- 段内强制换行使用 `<br>`，例如 `<div>回合结束<br>奖励已发放</div>`。`<br>`、`<img>` 和 `<input>` 是空元素。其他 UI 元素和自定义组件需要显式结束标签，例如 `<div></div>`。
 
 **`<a>`（Link，#74）三条围栏规则**——富文本内链接，折叠渲染模型（子树折进父 rich inline flow）只在 rich 上下文成立，故全部打包期拦截（不静默降级成普通 span）：
 
@@ -94,7 +99,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 
 ### 2.3 控件与列表：role 驱动
 
-控件与列表没有专属标签。作者在 `<div>`（或其他 base 标签）上写 WAI-ARIA `role` 表达，打包期 `resolve_semantic` 把 `role` 映射到对应 `SemanticKind`：
+复合控件和列表在 `<div>`（或其他 base 标签）上写 WAI-ARIA `role` 表达，打包期 `resolve_semantic` 把 `role` 映射到对应 `SemanticKind`：
 
 | role | SemanticKind | 必需子结构（打包期校验，阶段 6.8） |
 |---|---|---|
@@ -106,7 +111,6 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `switch` | Toggle | — |
 | `radio` | RadioButton | — |
 | `progressbar` | ProgressBar | `data-slot=fill` 子 |
-| `textbox` | TextField（默认）/ TextArea（`aria-multiline=true`） | — |
 | `list` | ListView | `role=listitem` 子（或 `template > role=listitem` 蓝图） |
 | `listitem` | ListItem | — |
 | `tablist` | TabList | `role=tab` 子（panel 靠 `aria-controls` 关联，非 role）。可选 `data-activation="manual"`（值域 `manual` \| `automatic`，缺省 automatic；写坏值报 `FenceBadAttrValue`——语义消费的 data-* 在消费位校验）：manual = 方向键只移焦点、Enter/Space 才提交选中；automatic = 方向键即时选中且焦点跟随 |
@@ -114,13 +118,14 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `tree` | Tree | `role=treeitem` 子（任意嵌套深度——嵌套声明 = treeitem 内直接嵌 treeitem，围栏不认 group 包装层）。单选树（焦点移动即选中，APG 单选树模型）；键盘 APG Tree View 核心档：Up/Down 可见项间移动、Right 展开/进首子项、Left 折叠/回父项、Home/End 首末可见项、Enter/Space 激活（选中 + branch 折叠展开互切）。typeahead（APG optional）defer |
 | `treeitem` | TreeItem | 有直接 `role=treeitem` 子 = branch（展开/折叠态，`aria-expanded="true"` 烘焙初值、缺省折叠；无 aria-expanded 的 branch 是合法折叠态）；无 = leaf。选中态从所属 Tree.selected 派生（`aria-selected` synth），初始选中 = 首个 `aria-selected="true"` 条目（无则首项）。branch 的 label 走子元素（wrapper div）——branch 宿主嵌套条目为 block 子，纯文本 label 会触发 `FenceMixedInlineBlock`；leaf 纯文本天然合法。样式钩子：`[aria-selected="true"]`、`[aria-expanded="true"]`、`[aria-level="N"]`（层级结构派生，顶层=1，缩进样式用） |
 | `tabpanel` | Container（`div` tag 回退，非 role 分派） | — |
-| `dialog` | Container（`div` tag 回退，非 role 分派——模态弹层容器） | — |
+| `dialog` | Container。设 `aria-modal="true"` 后限制背景输入和焦点 | — |
 
 控件初始值属性分三类（围栏禁止 `<div>` 上出现 plain 控件属性）：
 
 - **progressbar**：`aria-valuenow`/`aria-valuemin`/`aria-valuemax`（缺省 min=0/max=100）。填充比例按 ARIA 语义 `(value-min)/(max-min)`（min=0 时与 value/max 等价）；运行时合成 `aria-valuemin` 镜像（改 min 后属性选择器同拍生效）。
 - **spinbutton**（NumberField）：`aria-valuenow`/`aria-valuemin`/`aria-valuemax` + `data-step`。
-- **textbox/textarea/spinbutton** 共用编辑初始值：`aria-placeholder`（占位文本）、`data-maxlength`、`aria-readonly`；textbox/textarea 的初始**值**来自元素文本内容（ARIA 无 textbox-value 属性）。
+- 滑块的默认范围为 0 到 100，初值为范围内最接近 0 的值。缺省步长为 1；`data-step="0"` 允许连续取值。
+- 原生输入框使用 `placeholder`、`maxlength` 和布尔属性 `readonly`。单行框读取 `value`，多行框读取标签内容。最大长度按 UTF-16 码元计算，0 表示不能输入。spinbutton 的编辑设置使用 `aria-placeholder`、`data-maxlength` 和 `aria-readonly`。
 - **radio** 分组用 `data-name`：ARIA 无「radio 组名」属性（标准靠 radiogroup 容器/相邻性表达），用 `data-*` 私有承载；同 `data-name` 自动互斥。
 
 Dropdown 选中值显示：**必需** `data-slot=value` 直接子（内嵌 TextNode）——框架把当前选中项文本写进去；漏写 = `FenceMissingControlChild` 打包期报错（不再静默）。Dropdown 无内置箭头（作者自画）。
@@ -168,8 +173,8 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `div role=spinbutton` | NumberField |
 | `div role=switch` | Toggle |
 | `div role=radio` | RadioButton |
-| `div role=textbox` | TextField |
-| `div role=textbox aria-multiline=true` | TextArea |
+| `input type="text"` | TextField |
+| `textarea` | TextArea |
 | `div role=combobox` | Dropdown |
 | `div role=option` | OptionItem |
 | `div role=progressbar` | ProgressBar |
@@ -178,7 +183,7 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `div role=tablist` | TabList |
 | `div role=tab`（或 `button role=tab`） | Tab |
 | `div role=tabpanel` | Container（panel 靠 `aria-controls` 关联，非 role 分派） |
-| `div role=dialog` | Container（模态弹层容器，非 role 分派） |
+| `div role=dialog` | Container，可显式设为模态 |
 | `template` | Template |
 | `slot` | Slot |
 | `tag-name`（含 hyphen） | CustomElement |
@@ -207,7 +212,7 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 | `tabindex` | 焦点顺序 |
 | `draggable` | 拖拽使能（值域 `true` \| `false`，缺省 `false`；浏览器枚举值 `auto` 的原生拖拽语义在自绘引擎无对应物，报 `FenceBadAttrValue`）。`true` = 节点成为 drag_target 候选，pointer-down 后按位移阈值启动 DragStart/DragMove/DragEnd 事件链 |
 | `type` | 通用类型提示（`input[type]` 结构分派已退役，现作普通全局属性透传） |
-| `role` | WAI-ARIA 角色（白名单校验：注册表 12 role + `textbox` + `tabpanel` + `dialog`，未知值报 `FenceUnknownRole`——拼错的 role 静默回退成基础标签类型会跳过全部控件校验，故拒绝） |
+| `role` | WAI-ARIA 角色（白名单校验：注册表 12 role + `tabpanel` + `dialog`，未知值报 `FenceUnknownRole`——拼错的 role 静默回退成基础标签类型会跳过全部控件校验，故拒绝） |
 | `aria-*` | WAI-ARIA 状态/属性（打包期校验 IdRef 关系） |
 | `data-*` | 自定义数据属性（透传，不做结构验证） |
 | `--*` | `--` 前缀属性（透传，可被 `[attr]` 选择器匹配；**不是** var() 解析来源——var 来源三模型见 §5.4：样式表规则 / 行内 `style` / 运行时 SetVar） |
@@ -221,11 +226,15 @@ Base 标签按 tag 映射；控件/列表按 `role` 映射（`role` 优先于 ta
 
 | 元素 | 内容属性 |
 |---|---|
+| `input` | `value`, `placeholder`, `readonly`, `maxlength`, `disabled` |
+| `textarea` | `placeholder`, `readonly`, `maxlength`, `disabled` |
 | `img` | `src`, `alt`, `width`, `height` |
 | `button` | `disabled`（布尔属性 presence = true；映射运行时 disabled 态——点击抑制 / `:disabled` 伪类 / 指针不给手型，与运行时 disabled API 同一语义） |
 | `slot` | `name` |
 
-**语义限定内容属性**（按 resolve 后的控件语义放行，不按字面 tag）：`div role=option` 可带 `value`（镜像原生 `<option value>` 语义；运行时 `SelectedValue`/`OptionItem.Value` 优先取它，缺席回落该项文本）。普通 `div` 带 `value` 仍报 `FenceUnknownAttr`。
+`<img width="96" height="48">` 的尺寸以 CSS 像素表示，两个属性都接受非负整数。只给一边时，另一边按资源原始比例计算。样式表或行内 CSS 可以逐轴覆盖属性，移除样式后恢复属性尺寸。带单位的长度和百分比写在 CSS 中。[HTML 尺寸属性](https://html.spec.whatwg.org/multipage/embedded-content-other.html#dimension-attributes)
+
+`div role=option` 的 `value` 对应原生 `<option value>`。`SelectedValue` 和 `OptionItem.Value` 优先读取显式值。省略时读取选项文本，移除两端的 HTML ASCII 空白，并将词间连续空白折叠为一个空格。普通 `div` 带 `value` 报 `FenceUnknownAttr`。
 
 控件初始值不走内容属性——role 驱动控件把初始值放 ARIA（`aria-valuenow`/`aria-checked`/...）或 `data-*`（`data-step`/`data-name`）里（见 §2.3；option 的 `value` 是例外，见上）。
 
@@ -249,7 +258,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 - `display`（`block` / `flex` / `none` / `inline`，**不含 `grid`**）
 - `flex-direction`（默认 `row`——标准 CSS 默认），`flex-wrap`（`wrap`/`nowrap`；`wrap-reverse` 围栏拒绝），`flex-grow`, `flex-shrink`, `flex-basis`, `gap`, `row-gap`, `column-gap`
-- `justify-content`, `align-items`, `align-content`, `align-self`
+- `justify-content`, `align-items`, `align-content`, `align-self`。Flex 子项的 `align-self: auto` 沿交叉轴跟随父容器当前的 `align-items`。
 - `order`, `aspect-ratio`
 - `z-index`（层叠序，整数 / 负数合法 / 默认 0，`auto` 不收——缺省即 0）：管盖上关系，**不改 flex 排列**（那是 `order`，两者正交）。**画序 = CSS painting order 的 stacking context 全局分层（#96/#100 修齐，两端一致）**：画序不是逐父兄弟排序，而是每个 stacking context 内部四段——负 z 的 SC 沉底 → static 内容（树序）→ z0 层（树序：`position:relative/absolute` 未声明 z 的元素 + **opacity<1 / transform / filter 的元素**，后者按 CSS Color 规范「当作 z-index:0 的 positioned 元素」绘制）→ 正 z（升序、同值树序）。关键推论：**嵌套深度不设层**——static 子树里的 opacity/transform/filter/定位+声明 z 后代会被上提到所属 SC 的对应层（static 顶栏里的半透明图标浮在 absolute z0 底图之上、同顶栏的纯文本沉在底下——浏览器正是这么画的，#100 实证）；SC 内部再按同算法递归（「子树整体移动」：opacity 组里的 z:5 子不越过组边界）。**声明位硬门（error，#101）**：z-index 只能声明在定位元素（`position:relative/absolute`）或 flex item 上——非定位、非 flex item 的元素上声明 z-index 被围栏拒绝：浏览器对该声明视而不见（元素留在 static 绘制层）、core 恒生效（运行时直改 z 的 fgui 血统语义），同一份 HTML 预览与运行时画序不同 = 预览说谎；围栏里写不出来的分歧够不着（运行时 API 直改 z 不受影响，那是 API 层非围栏层）。配套 **warning（#101）**：同父兄弟 static 与 positioned（或声明 z）混排、static 侧无显式 z——CSS painting order 里 positioned 元素恒画在 static 内容之上（与树序无关），漏声明靠「碰巧画对」正是 #96/#100 的成因；显式声明画序意图（static 侧补 `position:relative; z-index:0`，同视觉）消警。跨端安全的叠放写法不变：非底图内容显式 `position:relative` + `z-index`。
 
@@ -261,19 +270,25 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 **盒模型**
 
+`box-sizing` 支持 `content-box`（默认）和 `border-box`。前者把内边距和边框加到声明宽高上，后者将它们计入声明宽高。舞台根的外框始终等于视口。
+
 `padding-top/right/bottom/left`（px/视口单位/env()）, `margin-top/right/bottom/left`
 
-> **UA 默认 / noop**：`button` UA 默认 `text-align:center` + `justify-content:center` + `align-items:center`（内容居中，`css_resolve.rs`）；`resize`（`none`/`both`/`horizontal`/`vertical`）fence 接受但 core 不消费（noop，避免 textarea 报 prop 名错）。
+按钮默认居中文本，并在两个 Flex 轴上居中对齐内容。输入框尺寸由布局决定。`resize` 仅接受 `none`，用于关闭浏览器的尺寸调整手柄。其余值在构建时报告错误。
 
 **边框**
 
-`border-color`, `border-style`（`none` / `solid` / `dashed` / `dotted` / `double`，默认 `none`）, `border-radius`, `border-image-slice`
+`border-color`, `border-style`（`none` / `solid` / `dashed`，默认 `none`）, `border-radius`。
 
-> **border 两条运行时限制**：① `border-color` 四边共享单色——同元素四边异色时后写者覆盖、四边全变（静默错渲染，非报错）；② 彩色边框环与 background-image/gradient 互斥——有图/渐变时边框不画（静默）。
+九宫格用 `border-image-source` 指定皮肤位图，用 `border-width` 设置布局中的显示边宽。`border-image-slice` 接受一至四个非负数或百分比，按上、右、下、左展开。无单位数表示源像素，百分比相对源图在该轴的尺寸。加 `fill` 会绘制中心，省略则露出底图。独立背景和子控件可以保留。完整写法和两种尺寸的操作见 [P04 标本](../../examples/museum/ui/museum/P04.html) 与 [CSS 边框图规范](https://www.w3.org/TR/css-backgrounds-3/#border-image-slice)。
+
+各边可以分别声明宽度、线型与颜色。边框覆盖在纯色、渐变或位图背景上。
 
 **背景**
 
-`background-color`, `background-image`, `background-size`（`cover` / `contain` / `100%` / `stretch`）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`
+`background-color`, `background-image`, `background-size`（`auto` 原图尺寸、`cover` 等比铺满、`contain` 等比完整显示、`100%` 等比按宽、`100% 100%` 双轴拉伸）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`（`border-box` / `text`）。裁到文字可以使用纯色或渐变。位图背景与文字裁切须放在不同元素。
+
+`<img>` 使用 `object-fit: fill`（默认）、`contain` 或 `cover`。图像在内容区居中，等比留白和裁切均保留元素的完整命中框。
 
 **渐变**（`background-image` / `background` 值域，core `parse_gradient` 单一真相源）
 
@@ -286,9 +301,9 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `opacity`, `box-shadow`, `pointer-events`, `transform`, `transform-origin`, `filter`, `clip-path`
 
-> **transform 原点**：`transform-origin` 在围栏——`<length|%>` × 2 + 位置关键字（`left`/`center`/`right`/`top`/`bottom`；单值时 y 缺省 `center`）。缺省 `50% 50%`（= 元素几何中心）。百分比相对自身布局尺寸，**延迟解析**（存描述符、世界矩阵累计期按当帧尺寸解析）。绕非中心点旋转（连线、指针）直接声明 origin，不再需要「中点定位 + 换算」绕路。
+> **变换原点**默认在元素中心。`transform-origin:top` 表示顶边中点，`top right` 与 `right top` 都是右上角。单独写水平位置或长度时，垂直方向居中。两个数值依次表示 x、y，可使用 px 或相对元素自身尺寸的百分比。
 
-> **box-shadow 完整语法**：`[inset] <ox> <oy> [blur] [spread] <color>`，逗号分隔多层（括号深度感知切层）；`inset` 位置任意；至少 2 个数值（偏移）；负 blur 静默 clamp 为 0；层叠序按 CSS——先声明的画在最上。层数硬限：inset 最多 8 层、outer 最多 4 层（渲染层合成 id 的编码容量，超限层会撞相邻编码区错渲染）——超限整条声明打包期 `FenceBadCssValue`（inline 走 `apply_decl` 返 false、`<style>` 规则走共享值域门，单一真相源 = core 解析器）。
+> 阴影的 x、y 偏移可为负数；模糊半径必须非负。`box-shadow` 支持两个偏移、可选模糊半径和扩张半径。`inset` 和颜色可放在整组长度之前或之后。逗号可叠加最多 8 层内阴影、4 层外阴影，先声明的绘制在上方。`text-shadow` 支持两个偏移和可选模糊半径。任意一层的颜色、长度或语法无效都会阻断打包。
 
 - `clip-path`（**不继承**，#52 shape mask，fence 子集 = basic shapes 两形）：`none` / `circle(<length|%> [at <length|%> <length|%>])` / `polygon(<x> <y>, ...)`（3..=16 点，`%`/px）。circle 半径 `%` 按 `sqrt(w²+h²)/√2` 解析（CSS 精确语义——`circle(50%)` 在正方形盒恰内切）；polygon 点 `%` 各按宽/高。`at` 位置缺省 `50% 50%`（居心）。域外形态（`ellipse()` / `inset()` / `closest-side` / `farthest-side` / fill-rule 前缀 / geometry-box 关键字 / 裸 `circle()` / 负半径）→ `FenceBadCssValue`（单一真相源 = core `parse_clip_path`）。声明即 clipper：裁自身绘制 + 子树（与 overflow 独立，web 原义），命中测试同形（被裁区域点击穿透）。同元素 `overflow:hidden` + `clip-path` = 交集；`overflow:scroll/auto` + `clip-path` → `FenceClipPathScrollCombo` 硬错；裁剪链（overflow + clip-path 沿祖先链）深度 > 4 → `FenceClipChainTooDeep` 硬错（后端 clip 槽定长）。fill-rule 不收——实现走 crossing number，对简单（非自交）多边形与 web nonzero 一致。硬边语义（SDF/crossing，无羽化——soft clip 是 #113 deferred）。
 
@@ -298,6 +313,10 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `color`（继承）, `font-size`（继承；px/视口单位——响应式字号 `font-size:2vmin`，`%`/`em`/`rem` 拒）, `font-family`（继承）, `font-weight`（继承）, `text-align`（继承）, `line-height`（继承）, `letter-spacing`（继承）, `white-space`（继承）, `text-shadow`（继承）, `-webkit-text-stroke`（继承）, `font-effect`（继承，Yio 私有扩展）
 
+`line-height` 默认为 `normal`，按字体度量确定行高。可写非负倍数或 px 长度。显式写 `0` 或 `0px` 时，相邻纯文字行的基线重合。
+
+文字描边写作 `-webkit-text-stroke: 2px #20342f`。宽度使用非负 px，零可省略单位。写 `0 transparent` 会清除描边，同时保留字形的阴影和其他效果。
+
 - `text-decoration`（**不继承**，#74）：值集 `none` / `underline`（`line-through`/`overline` 围栏拒绝）。作用于 rich inline 流的 run——`span`/`a` 声明均可；`<a>` 打包期烙 UA 默认 `underline`，作者声明覆盖。
 
 **换行控制**（#73，均继承）
@@ -305,7 +324,8 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 - `white-space`：`normal` / `nowrap` / `pre` / `pre-wrap` / `pre-line` 全集——空白折叠 × 自动换行 × 源换行保留 三轴组合（`normal` 折叠+换行；`nowrap` 折叠+不换行；`pre` 保留+不换行+`\n` 断行；`pre-wrap` 保留+换行+`\n` 断行；`pre-line` 折叠空格+换行+`\n` 断行）。
 - `overflow-wrap`：`normal`（超长词溢出不拆，浏览器一致）/ `break-word`（词独行仍超行宽才逐字拆）。
 - `word-break`：`normal` / `break-all`（任意字符间可断，拉丁词也逐字）/ `keep-all`（CJK 词内不断，只退到空格边界断）。
-- `text-wrap`：`normal` / `nowrap`（关自动换行，`\n` 强制断行与 white-space 空白语义保留）。CSS Text 4 的 `balance` / `stable` / `pretty` 不在围栏——写了报 `FenceBadCssValue`（标题居中场景用 `text-align`）。
+- `text-overflow` 接受 `clip`（默认）和 `ellipsis`。固定宽度文本设 `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` 后，溢出字形显示为一个省略号。文本 API 仍返回原文。
+- `text-wrap`：`wrap` / `nowrap`（关自动换行，`\n` 强制断行与 white-space 空白语义保留）。CSS Text 4 的 `balance` / `stable` / `pretty` 不在围栏——写了报 `FenceBadCssValue`（标题居中场景用 `text-align`）。
 - **禁则（kinsoku）**：CJK 断行自动避头尾——行首不出句读/闭括号（`。，、；：？！）】」』…` 等），行尾不出开括号（`（【「『` 等），违规断点自动左/右移（悬挂标点不做）。
 - 文本控件（TextField/TextArea/NumberField）的空白语义冻结为 pre 系（空格/换行原样保留），换行开关仍尊重声明——空格折叠会破坏光标字节↔布局 1:1 映射（CSS UA 对 input/textarea 同为 pre 系）。
 
@@ -318,9 +338,9 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 **动画**
 
-`animation`——`<name> <duration> [easing] [iteration-count|infinite] [fill-mode] [direction] [play-state] [delay]` 简写。对齐 public-api.md「动画定义全在 CSS」终态契约：fence 校验拼写错误并解析存值（逗号多声明 → 多个 `AnimationSpec` bake 进 `base_style.animation`，委托 core `parse_animation` 共用同一解析器防双源语义漂移）。8 个长划子属性（`animation-name`/`animation-duration`/`animation-timing-function`/`animation-delay`/`animation-iteration-count`/`animation-direction`/`animation-fill-mode`/`animation-play-state`）已加入——**单值**子集（逗号列表不收，多动画用简写）：写入既有简写 spec 的对应字段，无简写时创建惰性 spec（`animation-name` 到位才启播，CSS「无 name 不播」）；`animation-name: none` 清空；长划在简写后出现则改字段、简写在长划后出现则整体替换；runtime 驱动（@keyframes 表查询 + KeyframePlayer 时间轴）**M2 已交付**（见 main-design §13）。`transition`——`<prop?> <dur> <ease?> <delay?>` 简写，逗号多 spec 解析存值（bake 进 `base_style.transition`，core transition 引擎消费）；ease 关键字按 §5.2 对齐表映射。**transition 可动通道全集（#10 起）**：`background-color` / `color` / `opacity` / `transform` / `width` / `height` / `flex-grow` / `box-shadow`。layout 通道（width/height）端点要求**同域显式值**——`px↔px` / `%↔%` / `vw↔vw`（vw/vh/vmin/vmax 同族各自动）；`auto` 与异域混合（如 `px↔%`）不可动画：`@keyframes` 停靠点端点 parse 期硬拒，元素静态可见端点（inline + 结构匹配 class 规则含伪类变体）打包期扫描硬拒（`FenceLayoutTransitionEndpoint` error），运行时 `add_class` 组合出的动态端点由 core 兜底——不建 tween 直接跳到新值 + `EVT_TRANSITION_SNAP` 警告事件。box-shadow 过渡按 css-backgrounds-3 语义：列表长度不匹配时短列表补「透明色零长空阴影」逐对平滑插值（新增层透明淡入），配对 inset 标志不匹配 → 整表离散跳变（同浏览器）。
+`animation`——名称、时长、缓动、重复次数、填充、方向和播放状态可换序。第一个时间是非负持续时长，第二个时间是延迟，可以为负。对齐 public-api.md「动画定义全在 CSS」终态契约：fence 校验拼写错误并解析存值（逗号多声明 → 多个 `AnimationSpec` bake 进 `base_style.animation`，委托 core `parse_animation` 共用同一解析器防双源语义漂移）。8 个长划子属性（`animation-name`/`animation-duration`/`animation-timing-function`/`animation-delay`/`animation-iteration-count`/`animation-direction`/`animation-fill-mode`/`animation-play-state`）已加入——**单值**子集（逗号列表不收，多动画用简写）：写入既有简写 spec 的对应字段，无简写时创建惰性 spec（`animation-name` 到位才启播，CSS「无 name 不播」）；`animation-name: none` 清空；长划在简写后出现则改字段、简写在长划后出现则整体替换；runtime 驱动（@keyframes 表查询 + KeyframePlayer 时间轴）**M2 已交付**（见 main-design §13）。`transition`——显式属性的简写，时间、属性与缓动可以换序，两个时间依次为持续时长和延迟，逗号多 spec 解析存值（bake 进 `base_style.transition`，core transition 引擎消费）；ease 关键字按 §5.2 对齐表映射。**transition 可动通道全集（#10 起）**：`background-color` / `color` / `opacity` / `transform` / `width` / `height` / `flex-grow` / `box-shadow` / `filter`。layout 通道（width/height）端点要求**同域显式值**——`px↔px` / `%↔%` / `vw↔vw`（vw/vh/vmin/vmax 同族各自动）；`auto` 与异域混合（如 `px↔%`）不可动画：`@keyframes` 停靠点端点 parse 期硬拒，元素静态可见端点（inline + 结构匹配 class 规则含伪类变体）打包期扫描硬拒（`FenceLayoutTransitionEndpoint` error），运行时 `add_class` 组合出的动态端点由 core 兜底——不建 tween 直接跳到新值 + `EVT_TRANSITION_SNAP` 警告事件。box-shadow 过渡按 css-backgrounds-3 语义：列表长度不匹配时短列表补「透明色零长空阴影」逐对平滑插值（新增层透明淡入），配对 inset 标志不匹配 → 整表离散跳变（同浏览器）。
 
-`@keyframes <name> { <stop> { decls } ... }` at-rule——`<style>` 内定义命名关键帧。stop 选择器子集：`from` / `to` / `<N>%`（0..=100 整数）；逗号多 stop（`0%,100%{...}`）按 CSS 语义展开为多条 stop（共享同声明块）。stop 声明块内可写 `animation-timing-function`（**per-stop timing**，CSS 标准语义：作用于本 stop 到下一 stop 的区段；未写回落 spec 级 timing）。transform 的 translate 分量收**百分比形**（`translateX(-50%)` / `translate(50%, 10px)`——相对自身布局尺寸，存储描述符、采样写入期解析；scale/rotate 无百分比概念照旧数值）。**停靠点可动属性全集（#10 起）**：`opacity` / `transform` / `background-color` / `color` / `width` / `height` / `flex-grow` / `box-shadow`——width/height 值须显式长度域（px/%/vw/vh/vmin/vmax，auto 拒）且同一 rule 内同域（`FenceLayoutTransitionEndpoint` error），box-shadow 收多层列表（插值语义同 transition 侧）。其他 at-rule（`@media` / `@font-face` 等）不在围栏子集，整块丢弃 + 诊断。
+`@keyframes <name> { <stop> { decls } ... }` at-rule——`<style>` 内定义命名关键帧。stop 选择器子集：`from` / `to` / `<N>%`（0..=100 整数）；逗号多 stop（`0%,100%{...}`）按 CSS 语义展开为多条 stop（共享同声明块）。stop 声明块内可写 `animation-timing-function`（**per-stop timing**，CSS 标准语义：作用于本 stop 到下一 stop 的区段；未写回落 spec 级 timing）。transform 的 translate 分量收**百分比形**（`translateX(-50%)` / `translate(50%, 10px)`——相对自身布局尺寸，在本帧布局后换算；scale/rotate 无百分比概念照旧数值）。**停靠点可动属性全集（#10 起）**：`opacity` / `transform` / `background-color` / `color` / `width` / `height` / `flex-grow` / `box-shadow`——width/height 值须显式长度域（px/%/vw/vh/vmin/vmax，auto 拒）且同一 rule 内同域（`FenceLayoutTransitionEndpoint` error），box-shadow 收多层列表（插值语义同 transition 侧）。关键帧中声明其他属性会阻断构建。例如整组逐渐变灰用 `transition: filter 300ms linear`。关键帧停点内暂不接收 `var()`，诊断指出出错的属性和位置。相同百分比的声明按属性合并，缺少的视觉端点取节点基础样式。back、elastic、bounce 的预览使用共享运行时曲线转换成浏览器 `linear()` 采样。其他 at-rule（`@media` / `@font-face` 等）不在围栏子集，整块丢弃 + 诊断。
 
 `/* @yio-hook <name> */` 注释锦点——写在 keyframes 的 stop 声明块内或块间（如 `from{...}/* @yio-hook start */ to{...}` 或 `from{/* @yio-hook start */ ...} to{...}`），挂在该 stop 上。合法锦点注释保留为内部 marker 供 stop 解析，普通注释照常移除；纯文本 `@yio-hook`（非注释上下文）不识别。运行时 player 跨越该 stop 百分比时 emit `AnimationHookEvent`，C# 经 `Animation.OnHook(name)` 或 `On<AnimationHookEvent>` 路由（见 public-api §9.4）。
 
@@ -329,6 +349,12 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 > **⚠️ 虚拟化列表禁止 `:nth-child`**：虚拟化 `<ul>`（`role=list`）的 parked slot 留挂 ul 子树（`display:none`），按 CSS 仍计入 child count。`:nth-child` 的序数包含 parked slot → item 序号不可控。用 item-index / `data-*` 属性 + 属性选择器替代（如 `[data-index="0"]`）。
 
 **::part(name) 选择器（#57）**——唯一进围栏的伪元素：页面规则穿组件内容墙命中组件内部带 `part="name"` 的节点。语法 `prefix::part(name)`：compound 前缀（class/tag/伪类等）匹配**组件 host**（host 归页面域，可带 class/id），`::part(name)` 匹配 host 展开子树内带该 part 属性的**目标节点**。约束：必须位于最后一个 compound 的结尾（伪元素后不可再缀，`X::part(a) Y` 越界）；**一层不递归**——嵌套组件内部节点的 host 是嵌套组件自身，外层 `::part()` 不下钻（跨层要组件作者显式中转，`exportparts` 不在子集）；specificity 按 web（part 名属性级 + 伪元素元素级，`.card::part(title)` = (0,2,1)）。运行时注入（`StyleSheet.Add`）同语法可用——运行时规则本就字面穿墙，`::part` 在该通道只是普通匹配臂。预览（浏览器平铺 DOM 无 shadow）由 preview server 把 `::part(n)` 重写为平铺等价 `[part="n"]` 后代选择器，保真不缺样式。**作者规则：part 目标节点的可覆盖属性（color 等）不要写进行内 style**——行内声明按 CSS 语义压过一切 class 含 `::part`（页面侧怎么写都赢不了）；组件默认视觉全走 `<style>` 类，行内只放结构性布局。
+
+**对话框**
+
+`<button data-open-dialog="discard">丢弃</button>` 打开同一模板作用域的 `<div id="discard" role="dialog" aria-modal="true" hidden>`。框内使用 `<button data-close-dialog>取消</button>`。用 HTML 的 `hidden` 指定初始关闭，面板的尺寸、位置、背景和遮罩由页面 CSS 绘制。切换开关时移除或恢复 `hidden`。
+
+模态打开时，焦点进入首个可聚焦控件，空框接收焦点。Tab 与 Shift + Tab 在框内循环。背景点击、触点、滚轮、页面快捷键和 Godot 的未处理输入均被隔离。Esc 或框内关闭按钮会关闭当前模态，焦点归还发起者。省略 `aria-modal` 或写 `aria-modal="false"` 可打开非模态小窗，背景仍可交互。错写对话框 ID、把关闭按钮放到框外，以及错误的 `aria-modal` 值都会阻断构建。
 
 **溢出**
 
@@ -368,7 +394,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 | `TextStroke` | `width color` |
 | `BackgroundClipText` | `text` 触发渐变字形 |
 | `BorderRadius` | 1-4 值 px/%/视口单位 + `/` 垂直值 |
-| `FourSidedPx` | 1-4 值 px（九宫格等） |
+| `BorderImageSlice` | 1–4 个源像素数或百分比，可在开头或末尾写 `fill` |
 | `FourSidedMargin` | 1-4 值 px/%/auto |
 | `Raw` | 原样存储，不校验 |
 
@@ -380,7 +406,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 - **CSS 标准**：`linear` / `ease` / `ease-in` / `ease-out` / `ease-in-out`（映射到 CSS Easing Functions L1 的**精确 bezier 等价**——早期 Quad/Cubic 幂函数近似已废除，缺省 timing = `ease`）；`cubic-bezier(x1,y1,x2,y2)`（x∈[0,1] 约束，y 可越界表 overshoot）；`step-start` / `step-end`（单步 steps；`steps(n,…)` 多步形不收）。
 - **yio 超集 keyword**（非 CSS 标准，游戏 UI 刚需，命名照 CSS keyword 惯例）：`ease-{in,out,in-out}-back` / `ease-{in,out,in-out}-elastic` / `ease-{in,out,in-out}-bounce`（固定系数；参数化 elastic 不收，要参数用 cubic-bezier 近似）。
-- **运行时专属**（不进 DSL）：`quad-*`/`cubic-*` 幂函数族在运行时 API（ScrollTo 等）可用，DSL 侧不收。
+- **幂函数缓动**。过渡和关键帧接受 `quad-in`、`quad-out`、`quad-in-out`、`cubic-in`、`cubic-out`、`cubic-in-out`。运行时 API 也接受这些值。标本馆 A03 可在 25% 和 75% 处对照六条曲线。
 - 非法值（未知 keyword / bezier x 越界 / 坏参数个数）→ `FenceBadCssValue`。
 
 ### 5.3 简写展开（ShorthandSpec）
@@ -390,7 +416,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 | `padding` | padding-top/right/bottom/left | Box（四边） |
 | `margin` | margin-top/right/bottom/left | Box（四边） |
 | `inset` | top/right/bottom/left | Box（四边，#110 进围栏；值域同 longhand） |
-| `overflow` | overflow-x, overflow-y | Replicate（双轴同设） |
+| `overflow` | overflow-x, overflow-y | 一个值同时设置两轴；两个值依次设置横轴、纵轴 |
 | `border` | border-color | BorderShorthand |
 | `border-width` | — | Box |
 | `border-top/right/bottom/left` | — | FallThrough（单边） |
@@ -524,15 +550,17 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 **父元素的 display** 由标签默认值、匹配的无条件样式和行内声明决定。样式表按选择器优先级和源码顺序层叠，行内声明优先。伪类、运行时可变属性和组件的 `::part` 由运行时处理。子元素显式声明的 `display:block` 使用相同的判定。
 
+组件展开后，投影内容和插槽后备内容都按实际父容器检查。块容器中的文本、`<a>` 和 `<br>` 可以组成一段。同行按钮可投进显式 flex 容器。投影内容使用组件作用域的样式表。普通 `<span>` 内禁止放置 `<slot>`。
+
 ### 阶段 6.7：控件 CSS 命中校验
 
-**根因**：Yio 控件（role 驱动：`progressbar`/`slider`/`switch`/`radio`/`textbox`/`spinbutton`/`combobox`）**不带 UA 默认样式**——core 刻意保持纯净，不开「框架自带样式源」先例。写了控件却没匹配的 CSS 规则 = 运行时渲染空白。浏览器会套自己的 UA 样式表，预览看着正常，打包进 Yio 却空——作者无法从预览察觉。本检查在打包期拦下，明确告诉作者差异。
+**根因**：Yio 控件（role 驱动：`progressbar`/`slider`/`switch`/`radio`/`spinbutton`/`combobox`）**不带 UA 默认样式**——core 刻意保持纯净，不开「框架自带样式源」先例。写了控件却没匹配的 CSS 规则 = 运行时渲染空白。浏览器会套自己的 UA 样式表，预览看着正常，打包进 Yio 却空——作者无法从预览察觉。本检查在打包期拦下，明确告诉作者差异。
 
 **规则**：受校验控件（`role` 在控件 role 白名单）若**无任何 `<style>` 规则的选择器命中它本身** → `FenceControlWithoutCss` error，打包失败。**必需子节点（§6.8 契约表）的每个实例同样须被命中**，任一无命中 → `FenceControlChildWithoutCss` error——本体命中只证明作者在样式控件，不证明子部件被样式（thumb 无 background = 可拖不可见的隐形滑块头）；`option`/`listitem` 多实例逐个查（存在一个被命中的不算过），template 蓝图内的 listitem 同样查。tag / class / id / 后代 / 属性选择器落地在该节点都算命中；伪类（`:hover` 等）不门控（带状态规则同样表明作者在样式控件）。**只有完全无命中才报错**。
 
 **选择器匹配**：复用 stage 4.5 解析出的 `dynamic_rules`，按 tag/class/id/attr 字面对照 IrElement 判定（fence-local，不依赖运行时 Node）。Descendant 沿祖先链逐层尝试；Child（`>`，#114）限直接父——直父不命中即整链不命中（与 core `match_element_with_state` 同款语义）。`+` `~` 仍拒。
 
-**教学文案**：指出控件无内置默认样式，再按 role 给出修复指引（`data-slot` 子节点型：progressbar/slider 引导为控件本身 + `data-slot=fill`/`thumb` 子配 CSS；switch/radio 引导 `[aria-checked]` 属性选择器；combobox 引导控件本身 + `role=listbox`/`role=option` 子；textbox/spinbutton 引导 background/border + caret-color）。
+**教学文案**：指出控件无内置默认样式，再按 role 给出修复指引（`data-slot` 子节点型：progressbar/slider 引导为控件本身 + `data-slot=fill`/`thumb` 子配 CSS；switch/radio 引导 `[aria-checked]` 属性选择器；combobox 引导控件本身 + `role=listbox`/`role=option` 子；input/textarea/spinbutton 引导 background/border + caret-color）。
 
 ### 阶段 6.7b：控件结构 CSS 契约校验
 
@@ -550,7 +578,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 **规则**：带必需子角色的控件（见 §2.3 表）若**直接子节点**中缺对应 role / data-slot → `FenceMissingControlChild` error，打包失败。契约：
 
-- `combobox` → 直接子含 `role=listbox`（listbox 再要求含 `role=option`，递归校验）+ `data-slot=value`（选中值显示区——运行时把选中 option 文本写进它内嵌 TextNode，漏写 = 选中值静默无显示）
+- `combobox` 的直接子元素包含 `role=listbox` 和 `data-slot=value`。列表至少含一个 `role=option`。值槽显示选中项的标签，可以留空，也可以在其中用 `span` 设置标签样式。
 - `listbox` → 直接子含 ≥1 个 `role=option`
 - `slider` → 直接子含 `data-slot=thumb`
 - `progressbar` → 直接子含 `data-slot=fill`
@@ -558,9 +586,9 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 - `tablist` → 直接子含 `role=tab`（panel 靠 `aria-controls` 跨树关联，不在此校验）
 - `tree` → 直接子含 `role=treeitem`（嵌套条目直接嵌在 treeitem 内，无 group 包装层）
 
-`textbox`/`spinbutton`/`switch`/`radio`/`option`/`listitem`/`tab`/`tabpanel` 无必需子角色（不校验）。
+`input`/`textarea`/`spinbutton`/`switch`/`radio`/`option`/`listitem`/`tab`/`tabpanel` 无必需子角色（不校验）。
 
-**tabpanel 不得手写内联 `display:none`**：TabList 运行时切面板 = 激活面板 unset inline display 回落作者样式（显隐所有权归控件，激活态布局归作者）——作者内联 `display:none` 烙进打包期 base_style 后 unset 清不掉，激活面板永久不可见（静默坏，无运行时症状）。非激活面板的初始隐藏由控件运行时首帧负责，作者不可（也无需）手写；手写即 `FenceTabpanelHiddenByAuthor` error。
+TabList 从首帧起隐藏未选中的面板。选中面板按作者指定的布局显示。若 `role="tabpanel"` 的 `hidden` 属性、样式表或行内声明最终使面板为 `display:none`，构建报 `FenceTabpanelHiddenByAuthor`。例如 `hidden style="display:flex"` 会在选中时得到 flex 布局。
 
 **直接子字面**：校验只看**直接子节点**，与 §2.2 结构字面对齐——把必需子角色嵌进 wrapper div（如 `slider > div.wrap > data-slot=thumb`）不算满足契约，仍报 error。唯一例外是 **`list` 的 template 蓝图模式**：数据驱动 ListView 把 item 蓝图写在 `<template>` 子节点里（运行时克隆产 slot），`role=list > template > role=listitem` 视同满足 list→listitem 契约（template 的首个元素子节点被当成 listitem 检查）。
 
@@ -597,22 +625,21 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 | `FenceLinkHrefRequired` | `<a>` 缺 `href` 或值为空白（#74）。href 是链接身份标识（opaque，无 URI 解析语义），空链接是不可交互的死元素。详见 §2.2 `<a>` 规则 |
 | `FenceLinkOutsideRich` | `<a>` 出现在 rich-text-block 上下文之外（flex 容器 / 裸 block 容器 / `slot` / `template`）（#74）。a 的折叠渲染模型只在 rich inline flow 成立。详见 §2.2 `<a>` 规则 |
 | `FenceLinkInvalidChild` | `<a>` 的子元素不是文本/嵌 `span`（`img-in-a`、`a-in-a` 等）（#74）。详见 §2.2 `<a>` 规则 |
-| `FenceBorderWithoutStyle` | **warning**：`border-width` 已声明但 `border-style` 缺省（CSS initial=none，浏览器不画边框，Yio 会画）；预览 ≠ 运行时 |
-| `FenceBgImageWithoutSize` | **warning**：`background-image` 已声明但 `background-size` 缺省（CSS 默认 auto=原始尺寸，Yio 默认 stretch=拉伸填满）；预览 ≠ 运行时 |
-| `FenceControlWithoutCss` | role 驱动控件（`progressbar`/`slider`/`switch`/`radio`/`textbox`/`spinbutton`/`combobox`）无任何 `<style>` 规则命中。控件不带 UA 默认样式，无 CSS = 运行时空白；须为控件及其 `data-slot` 子节点提供 CSS（详见阶段 6.7） |
+| `FenceBorderWithoutStyle` | **warning**：`border-width` 已声明但 `border-style` 缺省（默认 none，边宽按零参与布局）；添加 solid 或 dashed 后可见 |
+| `FenceControlWithoutCss` | role 驱动控件（`progressbar`/`slider`/`switch`/`radio`/`spinbutton`/`combobox`）无任何 `<style>` 规则命中。控件不带 UA 默认样式，无 CSS = 运行时空白；须为控件及其 `data-slot` 子节点提供 CSS（详见阶段 6.7） |
 | `FenceControlChildWithoutCss` | 控件的必需子节点（`data-slot=fill`/`thumb`/`value`、`role=listbox`/`option`/`listitem`/`tab`）无任何规则命中——本体命中不证明子部件被样式（隐形滑块头/隐形列表行）。每个实例都查（详见阶段 6.7） |
 | `FenceControlStructureCss` | 控件结构 CSS 契约缺失（当前契约：`combobox` 本体缺 `position:relative`，或其子树内 `role=listbox` 弹层缺 `position:absolute`）。视觉规则命中 ≠ 结构声明齐全，缺锚点/脱流到 PlayMode 才显形；详见阶段 6.7b |
 | `FenceMissingControlChild` | role 驱动控件缺必需子角色/slot（`combobox` 缺 `role=listbox`、`listbox` 缺 `role=option`、`slider` 缺 `data-slot=thumb`、`progressbar` 缺 `data-slot=fill`、`list` 缺 `role=listitem`、`tablist` 缺 `role=tab`、`tree` 缺 `role=treeitem`）。控件结构由作者写，漏写 = 运行时半残控件；详见阶段 6.8 |
-| `FenceUnknownRole` | `role` 属性值不在 role 注册表（`ROLE_TO_SEMANTIC` + `textbox`/`tabpanel`/`dialog` 例外）。拼错防护：未知 role 若静默回退成基础标签类型，元素会跳过全部控件校验（必需子结构、CSS 命中、结构 CSS），构建绿灯但运行时空白——「不静默降级」原则拒绝此类 |
+| `FenceUnknownRole` | `role` 属性值不在 role 注册表（`ROLE_TO_SEMANTIC` + `tabpanel`/`dialog` 例外）。拼错防护：未知 role 若静默回退成基础标签类型，元素会跳过全部控件校验（必需子结构、CSS 命中、结构 CSS），构建绿灯但运行时空白——「不静默降级」原则拒绝此类 |
 | `FenceStylesheetNotFound` | `<link rel="stylesheet">` 的外部 CSS 读取失败（href 相对所在 HTML 文件解析，报错带完整路径；静默丢样式是最难排查的降级形态） |
 | `FenceDisplayInline` | **warning**：显式 `display: inline` 声明。围栏没有 inline flow——inline 运行时映射为 flex 容器，与浏览器 inline（收缩宽 + 横排流）语义不同，显式声明多半是先验误用 |
 | `FenceLayoutTransitionEndpoint` | **error**：layout 动画端点域不一致或含 auto（#10）。transition width/height 的静态可见端点（inline + 结构匹配 class 规则，伪类变体算结构命中；`.a.b` 这类运行时 add_class 组合不在此列）域不齐（px vs % vs vw）或含 `auto`——运行时行为是离散跳变而浏览器平滑过渡，先验分歧打包期硬拒。运行时组合端点由 core `EVT_TRANSITION_SNAP` 警告事件兜底 |
-| `FenceTransitionUnsupportedProp` | **warning**：`transition` 声明了运行时不支持的属性。transition 引擎驱动的通道全集 = `TRANSITION_PROPS` 八项（`background-color` / `color` / `opacity` / `transform` / `width` / `height` / `flex-grow` / `box-shadow`，#10 起扩容）；域外属性（margin/filter 等）声明了也不过渡，浏览器先验会翻车（`transition: all` 同理单独提示） |
+| `FenceTransitionUnsupportedProp` | **error**：过渡通道必须显式命名。声明未知属性、`all` 或省略属性会拦住出包，错误列出可用通道。`transition: none` 允许清空过渡。可以用 `var(--speed, 200ms)`，打包时核对本模板和链接样式表中各变量取值及回退。变量无法解析或可能引入域外属性时，在声明处报错。过渡使用标准 CSS 缓动关键字或 `cubic-bezier()`。 |
 | `FenceInlineSizing` | **warning**：rich-text inline flow 内的行内元素（span 等）声明 `width`/`height` 族。该类元素无独立盒子，尺寸声明恒无效（与浏览器对 inline 元素一致）。可定尺寸路径：flex item div / `<img>` / 显式 `display:flex` |
 | `FencePageRuleProjectedOnly` | **warning**：页面侧纯类规则只可能命中 slot 投射内容。样式墙下页面规则不穿 host 边界，该规则运行时恒为死代码——给投影内容定样式写在组件 `<style>` 里 |
 | `FenceComponentRuleOutOfScope` | **warning**：组件 `<style>` 纯类规则在本组件样式宇宙（模板 + 本组件投影内容）外恒无命中——类名只出现在页面 host 外区域或其它组件的投影内容上（组件 CSS 不穿出 host）。跨文件证据版：类名在宇宙内可命中或全库不出现（运行时 `Classes.Add` 挂类）则静默，宁漏报不误报 |
 | `FenceSliderThumbPositioned` | **warning**：slider 滑块头（`data-slot="thumb"`）上声明非零定位（`top`/`right`/`bottom`/`left`/`margin` 族）。thumb 位移由控件按 value 全权驱动（水平位移 + 垂直居中，运行时逐帧归零其 inset/margin）——作者定位不生效且叠加双偏移（浏览器预览居中、运行时偏移）。标准写法 `left:0; top:0`（零值锚定）与尺寸/外观声明不受影响 |
-| `FenceTabpanelHiddenByAuthor` | `role="tabpanel"` 手写内联 `display:none`。TabList 激活面板靠 unset inline display 回落作者样式——作者内联 display:none 烙进 base_style 后清不掉，激活面板永久隐身（静默坏）。面板初始隐藏归控件运行时首帧，删掉声明即可（详见 §6.8） |
+| `FenceTabpanelHiddenByAuthor` | 作者样式或 `hidden` 属性使选中面板仍为 `display:none`。给面板设置可见的布局，TabList 会隐藏未选中项（见 §6.8）。 |
 
 #### 值域门（打包期 error，双路径统一）
 
@@ -623,14 +650,10 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 - **颜色**：命名色（`red`/`blue`/...）在所有颜色属性上无效；`transparent` 仅 `color`
   接受（core 拦截），其余颜色属性显式清色用 `rgba(0,0,0,0)` / `#00000000`。合法格式：
   `#rgb` / `#rrggbb` / `#rrggbbaa` / `rgb()` / `rgba()`。
-- **overflow**（简写与 `-x`/`-y`）：仅 `visible` / `hidden` / `scroll` / `auto`；
-  `clip` 等浏览器值运行时静默忽略（等同 visible，无裁剪）。
-- **filter**：仅 `grayscale` / `brightness` / `contrast` / `saturate` / `hue-rotate` /
-  `invert` / `sepia`；`blur` / `drop-shadow` 等被静默跳过。
-- **transform**：仅 `translate(X/Y)` / `rotate` / `scale(X/Y)`；`skew` / `matrix` 等
-  被静默跳过（唯一函数时整条声明退化为 identity）。translate 的 px 参数在**静态声明**下
-  仍是唯一形态（百分比相对自身尺寸，静态路径打包期无法解析）；**@keyframes stop 内**的
-  translate 收百分比形（运行时按节点布局尺寸解析，见 §4 @keyframes 节）。
+- **overflow** 支持 `visible`、`hidden`、`scroll`、`auto`。`overflow: hidden auto` 横向裁剪、纵向按需滚动。`overflow-x` 和 `overflow-y` 各接受一个值。未知关键字、空值及多余的值均会阻止构建。
+- **filter** 支持 `grayscale`、`brightness`、`contrast`、`saturate`、`hue-rotate`、`invert` 和 `sepia`。函数按书写顺序作用于整组像素，每一步限制在可显示的颜色范围。`transition: filter 240ms linear` 按对应函数的参数插值，`none` 或较短的一端用对应函数的初始插值补足。两端函数种类顺序不匹配时按 CSS 直接切换。未知函数和无效参数都会拦包。
+- **opacity** 接受数字或百分数。`opacity:50%` 与 `.5` 都先合成元素及其所有子层，再应用透明度，嵌套透明组逐组处理。
+- **transform** 支持 `translate`、`translateX`、`translateY`、`rotate`、`scale`、`scaleX` 和 `scaleY`。平移接受 px、百分比和零。横向百分比按元素本帧边框盒的宽度换算，纵向按高度换算，适用于静态声明、状态、过渡和关键帧。复合函数保留 CSS 书写顺序。未知函数、非法单位和错误的参数个数会阻止构建。
 - `<style>` 规则的 Keyword 值域（此前不校验）与行内路径同门。
 
 ---

@@ -1,9 +1,6 @@
 use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
 use crate::ir::{IrNodeKind, IrTree};
-use crate::schema::css::{
-    find_css_prop, find_shorthand, parse_animation_value, parse_transition_value,
-    validate_animation_value, CssValueParser,
-};
+use crate::schema::css::{find_css_prop, find_shorthand, CssValueParser};
 use crate::schema::tag::{find_tag, DisplayDefault, SemanticKind};
 use yio_core::style::mapping::apply_decl;
 use yio_core::style::resolved::{DisplayMode, ResolvedStyle, TextAlign, TextDecoration};
@@ -11,10 +8,8 @@ use yio_core::style::syntax::DeclarationList;
 
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
     Some(match prop {
-        // Yio 的宽高使用 CSS content-box，padding 另计。
-        "box-sizing" => "Yio uses the CSS default content-box model: padding adds to the set width/height (width:420px with padding:22px renders 464px wide). There is no border-box switch — remove this declaration and subtract padding from width/height yourself.",
         "visibility" => "Yio has no visibility:hidden. To hide an element use `display:none` (removes layout space) or `opacity:0` (keeps space).",
-        "cursor" | "outline" | "user-select" | "object-fit" => {
+        "cursor" | "outline" | "user-select" => {
             "not supported by fence — remove this declaration."
         }
         _ => return None,
@@ -79,6 +74,38 @@ pub fn resolve_inline_styles_with_diags(
             }
         }
 
+        if el.tag == "img" {
+            // HTML 尺寸是低优先级的呈现提示，只写基础样式。
+            let size = &mut styles[idx].taffy_style.size;
+            for (name, axis) in [("width", &mut size.width), ("height", &mut size.height)] {
+                let Some(attr) = el.attributes.iter().find(|a| a.name == name) else {
+                    continue;
+                };
+                let value = attr.value.trim_ascii();
+                if let Some(pixels) = value
+                    .parse::<u32>()
+                    .ok()
+                    .filter(|_| value.bytes().all(|b| b.is_ascii_digit()))
+                {
+                    *axis = taffy::Dimension::length(pixels as f32);
+                } else {
+                    diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::FenceBadAttrValue,
+                        format!("<img {name}> expects a nonnegative integer in CSS pixels; use CSS {name} for lengths with units"),
+                        line_map.source_location(attr.span.start, file.to_string()),
+                    ));
+                }
+            }
+        }
+        if el.attributes.iter().any(|a| a.name == "hidden")
+            && !el
+                .attributes
+                .iter()
+                .any(|a| a.name == "role" && a.value == "dialog")
+        {
+            styles[idx].display_mode = DisplayMode::None;
+            styles[idx].taffy_style.display = taffy::Display::None;
+        }
         if let Some(style_attr) = el.attributes.iter().find(|a| a.name == "style") {
             let mut el_customs: Vec<(String, String)> = Vec::new();
             for decl in DeclarationList::new(&style_attr.value).iter() {
@@ -133,9 +160,6 @@ pub fn resolve_inline_styles_with_diags(
                             prop: prop.to_string(),
                             value: value.to_string(),
                         });
-                    if let Some(bit) = yio_core::style::dynamic::inline_bit(prop) {
-                        styles[idx].inline_declared |= bit;
-                    }
                     continue;
                 }
 
@@ -157,46 +181,27 @@ pub fn resolve_inline_styles_with_diags(
 
                 if let Some(spec) = find_css_prop(prop) {
                     match &spec.parser {
-                        CssValueParser::Keyword(allowed) => {
-                            if !allowed.contains(&value) {
+                        CssValueParser::Keyword(_) => {
+                            if let Some(message) = crate::value_check::keyword_error(prop, value) {
                                 diagnostics.push(Diagnostic::error(
                                     DiagnosticCode::FenceBadCssValue,
-                                    format!(
-                                        "value \"{}\" is not valid for CSS property \"{}\" (allowed: {})",
-                                        value,
-                                        prop,
-                                        allowed.join(" | ")
-                                    ),
+                                    message,
                                     line_map.source_location(node.span.start, file.to_string()),
                                 ));
                                 continue;
                             }
                         }
-                        CssValueParser::Animation => {
-                            if !validate_animation_value(value) {
-                                diagnostics.push(Diagnostic::error(
-                                    DiagnosticCode::FenceBadCssValue,
-                                    format!(
-                                        "value \"{}\" is not valid for CSS property \"{}\"",
-                                        value, prop
-                                    ),
-                                    line_map.source_location(node.span.start, file.to_string()),
-                                ));
-                            } else {
-                                styles[idx].animation = parse_animation_value(value);
-                            }
-                            continue;
-                        }
                         CssValueParser::Transition => {
-                            for msg in crate::value_check::transition_warnings(value) {
-                                diagnostics.push(Diagnostic::warning(
-                                    DiagnosticCode::FenceTransitionUnsupportedProp,
-                                    msg,
+                            if let Some((code, message)) =
+                                crate::value_check::transition_error(value)
+                            {
+                                diagnostics.push(Diagnostic::error(
+                                    code,
+                                    message,
                                     line_map.source_location(node.span.start, file.to_string()),
                                 ));
+                                continue;
                             }
-                            styles[idx].transition = parse_transition_value(value);
-                            continue;
                         }
                         _ => {}
                     }
@@ -225,10 +230,12 @@ pub fn resolve_inline_styles_with_diags(
                         line_map.source_location(node.span.start, file.to_string()),
                     ));
                 } else {
-                    // 记录行内声明的来源，供运行时重算层叠时保持优先级。
-                    if let Some(bit) = yio_core::style::dynamic::inline_bit(prop) {
-                        styles[idx].inline_declared |= bit;
-                    }
+                    styles[idx]
+                        .deferred_inline
+                        .push(yio_core::style::dynamic::Declaration {
+                            prop: prop.to_string(),
+                            value: value.to_string(),
+                        });
                     // 继承属性还需要标记显式赋值，避免父级覆盖。
                     if let Some(bit) = yio_core::style::dynamic::inherited_bit(prop) {
                         styles[idx].inherited_set.0 |= bit;
@@ -259,6 +266,37 @@ fn resolve_for_test(tree: &IrTree) -> Vec<ResolvedStyle> {
 mod tests {
     use super::*;
     use crate::tree_builder::parse_html_to_ir;
+
+    #[test]
+    fn image_dimensions_are_overridable_presentation_hints() {
+        let (tree, _) = parse_html_to_ir(r#"<img width="0" height="42" style="height:21px">"#);
+        let style = &resolve_for_test(&tree)[tree.roots[0].0];
+        assert_eq!(style.taffy_style.size.width, taffy::Dimension::length(0.0));
+        assert_eq!(
+            style.taffy_style.size.height,
+            taffy::Dimension::length(21.0)
+        );
+        assert_eq!(style.deferred_inline.len(), 1);
+        assert_eq!(style.deferred_inline[0].prop, "height");
+    }
+
+    #[test]
+    fn invalid_image_dimension_reports_the_attribute() {
+        for value in ["", "-2", "+2", "2.5", "12px", "50%", "auto", "4294967296"] {
+            let html = format!("<img\n width=\"{value}\">");
+            let (tree, _) = parse_html_to_ir(&html);
+            let (_, diagnostics) =
+                resolve_inline_styles_with_diags(&tree, "size.html", &LineMap::new(&html));
+            assert!(
+                diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagnosticCode::FenceBadAttrValue
+                        && d.message.contains("width")
+                        && d.location.line == 2),
+                "{value:?}: {diagnostics:?}"
+            );
+        }
+    }
 
     #[test]
     fn inline_style_applies_color() {
@@ -457,23 +495,14 @@ mod tests {
     }
 
     #[test]
-    fn box_sizing_error_guides_to_removal() {
-        let r = crate::parse_template(r#"<div style="box-sizing:border-box"></div>"#, "t.html");
+    fn box_sizing_reports_unsupported_values() {
+        let r = crate::parse_template(r#"<div style="box-sizing:padding-box"></div>"#, "t.html");
         let d = r
             .diagnostics
             .iter()
-            .find(|d| d.code == DiagnosticCode::FenceUnknownCssProp)
+            .find(|d| d.code == DiagnosticCode::FenceBadCssValue)
             .expect("should error");
-        assert!(
-            d.message.contains("content-box"),
-            "msg should state the content-box contract (#116): {}",
-            d.message
-        );
-        assert!(
-            d.message.contains("subtract"),
-            "msg should guide the padding subtraction: {}",
-            d.message
-        );
+        assert!(d.message.contains("content-box") && d.message.contains("border-box"));
     }
 
     #[test]

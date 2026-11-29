@@ -1,0 +1,11 @@
+{
+  "accepted": false,
+  "sourceCommit": "9cbc2e3412b5539f23d3e11cb8cd9bb903128812",
+  "apkSha256": "4197affc2fcf83b1122c58c9dc1b3916990569948396cf277a6746f1d1e655c3",
+  "versionCode": 5,
+  "device": "NetEase MuMu Android 15 / API 35 / x86_64",
+  "reproducer": "I03: focus the editable number field with an empty draft on Android.",
+  "matchingExceptions": 120,
+  "firstStack": "I03-logcat.txt",
+  "fullLogSha256": "b2d532a539d2fb7aa70dc412894c502aad7c2bd42dbba6a4c4878d9759a0f39b"
+}

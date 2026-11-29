@@ -1,0 +1,18 @@
+[
+  {"checks":[{"id":"lifecycle-reading","text":"连接 2 / 断开 0"},{"scope":["family","primary"],"id":"strip","at":[5,4],"color":"80b6a0"},{"scope":["family","reserve"],"id":"strip","at":[5,4],"color":"80b6a0"},{"scope":["family","primary"],"id":"primary-fill","size":[30,10],"at":[12,4],"color":"ef896b"},{"scope":["family","reserve"],"id":"reserve-fill","size":[90,10],"at":[78,4],"color":"ef896b"},{"scope":["family","primary"],"id":"progress","at":[70,4],"color":"20342f"}]},
+  {"click":"duplicate","checks":[{"id":"registration","text":"重复注册已拒绝"}]},
+  {"click":"part-rule","checks":[{"scope":["family","primary"],"id":"strip","at":[5,4],"color":"f4bd54"},{"scope":["family","reserve"],"id":"strip","at":[5,4],"color":"80b6a0"}]},
+  {"click":"set-meter","checks":[{"scope":["family","primary"],"id":"primary-fill","size":[90,10],"at":[78,4],"color":"ef896b"},{"scope":["family","reserve"],"id":"reserve-fill","size":[90,10],"at":[78,4],"color":"ef896b"}]},
+  {"click":"part-rule","checks":[{"scope":["family","primary"],"id":"strip","at":[5,4],"color":"80b6a0"}]},
+  {"click":"read-ticks","checks":[{"id":"tick-reading","text":"组件仍在更新"}]},
+  {"click":"remove-family","checks":[{"id":"lifecycle-reading","text":"连接 2 / 断开 2"}]},
+  {"click":"read-ticks","checks":[]},
+  {"click":"read-ticks","wait_ms":100,"checks":[{"id":"tick-reading","text":"组件更新已停止"},{"id":"lifecycle-reading","text":"连接 2 / 断开 2"}]},
+  {"click":"reset","checks":[{"id":"lifecycle-reading","text":"连接 2 / 断开 0"},{"scope":["family","primary"],"id":"primary-fill","size":[30,10],"at":[12,4],"color":"ef896b"}]},
+  {"click":"attach-extra","checks":[{"id":"extra-reading","text":"单件在架 1 / 连接 1 / 断开 0"},{"scope":["family","extra-gauges","guest"],"id":"strip","at":[5,4],"color":"80b6a0"}]},
+  {"click":"detach-extra","checks":[{"id":"extra-reading","text":"单件在架 0 / 连接 1 / 断开 1"},{"id":"lifecycle-reading","text":"连接 2 / 断开 0"}]},
+  {"click":"set-meter","checks":[{"scope":["family","primary"],"id":"primary-fill","at":[78,4],"color":"ef896b","size":[90,10]}]},
+  {"click":"read-ticks","checks":[{"id":"tick-reading","text":"组件仍在更新"}]},
+  {"click":"attach-extra","checks":[{"id":"extra-reading","text":"单件在架 1 / 连接 2 / 断开 1"}]},
+  {"click":"remove-family","checks":[{"id":"extra-reading","text":"单件在架 0 / 连接 2 / 断开 2"},{"id":"lifecycle-reading","text":"连接 2 / 断开 2"}]}
+]

@@ -1,0 +1,21 @@
+--------- beginning of main
+11-29 04:24:16.387 21057 21057 V Godot   : Initializing Godot plugin registry
+11-29 04:24:16.389 21057 21057 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+11-29 04:24:16.398 21057 21057 V Godot   : Godot native layer initialization completed: true
+11-29 04:24:16.399 21057 21057 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+11-29 04:24:16.421 21057 21057 V Godot   : Godot native layer setup completed
+11-29 04:24:16.421 21057 21057 V Godot   : OnInitRenderView: GodotFragment{b2d0b11} (fdcaf898-9610-4600-990e-b12bd0ceb373 id=0x7f07002c)
+11-29 04:24:16.428 21057 21057 D Godot   : Render view should be transparent: false
+11-29 04:24:16.429 21057 21057 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+11-29 04:24:16.429 21057 21057 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+11-29 04:24:16.437 21057 21057 V Godot   : OnStart: GodotFragment{b2d0b11} (fdcaf898-9610-4600-990e-b12bd0ceb373 id=0x7f07002c)
+11-29 04:24:16.441 21057 21057 V Godot   : OnResume: GodotFragment{b2d0b11} (fdcaf898-9610-4600-990e-b12bd0ceb373 id=0x7f07002c)
+11-29 04:24:16.611 21057 21079 I godot   : Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+11-29 04:24:16.701 21057 21079 E godot   : WARNING: Failed to load cached shader, recompiling.
+11-29 04:24:16.701 21057 21079 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+11-29 04:24:17.497 21057 21079 I godot   : OpenGL API OpenGL ES 3.1 (4.5.0 NVIDIA 610.88) - Compatibility - Using Device: Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 5080/PCIe/SSE2)
+11-29 04:24:17.509 21057 21079 I godot   : 
+11-29 04:24:18.192 21057 21079 V Godot   : OnGodotSetupCompleted
+11-29 04:24:19.048 21057 21079 V Godot   : OnGodotMainLoopStarted
+11-29 04:24:42.263 21057 21057 V Godot   : OnPause: GodotFragment{b2d0b11} (fdcaf898-9610-4600-990e-b12bd0ceb373 id=0x7f07002c)
+11-29 04:24:42.396 21057 21057 V Godot   : OnResume: GodotFragment{b2d0b11} (fdcaf898-9610-4600-990e-b12bd0ceb373 id=0x7f07002c)

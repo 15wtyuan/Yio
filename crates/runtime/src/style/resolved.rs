@@ -159,14 +159,23 @@ pub enum SnapAlign {
     End = 3,
 }
 
-/// 默认按 Yio 的拉伸模式铺满盒子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[repr(u8)]
 pub enum BackgroundSize {
-    #[default]
     Stretch = 0,
     Cover = 1,
     Contain = 2,
+    #[default]
+    Auto = 3,
+    Width = 4,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ObjectFit {
+    #[default]
+    Fill,
+    Contain,
+    Cover,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -637,30 +646,76 @@ impl BorderRadius {
     }
 }
 
-/// 切片宽度。小于 1 的正值表示源图边长的比例。
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct SliceInsets {
-    pub top: f32,
-    pub right: f32,
-    pub bottom: f32,
-    pub left: f32,
+pub struct BorderImageSlice {
+    pub offsets: [LengthPercentage; 4],
+    pub fill: bool,
 }
 
-/// 保留复合变换的完整矩阵，包括由缩放和旋转产生的剪切。
+impl Default for BorderImageSlice {
+    fn default() -> Self {
+        Self {
+            offsets: [LengthPercentage::percent(1.0); 4],
+            fill: false,
+        }
+    }
+}
+
+impl BorderImageSlice {
+    pub fn source_pixels(&self, width: f32, height: f32) -> [f32; 4] {
+        std::array::from_fn(|i| {
+            let limit = if i % 2 == 0 { height } else { width };
+            let raw = self.offsets[i].into_raw();
+            let value = if raw.tag() == taffy::style::CompactLength::PERCENT_TAG {
+                raw.value() * limit
+            } else {
+                raw.value()
+            };
+            value.min(limit)
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct LocalTransform {
     pub matrix: crate::transform::Affine2,
+    /// 前置旋转或缩放可使自身宽、高分别影响最终平移的两个轴。
+    pub relative: [[f32; 2]; 2],
 }
 impl Default for LocalTransform {
     fn default() -> Self {
+        crate::transform::IDENTITY.into()
+    }
+}
+impl From<crate::transform::Affine2> for LocalTransform {
+    fn from(matrix: crate::transform::Affine2) -> Self {
         Self {
-            matrix: crate::transform::IDENTITY,
+            matrix,
+            relative: [[0.0; 2]; 2],
         }
     }
 }
 impl LocalTransform {
+    pub fn resolve(self, width: f32, height: f32) -> crate::transform::Affine2 {
+        let mut m = self.matrix;
+        for (axis, value) in m[4..].iter_mut().enumerate() {
+            *value += self.relative[0][axis] * width + self.relative[1][axis] * height;
+        }
+        m
+    }
+
+    pub fn then_translate(&mut self, [x, y]: [crate::transform::LenPct; 2]) {
+        let [a, b, c, d, _, _] = self.matrix;
+        self.matrix[4] += a * x.px + c * y.px;
+        self.matrix[5] += b * x.px + d * y.px;
+        self.relative[0][0] += a * (x.pct / 100.0);
+        self.relative[0][1] += b * (x.pct / 100.0);
+        self.relative[1][0] += c * (y.pct / 100.0);
+        self.relative[1][1] += d * (y.pct / 100.0);
+    }
+
     pub fn is_identity(&self) -> bool {
-        crate::transform::is_identity(&self.matrix)
+        crate::transform::is_identity(&self.matrix) && self.relative == [[0.0; 2]; 2]
     }
 }
 
@@ -671,8 +726,6 @@ pub enum BorderStyle {
     None,
     Solid,
     Dashed,
-    Dotted,
-    Double,
 }
 
 /// 百分比变换原点保留到布局后，按节点的实际尺寸换算。
@@ -700,13 +753,14 @@ pub struct ResolvedStyle {
     pub background_color: Option<[f32; 4]>, // RGBA，分量范围 0 到 1。
     pub background_image: Option<String>,
     pub background_size: BackgroundSize,
+    pub object_fit: ObjectFit,
     pub background_repeat: BackgroundRepeat,
     pub background_gradient: Option<Gradient>,
     /// 启用时由字形承载背景渐变。
     pub background_clip_text: bool,
     pub border_radius: BorderRadius,
-    pub border_color: Option<[f32; 4]>,
-    pub border_style: BorderStyle,
+    pub border_color: [Option<[f32; 4]>; 4],
+    pub border_style: [BorderStyle; 4],
     pub opacity: f32,
     pub overflow_x: OverflowMode,
     pub overflow_y: OverflowMode,
@@ -733,6 +787,7 @@ pub struct ResolvedStyle {
     pub overflow_wrap: OverflowWrap,
     pub word_break: WordBreak,
     pub text_wrap: TextWrap,
+    pub text_overflow_ellipsis: bool,
     pub text_decoration: TextDecoration,
     pub cursor: CursorStyle,
     /// 布局按此值排列子项。场景子节点仍使用原顺序。
@@ -741,11 +796,11 @@ pub struct ResolvedStyle {
     /// 显式 `z-index: 0` 也会创建层叠上下文，需要与默认值区分。
     pub z_declared: bool,
     pub touchable: bool,
-    pub transform: crate::style::LocalTransform,
+    pub transform: crate::style::transform_list::TransformList,
     pub transform_origin: TransformOrigin,
-    /// 行主序 RGBA 仿射矩阵，四行各有一个偏移项。
-    pub color_filter: Option<[f32; 20]>,
-    pub border_image_slice: Option<SliceInsets>,
+    pub color_filter: Option<crate::style::color_filter::FilterList>,
+    pub border_image_source: Option<String>,
+    pub border_image_slice: BorderImageSlice,
     /// 按 CSS 声明顺序保存，首项最靠近观察者。
     pub box_shadow: Vec<BoxShadow>,
     pub transition: Vec<TransitionSpec>,
@@ -753,10 +808,10 @@ pub struct ResolvedStyle {
     pub text_effects: Vec<crate::text::font_effect::FontEffect>,
     pub inherited_set: InheritedSet,
 
-    /// 包中行内声明的优先级高于运行时重新匹配的类规则，以此位图保留覆盖关系。
+    /// 旧页面包只为部分预计算行内值保存了属性位。
     pub inline_declared: u64,
 
-    /// 含变量的行内声明保留原文，待此节点的变量环境确定后再按行内优先级求值。
+    /// 按源码顺序在样式表之后应用，保留简写、长写和变量之间的覆盖关系。
     #[serde(default)]
     pub deferred_inline: Vec<crate::style::dynamic::Declaration>,
 }
@@ -809,13 +864,14 @@ impl Default for ResolvedStyle {
             display_mode: DisplayMode::Flex,
             background_color: None,
             background_image: None,
-            background_size: BackgroundSize::Stretch,
+            background_size: BackgroundSize::Auto,
+            object_fit: ObjectFit::Fill,
             background_repeat: BackgroundRepeat::Repeat,
             background_gradient: None,
             background_clip_text: false,
             border_radius: BorderRadius::default(),
-            border_color: None,
-            border_style: BorderStyle::None,
+            border_color: [None; 4],
+            border_style: [BorderStyle::None; 4],
             opacity: 1.0,
             overflow_x: OverflowMode::Visible,
             overflow_y: OverflowMode::Visible,
@@ -839,16 +895,18 @@ impl Default for ResolvedStyle {
             overflow_wrap: OverflowWrap::Normal,
             word_break: WordBreak::Normal,
             text_wrap: TextWrap::Normal,
+            text_overflow_ellipsis: false,
             text_decoration: TextDecoration::None,
             cursor: CursorStyle::Auto,
             order: 0,
             z_index: 0,
             z_declared: false,
             touchable: true,
-            transform: LocalTransform::default(),
+            transform: Default::default(),
             transform_origin: TransformOrigin::default(),
             color_filter: None,
-            border_image_slice: None,
+            border_image_source: None,
+            border_image_slice: BorderImageSlice::default(),
             box_shadow: Vec::new(),
             transition: Vec::new(),
             animation: Vec::new(),
@@ -860,7 +918,29 @@ impl Default for ResolvedStyle {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LineHeight {
+    Normal,
+    Multiple(f32),
+    Pixels(f32),
+}
+
+impl From<f32> for LineHeight {
+    fn from(multiplier: f32) -> Self {
+        if multiplier > 0.0 {
+            Self::Multiple(multiplier)
+        } else {
+            Self::Normal
+        }
+    }
+}
+
 impl ResolvedStyle {
+    pub fn text_line_height(&self) -> LineHeight {
+        self.line_height_px
+            .map_or_else(|| self.line_height.into(), LineHeight::Pixels)
+    }
+
     /// 把像素行高换算为相对当前字号的倍数。
     pub fn effective_line_height(&self) -> f32 {
         match self.line_height_px {
@@ -914,23 +994,17 @@ mod tests {
     #[test]
     fn border_style_defaults_to_none() {
         let s = ResolvedStyle::default();
-        assert_eq!(s.border_style, BorderStyle::None);
+        assert_eq!(s.border_style, [BorderStyle::None; 4]);
     }
 
     #[test]
     fn border_style_bincode_roundtrip() {
-        for style in [
-            BorderStyle::None,
-            BorderStyle::Solid,
-            BorderStyle::Dashed,
-            BorderStyle::Dotted,
-            BorderStyle::Double,
-        ] {
+        for style in [BorderStyle::None, BorderStyle::Solid, BorderStyle::Dashed] {
             let mut s = ResolvedStyle::default();
-            s.border_style = style;
+            s.border_style = [style; 4];
             let bytes = bincode::serialize(&s).expect("serialize");
             let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
-            assert_eq!(back.border_style, style, "{style:?} round-trip");
+            assert_eq!(back.border_style, [style; 4], "{style:?} round-trip");
             assert_eq!(back, s, "全字段 round-trip 仍相等 ({style:?})");
         }
     }
@@ -964,7 +1038,7 @@ mod tests {
         s.taffy_style.flex_direction = taffy::FlexDirection::Row;
         s.taffy_style.padding = taffy::geometry::Rect::length(7.0_f32);
         s.background_color = Some([0.1, 0.2, 0.3, 0.4]);
-        s.border_color = Some([0.5, 0.6, 0.7, 0.8]);
+        s.border_color = [Some([0.5, 0.6, 0.7, 0.8]); 4];
         s.opacity = 0.5;
         s.overflow_x = OverflowMode::Hidden;
         s.overflow_y = OverflowMode::Hidden;
@@ -1046,11 +1120,7 @@ mod tests {
     fn background_image_size_default() {
         let s = ResolvedStyle::default();
         assert_eq!(s.background_image, None, "默认无背景图");
-        assert_eq!(
-            s.background_size,
-            BackgroundSize::Stretch,
-            "默认 Stretch（100% 语义）"
-        );
+        assert_eq!(s.background_size, BackgroundSize::Auto, "使用图像原始尺寸");
     }
 
     #[test]
@@ -1132,13 +1202,11 @@ mod tests {
     #[test]
     fn resolved_style_transform_bincode_roundtrip() {
         let mut s = ResolvedStyle::default();
-        s.transform = LocalTransform {
-            matrix: crate::transform::from_rotate(0.5),
-        };
+        s.transform = crate::transform::from_rotate(0.5).into();
         let bytes = bincode::serialize(&s).expect("serialize");
         let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
         assert_eq!(
-            back.transform.matrix, s.transform.matrix,
+            back.transform, s.transform,
             "transform 经 bincode round-trip"
         );
     }
@@ -1171,16 +1239,13 @@ mod tests {
     fn color_filter_default_is_none() {
         let s = ResolvedStyle::default();
         assert!(s.color_filter.is_none(), "默认无 color_filter");
-        assert!(s.border_image_slice.is_none(), "默认无 border_image_slice");
+        assert!(s.border_image_source.is_none());
     }
 
     #[test]
     fn color_filter_bincode_roundtrip() {
         let mut s = ResolvedStyle::default();
-        s.color_filter = Some([
-            0.299, 0.587, 0.114, 0.0, 0.0, 0.299, 0.587, 0.114, 0.0, 0.0, 0.299, 0.587, 0.114, 0.0,
-            0.0, 0.0, 0.0, 0.0, 1.0, 0.0,
-        ]);
+        s.color_filter = crate::style::color_filter::FilterList::parse("grayscale(.7) invert(.3)");
         let bytes = bincode::serialize(&s).expect("serialize");
         let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
         assert_eq!(back.color_filter, s.color_filter, "color_filter round-trip");
@@ -1190,12 +1255,7 @@ mod tests {
     #[test]
     fn border_image_slice_bincode_roundtrip() {
         let mut s = ResolvedStyle::default();
-        s.border_image_slice = Some(SliceInsets {
-            top: 10.0,
-            right: 10.0,
-            bottom: 10.0,
-            left: 10.0,
-        });
+        s.border_image_slice = crate::style::mapping::parse_slice("2 4 6 8 fill").unwrap();
         let bytes = bincode::serialize(&s).expect("serialize");
         let back: ResolvedStyle = bincode::deserialize(&bytes).expect("deserialize");
         assert_eq!(

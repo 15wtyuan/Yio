@@ -4,7 +4,7 @@ use crate::event::UiEvent;
 use crate::input::{PointerEvent, PointerState};
 use frame::{FocusChange, FrameHistory, FrameInput};
 
-use crate::scene::node::{NodeFlags, NodeId, Rect, Scene};
+use crate::scene::node::{NodeFlags, NodeId, NodeKind, Rect, Scene};
 use crate::style::resolved::OverflowMode;
 
 pub use crate::input::CursorIntent;
@@ -233,11 +233,10 @@ impl Stage {
     pub fn set_node_disabled(&mut self, node_id: NodeId, disabled: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
-                if disabled {
-                    n.interaction.flags.insert(NodeFlags::DISABLED);
-                } else {
-                    n.interaction.flags.remove(NodeFlags::DISABLED);
-                }
+                n.interaction.flags.set(NodeFlags::DISABLED, disabled);
+                scene
+                    .roles
+                    .set_attr(node_id, "disabled", disabled.then_some(""));
             }
         }
     }
@@ -246,8 +245,8 @@ impl Stage {
     pub fn set_node_touchable(&mut self, node_id: NodeId, touchable: bool) {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
-                n.interaction.touchable = touchable;
-                n.base_style.touchable = touchable;
+                n.interaction.ignore_host_hit = !touchable;
+                n.interaction.touchable = touchable && n.style.touchable;
             }
         }
     }
@@ -255,9 +254,7 @@ impl Stage {
     /// 显式指定节点是否加入 Tab 导航顺序，覆盖控件类型的默认值。
     pub fn set_node_focusable(&mut self, node_id: NodeId, focusable: bool) {
         if let Some(scene) = self.scene.as_mut() {
-            if let Some(n) = scene.get_mut(node_id) {
-                n.interaction.tabindex = Some(if focusable { 0 } else { -1 });
-            }
+            scene.reflect_tab_stop(node_id, focusable);
         }
     }
 
@@ -265,6 +262,11 @@ impl Stage {
         if let Some(scene) = self.scene.as_mut() {
             if let Some(n) = scene.get_mut(node_id) {
                 n.interaction.draggable = draggable;
+                scene.roles.set_attr(
+                    node_id,
+                    "draggable",
+                    Some(if draggable { "true" } else { "false" }),
+                );
             }
         }
     }
@@ -362,7 +364,12 @@ impl Stage {
             edit.value.push_str(value);
             edit.cursor_visible = true;
             edit.cursor_timer = 0.0;
-            crate::scene::control::emit_value_changed(&mut self.input.events, id);
+            crate::scene::control::emit_edit_changed(
+                &mut self.input.events,
+                id,
+                NodeKind::TextField,
+                edit,
+            );
         }
         edit.cursor = edit.value.len();
         edit.anchor = edit.cursor;
@@ -395,7 +402,7 @@ impl Stage {
         };
         let changed = crate::scene::control::commit_composition(edit, kind);
         if changed {
-            crate::scene::control::emit_value_changed(&mut self.input.events, node);
+            crate::scene::control::emit_edit_changed(&mut self.input.events, node, kind, edit);
         }
         changed
     }
@@ -503,7 +510,7 @@ impl Stage {
         let layout = scene.text_layouts.get(node.index())?.as_ref()?;
         let mask = n.style.text_security.map(crate::scene::control::mask_char);
         let (display, comp_range) = display_value_masked(e, mask);
-        let caret = caret_rect(e, layout, &display, comp_range, &n.style, n.layout_rect.w)?;
+        let caret = caret_rect(e, layout, &display, comp_range, n)?;
         let wm = scene
             .world_transforms
             .get(node.index())
@@ -793,6 +800,10 @@ impl Stage {
 
     pub fn remove_class(&mut self, node: NodeId, name: &str) -> Result<(), String> {
         crate::scene::dynamic::remove_class(self.scene.as_mut().ok_or("no scene")?, node, name)
+    }
+
+    pub fn replace_class(&mut self, node: NodeId, old: &str, new: &str) -> Result<(), String> {
+        crate::scene::dynamic::replace_class(self.scene.as_mut().ok_or("no scene")?, node, old, new)
     }
 
     pub fn has_class(&self, node: NodeId, name: &str) -> Option<bool> {
@@ -1145,6 +1156,7 @@ mod tests {
         style.taffy_style.padding.top = taffy::prelude::length(8.0);
         style.taffy_style.padding.left = taffy::prelude::length(12.0);
         style.taffy_style.border.top = taffy::prelude::length(2.0);
+        style.border_style[0] = crate::style::resolved::BorderStyle::Solid;
         style.text_security = Some(crate::style::resolved::TextSecurity::Disc);
         style.caret_color = Some(caret_color);
         let field = crate::scene::dynamic::create_node_from_template(
@@ -1154,7 +1166,7 @@ mod tests {
             Some(ControlInit::TextField(EditInit {
                 value: String::new(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             })),
         );
@@ -1198,7 +1210,7 @@ mod tests {
             Some(ControlInit::TextField(EditInit {
                 value: "sample".into(),
                 placeholder: String::new(),
-                max_length: 0,
+                max_length: None,
                 readonly: false,
             })),
         );
@@ -1243,7 +1255,7 @@ mod tests {
                 crate::asset::EditInit {
                     value: "hello".into(),
                     placeholder: String::new(),
-                    max_length: 0,
+                    max_length: None,
                     readonly: false,
                 },
             )),
@@ -1274,7 +1286,7 @@ mod tests {
                 crate::asset::EditInit {
                     value: String::new(),
                     placeholder: "enter text".into(),
-                    max_length: 0,
+                    max_length: None,
                     readonly: false,
                 },
             )),
@@ -1306,7 +1318,7 @@ mod tests {
                 crate::asset::ControlInit::TextArea(crate::asset::EditInit {
                     value: "multi\nline".into(),
                     placeholder: String::new(),
-                    max_length: 0,
+                    max_length: None,
                     readonly: false,
                 }),
                 "TextArea",
@@ -1317,7 +1329,7 @@ mod tests {
                     edit: crate::asset::EditInit {
                         value: "42".into(),
                         placeholder: String::new(),
-                        max_length: 0,
+                        max_length: None,
                         readonly: false,
                     },
                     min: 0.0,

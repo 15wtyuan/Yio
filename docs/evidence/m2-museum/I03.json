@@ -1,0 +1,685 @@
+{
+  "specimen": "I03",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "0acbfd1f05aacf3037ae4f46ed97da0ad815d290",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "size": [
+            48,
+            20
+          ]
+        },
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "60 / 变化 1 / 提交 0"
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 0"
+        },
+        {
+          "size": [
+            192,
+            20
+          ]
+        },
+        {
+          "pos": [
+            179.20001,
+            -4
+          ]
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 1"
+        }
+      ],
+      [
+        {
+          "text": "70 / 变化 3 / 提交 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "4 / 变化 1"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "4 / 变化 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 100"
+        },
+        {
+          "size": [
+            240,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "不定态"
+        },
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            9.375,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            93.75,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "text": "2 / 变化 0"
+        },
+        {
+          "text": "40 / 100"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "size": [
+            48,
+            20
+          ]
+        },
+        {
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "60 / 变化 1 / 提交 0"
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 0"
+        },
+        {
+          "size": [
+            192,
+            20
+          ]
+        },
+        {
+          "pos": [
+            179.1875,
+            -4
+          ]
+        }
+      ],
+      [
+        {
+          "text": "80 / 变化 2 / 提交 1"
+        }
+      ],
+      [
+        {
+          "text": "70 / 变化 3 / 提交 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "2 / 变化 0"
+        }
+      ],
+      [
+        {
+          "text": "4 / 变化 1"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "6 / 变化 2"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "4 / 变化 3"
+        }
+      ],
+      [],
+      [
+        {
+          "text": "100 / 100"
+        },
+        {
+          "size": [
+            240,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "不定态"
+        },
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            5.9090576171875,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "size": [
+            60,
+            12
+          ],
+          "pos": [
+            88.5853271484375,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "text": "0 / 100"
+        },
+        {
+          "size": [
+            0,
+            12
+          ]
+        }
+      ],
+      [
+        {
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "text": "2 / 变化 0"
+        },
+        {
+          "text": "40 / 100"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "id": "slider-fill",
+          "size": [
+            48,
+            20
+          ]
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            96,
+            12
+          ]
+        },
+        {
+          "id": "number-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "start",
+        "slider",
+        142,
+        10
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "60 / 变化 1 / 提交 0"
+        }
+      ]
+    },
+    {
+      "touch": [
+        "move",
+        "slider",
+        192,
+        10
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "80 / 变化 2 / 提交 0"
+        },
+        {
+          "id": "slider-fill",
+          "size": [
+            192,
+            20
+          ]
+        },
+        {
+          "id": "thumb",
+          "relative": "slider",
+          "pos": [
+            179.2,
+            -4
+          ]
+        }
+      ]
+    },
+    {
+      "touch": [
+        "end",
+        "slider",
+        192,
+        10
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "80 / 变化 2 / 提交 1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        true
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "70 / 变化 3 / 提交 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowLeft",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "End",
+        true
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "End",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowRight",
+        true
+      ],
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "100 / 变化 4 / 提交 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowRight",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "number",
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "2 / 变化 0"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "4 / 变化 1"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "6 / 变化 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowUp",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "6 / 变化 2"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowUp",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "key": [
+        "ArrowDown",
+        true
+      ],
+      "checks": [
+        {
+          "id": "number-reading",
+          "text": "4 / 变化 3"
+        }
+      ]
+    },
+    {
+      "key": [
+        "ArrowDown",
+        false
+      ],
+      "checks": []
+    },
+    {
+      "click": "above-max",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "100 / 100"
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            240,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "below-min",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "0 / 100"
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            0,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "pending",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "不定态"
+        },
+        {
+          "id": "meter-fill",
+          "relative": "progress",
+          "pos": [
+            [
+              0,
+              55
+            ],
+            0
+          ],
+          "size": [
+            60,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "wait_ms": 670,
+      "checks": [
+        {
+          "id": "meter-fill",
+          "relative": "progress",
+          "pos": [
+            [
+              58,
+              128
+            ],
+            0
+          ],
+          "size": [
+            60,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "pending",
+      "checks": [
+        {
+          "id": "meter-reading",
+          "text": "0 / 100"
+        },
+        {
+          "id": "meter-fill",
+          "size": [
+            0,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "click": "reset",
+      "checks": [
+        {
+          "id": "slide-reading",
+          "text": "20 / 变化 0 / 提交 0"
+        },
+        {
+          "id": "number-reading",
+          "text": "2 / 变化 0"
+        },
+        {
+          "id": "meter-reading",
+          "text": "40 / 100"
+        }
+      ]
+    }
+  ]
+}

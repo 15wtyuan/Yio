@@ -1,0 +1,68 @@
+{
+  "apkSha256": "f9fb6ff98a7bea709009f7da684e96f393e28ab3cb6073b658dcde345c8ebe8c",
+  "platform": "Android Emulator",
+  "api": 36,
+  "abi": "x86_64",
+  "viewport": [
+    960,
+    540
+  ],
+  "states": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hitGlyphAgreement": 1.0,
+      "hits": "A1/B1"
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hitGlyphAgreement": 1.0,
+      "hits": "A1/B1"
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hitGlyphAgreement": 1.0,
+      "hits": "A1/B1"
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hitGlyphAgreement": 1.0,
+      "hits": "A1/B1"
+    }
+  }
+}

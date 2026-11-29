@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8">
+  <title>T02 · 断行与省略</title>
+  <link rel="stylesheet" href="museum.css">
+  <style>
+    .column { display:flex; flex-direction:column; gap:6px; }
+    .samples { display:flex; flex-direction:row; gap:24px; }
+    .printed { width:128px; line-height:24px; font-size:18px; background-color:#edf2e7; color:#18382b; }
+    .rule { color:#d9ecbf; font-size:15px; }
+    .title-line { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .soft { text-wrap:wrap; overflow-wrap:normal; }
+    .word { overflow-wrap:break-word; }
+    .variant .printed { width:248px; }
+    .unwrapped .soft { text-wrap:nowrap; overflow:hidden; }
+    .split .word { word-break:break-all; }
+    .split .cjk { word-break:keep-all; overflow:hidden; }
+    .spaces { width:128px; line-height:18px; font-size:14px; color:#18382b; background-color:#edf2e7; overflow:hidden; }
+    .literal { white-space:pre; }
+    .folded { white-space:pre-line; }
+    .preserved { white-space:pre-wrap; }
+    .detail { color:#d9ecbf; font-size:16px; line-height:22px; }
+  </style>
+</head><body>
+  <div class="sheet">
+    <div class="mast"><button class="link" id="open-home">返回目录</button><span class="folio">文字与字体  /  T02</span></div>
+    <div class="intro"><div class="heading">断行与省略</div><div class="caption">同一行宽下对照硬换行、软折行与名称裁切。</div></div>
+    <div class="work" id="sample"><div class="samples">
+      <div class="column"><div class="rule">段落</div><div class="printed" id="hard">首行<br><br>另起一行</div>
+        <div class="printed soft cjk" id="soft">远方来信沿途辗转</div>
+        <div class="printed soft word" id="longword">A Quartermaster Logbook</div></div>
+      <div class="column"><div class="rule">单行名称</div><div class="printed title-line" id="long-cn">远行者的星图手抄本</div>
+        <div class="printed title-line" id="long-en">Quartermaster Logbook</div>
+        <div class="printed title-line" id="short-name">路标</div></div>
+      <div class="column"><div class="rule">空白 · pre / pre-wrap / pre-line</div><div class="spaces literal" id="pre">A     B C D E F G H I J K
+第二行</div><div class="spaces preserved" id="pre-wrap">A     B C D E F G H I J K
+第二行</div><div class="spaces folded" id="pre-line">A     B C D E F G H I J K
+第二行</div></div>
+      <div class="column"><div class="rule">省略字形对照</div><div class="printed" id="ellipsis-reference">…</div></div>
+    </div><span class="detail" id="detail">点击「读取原名」查看完整名称。</span></div>
+    <div class="controls"><button class="action" id="variant">切换行宽</button><button class="link" id="toggle-unwrapped">切换折行</button><button class="link" id="toggle-split">切换词内断点</button><button class="link" id="read-name">读取原名</button><button class="link" id="reset">复位</button></div>
+    <div class="notes"><div>空行始终保留。加宽后两条长名称完整显示，短名称保持原样。切换词内断点，观察中文整词保留与英文逐字折行。</div><div class="source">ui/museum/T02.html</div></div>
+  </div>
+</body></html>
