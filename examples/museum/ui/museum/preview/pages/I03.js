@@ -17,3 +17,9 @@ for (const [name, value] of [['above-max',130],['below-min',-30]]) id(name).addE
   show();
 });
 id('pending').addEventListener('click', () => { id('sample').classList.toggle('pending'); show(); });
+id('change-min').addEventListener('click', () => {
+  const bar = id('offset-meter');
+  const min = bar.getAttribute('aria-valuemin') === '500' ? 0 : 500;
+  bar.setAttribute('aria-valuemin', min);
+  id('offset-reading').textContent = '600 / 1000 · 起点 ' + min;
+});

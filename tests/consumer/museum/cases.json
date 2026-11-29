@@ -96,7 +96,9 @@
     {"click":"pending","checks":[{"id":"meter-reading","text":"不定态"},{"id":"meter-fill","relative":"progress","pos":[[0,55],0],"size":[60,12]}]},
     {"wait_ms":670,"checks":[{"id":"meter-fill","relative":"progress","pos":[[58,128],0],"size":[60,12]}]},
     {"click":"pending","checks":[{"id":"meter-reading","text":"0 / 100"},{"id":"meter-fill","size":[0,12]}]},
-    {"click":"reset","checks":[{"id":"slide-reading","text":"20 / 变化 0 / 提交 0"},{"id":"number-reading","text":"2 / 变化 0"},{"id":"meter-reading","text":"40 / 100"}]}
+    {"click":"reset","checks":[{"id":"slide-reading","text":"20 / 变化 0 / 提交 0"},{"id":"number-reading","text":"2 / 变化 0"},{"id":"meter-reading","text":"40 / 100"},{"id":"zero-fill","size":[144,12]},{"id":"offset-fill","size":[48,12]}]},
+    {"click":"change-min","checks":[{"id":"offset-reading","text":"600 / 1000 · 起点 0"},{"id":"offset-fill","size":[144,12]},{"id":"zero-fill","size":[144,12]}]},
+    {"click":"change-min","checks":[{"id":"offset-reading","text":"600 / 1000 · 起点 500"},{"id":"offset-fill","size":[48,12]}]}
   ],
   "I01": [
     {"tap":["field",12,20],"checks":[{"id":"readout","text":"base"}]},
