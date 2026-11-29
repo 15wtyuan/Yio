@@ -773,7 +773,7 @@ namespace Yio.Bindings
         internal static extern int yio_stage_set_control_text(StageHandle* h, ulong node_id, byte* text, nuint len);
 
         /// <summary>
-        ///  读取 UTF-8 字节。容量不足时返回 -2 并写入所需字节数，控件无效时返回 -1。
+        ///  读取编辑缓冲区的 UTF-8 字节，包括数值框尚未完成的输入。容量不足时返回 -2 并写入所需字节数。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_stage_get_control_text", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         internal static extern int yio_stage_get_control_text(StageHandle* h, ulong node_id, byte* @out, nuint buf_cap, nuint* out_len);

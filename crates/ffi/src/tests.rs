@@ -1069,6 +1069,38 @@ fn make_number_stage(value: &str, min: f32, max: f32, step: f32) -> (*mut StageH
     (h, node)
 }
 
+#[test]
+fn ffi_number_editor_supplies_virtual_keyboard_state() {
+    let (h, node) = make_number_stage("", -10.0, 10.0, 1.0);
+    let mut len = usize::MAX;
+    assert_eq!(
+        yio_stage_get_control_text(h, node, std::ptr::null_mut(), 0, &mut len),
+        0
+    );
+    assert_eq!(len, 0);
+
+    let scene = unsafe { &mut *h }.stage.scene.as_mut().unwrap();
+    let Some(ControlState::NumberField { edit, .. }) = scene.controls.get_mut(NodeId(node)) else {
+        panic!("expected a number editor");
+    };
+    edit.value = "-.".into();
+    edit.anchor = 2;
+    edit.cursor = 1;
+    edit.max_length = Some(3);
+
+    let mut raw = [0; 2];
+    assert_eq!(
+        yio_stage_get_control_text(h, node, raw.as_mut_ptr(), raw.len(), &mut len),
+        0
+    );
+    assert_eq!(&raw[..len], b"-.");
+    let (mut start, mut end, mut limit) = (0, 0, 0);
+    assert_eq!(yio_stage_get_selection(h, node, &mut start, &mut end), 0);
+    assert_eq!(yio_stage_get_control_maxlength(h, node, &mut limit), 0);
+    assert_eq!((start, end, limit), (1, 2, 3));
+    yio_stage_free(h);
+}
+
 fn make_readonly_textfield_stage(readonly: bool) -> (*mut StageHandle, u64) {
     let h = stage_new_with_dejavu(200.0, 100.0);
     let root = yio_stage_create_root(h, b"div".as_ptr(), 3, b"".as_ptr(), 0);
@@ -1573,10 +1605,9 @@ fn ffi_set_control_bounds_numberfield() {
     let mut len = 0usize;
     assert_eq!(
         yio_stage_get_control_text(h, n, buf.as_mut_ptr(), 16, &mut len),
-        -1,
-        "get_control_text 不认 NumberField（口径不变）"
+        0
     );
-    let _ = len;
+    assert_eq!(&buf[..len], b"abc");
     let sh = unsafe { &mut *h };
     match sh.stage.scene.as_ref().unwrap().controls.get(NodeId(n)) {
         Some(ControlState::NumberField { edit, max, .. }) => {

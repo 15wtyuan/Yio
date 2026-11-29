@@ -1,7 +1,16 @@
-use yio_core::scene::node::ControlState;
+use yio_core::scene::node::{ControlState, EditState};
 use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
+
+fn control_editor(stage: &StageHandle, node_id: u64) -> Option<&EditState> {
+    match stage.stage.scene.as_ref()?.controls.get(NodeId(node_id))? {
+        ControlState::TextField(edit)
+        | ControlState::TextArea(edit)
+        | ControlState::NumberField { edit, .. } => Some(edit),
+        _ => None,
+    }
+}
 
 /// 替换下一次 tick 的字符输入。数组元素为已映射的 Unicode 码点，空输入清空待处理字符。
 #[no_mangle]
@@ -136,7 +145,7 @@ pub extern "C" fn yio_stage_set_control_text(
     })
 }
 
-/// 读取 UTF-8 字节。容量不足时返回 -2 并写入所需字节数，控件无效时返回 -1。
+/// 读取编辑缓冲区的 UTF-8 字节，包括数值框尚未完成的输入。容量不足时返回 -2 并写入所需字节数。
 #[no_mangle]
 pub extern "C" fn yio_stage_get_control_text(
     h: *const StageHandle,
@@ -150,13 +159,10 @@ pub extern "C" fn yio_stage_get_control_text(
             return -1;
         }
         let sh = unsafe { &*h };
-        let Some(scene) = sh.stage.scene.as_ref() else {
+        let Some(edit) = control_editor(sh, node_id) else {
             return -1;
         };
-        let value = match scene.controls.get(NodeId(node_id)) {
-            Some(ControlState::TextField(e) | ControlState::TextArea(e)) => e.value.as_bytes(),
-            _ => return -1,
-        };
+        let value = edit.value.as_bytes();
         let needed = value.len();
         unsafe { *out_len = needed };
         if needed > buf_cap {
@@ -218,20 +224,15 @@ pub extern "C" fn yio_stage_get_selection(
             return -1;
         }
         let sh = unsafe { &*h };
-        let Some(scene) = sh.stage.scene.as_ref() else {
+        let Some(edit) = control_editor(sh, node_id) else {
             return -1;
         };
-        match scene.controls.get(NodeId(node_id)) {
-            Some(ControlState::TextField(e) | ControlState::TextArea(e)) => {
-                let (b, c) = e.selection_range();
-                unsafe {
-                    *start = b;
-                    *end = c;
-                }
-                0
-            }
-            _ => -1,
+        let range = edit.selection_range();
+        unsafe {
+            *start = range.0;
+            *end = range.1;
         }
+        0
     })
 }
 
@@ -382,16 +383,11 @@ pub extern "C" fn yio_stage_get_control_maxlength(
             return -1;
         }
         let sh = unsafe { &*h };
-        let Some(scene) = sh.stage.scene.as_ref() else {
+        let Some(edit) = control_editor(sh, node_id) else {
             return -1;
         };
-        match scene.controls.get(NodeId(node_id)) {
-            Some(ControlState::TextField(e) | ControlState::TextArea(e)) => {
-                unsafe { *out = e.max_length.unwrap_or(0) };
-                0
-            }
-            _ => -1,
-        }
+        unsafe { *out = edit.max_length.unwrap_or(0) };
+        0
     })
 }
 
@@ -418,20 +414,11 @@ pub extern "C" fn yio_stage_get_control_readonly(
             return -1;
         }
         let sh = unsafe { &*h };
-        let Some(scene) = sh.stage.scene.as_ref() else {
+        let Some(edit) = control_editor(sh, node_id) else {
             return -1;
         };
-        match scene.controls.get(NodeId(node_id)) {
-            Some(
-                ControlState::TextField(e)
-                | ControlState::TextArea(e)
-                | ControlState::NumberField { edit: e, .. },
-            ) => {
-                unsafe { *out = if e.readonly { 1 } else { 0 } };
-                0
-            }
-            _ => -1,
-        }
+        unsafe { *out = u8::from(edit.readonly) };
+        0
     })
 }
 
