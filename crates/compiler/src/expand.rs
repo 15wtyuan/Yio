@@ -681,6 +681,11 @@ impl<'a> Walker<'a> {
         if let Some(path) = &mut node.style.border_image_source {
             *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
         }
+        crate::build::normalize_bg_declarations(
+            &mut node.style.deferred_inline,
+            file,
+            &mut self.bg_refs,
+        );
         let index = self.nodes.len();
         if let Some(tree) = &mut self.clip_tree {
             // 组件内跨界形成的诊断定位到页面中的实例，投影内容保留其调用处的源位置。

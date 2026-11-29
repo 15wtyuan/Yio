@@ -238,16 +238,23 @@ pub(crate) fn normalize_bg_rules(
     refs: &mut Vec<String>,
 ) {
     for r in table.rules.iter_mut() {
-        for d in r.declarations.iter_mut() {
-            if matches!(
-                d.prop.as_str(),
-                "background-image" | "background" | "border-image-source"
-            ) && !d.value.trim().starts_with("linear-gradient(")
-            {
-                if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
-                    let norm = normalize_bg_ref(html_rel, &path, refs);
-                    d.value = format!("url(\"{norm}\")");
-                }
+        normalize_bg_declarations(&mut r.declarations, html_rel, refs);
+    }
+}
+
+pub(crate) fn normalize_bg_declarations(
+    declarations: &mut [yio_core::style::dynamic::Declaration],
+    html_rel: &str,
+    refs: &mut Vec<String>,
+) {
+    for d in declarations {
+        if matches!(
+            d.prop.as_str(),
+            "background-image" | "background" | "border-image-source"
+        ) {
+            if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
+                let norm = normalize_bg_ref(html_rel, &path, refs);
+                d.value = format!("url(\"{norm}\")");
             }
         }
     }

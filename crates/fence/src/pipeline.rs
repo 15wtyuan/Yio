@@ -50,13 +50,17 @@ pub fn parse_template_with_css(
     let mut keyframes = Vec::new();
     let mut vars = Vec::new();
     for (idx, style) in styles.iter().enumerate() {
-        for d in &style.deferred_inline {
-            if d.prop == "transition" {
-                vars.push((
-                    d.value.clone(),
-                    line_map.source_location(tree.nodes[idx].span.start, file.to_owned()),
-                ));
-            }
+        if let Some(d) = style
+            .deferred_inline
+            .iter()
+            .rev()
+            .find(|d| d.prop == "transition")
+            .filter(|d| crate::var_check::value_has_var(&d.value))
+        {
+            vars.push((
+                d.value.clone(),
+                line_map.source_location(tree.nodes[idx].span.start, file.to_owned()),
+            ));
         }
     }
     for sheet in raw.stylesheets {

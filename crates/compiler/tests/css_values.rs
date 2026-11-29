@@ -89,3 +89,33 @@ fn malformed_border_shorthands_stop_check_and_build() {
         assert_rejected("border-width", value);
     }
 }
+
+#[test]
+fn authored_inline_declarations_survive_state_changes_and_keep_their_order() {
+    let src = r#"<style>
+      .card { flex-grow:1; border-radius:3px; padding:2px 3px; }
+      .card.raised { flex:6; border-radius:9px; padding:4px 5px; }
+    </style><div class="card" style="flex-grow:4;border-radius:12px;padding-left:11px;
+        --pad:7px;padding-top:var(--pad);padding-top:8px"></div>"#;
+    let package = pack_components(&[page(src.into())]).unwrap();
+    let mut stage = Stage::new((160., 80.)).unwrap();
+    let root = stage.create_root("div", "").unwrap();
+    stage.load_package("ui", &package.bytes).unwrap();
+    let card = stage.instantiate("ui", "card").unwrap();
+    stage.append_child(root, card).unwrap();
+    for raised in [false, true, false] {
+        if raised {
+            stage.add_class(card, "raised").unwrap();
+        } else {
+            stage.remove_class(card, "raised").unwrap();
+        }
+        stage.tick_and_render();
+        let style = &stage.scene.as_ref().unwrap().get(card).unwrap().style;
+        assert_eq!(style.taffy_style.flex_grow, 4.);
+        let fixed = taffy::style::LengthPercentage::length;
+        assert_eq!(style.border_radius.corners[0].h, fixed(12.));
+        let padding = &style.taffy_style.padding;
+        assert_eq!((padding.left, padding.top), (fixed(11.), fixed(8.)));
+        assert_eq!(padding.right, fixed(if raised { 5. } else { 3. }));
+    }
+}

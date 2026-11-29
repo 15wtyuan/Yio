@@ -40,9 +40,15 @@ pub(crate) fn resolve(
         .take(tree.nodes.len())
         .enumerate()
         .map(|(idx, style)| {
-            let declared = if style.inline_declared & INLINE_DISPLAY != 0 {
-                (!style.deferred_inline.iter().any(|d| d.prop == "display"))
-                    .then_some(style.taffy_style.display)
+            let declared = if let Some(d) = style
+                .deferred_inline
+                .iter()
+                .rev()
+                .find(|d| d.prop == "display")
+            {
+                (!crate::var_check::value_has_var(&d.value)).then_some(style.taffy_style.display)
+            } else if style.inline_declared & INLINE_DISPLAY != 0 {
+                Some(style.taffy_style.display)
             } else {
                 display_rules
                     .iter()
