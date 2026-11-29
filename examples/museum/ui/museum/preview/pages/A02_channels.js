@@ -12,3 +12,10 @@ function go(width) {
 }
 document.getElementById("tween-long").addEventListener("click", () => go(192));
 document.getElementById("tween-short").addEventListener("click", () => go(96));
+document.getElementById("tween-return").addEventListener("click", () => {
+  active?.cancel();
+  bar.style.width = "48px";
+  active = bar.animate([{width:"48px"}, {width:"192px"}],
+    {duration:800, iterations:2, direction:"alternate", easing:"linear"});
+  active.onfinish = () => { reading.textContent = "完成 " + ++completions; };
+});

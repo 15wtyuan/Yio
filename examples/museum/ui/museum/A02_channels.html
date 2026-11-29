@@ -29,6 +29,6 @@
     <div class="row"><span class="label">脚本补间</span><div class="rail"><div class="manual" id="manual"></div></div><span id="tween-reading">完成 0</span></div>
   </div>
   <div class="controls"><button class="action" id="variant">前进 / 折返</button><button class="link" id="toggle-instant">关闭 / 开启布局过渡</button><button class="link" id="reset">复位</button></div>
-  <div class="controls"><button class="link" id="tween-long">补间到 192 px</button><button class="link" id="tween-short">改到 96 px</button></div>
-  <div class="notes"><div>脚本从色条当前宽度接手。中途改目标时只有最后到达终点的补间增加完成次数。</div><div class="source">ui/museum/A02_channels.html</div></div>
+  <div class="controls"><button class="link" id="tween-long">补间到 192 px</button><button class="link" id="tween-short">改到 96 px</button><button class="link" id="tween-return">自动往返一次</button></div>
+  <div class="notes"><div>中途改目标时，只有到达终点的补间计入完成。自动往返会从 48 px 长到 192 px，回到 48 px 时计一次完成。</div><div class="source">ui/museum/A02_channels.html</div></div>
 </div></body></html>

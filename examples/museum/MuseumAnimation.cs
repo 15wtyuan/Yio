@@ -16,6 +16,12 @@ public partial class Museum
             }).Start();
         page.Get<Yio.Button>("tween-long").Clicked += () => Go(192);
         page.Get<Yio.Button>("tween-short").Clicked += () => Go(96);
+        page.Get<Yio.Button>("tween-return").Clicked += () => {
+            bar.Style.Width = Length.Px(48);
+            bar.Tween(TweenChannel.Width).FromPx(48).ToPx(192)
+                .Duration(.8f).Ease(EaseKind.Linear).Repeat(1, true)
+                .OnComplete(_ => reading.TextContent = $"完成 {++completions}").Start();
+        };
     }
 
     void BindAnimationSpecimen()
