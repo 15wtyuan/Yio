@@ -41,6 +41,14 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
                 )
             });
     }
+    if matches!(
+        prop,
+        "flex" | "flex-grow" | "flex-shrink" | "font-weight" | "aspect-ratio" | "z-index" | "order"
+    ) {
+        let mut style = yio_core::style::resolved::ResolvedStyle::default();
+        return (!yio_core::style::mapping::apply_decl(&mut style, prop, value))
+            .then(|| format!("invalid {prop}: {value}"));
+    }
     if let Some(msg) = length_family_error(prop, value) {
         return Some(msg);
     }
@@ -185,9 +193,9 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
 }
 
 /// 无单位的零适用于所有长度域。
-fn bad_length_token(token: &str, units: &[&str], allow_auto: bool) -> bool {
+fn bad_length_token(token: &str, units: &[&str], allow_auto: bool, signed: bool) -> bool {
     let t = token.trim();
-    if t == "0" {
+    if t.parse::<f32>() == Ok(0.) {
         return false;
     }
     if allow_auto && t == "auto" {
@@ -204,7 +212,9 @@ fn bad_length_token(token: &str, units: &[&str], allow_auto: bool) -> bool {
     }
     for u in units {
         if let Some(num) = t.strip_suffix(u) {
-            return num.trim().parse::<f32>().is_err();
+            return !num
+                .parse::<f32>()
+                .is_ok_and(|n| n.is_finite() && (signed || n >= 0.));
         }
     }
     true
@@ -239,6 +249,11 @@ fn length_form_hint(units: &[&str], allow_auto: bool) -> String {
 
 fn length_family_error(prop: &str, value: &str) -> Option<String> {
     let value = value.trim();
+    let signed = prop.starts_with("margin")
+        || matches!(
+            prop,
+            "inset" | "top" | "right" | "bottom" | "left" | "letter-spacing"
+        );
     if let Some(spec) = find_css_prop(prop) {
         let (units, allow_auto, multi) = match &spec.parser {
             CssValueParser::BorderRadius => (
@@ -252,6 +267,9 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
             }
         };
         if multi {
+            if value.matches('/').count() > 1 {
+                return Some(format!("invalid {prop}: {value}"));
+            }
             for group in value.split('/') {
                 let toks: Vec<&str> = group.split_whitespace().collect();
                 if toks.is_empty() || toks.len() > 4 {
@@ -260,7 +278,10 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
                          (1-4 lengths per side group, e.g. 8px or 8px 16px / 4px)"
                     ));
                 }
-                if let Some(t) = toks.iter().find(|t| bad_length_token(t, units, allow_auto)) {
+                if let Some(t) = toks
+                    .iter()
+                    .find(|t| bad_length_token(t, units, allow_auto, signed))
+                {
                     return Some(format!(
                         "value \"{value}\" is not valid for CSS property \"{prop}\" — \
                          component \"{t}\" ({})",
@@ -277,7 +298,7 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
             ));
         }
         let tok = value;
-        if bad_length_token(tok, units, allow_auto) {
+        if bad_length_token(tok, units, allow_auto, signed) {
             return Some(format!(
                 "value \"{value}\" is not valid for CSS property \"{prop}\" — {}",
                 length_form_hint(units, allow_auto)
@@ -299,7 +320,7 @@ fn length_family_error(prop: &str, value: &str) -> Option<String> {
         ));
     }
     toks.iter()
-        .find(|t| bad_length_token(t, units, allow_auto))
+        .find(|t| bad_length_token(t, units, allow_auto, signed))
         .map(|t| {
             format!(
                 "value \"{value}\" is not valid for CSS shorthand \"{prop}\" — \

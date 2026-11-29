@@ -302,7 +302,7 @@ fn order_is_stored() {
     assert!(apply_decl(&mut s, "order", "2"));
     assert_eq!(s.order, 2);
     let mut s2 = ResolvedStyle::default();
-    assert!(apply_decl(&mut s2, "order", "abc"));
+    assert!(!apply_decl(&mut s2, "order", "abc"));
     assert_eq!(s2.order, 0);
     let mut s3 = ResolvedStyle::default();
     assert!(apply_decl(&mut s3, "order", "-1"));
@@ -1789,17 +1789,13 @@ fn row_gap_longhand_applies() {
 }
 
 #[test]
-fn row_column_gap_accept_bare_number() {
+fn row_column_gap_accept_unitless_zero_and_px() {
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "row-gap", "0"), "row-gap:0 应被接受");
     assert!((resolve_lp_for_test(s.taffy_style.gap.height) - 0.0).abs() < 0.01);
 
     let mut s = ResolvedStyle::default();
-    assert!(
-        apply_decl(&mut s, "column-gap", "10"),
-        "column-gap:10 应被接受"
-    );
-    assert!((resolve_lp_for_test(s.taffy_style.gap.width) - 10.0).abs() < 0.01);
+    assert!(!apply_decl(&mut s, "column-gap", "10"));
 
     let mut s = ResolvedStyle::default();
     assert!(apply_decl(&mut s, "column-gap", "10px"));
@@ -1990,10 +1986,9 @@ fn z_index_parses_integer_and_falls_back_to_zero() {
     assert_eq!(s.z_index, 5);
     assert!(apply_decl(&mut s, "z-index", "-3"));
     assert_eq!(s.z_index, -3);
-    assert!(apply_decl(&mut s, "z-index", "auto"));
-    assert_eq!(s.z_index, 0);
-    assert!(apply_decl(&mut s, "z-index", "bogus"));
-    assert_eq!(s.z_index, 0);
+    assert!(!apply_decl(&mut s, "z-index", "auto"));
+    assert!(!apply_decl(&mut s, "z-index", "bogus"));
+    assert_eq!(s.z_index, -3);
 }
 
 #[test]
@@ -2299,9 +2294,10 @@ fn parse_clip_path_valid_forms() {
         Some(ClipPathDecl::Polygon { points }) => assert_eq!(points.len(), 4),
         other => panic!("polygon 解析形错：{other:?}"),
     }
-    assert!(parse_clip_path("polygon(0 0, 10 10, 0 10)").is_some());
+    assert!(parse_clip_path("polygon(0 0, 10px 10px, 0 10px)").is_some());
+    assert!(parse_clip_path("polygon(0 0, 10 10, 0 10)").is_none());
     let pts17 = (0..17)
-        .map(|i| format!("{i} {i}"))
+        .map(|i| format!("{i}px {i}px"))
         .collect::<Vec<_>>()
         .join(", ");
     assert!(

@@ -110,6 +110,36 @@ fn invalid_hex_and_function_colors_cannot_reach_the_renderer() {
 }
 
 #[test]
+fn invalid_numbers_and_lengths_stop_check_and_build() {
+    for (prop, value) in [
+        ("flex-grow", "50%"),
+        ("flex-shrink", "-1"),
+        ("flex", "1 -2 4px"),
+        ("flex", "-1"),
+        ("font-weight", "bolder"),
+        ("font-weight", "abc"),
+        ("font-weight", "0"),
+        ("font-weight", "1001"),
+        ("aspect-ratio", "NaN"),
+        ("aspect-ratio", "1e40 / 1"),
+        ("aspect-ratio", "-2 / -3"),
+        ("width", "-10px"),
+        ("height", "NaNpx"),
+        ("max-height", "1e40vh"),
+        ("gap", "-4px"),
+        ("padding", "0 -1px"),
+        ("border-radius", "-2vw"),
+        ("clip-path", "circle(nanpx)"),
+    ] {
+        assert_rejected(prop, value);
+    }
+    let src = "<div style=\"font-weight:bold;width:0.0;margin:-3px 0;top:-2px;letter-spacing:-0.25px;flex:0 1 40%;aspect-ratio:16 / 9\"></div>";
+    let result = yio_fence::parse_template(src, "ui/card.html");
+    assert_eq!(result.styles[result.tree.roots[0].0].font_weight, 700);
+    pack_components(&[page(src.into())]).unwrap();
+}
+
+#[test]
 fn authored_inline_declarations_survive_state_changes_and_keep_their_order() {
     let src = r#"<style>
       .card { flex-grow:1; border-radius:3px; padding:2px 3px; }
