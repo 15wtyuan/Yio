@@ -6,6 +6,10 @@
   .ink { width:104px; font-size:40px; line-height:56px; text-align:center; color:#18382b; }
   .stroke { -webkit-text-stroke:2px #cc283c; }
   .shadow { text-shadow:4px 4px 0px #9b287d; }
+  .double-shadow { text-shadow:-5px 0 0 #006ace, 5px 1px 0 #cc283c; }
+  .cleared .double-shadow { text-shadow:none; }
+  .cleared .stroke { -webkit-text-stroke:0 transparent; }
+  .cleared .light { font-effect:none; }
   .line { text-decoration:underline; }
   .light { font-effect:glow(5px #008bc9); }
   .soft { font-effect:blur(4px); }
@@ -30,7 +34,8 @@
     <div class="col"><span class="work-label">渐变裁切</span><div class="tile"><div class="ink gradient" id="gradient">MO</div></div></div>
     <div class="col"><span class="work-label">组合效果</span><div class="tile"><div class="ink combined" id="combined">MO</div></div></div>
     <div class="col"><span class="work-label">不透明前景</span><div class="tile"><div class="ink gradient over" id="over">MO</div></div></div>
+    <div class="col"><span class="work-label">双向投影</span><div class="tile"><div class="ink double-shadow" id="double-shadow">MO</div></div></div>
   </div></div>
-  <div class="controls"><button class="action" id="variant">切换叠加与裁切</button><button class="link" id="reset">复位</button></div>
+  <div class="controls"><button class="action" id="variant">切换叠加与裁切</button><button class="link" id="toggle-cleared">清除双影、描边和发光</button><button class="link" id="reset">复位</button></div>
   <div class="notes"><div>切换后，渐变填满底纸，组合字同时出现描边、发光与右下阴影。复位可重新与原字对照。</div><div class="source">ui/museum/T04.html</div></div>
 </div></body></html>

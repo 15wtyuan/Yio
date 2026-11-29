@@ -83,6 +83,11 @@ def measure_paint(actual, plain, effect):
     if effect in ("glow", "combined"):
         pixels = outside(lambda r,g,b: b > r + 20 and b > g + 6)
         assert len(pixels) > 30, (effect, "halo", len(pixels))
+    if effect == "two-shadows":
+        left = outside(lambda r,g,b: b > r + 64 and b > g + 30)
+        right = outside(lambda r,g,b: r > g + 70 and r > b + 55)
+        assert len(left) > 25 and len(right) > 25, (effect, len(left), len(right))
+        assert sum(x for x, _ in left) / len(left) < sum(x for x, _ in right) / len(right)
     if effect == "blur":
         hard_before = sum(near(p,(24,56,43),28) for _,_,_,p in points)
         hard_after = sum(near(c,(24,56,43),28) for _,_,c,_ in points)
