@@ -18,7 +18,7 @@
       <div class="work-label">切换样例，核对错误指向的声明，以及上一次成功构建的包。</div>
       <div id="sample" class="pair"><div class="case good"><span>有效声明</span><span class="code">background-size: 100% 100%</span><span>构建成功后记录活动清单与包的 SHA-256。</span></div><div class="case bad"><span>反例</span><span class="code">background-size: stretch</span><span>check 和 build 均返回非零，指向 main.html 的源声明，并提示 100% 100%。</span></div></div>
     </div>
-    <div class="controls"><button class="action" id="variant">有效 / 反例</button><button class="link" id="reset">复位</button></div>
+    <div class="controls"><button class="action" id="variant">有效 / 反例</button><button class="link" id="reset">复位</button><button class="link" id="open-E01_codes">按诊断码查实录</button></div>
     <div class="notes"><div>移出围栏的写法也在此归档。例如 border-style: dotted 和 border-style: double 都应拦住出包，P03 可对照支持的 dashed。</div><div>在仓库运行 tools/catalog/accepted.py 或 tools/catalog/diagnostics.py，传入 CLI 路径和报告目录。前者校验合法声明，后者记录反例的文件、行列与错误，并检查磁盘上上一份成品的 SHA-256。</div><div class="source">ui/museum/E01.html</div></div>
   </div>
 </body></html>

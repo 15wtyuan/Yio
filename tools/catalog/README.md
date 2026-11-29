@@ -10,6 +10,8 @@
 
 `python tools/catalog/accepted.py <CLI> <报告目录>` 把每项 CSS 属性、简写与已注册的关键字写成真实工作区页面，分别使用行内、样式表和状态规则，再执行 check 和 build。`python tools/catalog/diagnostics.py <CLI> <报告目录>` 检查反例的退出码、源码位置以及上一份成品的散列。两份报告分别写入 E01-accepted.json 和 E01.json。
 
+`python tools/catalog/diagnostic_codes.py <CLI> <报告目录>` 从编译器和围栏的源码枚举诊断码，为每个码建立独立工作区，核对 check 和 build 的严重级别、退出码和文件位置。E01-codes.json 保留源输入和完整诊断。更新注册表或诊断文案时，加上 `--write-museum` 从本次实际输出生成 E01 馆内可检索的卡片。
+
 ~~~powershell
 python tools/catalog/check.py
 python tools/catalog/check.py --legacy E:/workspace/Yio_old/showcase/showcase

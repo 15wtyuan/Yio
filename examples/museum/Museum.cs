@@ -55,6 +55,7 @@ public partial class Museum : Godot.Node
             page.Get<Yio.Button>("read-tabs").Clicked += ReadSelectedTabs;
         }
         if (name == "E04") BindDeviceSpecimen();
+        if (name == "E01_codes") BindDiagnosticCards();
         if (name == "P05_masks") BindMaskSpecimen();
         if (name == "I05_tree") BindTreeBranches();
         if (name == "E05") BindPerformanceSpecimen();
