@@ -7,7 +7,7 @@
     .cell { display:flex; flex-direction:column; gap:3px; font-size:15px; }
     .main { display:flex; flex-direction:row; flex-wrap:nowrap; width:180px; height:20px; align-items:center; background-color:#364b59; }
     .tile { height:12px; flex-grow:0; flex-shrink:0; }
-    .main .tile { flex-basis:24px; }
+    .main .tile { display:inline; flex-basis:24px; }
     .tone-1 { background-color:#80b6a0; }
     .tone-2 { background-color:#f0b43c; }
     .tone-3 { background-color:#a9a5d1; }
@@ -42,7 +42,7 @@
   <div class="mast"><button class="link" id="open-L02">返回 Flex</button><span class="folio">布局与适配 / L02</span></div>
   <div class="intro"><div class="heading">双轴对齐对照</div><div class="caption">上排看三块色片怎样分配水平空间。下排看换成两行以后，剩余高度去了哪里。</div></div>
   <div class="work"><div class="rack" id="sample">
-    <div class="work-label">主轴 · 24 px 色片 / 180 px 轨道</div>
+    <div class="work-label">主轴 · 24 px 色片 / 180 px 轨道。色片声明为 inline，作为 Flex 子项按盒排列。</div>
     <div class="matrix">
       <div class="cell"><span>flex-start</span><div class="main main-start" id="main-start"><div class="tile tone-1" id="main-start-1"></div><div class="tile tone-2" id="main-start-2"></div><div class="tile tone-3" id="main-start-3"></div></div></div>
       <div class="cell"><span>center</span><div class="main main-center" id="main-center"><div class="tile tone-1" id="main-center-1"></div><div class="tile tone-2" id="main-center-2"></div><div class="tile tone-3" id="main-center-3"></div></div></div>
