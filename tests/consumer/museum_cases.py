@@ -2,6 +2,14 @@ import io
 from PIL import Image
 
 
+def probe_node(page, probe):
+    scope = page
+    parents = probe.get("scope", [])
+    for parent in [parents] if isinstance(parents, str) else parents:
+        scope = scope.locator("#" + parent)
+    return scope.locator("#" + probe["id"])
+
+
 def browser_cases(page, home, cases, evidence):
     results = {}
     for specimen, steps in cases.items():
@@ -58,8 +66,7 @@ def browser_cases(page, home, cases, evidence):
             if "wait_ms" in step:
                 page.wait_for_timeout(step["wait_ms"])
             for probe in step["checks"]:
-                scope = page.locator("#" + probe["scope"]) if "scope" in probe else page
-                scope.locator("#" + probe["id"]).wait_for(state="attached")
+                probe_node(page, probe).wait_for(state="attached")
             page.wait_for_function("""() => Array.from(document.querySelectorAll('link[rel=stylesheet]'),
                 link => link.sheet !== null).every(Boolean)""")
             page.evaluate("document.fonts.ready")
@@ -79,8 +86,7 @@ def browser_cases(page, home, cases, evidence):
             image = Image.open(io.BytesIO(page.screenshot(path=evidence / f"{specimen}-{len(states)}.png"))).convert("RGB")
             observations = []
             for probe in step["checks"]:
-                scope = page.locator("#" + probe["scope"]) if "scope" in probe else page
-                node = scope.locator("#" + probe["id"])
+                node = probe_node(page, probe)
                 rect = node.bounding_box()
                 reading = {}
                 if "focus" in probe:

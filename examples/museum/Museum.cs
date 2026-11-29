@@ -13,6 +13,7 @@ public partial class Museum : Godot.Node
     {
         stage = new GodotStageDriver();
         AddChild(stage);
+        RegisterGauge();
         string[] args = OS.GetCmdlineUserArgs();
         Open(args.Length >= 2 && args[0] == "--page" ? args[1] : "home");
         StartAudit(args);
@@ -40,6 +41,7 @@ public partial class Museum : Godot.Node
         page = next;
         current = name;
         if (name == "home") BindCatalog();
+        if (name == "C01_lifecycle") BindGaugeLifecycle();
         if (name == "S03_runtime") BindRuntimeStyles();
         if (name == "I06") BindGestures();
         if (name == "I02_edit") BindTextEditing();

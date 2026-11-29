@@ -92,8 +92,13 @@ public partial class Museum
                 foreach (var probe in step.GetProperty("checks").EnumerateArray())
                 {
                     string id = probe.GetProperty("id").GetString();
-                    var scope = probe.TryGetProperty("scope", out var owner)
-                        ? page.Get<Yio.Node>(owner.GetString()) : page;
+                    Yio.Node scope = page;
+                    if (probe.TryGetProperty("scope", out var owner))
+                    {
+                        if (owner.ValueKind == JsonValueKind.Array)
+                            foreach (var parent in owner.EnumerateArray()) scope = scope.Get<Yio.Node>(parent.GetString());
+                        else scope = scope.Get<Yio.Node>(owner.GetString());
+                    }
                     var rect = (probe.TryGetProperty("pageRoot", out _) ? page : scope.Get<Yio.Node>(id)).Geometry.WorldRect;
                     var reading = new Dictionary<string,object>();
                     if (probe.TryGetProperty("focus", out _))
