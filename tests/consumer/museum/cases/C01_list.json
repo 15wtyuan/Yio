@@ -1,0 +1,8 @@
+[
+  {"checks":[{"id":"list-life","text":"已绑定 3 / 断开 0"},{"id":"list-window","at":[12,12],"color":"80b6a0"},{"id":"list-window","at":[12,68],"color":"80b6a0"},{"id":"list-window","at":[12,124],"color":"80b6a0"}]},
+  {"click":"sample-list","checks":[{"id":"list-sampling","text":"行组件仍在更新"}]},
+  {"click":"dispose-list","checks":[{"id":"list-life","text":"已绑定 3 / 断开 3"},{"id":"list-window","at":[12,68],"color":"263c32"}]},
+  {"click":"sample-list","checks":[]},
+  {"click":"sample-list","checks":[{"id":"list-sampling","text":"行组件更新已停止"}]},
+  {"click":"reset","checks":[{"id":"list-life","text":"已绑定 3 / 断开 0"},{"id":"list-window","at":[12,68],"color":"80b6a0"}]}
+]

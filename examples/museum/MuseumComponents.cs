@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Yio;
 
 public partial class Museum
@@ -17,6 +19,33 @@ public partial class Museum
 
     void RegisterGauge() =>
         stage.Host.Context.RegisterComponent("museum-gauge", (context, id) => new MuseumGauge(context, id));
+
+    void BindListComponents()
+    {
+        var list = page.Get<ListView>("component-list");
+        var seen = new HashSet<MuseumGauge>();
+        var life = page.Get<TextElement>("list-life");
+        var sampling = page.Get<TextElement>("list-sampling");
+        int previous = 0;
+        void Read() => life.TextContent = $"已绑定 {seen.Count} / 断开 {seen.Sum(gauge => gauge.Disconnections)}";
+        list.ItemTemplate = list.GetTemplate("row-source");
+        list.BindItem = (row, index) => {
+            var gauge = row.Get<MuseumGauge>("row-gauge");
+            seen.Add(gauge);
+            gauge.Get<TextElement>("row-name").TextContent = $"行 {index + 1}";
+            Read();
+        };
+        list.ItemCount = 3;
+        page.Get<Button>("dispose-list").Clicked += () => {
+            if (!list.IsDisposed) list.Dispose();
+            Read();
+        };
+        page.Get<Button>("sample-list").Clicked += () => {
+            int actual = seen.Sum(gauge => gauge.Ticks);
+            sampling.TextContent = actual > previous ? "行组件仍在更新" : "行组件更新已停止";
+            previous = actual;
+        };
+    }
 
     void BindGaugeLifecycle()
     {

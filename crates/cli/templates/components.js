@@ -1,10 +1,19 @@
 function expandComponents(reg) {
+  const tags = Object.keys(reg).join(',');
+  if (!tags) return;
+  expandComponentTree(reg, tags, document);
+  new MutationObserver(changes => {
+    for (const change of changes) for (const node of change.addedNodes) {
+      if (node.nodeType === 1 && node.isConnected) expandComponentTree(reg, tags, node);
+    }
+  }).observe(document.body, {subtree:true, childList:true});
+}
+
+function expandComponentTree(reg, tags, scope) {
   let passes = 0;
   while (passes++ < 16) {
-    const hosts = Array.from(document.querySelectorAll('*')).filter((el) => {
-      const name = el.tagName.toLowerCase();
-      return name.indexOf('-') >= 0 && reg[name] && !el.hasAttribute('data-yio-expanded');
-    });
+    const hosts = Array.from(scope.querySelectorAll(tags)).filter(el => !el.hasAttribute('data-yio-expanded'));
+    if (scope.matches?.(tags) && !scope.hasAttribute('data-yio-expanded')) hosts.unshift(scope);
     if (!hosts.length) return;
     for (const host of hosts) {
       host.setAttribute('data-yio-expanded', '');
