@@ -310,7 +310,9 @@ fn build_container_mesh(
             )
         }
     };
-    if !analytic_fill && !all_zero && !has_image && !use_gradient && color[3] > 0.0 {
+    let rounded_solid = !all_zero && !has_image && !use_gradient;
+    if !analytic_fill && rounded_solid {
+        background.1.fill([0.; 2]);
         let count = background.0.len();
         let half_width = 0.5 * draw_rect.w.min(draw_rect.h).clamp(0.0, 1.0);
         mesh::feather_contour(&mut background, 1..count, |_| half_width);
@@ -325,7 +327,7 @@ fn build_container_mesh(
         col.extend(ring.2);
         idx.extend(ring.3.into_iter().map(|i| i + base));
     }
-    let program = if analytic_fill {
+    let program = if rounded_solid {
         ROUND_FILL_PROGRAM
     } else if use_gradient {
         6u32
@@ -1196,7 +1198,15 @@ fn push_solid_quad(
     let colors = vec![color; 4];
     let indices = vec![0u32, 1, 2, 0, 2, 3];
     push_solid_mesh(
-        visible, nodes, node_id, parent_id, wm, alpha, reuse_key, verts, uvs, colors, indices,
+        visible,
+        nodes,
+        node_id,
+        parent_id,
+        wm,
+        alpha,
+        reuse_key,
+        (verts, uvs, colors, indices),
+        0,
     );
 }
 
@@ -1209,10 +1219,8 @@ fn push_solid_mesh(
     wm: [f32; 6],
     alpha: f32,
     reuse_key: u32,
-    verts: Vec<[f32; 2]>,
-    uvs: Vec<[f32; 2]>,
-    colors: Vec<[f32; 4]>,
-    indices: Vec<u32>,
+    (verts, uvs, colors, indices): mesh::Mesh,
+    program: u32,
 ) {
     nodes.push(RenderNode {
         mount_root_id: 0,
@@ -1236,7 +1244,7 @@ fn push_solid_mesh(
             colors,
             indices,
             image_path: None,
-            program: 0,
+            program,
             color_matrix: [0.0; 20],
         },
     });
@@ -1302,10 +1310,8 @@ fn render_one_node(
                     wm,
                     alpha,
                     n.reuse_key,
-                    verts,
-                    uvs,
-                    colors,
-                    indices,
+                    (verts, uvs, colors, indices),
+                    0,
                 );
             }
         }
@@ -1329,10 +1335,8 @@ fn render_one_node(
                 wm,
                 alpha,
                 n.reuse_key,
-                verts,
-                uvs,
-                colors,
-                indices,
+                (verts, uvs, colors, indices),
+                ROUND_FILL_PROGRAM,
             );
         }
     }
@@ -1795,10 +1799,8 @@ fn render_one_node(
                         wm,
                         alpha,
                         0,
-                        verts,
-                        uvs,
-                        colors,
-                        indices,
+                        (verts, uvs, colors, indices),
+                        0,
                     );
                 }
             }
@@ -1868,10 +1870,8 @@ fn render_one_node(
                             wm,
                             alpha,
                             0,
-                            verts,
-                            uvs,
-                            colors,
-                            indices,
+                            (verts, uvs, colors, indices),
+                            0,
                         );
                     }
                 }

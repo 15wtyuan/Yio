@@ -141,7 +141,10 @@ pub(super) fn feather_contour(
             let offset = half_width(i);
             points[inner] = [x - nx * offset, y - ny * offset];
             points[base + i] = [x + nx * offset, y + ny * offset];
-            colors[base + i][3] = 0.0;
+            // The rounded-fill shader locates the contour at length(UV)=1 and
+            // scales its coverage to one framebuffer pixel after transformation.
+            uvs[inner] = [0.5, 0.0];
+            uvs[base + i] = [1.5, 0.0];
             if i == end {
                 break;
             }
