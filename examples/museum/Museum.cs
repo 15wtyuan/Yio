@@ -78,6 +78,7 @@ public partial class Museum : Godot.Node
         if (name == "A03") BindAnimationSpecimen();
         if (name == "A03_playback") BindPlayback();
         if (name == "A02_channels") BindTweenChannels();
+        if (name == "A02_sequence") BindHeightTween();
         if (name == "L05") BindScrollSpecimen();
         if (name == "L04") BindAdaptation();
         if (name == "I07") BindDialogs();
