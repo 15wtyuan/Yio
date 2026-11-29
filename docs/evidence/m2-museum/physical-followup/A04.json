@@ -1,0 +1,384 @@
+{
+  "specimen": "A04",
+  "viewport": [
+    960,
+    640
+  ],
+  "git": "36ef9798c5dccc0aad6e5542890a53f21630c99e",
+  "godot": {
+    "version": "4.7.2.stable.mono.official.ed1daf0bf",
+    "observed": [
+      [
+        {
+          "color": "e04040"
+        },
+        {
+          "color": "409860"
+        },
+        {
+          "color": "f8b934"
+        },
+        {
+          "color": "4080c0"
+        }
+      ],
+      [
+        {
+          "color": "a74f4f"
+        },
+        {
+          "color": "5d8e6f"
+        },
+        {
+          "color": "debb72"
+        }
+      ],
+      [
+        {
+          "color": "e04040"
+        },
+        {
+          "color": "409860"
+        },
+        {
+          "color": "f8b934"
+        }
+      ],
+      [
+        {
+          "color": "626262"
+        },
+        {
+          "color": "818181"
+        },
+        {
+          "color": "bdbdbd"
+        }
+      ],
+      [
+        {
+          "color": "305070"
+        },
+        {
+          "color": "305070"
+        }
+      ],
+      [
+        {
+          "color": "584050"
+        },
+        {
+          "color": "584050"
+        }
+      ],
+      [
+        {
+          "color": "7f4040"
+        },
+        {
+          "color": "407f60"
+        },
+        {
+          "color": "7f7f34"
+        }
+      ]
+    ]
+  },
+  "chromium": {
+    "version": "158.0.8127.37",
+    "observed": [
+      [
+        {
+          "color": "e04040"
+        },
+        {
+          "color": "409860"
+        },
+        {
+          "color": "f8b934"
+        },
+        {
+          "color": "4080c0"
+        }
+      ],
+      [
+        {
+          "color": "aa4e4e"
+        },
+        {
+          "color": "5c8e6e"
+        },
+        {
+          "color": "dfbb6e"
+        }
+      ],
+      [
+        {
+          "color": "e04040"
+        },
+        {
+          "color": "409860"
+        },
+        {
+          "color": "f8b934"
+        }
+      ],
+      [
+        {
+          "color": "626262"
+        },
+        {
+          "color": "818181"
+        },
+        {
+          "color": "bdbdbd"
+        }
+      ],
+      [
+        {
+          "color": "305070"
+        },
+        {
+          "color": "305070"
+        }
+      ],
+      [
+        {
+          "color": "584050"
+        },
+        {
+          "color": "584050"
+        }
+      ],
+      [
+        {
+          "color": "7f4040"
+        },
+        {
+          "color": "407f60"
+        },
+        {
+          "color": "7f7f34"
+        }
+      ]
+    ]
+  },
+  "package_sha256": "76dab4f439c9b6320dd94ef527d21357f58cd4c32391b6e2821bef29c30122b6",
+  "expected": [
+    {
+      "checks": [
+        {
+          "id": "plate",
+          "at": [
+            3,
+            5
+          ],
+          "color": "e04040"
+        },
+        {
+          "id": "art",
+          "at": [
+            3,
+            5
+          ],
+          "color": "409860"
+        },
+        {
+          "id": "cost",
+          "at": [
+            16,
+            20
+          ],
+          "color": "f8b934"
+        },
+        {
+          "id": "first-ink",
+          "at": [
+            4,
+            5
+          ],
+          "color": "4080c0"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "wait_ms": 1000,
+      "checks": [
+        {
+          "id": "plate",
+          "at": [
+            3,
+            5
+          ],
+          "color": [
+            "9b4848",
+            "bb5757"
+          ]
+        },
+        {
+          "id": "art",
+          "at": [
+            3,
+            5
+          ],
+          "color": [
+            "528868",
+            "679575"
+          ]
+        },
+        {
+          "id": "cost",
+          "at": [
+            16,
+            20
+          ],
+          "color": [
+            "d7b95c",
+            "e9bd85"
+          ]
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "wait_ms": 1800,
+      "checks": [
+        {
+          "id": "plate",
+          "at": [
+            3,
+            5
+          ],
+          "color": "e04040"
+        },
+        {
+          "id": "art",
+          "at": [
+            3,
+            5
+          ],
+          "color": "409860"
+        },
+        {
+          "id": "cost",
+          "at": [
+            16,
+            20
+          ],
+          "color": "f8b934"
+        }
+      ]
+    },
+    {
+      "click": "variant",
+      "wait_ms": 2700,
+      "checks": [
+        {
+          "id": "plate",
+          "at": [
+            3,
+            5
+          ],
+          "color": "626262"
+        },
+        {
+          "id": "art",
+          "at": [
+            3,
+            5
+          ],
+          "color": "818181"
+        },
+        {
+          "id": "cost",
+          "at": [
+            16,
+            20
+          ],
+          "color": "bdbdbd"
+        }
+      ]
+    },
+    {
+      "click": "toggle-faded",
+      "checks": [
+        {
+          "id": "first-ink",
+          "at": [
+            4,
+            5
+          ],
+          "color": "305070"
+        },
+        {
+          "id": "second-ink",
+          "at": [
+            4,
+            5
+          ],
+          "color": "305070"
+        }
+      ]
+    },
+    {
+      "click": "toggle-nested",
+      "checks": [
+        {
+          "id": "first-ink",
+          "at": [
+            4,
+            5
+          ],
+          "color": "584050"
+        },
+        {
+          "id": "second-ink",
+          "at": [
+            4,
+            5
+          ],
+          "color": "584050"
+        }
+      ]
+    },
+    {
+      "click": "toggle-chained",
+      "checks": [
+        {
+          "id": "plate",
+          "at": [
+            3,
+            5
+          ],
+          "color": [
+            "7f403f",
+            "804041"
+          ]
+        },
+        {
+          "id": "art",
+          "at": [
+            3,
+            5
+          ],
+          "color": [
+            "3f7f5f",
+            "418061"
+          ]
+        },
+        {
+          "id": "cost",
+          "at": [
+            16,
+            20
+          ],
+          "color": [
+            "7f7f33",
+            "808035"
+          ]
+        }
+      ]
+    }
+  ]
+}
