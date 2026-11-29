@@ -6,6 +6,20 @@ using Yio;
 
 public partial class Museum
 {
+    void BindStaticList()
+    {
+        var list = page.Get<ListView>("swatches");
+        var reading = page.Get<TextElement>("picked-swatch");
+        var items = list.Query<ListItem>().Where(item => item.Parent == list).ToArray();
+        page.Get<TextElement>("static-count").TextContent = $"直接子项 {items.Length}";
+        foreach (var item in items)
+            item.On<ClickEvent>(_ => {
+                foreach (var swatch in items) swatch.Classes.Remove("picked");
+                item.Classes.Add("picked");
+                reading.TextContent = "当前色票 " + item.Id;
+            });
+    }
+
     void BindListSpecimen()
     {
         var rows = Enumerable.Range(0,10000).ToList();
