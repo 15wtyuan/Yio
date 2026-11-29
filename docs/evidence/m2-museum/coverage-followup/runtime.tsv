@@ -1,0 +1,464 @@
+page	family	member	coverage	operation	source	acceptance
+S02	api-type	NodeComputedStyle	工程类型使用	_Ready 中使用 NodeComputedStyle。	tests/consumer/managed/ComponentProbe.cs:38 | tests/consumer/managed/ControlsProbe.cs:45	tests/consumer/managed/ComponentProbe.cs:38
+S02	api-type	NodeStyle	馆内类型使用	BindTweenChannels 中使用 NodeStyle。	examples/museum/MuseumAnimation.cs:14 | examples/museum/MuseumCatalog.cs:28	tests/consumer/museum/cases/A02_channels.json
+S02	api-type	ClassList	馆内类型使用	BindAnimationSpecimen 中使用 ClassList。	examples/museum/MuseumAnimation.cs:40 | examples/museum/MuseumCatalog.cs:35	tests/consumer/museum/cases.json:315
+S02	api-type	StyleSheet	馆内类型使用	BindGaugeLifecycle 中使用 StyleSheet。	examples/museum/MuseumComponents.cs:73 | examples/museum/MuseumMasks.cs:8	tests/consumer/museum/cases/C01_lifecycle.json
+L03	api-type	AbsolutePanel	等价操作 / 未独立调用	作者 position:absolute 的约束与位置有几何断言，未以该类句柄创建节点。	bindings/dotnet/core/Public/Yio.Nodes.cs:1240	tests/consumer/museum/cases/L03_inset.json
+L03	api-type	NodeGeometry	馆内类型使用	BindTweenChannels 中使用 NodeGeometry。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumCursor.cs:29	tests/consumer/museum/cases/A02_channels.json
+L04	host	LayoutSize	工程测试直接调用	_Ready 中使用 GodotStageDriver.LayoutSize。	tests/consumer/managed/AdaptProbe.cs:41 | tests/consumer/museum/MuseumAdaptAudit.cs:37	tests/consumer/managed/AdaptProbe.cs:41
+L04	host	LayoutTransform	工程测试直接调用	_Ready 中使用 GodotStageDriver.LayoutTransform。	tests/consumer/managed/AdaptProbe.cs:43 | tests/consumer/museum/MuseumAdaptAudit.cs:38	tests/consumer/managed/AdaptProbe.cs:43
+L04	host	SafeViewportRect	馆内 typed 调用	BindDeviceSpecimen 中使用 GodotStageDriver.SafeViewportRect。	examples/museum/MuseumDevice.cs:38	tests/consumer/museum/E04Audit.cs
+L04	host	ToDesign	馆内 typed 调用	BindCursor 中使用 GodotStageDriver.ToDesign。	examples/museum/MuseumCursor.cs:28 | tests/consumer/museum/H02Audit.cs:29	tests/consumer/museum/cases/I01_cursor.json
+L04	host	ToViewport	馆内 typed 调用	BindStageSpecimen 中使用 GodotStageDriver.ToViewport。	examples/museum/MuseumStages.cs:120 | examples/museum/MuseumMeters.cs:32	tests/consumer/museum/H01Audit.cs
+L04	host	SetSafeInsets	工程测试直接调用	_Ready 中使用 GodotStageDriver.SetSafeInsets。	tests/consumer/managed/AdaptProbe.cs:27 | tests/consumer/museum/MuseumAdaptAudit.cs:15	tests/consumer/managed/AdaptProbe.cs:27
+L04	host	UseDisplaySafeArea	工程测试直接调用	AuditAdaptation 中使用 GodotStageDriver.UseDisplaySafeArea。	tests/consumer/museum/MuseumAdaptAudit.cs:52	tests/consumer/museum/MuseumAdaptAudit.cs:52
+L04	host	SetAdaptMode	馆内 typed 调用	BindAdaptation 中使用 GodotStageDriver.SetAdaptMode。	examples/museum/MuseumAdaptation.cs:13 | tests/consumer/managed/AdaptProbe.cs:34	tests/consumer/museum/cases/L04.json
+L05	event	ScrollChanged	馆内事件订阅	BindScrollSpecimen 中使用 Container.Scrolled。	examples/museum/MuseumScroll.cs:13 | tests/consumer/managed/InputProbe.cs:104	tests/consumer/museum/cases.json:279
+L05	event	PageChanged	馆内事件订阅	BindScrollSpecimen 中使用 Container.PageChanged。	examples/museum/MuseumScroll.cs:14 | tests/consumer/managed/InputProbe.cs:99	tests/consumer/museum/cases.json:279
+P02	api-type	Image	馆内类型使用	BindListSpecimen 中使用 Image。	examples/museum/MuseumList.cs:64 | examples/museum/MuseumShader.cs:9	tests/consumer/museum/cases/C03.json
+T01	api-type	TextMetrics	馆内类型使用	Open 中使用 TextMetrics。	examples/museum/Museum.cs:104 | tests/consumer/managed/AdaptProbe.cs:59	tests/consumer/museum/cases/T01.json
+T01	api-type	TextNode	工程类型使用	_Ready 中使用 TextNode。	tests/consumer/managed/GameProbe.cs:32	tests/consumer/managed/GameProbe.cs:32
+T01	api-type	TextElement	馆内类型使用	BindAdaptation 中使用 TextElement。	examples/museum/MuseumAdaptation.cs:9 | examples/museum/MuseumAnimation.cs:9	tests/consumer/museum/cases/L04.json
+T02	diagnostic	FenceBreakOutsideRich	工程命令实测	check 退出 1 并命中 FenceBreakOutsideRich，build 退出 1 并命中 FenceBreakOutsideRich	tools/catalog/diagnostic_codes.py:46	docs/evidence/m2-engineering/E01-codes.json:1176
+T03	api-type	Link	馆内类型使用	Open 中使用 Link。	examples/museum/Museum.cs:67 | tests/consumer/managed/TypeProbe.cs:71	tests/consumer/museum/cases.json:224
+I01	control-attr	aria-disabled	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	"examples/museum/ui/museum/I01.html:26 attr aria-disabled true | examples/museum/ui/museum/I01.html:16 selector .keys button:disabled,.keys button[aria-disabled=""true""] | examples/museum/ui/museum/I04.html:19 attr aria-disabled true | examples/museum/ui/museum/I04.html:20 attr aria-disabled true"	tests/consumer/museum/cases.json:103
+I01	control-attr	aria-pressed	馆内作者行为	父级切换后核对属性命中、颜色或宽度，并复位。	"examples/museum/ui/museum/S02_attributes.html:26 attr aria-pressed true | examples/museum/ui/museum/S02_attributes.html:27 attr aria-pressed false | examples/museum/ui/museum/S02_attributes.html:14 selector .variant .bar[aria-pressed=""true""] | examples/museum/ui/museum/S02_attributes.html:15 selector .variant .bar[aria-pressed=""false""]"	tests/consumer/museum/cases/S02_attributes.json
+I01	event	Click	馆内事件订阅	BindDrags 中使用 ClickEvent。	examples/museum/MuseumDrags.cs:36 | examples/museum/MuseumGestures.cs:22	tests/consumer/museum/cases/I06_drag.json
+I01	event	FocusIn	馆内事件订阅	BindDrags 中使用 FocusEvent。	examples/museum/MuseumDrags.cs:42	tests/consumer/museum/cases/I06_drag.json
+I01	event	FocusOut	馆内事件订阅	BindDrags 中使用 BlurEvent。	examples/museum/MuseumDrags.cs:43	tests/consumer/museum/cases/I06_drag.json
+I01	event	KeyDown	馆内事件订阅	BindDialogs 中使用 KeyDownEvent。	examples/museum/MuseumDialogs.cs:13 | examples/museum/MuseumGestures.cs:26	tests/consumer/museum/cases.json:175
+I01	event	KeyUp	馆内事件订阅	BindGestures 中使用 KeyUpEvent。	examples/museum/MuseumGestures.cs:27	tests/consumer/museum/cases.json:152
+I01	event	RollOver	工程事件 / 同组画面	共享输入测试校验悬停进入；I01_cursor 用实际指针形状对照。	crates/runtime/src/input/tests.rs	bindings/dotnet/core/Projection/EventDemuxer.cs:53
+I01	event	RollOut	工程事件 / 同组画面	共享输入测试校验悬停离开；I01_cursor 验证离开后恢复系统光标。	crates/runtime/src/input/tests.rs	bindings/dotnet/core/Projection/EventDemuxer.cs:59
+I01	api-type	Button	馆内类型使用	BindAdaptation 中使用 Button。	examples/museum/MuseumAdaptation.cs:12 | examples/museum/MuseumAnimation.cs:17	tests/consumer/museum/cases/L04.json
+I02	api-type	TextField	馆内类型使用	BindTextEditing 中使用 TextField。	examples/museum/MuseumTextEditing.cs:9 | examples/museum/MuseumCatalog.cs:10	tests/consumer/museum/cases/I02_edit.json
+I02	api-type	TextArea	馆内类型使用	BindTextEditing 中使用 TextArea。	examples/museum/MuseumTextEditing.cs:10 | examples/museum/Museum.cs:110	tests/consumer/museum/cases/I02_edit.json
+I02	event	Submitted	馆内事件订阅	BindTextEditing 中使用 TextField.Submitted。	examples/museum/MuseumTextEditing.cs:16	tests/consumer/museum/cases/I02_edit.json
+I02	event	ChangeCommitted	馆内事件订阅	BindNumericSpecimen 中使用 Slider.ChangeCommitted。	examples/museum/MuseumNumbers.cs:50	tests/consumer/museum/cases/I03.json
+I02	host	SetImePreedit	工程测试直接调用	_Ready 中使用 GodotStageDriver.SetImePreedit。	tests/consumer/managed/InputProbe.cs:131 | tests/consumer/museum/MuseumInputAudit.cs:49	tests/consumer/managed/InputProbe.cs:131
+I03	role	slider	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 attr role slider	tests/consumer/museum/cases/I03.json
+I03	role	spinbutton	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:15 attr role spinbutton | examples/museum/ui/museum/I03.html:16 attr role spinbutton | examples/museum/ui/museum/I03.html:17 attr role spinbutton	tests/consumer/museum/cases/I03.json
+I03	role	progressbar	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:18 attr role progressbar | examples/museum/ui/museum/I03.html:19 attr role progressbar | examples/museum/ui/museum/I03.html:20 attr role progressbar | examples/museum/ui/museum/I03_motion.html:8 attr role progressbar	tests/consumer/museum/cases/I03.json
+I03	control-attr	aria-valuenow	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 attr aria-valuenow 20 | examples/museum/ui/museum/I03.html:15 attr aria-valuenow 2 | examples/museum/ui/museum/I03.html:16 attr aria-valuenow 2 | examples/museum/ui/museum/I03.html:18 attr aria-valuenow 40	tests/consumer/museum/cases/I03.json
+I03	control-attr	aria-valuemax	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 attr aria-valuemax 100 | examples/museum/ui/museum/I03.html:15 attr aria-valuemax 6 | examples/museum/ui/museum/I03.html:16 attr aria-valuemax 6 | examples/museum/ui/museum/I03.html:18 attr aria-valuemax 100	tests/consumer/museum/cases/I03.json
+I03	control-attr	aria-valuemin	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 attr aria-valuemin 0 | examples/museum/ui/museum/I03.html:15 attr aria-valuemin 0 | examples/museum/ui/museum/I03.html:16 attr aria-valuemin 0 | examples/museum/ui/museum/I03.html:18 attr aria-valuemin 0	tests/consumer/museum/cases/I03.json
+I03	control-attr	data-step	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 attr data-step 10 | examples/museum/ui/museum/I03.html:15 attr data-step 2 | examples/museum/ui/museum/I03.html:16 attr data-step 2	tests/consumer/museum/cases/I03.json
+I03	control-attr	data-slot	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 attr data-slot fill | examples/museum/ui/museum/I03.html:14 attr data-slot thumb | examples/museum/ui/museum/I03.html:18 attr data-slot fill | examples/museum/ui/museum/I03.html:19 attr data-slot fill	tests/consumer/museum/cases/I03.json
+I03	control-attr	aria-placeholder	馆内作者行为	只读不能改值。数字输入显示占位与最多两位原文，可删除回空值。	examples/museum/ui/museum/I03.html:17 attr aria-placeholder 两位	tests/consumer/museum/cases/I03.json
+I03	control-attr	aria-readonly	馆内作者行为	只读不能改值。数字输入显示占位与最多两位原文，可删除回空值。	examples/museum/ui/museum/I03.html:16 attr aria-readonly true	tests/consumer/museum/cases/I03.json
+I03	control-attr	data-maxlength	馆内作者行为	只读不能改值。数字输入显示占位与最多两位原文，可删除回空值。	examples/museum/ui/museum/I03.html:17 attr data-maxlength 2	tests/consumer/museum/cases/I03.json
+I03	child	slider:data-slot=thumb	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:14 relationship slider:data-slot=thumb direct	tests/consumer/museum/cases/I03.json
+I03	child	progressbar:data-slot=fill	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I03.html:18 relationship progressbar:data-slot=fill direct | examples/museum/ui/museum/I03.html:19 relationship progressbar:data-slot=fill direct | examples/museum/ui/museum/I03.html:20 relationship progressbar:data-slot=fill direct | examples/museum/ui/museum/I03_motion.html:8 relationship progressbar:data-slot=fill direct	tests/consumer/museum/cases/I03.json
+I03	api-type	Slider	馆内类型使用	BindNumericSpecimen 中使用 Slider。	examples/museum/MuseumNumbers.cs:42 | tests/consumer/managed/ControlsProbe.cs:33	tests/consumer/museum/cases/I03.json
+I03	api-type	NumberField	馆内类型使用	BindNumericSpecimen 中使用 NumberField。	examples/museum/MuseumNumbers.cs:55 | tests/consumer/managed/ControlsProbe.cs:36	tests/consumer/museum/cases/I03.json
+I03	api-type	ProgressBar	馆内类型使用	BindMeterMotion 中使用 ProgressBar。	examples/museum/MuseumNumbers.cs:7 | examples/museum/MuseumNumbers.cs:43	tests/consumer/museum/cases/I03_motion.json
+I03	event	ValueChanged	馆内事件订阅	BindCatalog 中使用 TextField.ValueChanged。	examples/museum/MuseumCatalog.cs:40 | examples/museum/MuseumDiagnostics.cs:29	tests/consumer/museum.py
+I04	role	switch	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:18 attr role switch	tests/consumer/museum/cases.json:45
+I04	role	radio	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:19 attr role radio	tests/consumer/museum/cases.json:45
+I04	role	combobox	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:20 attr role combobox	tests/consumer/museum/cases.json:45
+I04	role	listbox	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:20 attr role listbox	tests/consumer/museum/cases.json:45
+I04	role	option	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:20 attr role option	tests/consumer/museum/cases.json:45
+I04	control-attr	data-name	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:19 attr data-name route	tests/consumer/museum/cases.json:45
+I04	control-attr	aria-checked	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	"examples/museum/ui/museum/I04.html:18 attr aria-checked false | examples/museum/ui/museum/I04.html:19 attr aria-checked true | examples/museum/ui/museum/I04.html:5 selector .chip[aria-checked=""true""]"	tests/consumer/museum/cases.json:45
+I04	control-attr	aria-activedescendant	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	"examples/museum/ui/museum/I04.html:9 selector .color[aria-activedescendant=""coral""]"	tests/consumer/museum/cases.json:45
+I04	child	combobox:role=listbox	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:20 relationship combobox:role=listbox direct	tests/consumer/museum/cases.json:45
+I04	child	combobox:data-slot=value	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:20 relationship combobox:data-slot=value direct	tests/consumer/museum/cases.json:45
+I04	child	listbox:role=option	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I04.html:20 relationship listbox:role=option direct	tests/consumer/museum/cases.json:45
+I04	api-type	Toggle	馆内类型使用	BindChoiceSpecimen 中使用 Toggle。	examples/museum/MuseumChoices.cs:8 | tests/consumer/managed/ControlsProbe.cs:33	tests/consumer/museum/cases.json:45
+I04	api-type	RadioButton	馆内类型使用	BindChoiceSpecimen 中使用 RadioButton。	examples/museum/MuseumChoices.cs:11 | tests/consumer/managed/ControlsProbe.cs:48	tests/consumer/museum/cases.json:45
+I04	api-type	Dropdown	馆内类型使用	BindChoiceSpecimen 中使用 Dropdown。	examples/museum/MuseumChoices.cs:19 | examples/museum/Museum.cs:30	tests/consumer/museum/cases.json:45
+I04	api-type	OptionItem	馆内类型使用	BindChoiceSpecimen 中使用 OptionItem。	examples/museum/MuseumChoices.cs:21	tests/consumer/museum/cases.json:45
+I04	event	CheckedChanged	馆内事件订阅	BindChoiceSpecimen 中使用 Toggle.CheckedChanged。	examples/museum/MuseumChoices.cs:9	tests/consumer/museum/cases.json:45
+I05	role	tablist	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr role tablist	tests/consumer/museum/cases/I05.json
+I05	role	tab	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr role tab	tests/consumer/museum/cases/I05.json
+I05	role	tabpanel	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr role tabpanel	tests/consumer/museum/cases/I05.json
+I05	role	tree	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr role tree | examples/museum/ui/museum/I05_tree.html:14 attr role tree	tests/consumer/museum/cases/I05.json
+I05	role	treeitem	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr role treeitem | examples/museum/ui/museum/I05_tree.html:15 attr role treeitem | examples/museum/ui/museum/I05_tree.html:16 attr role treeitem | examples/museum/ui/museum/I05_tree.html:17 attr role treeitem	tests/consumer/museum/cases/I05.json
+I05	control-attr	aria-selected	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	"examples/museum/ui/museum/I05.html:20 attr aria-selected true | examples/museum/ui/museum/I05.html:8 selector .tabstrip button[aria-selected=""true""],.treeitem[aria-selected=""true""] > .leaf-label | examples/museum/ui/museum/I05_tree.html:8 selector .item[aria-selected=""true""] > .label | examples/museum/ui/museum/I04.html:20 attr aria-selected true"	tests/consumer/museum/cases/I05.json
+I05	control-attr	aria-expanded	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	"examples/museum/ui/museum/I05.html:20 attr aria-expanded false | examples/museum/ui/museum/I05_tree.html:15 attr aria-expanded false | examples/museum/ui/museum/I05_tree.html:20 attr aria-expanded true | examples/museum/ui/museum/I05_tree.html:9 selector .item[aria-expanded=""true""] > .label"	tests/consumer/museum/cases/I05.json
+I05	control-attr	aria-controls	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr aria-controls manual-p | examples/museum/ui/museum/I05.html:20 attr aria-controls manual-q | examples/museum/ui/museum/I05.html:20 attr aria-controls manual-r | examples/museum/ui/museum/I05.html:20 attr aria-controls auto-p	tests/consumer/museum/cases/I05.json
+I05	control-attr	aria-labelledby	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I07.html:22 attr aria-labelledby question-title | examples/museum/ui/museum/I07.html:24 attr aria-labelledby hud-title	tests/consumer/museum/cases.json:175
+I05	control-attr	data-activation	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 attr data-activation manual | examples/museum/ui/museum/I05.html:20 attr data-activation automatic	tests/consumer/museum/cases/I05.json
+I05	child	tablist:role=tab	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 relationship tablist:role=tab direct	tests/consumer/museum/cases/I05.json
+I05	child	tree:role=treeitem	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I05.html:20 relationship tree:role=treeitem direct | examples/museum/ui/museum/I05_tree.html:15 relationship tree:role=treeitem direct | examples/museum/ui/museum/I05_tree.html:20 relationship tree:role=treeitem direct	tests/consumer/museum/cases/I05.json
+I05	api-type	TabList	工程类型使用	_Ready 中使用 TabList。	tests/consumer/managed/ControlsProbe.cs:34	tests/consumer/managed/ControlsProbe.cs:34
+I05	api-type	Tab	馆内类型使用	ReadSelectedTabs 中使用 Tab。	examples/museum/MuseumTrees.cs:8	tests/consumer/museum/cases/I05.json
+I05	api-type	Tree	馆内类型使用	BindTreeBranches 中使用 Tree。	examples/museum/MuseumTrees.cs:14 | examples/museum/Museum.cs:54	tests/consumer/museum/cases/I05_tree.json
+I05	api-type	TreeItem	馆内类型使用	BindTreeBranches 中使用 TreeItem。	examples/museum/MuseumTrees.cs:15 | tests/consumer/managed/ControlsProbe.cs:35	tests/consumer/museum/cases/I05_tree.json
+I05	api-type	TreeSelectionChangedEvent	等价树操作	订阅 SelectionChanged 后通过树读取 SelectedItem，事件参数上的便利 getter 未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2408	tests/consumer/museum/cases/I05.json
+I05	api-type	ExpandChangedEvent	馆内类型使用	BindTreeBranches 中使用 ExpandChangedEvent。	examples/museum/MuseumTrees.cs:24	tests/consumer/museum/cases/I05_tree.json
+I05	event	ExpandChanged	馆内事件订阅	BindTreeBranches 中使用 TreeItem.ExpandedChanged。	examples/museum/MuseumTrees.cs:22	tests/consumer/museum/cases/I05_tree.json
+I05	event	SelectionChanged	馆内事件订阅	BindTreeBranches 中使用 Tree.SelectionChanged。	examples/museum/MuseumTrees.cs:27 | examples/museum/Museum.cs:54	tests/consumer/museum/cases/I05_tree.json
+I06	event	Down	馆内事件订阅	BindDrags 中使用 PointerDownEvent。	examples/museum/MuseumDrags.cs:14 | examples/museum/MuseumGestures.cs:20	tests/consumer/museum/cases/I06_drag.json
+I06	event	Up	馆内事件订阅	BindDrags 中使用 PointerUpEvent。	examples/museum/MuseumDrags.cs:19 | examples/museum/MuseumGestures.cs:21	tests/consumer/museum/cases/I06_drag.json
+I06	event	Move	工程事件 / 同组画面	Rust 直接检查捕获者收到 Move；馆内拖动坐标来自 DragMove。	crates/runtime/src/input/tests.rs:1497	bindings/dotnet/core/Projection/EventDemuxer.cs:47
+I06	event	DragStart	馆内事件订阅	BindDrags 中使用 DragStartEvent。	examples/museum/MuseumDrags.cs:20 | examples/museum/MuseumGestures.cs:24	tests/consumer/museum/cases/I06_drag.json
+I06	event	DragMove	馆内事件订阅	BindDrags 中使用 DragMoveEvent。	examples/museum/MuseumDrags.cs:22 | tests/consumer/managed/InputProbe.cs:118	tests/consumer/museum/cases/I06_drag.json
+I06	event	DragEnd	馆内事件订阅	BindDrags 中使用 DragEndEvent。	examples/museum/MuseumDrags.cs:21 | examples/museum/MuseumGestures.cs:25	tests/consumer/museum/cases/I06_drag.json
+I06	event	LongPress	馆内事件订阅	BindGestures 中使用 LongPressEvent。	examples/museum/MuseumGestures.cs:23 | tests/consumer/managed/InputProbe.cs:113	tests/consumer/museum/cases.json:152
+I07	role	dialog	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I07.html:22 attr role dialog | examples/museum/ui/museum/I07.html:24 attr role dialog	tests/consumer/museum/cases.json:175
+I07	control-attr	aria-modal	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I07.html:22 attr aria-modal true | examples/museum/ui/museum/I07.html:24 attr aria-modal false	tests/consumer/museum/cases.json:175
+I07	control-attr	data-open-dialog	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I07.html:20 attr data-open-dialog question | examples/museum/ui/museum/I07.html:20 attr data-open-dialog hud	tests/consumer/museum/cases.json:175
+I07	control-attr	data-close-dialog	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/I07.html:23 attr data-close-dialog | examples/museum/ui/museum/I07.html:25 attr data-close-dialog	tests/consumer/museum/cases.json:175
+A01	api-type	NodeTransform	馆内类型使用	BindCursor 中使用 NodeTransform。	examples/museum/MuseumCursor.cs:30 | examples/museum/MuseumDrags.cs:16	tests/consumer/museum/cases/I01_cursor.json
+A02	event	TransitionEnd	工程事件 / 同组画面	过渡终值有像素断言；路由末端事件的具体订阅单独归入工程层。	bindings/dotnet/core/Projection/EventDemuxer.cs:115	bindings/dotnet/core/Projection/EventDemuxer.cs
+A02	event	TransitionSnap	工程事件 / 同组画面	遇到不能插值的端点时写诊断事件，公开层由事件分派器记录。	bindings/dotnet/core/Projection/EventDemuxer.cs:119	bindings/dotnet/core/Projection/EventDemuxer.cs:119
+A02	event	TweenComplete	馆内事件订阅	BindTweenChannels 中使用 TweenBuilder.OnComplete。	examples/museum/MuseumAnimation.cs:13 | examples/museum/MuseumHeightTween.cs:15	tests/consumer/museum/cases/A02_channels.json
+A02	api-type	TweenBuilder	馆内类型使用	BindTweenChannels 中使用 TweenBuilder。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumHeightTween.cs:14	tests/consumer/museum/cases/A02_channels.json
+A03	event	AnimationStart	馆内事件订阅	BindAnimationSpecimen 中使用 AnimationHandle.OnStart。	examples/museum/MuseumAnimation.cs:38 | tests/consumer/managed/AnimationProbe.cs:55	tests/consumer/museum/cases.json:315
+A03	event	AnimationIteration	馆内事件订阅	BindAnimationSpecimen 中使用 AnimationIterationEvent。	examples/museum/MuseumAnimation.cs:28	tests/consumer/museum/cases.json:315
+A03	event	AnimationEnd	馆内事件订阅	BindAnimationSpecimen 中使用 AnimationHandle.OnEnd。	examples/museum/MuseumAnimation.cs:39 | examples/museum/MuseumAnimation.cs:52	tests/consumer/museum/cases.json:315
+A03	event	AnimationKey	馆内事件订阅	BindAnimationSpecimen 中使用 AnimationHandle.OnKey。	examples/museum/MuseumAnimation.cs:38 | tests/consumer/managed/AnimationProbe.cs:55	tests/consumer/museum/cases.json:315
+A03	event	AnimationHook	馆内事件订阅	BindAnimationSpecimen 中使用 AnimationHandle.OnHook。	examples/museum/MuseumAnimation.cs:39	tests/consumer/museum/cases.json:315
+A03	api-type	AnimationHandle	馆内类型使用	BindAnimationSpecimen 中使用 AnimationHandle。	examples/museum/MuseumAnimation.cs:38 | examples/museum/MuseumAnimation.cs:49	tests/consumer/museum/cases.json:315
+C01	api-type	UITemplate	馆内类型使用	BindClones 中使用 UITemplate。	examples/museum/MuseumClones.cs:37 | examples/museum/MuseumDepth.cs:29	tests/consumer/museum/cases.json:35
+C01	api-type	CustomElement	馆内类型使用	BindGaugeLifecycle 中使用 CustomElement。	examples/museum/MuseumComponents.cs:52 | examples/museum/MuseumComponents.cs:8	tests/consumer/museum/cases/C01_lifecycle.json
+C01	api-type	Slot	等价操作 / 未独立调用	作者 slot 的命名插入与边界实际展示，未以 Slot 类型调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2199	tests/consumer/museum/cases/C01_lifecycle.json
+C02	api-type	Node	馆内类型使用	BindRowOrder 中使用 Node。	examples/museum/MuseumClones.cs:9 | examples/museum/MuseumClones.cs:36	tests/consumer/museum/cases/C02_order.json
+C02	api-type	Container	馆内类型使用	BindRowOrder 中使用 Container。	examples/museum/MuseumClones.cs:9 | examples/museum/MuseumClones.cs:35	tests/consumer/museum/cases/C02_order.json
+C03	role	list	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/C03.html:20 attr role list | examples/museum/ui/museum/C03_static.html:10 attr role list | examples/museum/ui/museum/C01_list.html:9 attr role list	tests/consumer/museum/cases/C03.json
+C03	role	listitem	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/C03.html:21 attr role listitem | examples/museum/ui/museum/C03.html:22 attr role listitem | examples/museum/ui/museum/C03_static.html:11 attr role listitem | examples/museum/ui/museum/C03_static.html:12 attr role listitem	tests/consumer/museum/cases/C03.json
+C03	child	list:role=listitem	馆内作者行为	操作入口共验该标本的结果。声明次数按源码统计。	examples/museum/ui/museum/C03.html:21 relationship list:role=listitem via template | examples/museum/ui/museum/C03.html:22 relationship list:role=listitem via template | examples/museum/ui/museum/C03_static.html:11 relationship list:role=listitem direct | examples/museum/ui/museum/C03_static.html:12 relationship list:role=listitem direct	tests/consumer/museum/cases/C03.json
+C03	api-type	ListView	馆内类型使用	BindStaticList 中使用 ListView。	examples/museum/MuseumList.cs:11 | examples/museum/MuseumList.cs:28	tests/consumer/museum/cases/C03_static.json
+C03	api-type	ListItem	馆内类型使用	BindStaticList 中使用 ListItem。	examples/museum/MuseumList.cs:13 | examples/museum/MuseumList.cs:27	tests/consumer/museum/cases/C03_static.json
+H01	host	Host	馆内 typed 调用	RegisterGauge 中使用 GodotStageDriver.Host。	examples/museum/MuseumComponents.cs:21 | examples/museum/MuseumCursor.cs:21	tests/consumer/museum/cases/C01_lifecycle.json
+H01	host	Backend	馆内 typed 调用	ReadResources 中使用 GodotStageDriver.Backend。	examples/museum/MuseumPerformance.cs:20 | tests/consumer/managed/PaintProbe.cs:50	tests/consumer/museum/E05Audit.cs
+H01	host	BundlesRoot	工程宿主配置	宿主解析资源根目录，默认与构建输出一起验收，未另行覆盖导出字段。	hosts/godot/dotnet/GodotStageDriver.cs:10	docs/evidence/m2-engineering/E02.json
+H01	host	DiagnosticReadouts	工程测试直接调用	_Ready 中使用 GodotStageDriver.DiagnosticReadouts。	tests/consumer/managed/DiagnosticGame.cs:15	tests/consumer/managed/DiagnosticGame.cs:15
+H01	host	_Ready	Godot 宿主生命周期	引擎进入、逐帧、输入、通知或退出时调用；宿主场景与恢复行为在工程脚本核验。	hosts/godot/dotnet/GodotStageDriver.cs:70	tests/consumer/museum/H01Audit.cs
+H01	host	_Process	Godot 宿主生命周期	引擎进入、逐帧、输入、通知或退出时调用；宿主场景与恢复行为在工程脚本核验。	hosts/godot/dotnet/GodotStageDriver.cs:147	tests/consumer/museum/H01Audit.cs
+H01	host	_Input	Godot 宿主生命周期	引擎进入、逐帧、输入、通知或退出时调用；宿主场景与恢复行为在工程脚本核验。	hosts/godot/dotnet/GodotStageDriver.cs:158	tests/consumer/museum/H01Audit.cs
+H01	host	_Notification	Godot 宿主生命周期	引擎进入、逐帧、输入、通知或退出时调用；宿主场景与恢复行为在工程脚本核验。	hosts/godot/dotnet/GodotStageDriver.cs:175	tests/consumer/museum_android.py
+H01	host	_ExitTree	Godot 宿主生命周期	引擎进入、逐帧、输入、通知或退出时调用；宿主场景与恢复行为在工程脚本核验。	hosts/godot/dotnet/GodotStageDriver.cs:254	tests/consumer/museum/H01Audit.cs
+H01	host	Instantiate	馆内 typed 调用	BindStageSpecimen 中使用 GodotStageDriver.Instantiate。	examples/museum/MuseumStages.cs:34 | examples/museum/Museum.cs:38	tests/consumer/museum/H01Audit.cs
+H01	host	StageOrder	馆内 typed 调用	BindStageSpecimen 中使用 GodotStageDriver.StageOrder。	examples/museum/MuseumStages.cs:32 | tests/consumer/managed/WorldProbe.cs:60	tests/consumer/museum/H01Audit.cs
+H01	host	AcceptsInput	馆内 typed 调用	BindStageSpecimen 中使用 GodotStageDriver.AcceptsInput。	examples/museum/MuseumStages.cs:86	tests/consumer/museum/H01Audit.cs
+H01	api-type	UIContext	馆内类型使用	BindStageSpecimen 中使用 UIContext。	examples/museum/MuseumStages.cs:54 | examples/museum/MuseumComponents.cs:21	tests/consumer/museum/H01Audit.cs
+H01	api-type	UIPackage	馆内类型使用	BindStageSpecimen 中使用 UIPackage。	examples/museum/MuseumStages.cs:56	tests/consumer/museum/H01Audit.cs
+H02	host	WorldBindingCount	馆内 typed 调用	BindDepthProjection 中使用 GodotStageDriver.WorldBindingCount。	examples/museum/MuseumDepth.cs:32 | examples/museum/MuseumProjection.cs:54	tests/consumer/museum/H02Audit.cs
+H02	host	BindNativeScene	馆内 typed 调用	BindStageSpecimen 中使用 GodotStageDriver.BindNativeScene。	examples/museum/MuseumStages.cs:39 | tests/consumer/managed/WorldProbe.cs:49	tests/consumer/museum/H01Audit.cs
+H02	host	MountInWorld	馆内 typed 调用	BindDepthProjection 中使用 GodotStageDriver.MountInWorld。	examples/museum/MuseumDepth.cs:38 | examples/museum/MuseumProjection.cs:28	tests/consumer/museum/H02Audit.cs
+H02	host	FollowWorld	馆内 typed 调用	BindDepthProjection 中使用 GodotStageDriver.FollowWorld。	examples/museum/MuseumDepth.cs:39 | examples/museum/MuseumProjection.cs:29	tests/consumer/museum/H02Audit.cs
+H03	host	ShaderBindingCount	工程测试直接调用	MeasureShader 中使用 GodotStageDriver.ShaderBindingCount。	tests/consumer/museum/MuseumShaderAudit.cs:62	tests/consumer/museum/MuseumShaderAudit.cs:62
+H03	host	BindCanvasShader	馆内 typed 调用	BindShaderSpecimen 中使用 GodotStageDriver.BindCanvasShader。	examples/museum/MuseumShader.cs:10 | tests/consumer/museum/MuseumShaderAudit.cs:70	tests/consumer/museum/cases/H03.json
+H03	api-type	GodotCanvasShader	馆内类型使用	BindShaderSpecimen 中使用 GodotCanvasShader。	examples/museum/MuseumShader.cs:10 | tests/consumer/museum/MuseumShaderAudit.cs:70	tests/consumer/museum/cases/H03.json
+H03	api-member	GodotCanvasShader.Material	馆内 typed 调用	BindShaderSpecimen 中使用 GodotCanvasShader.Material。	examples/museum/MuseumShader.cs:12	tests/consumer/museum/cases/H03.json
+H03	api-member	GodotCanvasShader.Dispose	馆内 typed 调用	BindShaderSpecimen 中使用 GodotCanvasShader.Dispose。	examples/museum/MuseumShader.cs:28	tests/consumer/museum/cases/H03.json
+E01	diagnostic	FenceUnknownTag	工程命令实测	check 退出 1 并命中 FenceUnknownTag，build 退出 1 并命中 FenceUnknownTag	tools/catalog/diagnostic_codes.py:17	docs/evidence/m2-engineering/E01-codes.json:5
+E01	diagnostic	FenceUnknownAttr	工程命令实测	check 退出 1 并命中 FenceUnknownAttr，build 退出 1 并命中 FenceUnknownAttr	tools/catalog/diagnostic_codes.py:18	docs/evidence/m2-engineering/E01-codes.json:44
+E01	diagnostic	FenceUnknownCssProp	工程命令实测	check 退出 1 并命中 FenceUnknownCssProp，build 退出 1 并命中 FenceUnknownCssProp	tools/catalog/diagnostic_codes.py:19	docs/evidence/m2-engineering/E01-codes.json:83
+E01	diagnostic	FenceBadCssValue	工程命令实测	check 退出 1 并命中 FenceBadCssValue，build 退出 1 并命中 FenceBadCssValue	tools/catalog/diagnostic_codes.py:20	docs/evidence/m2-engineering/E01-codes.json:142
+E01	diagnostic	FenceBadAttrValue	工程命令实测	check 退出 1 并命中 FenceBadAttrValue，build 退出 1 并命中 FenceBadAttrValue	tools/catalog/diagnostic_codes.py:21	docs/evidence/m2-engineering/E01-codes.json:181
+E01	diagnostic	DuplicateId	工程命令实测	check 退出 1 并命中 DuplicateId，build 退出 1 并命中 DuplicateId	tools/catalog/diagnostic_codes.py:22	docs/evidence/m2-engineering/E01-codes.json:220
+E01	diagnostic	UnclosedTag	工程命令实测	check 退出 1 并命中 UnclosedTag，build 退出 1 并命中 UnclosedTag	tools/catalog/diagnostic_codes.py:23	docs/evidence/m2-engineering/E01-codes.json:259
+E01	diagnostic	InvalidContentModel	工程命令实测	check 退出 1 并命中 InvalidContentModel，build 退出 1 并命中 InvalidContentModel	tools/catalog/diagnostic_codes.py:24	docs/evidence/m2-engineering/E01-codes.json:298
+E01	diagnostic	UnregisteredCustomElement	工程命令实测	check 退出 1 并命中 UnregisteredCustomElement，build 退出 1 并命中 UnregisteredCustomElement	tools/catalog/diagnostic_codes.py:61	docs/evidence/m2-engineering/E01-codes.json:1508
+E01	diagnostic	InvalidAriaRelation	工程命令实测	check 退出 1 并命中 InvalidAriaRelation，build 退出 1 并命中 InvalidAriaRelation	tools/catalog/diagnostic_codes.py:25	docs/evidence/m2-engineering/E01-codes.json:337
+E01	diagnostic	TokenizerError	工程命令实测	check 退出 1 并命中 TokenizerError，build 退出 1 并命中 TokenizerError	tools/catalog/diagnostic_codes.py:26	docs/evidence/m2-engineering/E01-codes.json:376
+E01	diagnostic	FenceInlineElementInBlockContext	工程命令实测	check 退出 1 并命中 FenceInlineElementInBlockContext，build 退出 1 并命中 FenceInlineElementInBlockContext	tools/catalog/diagnostic_codes.py:27	docs/evidence/m2-engineering/E01-codes.json:415
+E01	diagnostic	FenceMixedInlineBlock	工程命令实测	check 退出 1 并命中 FenceMixedInlineBlock，build 退出 1 并命中 FenceMixedInlineBlock	tools/catalog/diagnostic_codes.py:28	docs/evidence/m2-engineering/E01-codes.json:454
+E01	diagnostic	FenceSlotInInlineContext	工程命令实测	check 退出 1 并命中 FenceSlotInInlineContext，build 退出 1 并命中 FenceSlotInInlineContext	tools/catalog/diagnostic_codes.py:29	docs/evidence/m2-engineering/E01-codes.json:493
+E01	diagnostic	FenceBorderWithoutStyle	工程命令实测	check 退出 0 并命中 FenceBorderWithoutStyle，build 退出 0 并命中 FenceBorderWithoutStyle	tools/catalog/diagnostic_codes.py:30	docs/evidence/m2-engineering/E01-codes.json:532
+E01	diagnostic	FenceCustomPropCycle	工程命令实测	check 退出 0 并命中 FenceCustomPropCycle，build 退出 0 并命中 FenceCustomPropCycle	tools/catalog/diagnostic_codes.py:31	docs/evidence/m2-engineering/E01-codes.json:571
+E01	diagnostic	FenceControlWithoutCss	工程命令实测	check 退出 1 并命中 FenceControlWithoutCss，build 退出 1 并命中 FenceControlWithoutCss	tools/catalog/diagnostic_codes.py:32	docs/evidence/m2-engineering/E01-codes.json:610
+E01	diagnostic	FenceControlChildWithoutCss	工程命令实测	check 退出 1 并命中 FenceControlChildWithoutCss，build 退出 1 并命中 FenceControlChildWithoutCss	tools/catalog/diagnostic_codes.py:33	docs/evidence/m2-engineering/E01-codes.json:649
+E01	diagnostic	FenceControlStructureCss	工程命令实测	check 退出 1 并命中 FenceControlStructureCss，build 退出 1 并命中 FenceControlStructureCss	tools/catalog/diagnostic_codes.py:34	docs/evidence/m2-engineering/E01-codes.json:688
+E01	diagnostic	FenceMissingControlChild	工程命令实测	check 退出 1 并命中 FenceMissingControlChild，build 退出 1 并命中 FenceMissingControlChild	tools/catalog/diagnostic_codes.py:35	docs/evidence/m2-engineering/E01-codes.json:747
+E01	diagnostic	FenceUnknownRole	工程命令实测	check 退出 1 并命中 FenceUnknownRole，build 退出 1 并命中 FenceUnknownRole	tools/catalog/diagnostic_codes.py:36	docs/evidence/m2-engineering/E01-codes.json:786
+E01	diagnostic	FenceStylesheetNotFound	工程命令实测	check 退出 1 并命中 FenceStylesheetNotFound，build 退出 1 并命中 FenceStylesheetNotFound	tools/catalog/diagnostic_codes.py:37	docs/evidence/m2-engineering/E01-codes.json:825
+E01	diagnostic	FenceDisplayInline	工程命令实测	check 退出 0 并命中 FenceDisplayInline，build 退出 0 并命中 FenceDisplayInline	tools/catalog/diagnostic_codes.py:38	docs/evidence/m2-engineering/E01-codes.json:864
+E01	diagnostic	FenceLayoutTransitionEndpoint	工程命令实测	check 退出 1 并命中 FenceLayoutTransitionEndpoint，build 退出 1 并命中 FenceLayoutTransitionEndpoint	tools/catalog/diagnostic_codes.py:39	docs/evidence/m2-engineering/E01-codes.json:903
+E01	diagnostic	FenceTransitionUnsupportedProp	工程命令实测	check 退出 1 并命中 FenceTransitionUnsupportedProp，build 退出 1 并命中 FenceTransitionUnsupportedProp	tools/catalog/diagnostic_codes.py:40	docs/evidence/m2-engineering/E01-codes.json:942
+E01	diagnostic	FenceInlineSizing	工程命令实测	check 退出 0 并命中 FenceInlineSizing，build 退出 0 并命中 FenceInlineSizing	tools/catalog/diagnostic_codes.py:41	docs/evidence/m2-engineering/E01-codes.json:981
+E01	diagnostic	FencePageRuleProjectedOnly	工程命令实测	check 退出 0 并命中 FencePageRuleProjectedOnly，build 退出 0 并命中 FencePageRuleProjectedOnly	tools/catalog/diagnostic_codes.py:62	docs/evidence/m2-engineering/E01-codes.json:1548
+E01	diagnostic	FenceSliderThumbPositioned	工程命令实测	check 退出 0 并命中 FenceSliderThumbPositioned，build 退出 0 并命中 FenceSliderThumbPositioned	tools/catalog/diagnostic_codes.py:42	docs/evidence/m2-engineering/E01-codes.json:1020
+E01	diagnostic	FenceComponentRuleOutOfScope	工程命令实测	check 退出 0 并命中 FenceComponentRuleOutOfScope，build 退出 0 并命中 FenceComponentRuleOutOfScope	tools/catalog/diagnostic_codes.py:63	docs/evidence/m2-engineering/E01-codes.json:1588
+E01	diagnostic	FenceTabpanelHiddenByAuthor	工程命令实测	check 退出 1 并命中 FenceTabpanelHiddenByAuthor，build 退出 1 并命中 FenceTabpanelHiddenByAuthor	tools/catalog/diagnostic_codes.py:43	docs/evidence/m2-engineering/E01-codes.json:1059
+E01	diagnostic	FenceLinkHrefRequired	工程命令实测	check 退出 1 并命中 FenceLinkHrefRequired，build 退出 1 并命中 FenceLinkHrefRequired	tools/catalog/diagnostic_codes.py:44	docs/evidence/m2-engineering/E01-codes.json:1098
+E01	diagnostic	FenceLinkOutsideRich	工程命令实测	check 退出 1 并命中 FenceLinkOutsideRich，build 退出 1 并命中 FenceLinkOutsideRich	tools/catalog/diagnostic_codes.py:45	docs/evidence/m2-engineering/E01-codes.json:1137
+E01	diagnostic	FenceLinkInvalidChild	工程命令实测	check 退出 1 并命中 FenceLinkInvalidChild，build 退出 1 并命中 FenceLinkInvalidChild	tools/catalog/diagnostic_codes.py:47	docs/evidence/m2-engineering/E01-codes.json:1215
+E01	diagnostic	FenceZIndexOnStatic	工程命令实测	check 退出 1 并命中 FenceZIndexOnStatic，build 退出 1 并命中 FenceZIndexOnStatic	tools/catalog/diagnostic_codes.py:48	docs/evidence/m2-engineering/E01-codes.json:1254
+E01	diagnostic	FenceMixedPaintOrder	工程命令实测	check 退出 0 并命中 FenceMixedPaintOrder，build 退出 0 并命中 FenceMixedPaintOrder	tools/catalog/diagnostic_codes.py:49	docs/evidence/m2-engineering/E01-codes.json:1293
+E01	diagnostic	FenceClipPathScrollCombo	工程命令实测	check 退出 1 并命中 FenceClipPathScrollCombo，build 退出 1 并命中 FenceClipPathScrollCombo	tools/catalog/diagnostic_codes.py:50	docs/evidence/m2-engineering/E01-codes.json:1332
+E01	diagnostic	FenceClipChainTooDeep	工程命令实测	check 退出 1 并命中 FenceClipChainTooDeep，build 退出 1 并命中 FenceClipChainTooDeep	tools/catalog/diagnostic_codes.py:51	docs/evidence/m2-engineering/E01-codes.json:1371
+E01	diagnostic	FenceSnapNoEffect	工程命令实测	check 退出 0 并命中 FenceSnapNoEffect，build 退出 0 并命中 FenceSnapNoEffect	tools/catalog/diagnostic_codes.py:52	docs/evidence/m2-engineering/E01-codes.json:1430
+E02	host	ReadTextFile	工程测试直接调用	_Ready 中使用 GodotStageDriver.ReadTextFile。	tests/consumer/managed/ExportProbe.cs:52	tests/consumer/managed/ExportProbe.cs:52
+E02	host	ReadBytesFile	馆内 typed 调用	BindDeviceSpecimen 中使用 GodotStageDriver.ReadBytesFile。	examples/museum/MuseumDevice.cs:25 | examples/museum/MuseumStages.cs:67	tests/consumer/museum/E04Audit.cs
+E01	pack-diagnostic	DuplicateComponentName	工程命令实测	check 退出 1 并命中 DuplicateComponentName，build 退出 1 并命中 DuplicateComponentName	tools/catalog/diagnostic_codes.py:66	docs/evidence/m2-engineering/E01-codes.json:1708
+E01	pack-diagnostic	ComponentNameRequiresHyphen	工程命令实测	check 退出 1 并命中 ComponentNameRequiresHyphen，build 退出 1 并命中 ComponentNameRequiresHyphen	tools/catalog/diagnostic_codes.py:64	docs/evidence/m2-engineering/E01-codes.json:1628
+E01	pack-diagnostic	ComponentMultipleRoots	工程命令实测	check 退出 1 并命中 ComponentMultipleRoots，build 退出 1 并命中 ComponentMultipleRoots	tools/catalog/diagnostic_codes.py:65	docs/evidence/m2-engineering/E01-codes.json:1668
+E01	pack-diagnostic	ComponentKeyframesNameCollision	工程命令实测	check 退出 0 并命中 ComponentKeyframesNameCollision，build 退出 0 并命中 ComponentKeyframesNameCollision	tools/catalog/diagnostic_codes.py:67	docs/evidence/m2-engineering/E01-codes.json:1760
+E01	pack-diagnostic	FontFileMissing	工程命令实测	check 退出 1 并命中 FontFileMissing，build 退出 1 并命中 FontFileMissing	tools/catalog/diagnostic_codes.py:78	docs/evidence/m2-engineering/E01-codes.json:1955
+E01	pack-diagnostic	SpriteMissingFromAtlas	工程命令实测	check 退出 1 并命中 SpriteMissingFromAtlas，build 退出 1 并命中 SpriteMissingFromAtlas	tools/catalog/diagnostic_codes.py:80	docs/evidence/m2-engineering/E01-codes.json:2053
+E01	pack-diagnostic	SpriteAtlasConflict	工程命令实测	check 退出 1 并命中 SpriteAtlasConflict，build 退出 1 并命中 SpriteAtlasConflict	tools/catalog/diagnostic_codes.py:77	docs/evidence/m2-engineering/E01-codes.json:1893
+E01	pack-diagnostic	AtlasImageOverflow	工程命令实测	check 退出 1 并命中 AtlasImageOverflow，build 退出 1 并命中 AtlasImageOverflow	tools/catalog/diagnostic_codes.py:76	docs/evidence/m2-engineering/E01-codes.json:1840
+E01	pack-diagnostic	PackError	工程命令实测	check 退出 1 并命中 PackError，build 退出 1 并命中 PackError	tools/catalog/diagnostic_codes.py:68	docs/evidence/m2-engineering/E01-codes.json:1800
+E01	pack-diagnostic	ConfigInvalid	工程命令实测	check 退出 1 并命中 ConfigInvalid，build 退出 1 并命中 ConfigInvalid	tools/catalog/diagnostic_codes.py:79	docs/evidence/m2-engineering/E01-codes.json:2002
+E01	pack-diagnostic	PreviewDataFillWithoutSim	工程命令实测	check 退出 0 并命中 PreviewDataFillWithoutSim，build 退出 0 并命中 PreviewDataFillWithoutSim	tools/catalog/diagnostic_codes.py:53	docs/evidence/m2-engineering/E01-codes.json:1469
+E02	cli	atlas	工程命令实测	yio atlas --help 退出 0。	crates/cli/src/main.rs:250	支持 list、set、remove
+E02	cli	atlas/list	工程命令实测	yio atlas list 退出 0。	crates/cli/src/resources.rs:44	"{""atlases"":[{""dirs"":[""icons""],""max_size"":64,""name"":""icons"",""padding"":4,""standalone"":false}]}"
+E02	cli	atlas/set	工程命令实测	yio atlas set icons --dir icons --size 64 退出 0。	crates/cli/src/resources.rs:45	"{""atlases"":[{""dirs"":[""icons""],""max_size"":64,""name"":""icons"",""padding"":4,""standalone"":false}]}"
+E02	cli	atlas/remove	工程命令实测	yio atlas remove icons 退出 0。	crates/cli/src/resources.rs:62	"{""atlases"":[]}"
+E02	cli	font	工程命令实测	yio font --help 退出 0。	crates/cli/src/main.rs:251	支持 list、set、remove
+E02	cli	font/list	工程命令实测	yio font list 退出 0。	crates/cli/src/resources.rs:75	"{""fonts"":[{""default"":true,""fallback"":false,""family"":""UI"",""file"":""face.ttf""}]}"
+E02	cli	font/set	工程命令实测	yio font set UI face.ttf --default 退出 0。	crates/cli/src/resources.rs:76	"{""fonts"":[{""default"":true,""fallback"":false,""family"":""UI"",""file"":""face.ttf""}]}"
+E02	cli	font/remove	工程命令实测	yio font remove UI 退出 0。	crates/cli/src/resources.rs:100	"{""fonts"":[]}"
+E03	cli	help	工程命令实测	yio help 退出 0。	crates/cli/src/main.rs:185	输出游戏工作区使用说明
+E03	cli	verify	工程命令实测	工程脚本对 Godot 执行 verify，导出的 JSON 记录 buy 的点击、几何及截屏结果。	tests/consumer/diagnostics.ps1:8	docs/evidence/inspection/godot.json
+E03	cli	version	工程命令实测	yio version 退出 0。	crates/cli/src/main.rs:188	"{""cli"":""0.2.0"",""host"":""0.2.0"",""message"":""yio 0.2.0"",""page_format"":1}"
+E03	cli	init	工程命令实测	yio init 退出 0。	crates/cli/src/main.rs:198	返回 path, version, workspace
+E03	cli	package	工程命令实测	yio package --help 退出 0。	crates/cli/src/main.rs:272	支持 set、remove
+E03	cli	package/set	工程命令实测	yio package set proof --dir probe 退出 0。	crates/cli/src/main.rs:275	"{""updated"":true}"
+E03	cli	package/remove	工程命令实测	yio package remove proof 退出 0。	crates/cli/src/main.rs:306	"{""updated"":true}"
+E03	cli	scaffold	工程命令实测	yio scaffold 退出 0。	crates/cli/src/main.rs:253	返回 path
+E03	cli	upgrade	工程命令实测	yio upgrade 退出 0。	crates/cli/src/main.rs:243	返回 path, version
+E03	cli	new	工程命令实测	yio new probe 退出 0。	crates/cli/src/main.rs:319	返回 name, path
+E03	cli	list	工程命令实测	yio list 退出 0。	crates/cli/src/main.rs:257	包 main, probe
+E03	cli	show	工程命令实测	yio show probe 退出 0。	crates/cli/src/main.rs:267	probe 的 main 页面位于 probe/main.html
+E03	cli	design	工程命令实测	yio design 960 640 letterbox 退出 0。	crates/cli/src/main.rs:341	"{""design"":{""h"":640.0,""w"":960.0},""match_mode"":""letterbox""}"
+E03	cli	check	工程命令实测	yio check 退出 0。	crates/cli/src/main.rs:215	包 main, probe，诊断 0 条
+E03	cli	build	工程命令实测	yio build 退出 0。	crates/cli/src/main.rs:216	包 main, probe，诊断 0 条
+E03	cli	preview	工程命令实测	yio preview main/main 退出 0。	crates/cli/src/main.rs:217	预览 main/main，诊断 0 条
+A01	api-member	Node.Transform	馆内 typed 调用	BindCursor 中使用 Node.Transform。	examples/museum/MuseumCursor.cs:30 | examples/museum/MuseumDrags.cs:16	tests/consumer/museum/cases/I01_cursor.json
+A01	api-member	NodeTransform.Origin	等价变换	比较旋转、缩放、原点及命中几何，未单独读写此 C# 属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:734	tests/consumer/museum/cases.json:299
+A01	api-member	NodeTransform.Position	馆内 typed 调用	BindCursor 中使用 NodeTransform.Position。	examples/museum/MuseumCursor.cs:30 | examples/museum/MuseumDrags.cs:16	tests/consumer/museum/cases/I01_cursor.json
+A01	api-member	NodeTransform.Rotation	等价变换	比较旋转、缩放、原点及命中几何，未单独读写此 C# 属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:732	tests/consumer/museum/cases.json:299
+A01	api-member	NodeTransform.Scale	等价变换	比较旋转、缩放、原点及命中几何，未单独读写此 C# 属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:730	tests/consumer/museum/cases.json:299
+A02	api-member	Node.Tween	馆内 typed 调用	BindTweenChannels 中使用 Node.Tween。	examples/museum/MuseumAnimation.cs:11 | examples/museum/MuseumHeightTween.cs:14	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.Delay	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3370	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.Duration	馆内 typed 调用	BindTweenChannels 中使用 TweenBuilder.Duration。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumHeightTween.cs:15	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.Ease	馆内 typed 调用	BindTweenChannels 中使用 TweenBuilder.Ease。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumHeightTween.cs:15	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.EaseBezier	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3383	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.From	馆内 typed 调用	BindDepthProjection 中使用 TweenBuilder.From。	examples/museum/MuseumDepth.cs:68 | tests/consumer/managed/AnimationProbe.cs:17	tests/consumer/museum/H02Audit.cs
+A02	api-member	TweenBuilder.FromPct	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3345	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.FromPx	馆内 typed 调用	BindTweenChannels 中使用 TweenBuilder.FromPx。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumHeightTween.cs:14	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.FromShadow	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3351	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.FromVw	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3347	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.OnComplete	馆内 typed 调用	BindTweenChannels 中使用 TweenBuilder.OnComplete。	examples/museum/MuseumAnimation.cs:13 | examples/museum/MuseumHeightTween.cs:15	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.Repeat	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3397	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.Start	馆内 typed 调用	BindTweenChannels 中使用 TweenBuilder.Start。	examples/museum/MuseumAnimation.cs:16 | examples/museum/MuseumHeightTween.cs:18	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.Tag	工程测试直接调用	VerifyIndependentTweenCallbacks 中使用 TweenBuilder.Tag。	tests/consumer/managed/AnimationProbe.cs:18	tests/consumer/managed/AnimationProbe.cs:18
+A02	api-member	TweenBuilder.To	馆内 typed 调用	BindDepthProjection 中使用 TweenBuilder.To。	examples/museum/MuseumDepth.cs:68 | tests/consumer/managed/AnimationProbe.cs:17	tests/consumer/museum/H02Audit.cs
+A02	api-member	TweenBuilder.ToPct	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3346	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.ToPx	馆内 typed 调用	BindTweenChannels 中使用 TweenBuilder.ToPx。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumHeightTween.cs:14	tests/consumer/museum/cases/A02_channels.json
+A02	api-member	TweenBuilder.ToShadow	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3358	tests/consumer/museum/cases.json:308
+A02	api-member	TweenBuilder.ToVw	同组实现	通道起终值、打断和一次完成有直接操作。这个单位、缓动或重复形式未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:3348	tests/consumer/museum/cases.json:308
+A03	api-member	AnimationHandle.IsPlaying	工程测试直接调用	_Ready 中使用 AnimationHandle.IsPlaying。	tests/consumer/managed/AnimationProbe.cs:59	tests/consumer/managed/AnimationProbe.cs:59
+A03	api-member	AnimationHandle.Name	等价操作 / 未独立调用	按名称播放并通过句柄控制，未另行回读 Name。	bindings/dotnet/core/Public/Yio.Nodes.cs:2932	tests/consumer/museum/cases/A03_playback.json
+A03	api-member	AnimationHandle.OnEnd	馆内 typed 调用	BindAnimationSpecimen 中使用 AnimationHandle.OnEnd。	examples/museum/MuseumAnimation.cs:39 | examples/museum/MuseumAnimation.cs:52	tests/consumer/museum/cases.json:315
+A03	api-member	AnimationHandle.OnHook	馆内 typed 调用	BindAnimationSpecimen 中使用 AnimationHandle.OnHook。	examples/museum/MuseumAnimation.cs:39	tests/consumer/museum/cases.json:315
+A03	api-member	AnimationHandle.OnKey	馆内 typed 调用	BindAnimationSpecimen 中使用 AnimationHandle.OnKey。	examples/museum/MuseumAnimation.cs:38 | tests/consumer/managed/AnimationProbe.cs:55	tests/consumer/museum/cases.json:315
+A03	api-member	AnimationHandle.OnStart	馆内 typed 调用	BindAnimationSpecimen 中使用 AnimationHandle.OnStart。	examples/museum/MuseumAnimation.cs:38 | tests/consumer/managed/AnimationProbe.cs:55	tests/consumer/museum/cases.json:315
+A03	api-member	AnimationHandle.Pause	馆内 typed 调用	BindPlayback 中使用 AnimationHandle.Pause。	examples/museum/MuseumAnimation.cs:57 | tests/consumer/managed/AnimationProbe.cs:56	tests/consumer/museum/cases/A03_playback.json
+A03	api-member	AnimationHandle.Resume	馆内 typed 调用	BindPlayback 中使用 AnimationHandle.Resume。	examples/museum/MuseumAnimation.cs:68 | tests/consumer/managed/AnimationProbe.cs:58	tests/consumer/museum/cases/A03_playback.json
+A03	api-member	AnimationHandle.Stop	馆内 typed 调用	BindPlayback 中使用 AnimationHandle.Stop。	examples/museum/MuseumAnimation.cs:51 | tests/consumer/managed/AnimationProbe.cs:61	tests/consumer/museum/cases/A03_playback.json
+A03	api-member	AnimationHandle.Time	馆内 typed 调用	BindPlayback 中使用 AnimationHandle.Time。	examples/museum/MuseumAnimation.cs:63 | tests/consumer/managed/AnimationProbe.cs:56	tests/consumer/museum/cases/A03_playback.json
+A03	api-member	Container.RestartAnimations	馆内 typed 调用	BindAnimationSpecimen 中使用 Container.RestartAnimations。	examples/museum/MuseumAnimation.cs:41	tests/consumer/museum/cases.json:315
+A03	api-member	Node.Play	馆内 typed 调用	BindAnimationSpecimen 中使用 Node.Play。	examples/museum/MuseumAnimation.cs:38 | examples/museum/MuseumAnimation.cs:52	tests/consumer/museum/cases.json:315
+A04	api-member	NodeStyle.Opacity	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:642	tests/consumer/museum/cases/A04.json
+C01	api-member	Container.GetTemplate	馆内 typed 调用	BindListComponents 中使用 Container.GetTemplate。	examples/museum/MuseumComponents.cs:31 | examples/museum/MuseumClones.cs:37	tests/consumer/museum/cases/C01_list.json
+C01	api-member	CustomElement.Tag	等价操作 / 未独立调用	按标签注册并实例化自定义组件，未另行读取对象的 Tag 字符串。	bindings/dotnet/core/Public/Yio.Nodes.cs:2209	tests/consumer/museum/cases/C01_lifecycle.json
+C01	api-member	UIContext.RegisterComponent	馆内 typed 调用	RegisterGauge 中使用 UIContext.RegisterComponent。	examples/museum/MuseumComponents.cs:21 | tests/consumer/managed/ComponentProbe.cs:28	tests/consumer/museum/cases/C01_lifecycle.json
+C01	api-member	UIPackage.GetTemplate	馆内 typed 调用	BindStageSpecimen 中使用 UIPackage.GetTemplate。	examples/museum/MuseumStages.cs:68	tests/consumer/museum/H01Audit.cs
+C01	api-member	UITemplate.Instantiate	馆内 typed 调用	BindClones 中使用 UITemplate.Instantiate。	examples/museum/MuseumClones.cs:47 | examples/museum/MuseumDepth.cs:65	tests/consumer/museum/cases.json:35
+C01	api-member	UITemplate.Name	等价操作 / 未独立调用	模板按声明名取得并重复实例化，未单独回读 Name。	bindings/dotnet/core/Public/Yio.Nodes.cs:3217	tests/consumer/museum/cases.json:35
+C02	api-member	Container.AddChild	馆内 typed 调用	BindClones 中使用 Container.AddChild。	examples/museum/MuseumClones.cs:54 | examples/museum/MuseumDepth.cs:65	tests/consumer/museum/cases.json:35
+C02	api-member	Container.ChildCount	馆内 typed 调用	BindRowOrder 中使用 Container.ChildCount。	examples/museum/MuseumClones.cs:17 | tests/consumer/managed/ComponentProbe.cs:61	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Container.Children	馆内 typed 调用	BindRowOrder 中使用 Container.Children。	examples/museum/MuseumClones.cs:14 | examples/museum/Museum.cs:139	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Container.GetChildAt	馆内 typed 调用	BindRowOrder 中使用 Container.GetChildAt。	examples/museum/MuseumClones.cs:17 | tests/consumer/managed/GameProbe.cs:35	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Container.GetChildIndex	等价容器操作	C02_order 核对调序后的子序列；本成员未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1005	tests/consumer/museum/cases.json:35
+C02	api-member	Container.InsertChild	馆内 typed 调用	BindRowOrder 中使用 Container.InsertChild。	examples/museum/MuseumClones.cs:26 | tests/consumer/managed/GameProbe.cs:33	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Container.RemoveChild	馆内 typed 调用	BindRowOrder 中使用 Container.RemoveChild。	examples/museum/MuseumClones.cs:25 | tests/consumer/managed/GameProbe.cs:36	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Container.SetChildIndex	馆内 typed 调用	BindRowOrder 中使用 Container.SetChildIndex。	examples/museum/MuseumClones.cs:17 | tests/consumer/managed/GameProbe.cs:34	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Container.SwapChildren	等价容器操作	C02_order 核对调序后的子序列；本成员未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1033	tests/consumer/museum/cases.json:35
+C02	api-member	Container.SwapChildrenAt	馆内 typed 调用	BindRowOrder 中使用 Container.SwapChildrenAt。	examples/museum/MuseumClones.cs:21	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Node.Context	馆内 typed 调用	BindSchedule 中使用 Node.Context。	examples/museum/MuseumSchedule.cs:9 | examples/museum/MuseumComponents.cs:73	tests/consumer/museum/cases/C02_clock.json
+C02	api-member	Node.Dispose	馆内 typed 调用	BindRowOrder 中使用 Node.Dispose。	examples/museum/MuseumClones.cs:29 | examples/museum/MuseumClones.cs:59	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Node.Get	馆内 typed 调用	BindRowOrder 中使用 Node.Get。	examples/museum/MuseumClones.cs:9 | examples/museum/MuseumClones.cs:36	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Node.IsDisposed	馆内 typed 调用	BindSchedule 中使用 Node.IsDisposed。	examples/museum/MuseumSchedule.cs:43 | examples/museum/MuseumComponents.cs:40	tests/consumer/museum/cases/C02_clock.json
+C02	api-member	Node.On	馆内 typed 调用	BindAnimationSpecimen 中使用 Node.On。	examples/museum/MuseumAnimation.cs:28 | examples/museum/MuseumDialogs.cs:13	tests/consumer/museum/cases.json:315
+C02	api-member	Node.OnUpdate	馆内 typed 调用	BindSchedule 中使用 Node.OnUpdate。	examples/museum/MuseumSchedule.cs:22 | examples/museum/MuseumComponents.cs:15	tests/consumer/museum/cases/C02_clock.json
+C02	api-member	Node.Query	馆内 typed 调用	BindClones 中使用 Node.Query。	examples/museum/MuseumClones.cs:42 | examples/museum/MuseumCatalog.cs:12	tests/consumer/museum/cases.json:35
+C02	api-member	Node.RemoveFromParent	同组实现	显式 RemoveChild 与调序后的序列可见，未独立调用子项 RemoveFromParent。	bindings/dotnet/core/Public/Yio.Nodes.cs:142	tests/consumer/museum/cases/C02_order.json
+C02	api-member	Node.TryGet	同组实现	节点查询使用 Get、Query，未单独对 TryGet 的失败返回值作断言。	bindings/dotnet/core/Public/Yio.Nodes.cs:170	tests/consumer/museum/cases.json:198
+C02	api-member	UIContext.CallAfterLayout	馆内 typed 调用	BindSchedule 中使用 UIContext.CallAfterLayout。	examples/museum/MuseumSchedule.cs:57 | examples/museum/MuseumMeters.cs:115	tests/consumer/museum/cases/C02_clock.json
+C02	api-member	UIContext.CallLater	馆内 typed 调用	BindSchedule 中使用 UIContext.CallLater。	examples/museum/MuseumSchedule.cs:45 | examples/museum/MuseumDepth.cs:70	tests/consumer/museum/cases/C02_clock.json
+C02	api-member	UIContext.CallNextFrame	馆内 typed 调用	BindSchedule 中使用 UIContext.CallNextFrame。	examples/museum/MuseumSchedule.cs:51	tests/consumer/museum/cases/C02_clock.json
+C02	api-member	UIContext.Create	工程测试直接调用	_Ready 中使用 UIContext.Create。	tests/consumer/managed/ComponentProbe.cs:48 | tests/consumer/managed/GameProbe.cs:30	tests/consumer/managed/ComponentProbe.cs:48
+C02	api-member	UIContext.PumpRemovedNodes	工程与同组实现	回收与断开生命周期可见，清理步由宿主驱动。	bindings/dotnet/core/Public/Yio.Nodes.cs:3546	tests/consumer/museum/cases/C01_lifecycle.json
+C03	api-member	ListItem.Index	馆内 typed 调用	BindListSpecimen 中使用 ListItem.Index。	examples/museum/MuseumList.cs:52 | tests/consumer/managed/ListProbe.cs:128	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.BindItem	馆内 typed 调用	BindListSpecimen 中使用 ListView.BindItem。	examples/museum/MuseumList.cs:46 | examples/museum/MuseumComponents.cs:32	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.ChildCount	同组实现	C03 验证虚拟行与模板；本成员在验收中未单独查询。	bindings/dotnet/core/Public/Yio.Nodes.cs:2788	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.Children	同组实现	C03 验证虚拟行与模板；本成员在验收中未单独查询。	bindings/dotnet/core/Public/Yio.Nodes.cs:2785	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.ItemCount	馆内 typed 调用	BindListSpecimen 中使用 ListView.ItemCount。	examples/museum/MuseumList.cs:70 | examples/museum/MuseumComponents.cs:38	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.ItemExitClass	馆内 typed 调用	BindListSpecimen 中使用 ListView.ItemExitClass。	examples/museum/MuseumList.cs:45 | tests/consumer/managed/ListProbe.cs:122	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.ItemTemplate	馆内 typed 调用	BindListComponents 中使用 ListView.ItemTemplate。	examples/museum/MuseumComponents.cs:31	tests/consumer/museum/cases/C01_list.json
+C03	api-member	ListView.NotifyInserted	馆内 typed 调用	BindListSpecimen 中使用 ListView.NotifyInserted。	examples/museum/MuseumList.cs:76 | tests/consumer/managed/ListProbe.cs:142	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.NotifyMoved	馆内 typed 调用	BindListSpecimen 中使用 ListView.NotifyMoved。	examples/museum/MuseumList.cs:100 | tests/consumer/managed/ListProbe.cs:143	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.NotifyRemoved	馆内 typed 调用	BindListSpecimen 中使用 ListView.NotifyRemoved。	examples/museum/MuseumList.cs:91 | tests/consumer/managed/ListProbe.cs:146	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.RefreshItem	馆内 typed 调用	BindListSpecimen 中使用 ListView.RefreshItem。	examples/museum/MuseumList.cs:57 | tests/consumer/managed/ListProbe.cs:144	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.RefreshItems	馆内 typed 调用	BindListSpecimen 中使用 ListView.RefreshItems。	examples/museum/MuseumList.cs:107 | tests/consumer/managed/ListProbe.cs:165	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.ScrollToItem	馆内 typed 调用	BindListSpecimen 中使用 ListView.ScrollToItem。	examples/museum/MuseumList.cs:72 | examples/museum/MuseumPerformance.cs:50	tests/consumer/museum/cases/C03.json
+C03	api-member	ListView.TemplateSelector	馆内 typed 调用	BindListSpecimen 中使用 ListView.TemplateSelector。	examples/museum/MuseumList.cs:44 | tests/consumer/managed/ListProbe.cs:35	tests/consumer/museum/cases/C03.json
+H01	api-member	UIContext.LoadPackage	馆内 typed 调用	BindStageSpecimen 中使用 UIContext.LoadPackage。	examples/museum/MuseumStages.cs:67 | tests/consumer/managed/GameProbe.cs:129	tests/consumer/museum/H01Audit.cs
+H01	api-member	UIContext.Root	工程与同组实现	通过实例化结果访问根节点，未独立回读 Context.Root。	bindings/dotnet/core/Public/Yio.Nodes.cs:3755	tests/consumer/museum/H01Audit.cs
+H01	api-member	UIContext.UnloadPackage	馆内 typed 调用	BindStageSpecimen 中使用 UIContext.UnloadPackage。	examples/museum/MuseumStages.cs:73	tests/consumer/museum/H01Audit.cs
+H01	api-member	UIPackage.Instantiate	等价操作 / 未独立调用	对应功能在标本操作中覆盖；此类型或 API 名称未另设调用断言。	bindings/dotnet/core/Public/Yio.Nodes.cs:3970	tests/consumer/museum/H01Audit.cs
+H01	api-member	UIPackage.Name	馆内 typed 调用	BindStageSpecimen 中使用 UIPackage.Name。	examples/museum/MuseumStages.cs:71	tests/consumer/museum/H01Audit.cs
+I01	api-member	Button.Clicked	馆内 typed 调用	BindAdaptation 中使用 Button.Clicked。	examples/museum/MuseumAdaptation.cs:12 | examples/museum/MuseumAnimation.cs:17	tests/consumer/museum/cases/L04.json
+I01	api-member	Button.Disabled	工程测试直接调用	_Ready 中使用 Button.Disabled。	tests/consumer/managed/ControlsProbe.cs:38 | tests/consumer/managed/GameProbe.cs:86	tests/consumer/managed/ControlsProbe.cs:38
+I01	api-member	Node.Blur	同组实现	真实切焦触发 BlurEvent，未单独调用程序 Blur()。	bindings/dotnet/core/Public/Yio.Nodes.cs:269	tests/consumer/museum/cases/I06_drag.json
+I01	api-member	Node.Focus	馆内 typed 调用	BindTextEditing 中使用 Node.Focus。	examples/museum/MuseumTextEditing.cs:30 | tests/consumer/managed/InputProbe.cs:121	tests/consumer/museum/cases/I02_edit.json
+I01	api-member	Node.Focusable	同组实现	tabindex 及程序聚焦检验焦点，未单独切换 Focusable 属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:116	tests/consumer/museum/cases.json:103
+I01	api-member	Node.Touchable	同组实现	点击穿透和禁用检验命中；本 API 设置器未单测。	bindings/dotnet/core/Public/Yio.Nodes.cs:110	tests/consumer/museum/cases.json:103
+I01	api-member	UIContext.FocusedNode	工程测试直接调用	_Ready 中使用 UIContext.FocusedNode。	tests/consumer/managed/InputProbe.cs:122 | tests/consumer/museum/MuseumCases.cs:105	tests/consumer/managed/InputProbe.cs:122
+I01	api-member	UIContext.IsPointerOnUI	工程与同组实现	标本显示穿透和命中结果，未在游戏驱动上读此布尔值。	bindings/dotnet/core/Public/Yio.Nodes.cs:3945	tests/consumer/museum/cases.json:103
+I01	api-member	UIContext.Pick	工程与同组实现	标本通过实际指针路由观察命中，未单独调用 Pick。	bindings/dotnet/core/Public/Yio.Nodes.cs:3913	tests/consumer/museum/cases.json:103
+I02	api-member	TextArea.Disabled	等价输入属性	多行的只读、禁用、长度和占位均由作者 HTML 驱动，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2007	tests/consumer/museum_input.py
+I02	api-member	TextArea.MaxLength	等价输入属性	多行的只读、禁用、长度和占位均由作者 HTML 驱动，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2009	tests/consumer/museum_input.py
+I02	api-member	TextArea.Placeholder	等价输入属性	多行的只读、禁用、长度和占位均由作者 HTML 驱动，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1992	tests/consumer/museum_input.py
+I02	api-member	TextArea.ReadOnly	等价输入属性	多行的只读、禁用、长度和占位均由作者 HTML 驱动，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2002	tests/consumer/museum_input.py
+I02	api-member	TextArea.Selection	工程测试直接调用	_Ready 中使用 TextArea.Selection。	tests/consumer/managed/InputProbe.cs:144 | tests/consumer/museum/MuseumInputAudit.cs:48	tests/consumer/managed/InputProbe.cs:144
+I02	api-member	TextArea.Value	馆内 typed 调用	BindTextEditing 中使用 TextArea.Value。	examples/museum/MuseumTextEditing.cs:22 | examples/museum/Museum.cs:110	tests/consumer/museum/cases/I02_edit.json
+I02	api-member	TextArea.ValueChanged	馆内 typed 调用	BindTextEditing 中使用 TextArea.ValueChanged。	examples/museum/MuseumTextEditing.cs:21 | tests/consumer/managed/InputProbe.cs:124	tests/consumer/museum/cases/I02_edit.json
+I02	api-member	TextField.Disabled	等价输入属性	原生单行输入的 HTML 属性和编辑结果有对照，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1546	tests/consumer/museum_input.py
+I02	api-member	TextField.MaxLength	等价输入属性	原生单行输入的 HTML 属性和编辑结果有对照，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1548	tests/consumer/museum_input.py
+I02	api-member	TextField.Placeholder	等价输入属性	原生单行输入的 HTML 属性和编辑结果有对照，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1529	tests/consumer/museum_input.py
+I02	api-member	TextField.ReadOnly	等价输入属性	原生单行输入的 HTML 属性和编辑结果有对照，本行 C# 访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:1541	tests/consumer/museum_input.py
+I02	api-member	TextField.Selection	馆内 typed 调用	BindTextEditing 中使用 TextField.Selection。	examples/museum/MuseumTextEditing.cs:32 | tests/consumer/managed/InputProbe.cs:126	tests/consumer/museum/cases/I02_edit.json
+I02	api-member	TextField.Submitted	馆内 typed 调用	BindTextEditing 中使用 TextField.Submitted。	examples/museum/MuseumTextEditing.cs:16	tests/consumer/museum/cases/I02_edit.json
+I02	api-member	TextField.Value	馆内 typed 调用	BindTextEditing 中使用 TextField.Value。	examples/museum/MuseumTextEditing.cs:14 | examples/museum/MuseumCatalog.cs:21	tests/consumer/museum/cases/I02_edit.json
+I02	api-member	TextField.ValueChanged	馆内 typed 调用	BindTextEditing 中使用 TextField.ValueChanged。	examples/museum/MuseumTextEditing.cs:15 | examples/museum/MuseumCatalog.cs:40	tests/consumer/museum/cases/I02_edit.json
+I03	api-member	NumberField.Disabled	等价数值属性	步长、上下界与只读行为通过标记和真实键盘观测，未单独读写该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1631	tests/consumer/museum/cases/I03.json
+I03	api-member	NumberField.Max	等价数值属性	步长、上下界与只读行为通过标记和真实键盘观测，未单独读写该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1624	tests/consumer/museum/cases/I03.json
+I03	api-member	NumberField.Min	等价数值属性	步长、上下界与只读行为通过标记和真实键盘观测，未单独读写该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1623	tests/consumer/museum/cases/I03.json
+I03	api-member	NumberField.ReadOnly	等价数值属性	步长、上下界与只读行为通过标记和真实键盘观测，未单独读写该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1626	tests/consumer/museum/cases/I03.json
+I03	api-member	NumberField.Step	等价数值属性	步长、上下界与只读行为通过标记和真实键盘观测，未单独读写该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1625	tests/consumer/museum/cases/I03.json
+I03	api-member	NumberField.Value	工程测试直接调用	_Ready 中使用 NumberField.Value。	tests/consumer/managed/ControlsProbe.cs:46	tests/consumer/managed/ControlsProbe.cs:46
+I03	api-member	NumberField.ValueChanged	馆内 typed 调用	BindNumericSpecimen 中使用 NumberField.ValueChanged。	examples/museum/MuseumNumbers.cs:55	tests/consumer/museum/cases/I03.json
+I03	api-member	ProgressBar.AnimateValue	馆内 typed 调用	BindMeterMotion 中使用 ProgressBar.AnimateValue。	examples/museum/MuseumNumbers.cs:13	tests/consumer/museum/cases/I03_motion.json
+I03	api-member	ProgressBar.IsIndeterminate	馆内 typed 调用	BindNumericSpecimen 中使用 ProgressBar.IsIndeterminate。	examples/museum/MuseumNumbers.cs:48	tests/consumer/museum/cases/I03.json
+I03	api-member	ProgressBar.Max	等价数值属性	进度边界与宽度由作者属性和动作验证；此访问器未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2543	tests/consumer/museum/cases/I03.json
+I03	api-member	ProgressBar.Min	馆内 typed 调用	BindMeterMotion 中使用 ProgressBar.Min。	examples/museum/MuseumNumbers.cs:17 | examples/museum/MuseumNumbers.cs:66	tests/consumer/museum/cases/I03_motion.json
+I03	api-member	ProgressBar.Value	馆内 typed 调用	BindMeterMotion 中使用 ProgressBar.Value。	examples/museum/MuseumNumbers.cs:14 | examples/museum/MuseumNumbers.cs:48	tests/consumer/museum/cases/I03_motion.json
+I03	api-member	Slider.ChangeCommitted	馆内 typed 调用	BindNumericSpecimen 中使用 Slider.ChangeCommitted。	examples/museum/MuseumNumbers.cs:50	tests/consumer/museum/cases/I03.json
+I03	api-member	Slider.Disabled	等价数值属性	滑块拖动、步进、提交与边界由标本验证，未逐个写入该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1738	tests/consumer/museum/cases/I03.json
+I03	api-member	Slider.Max	等价数值属性	滑块拖动、步进、提交与边界由标本验证，未逐个写入该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1728	tests/consumer/museum/cases/I03.json
+I03	api-member	Slider.Min	等价数值属性	滑块拖动、步进、提交与边界由标本验证，未逐个写入该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1723	tests/consumer/museum/cases/I03.json
+I03	api-member	Slider.Step	等价数值属性	滑块拖动、步进、提交与边界由标本验证，未逐个写入该访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1733	tests/consumer/museum/cases/I03.json
+I03	api-member	Slider.Value	馆内 typed 调用	BindNumericSpecimen 中使用 Slider.Value。	examples/museum/MuseumNumbers.cs:47 | tests/consumer/managed/ControlsProbe.cs:46	tests/consumer/museum/cases/I03.json
+I03	api-member	Slider.ValueChanged	馆内 typed 调用	BindNumericSpecimen 中使用 Slider.ValueChanged。	examples/museum/MuseumNumbers.cs:49	tests/consumer/museum/cases/I03.json
+I04	api-member	Dropdown.Disabled	等价控件属性	比较禁用项和实际提交，未单独写此访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:2083	tests/consumer/museum/cases.json:45
+I04	api-member	Dropdown.IsOpen	馆内 typed 调用	_UnhandledKeyInput 中使用 Dropdown.IsOpen。	examples/museum/Museum.cs:31	tests/consumer/museum/cases.json:45
+I04	api-member	Dropdown.SelectedIndex	馆内 typed 调用	BindChoiceSpecimen 中使用 Dropdown.SelectedIndex。	examples/museum/MuseumChoices.cs:21 | tests/consumer/managed/ControlsProbe.cs:49	tests/consumer/museum/cases.json:45
+I04	api-member	Dropdown.SelectedValue	馆内 typed 调用	BindChoiceSpecimen 中使用 Dropdown.SelectedValue。	examples/museum/MuseumChoices.cs:22	tests/consumer/museum/cases.json:45
+I04	api-member	Dropdown.SelectionChanged	馆内 typed 调用	BindChoiceSpecimen 中使用 Dropdown.SelectionChanged。	examples/museum/MuseumChoices.cs:20	tests/consumer/museum/cases.json:45
+I04	api-member	OptionItem.Disabled	等价控件属性	比较可选项、禁用项与提交读数，未逐个读写此属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:2181	tests/consumer/museum/cases.json:45
+I04	api-member	OptionItem.Index	馆内 typed 调用	BindChoiceSpecimen 中使用 OptionItem.Index。	examples/museum/MuseumChoices.cs:23	tests/consumer/museum/cases.json:45
+I04	api-member	OptionItem.Selected	馆内 typed 调用	BindChoiceSpecimen 中使用 OptionItem.Selected。	examples/museum/MuseumChoices.cs:22	tests/consumer/museum/cases.json:45
+I04	api-member	OptionItem.Value	馆内 typed 调用	BindChoiceSpecimen 中使用 OptionItem.Value。	examples/museum/MuseumChoices.cs:22	tests/consumer/museum/cases.json:45
+I04	api-member	RadioButton.CheckedChanged	馆内 typed 调用	BindChoiceSpecimen 中使用 RadioButton.CheckedChanged。	examples/museum/MuseumChoices.cs:12	tests/consumer/museum/cases.json:45
+I04	api-member	RadioButton.Disabled	等价控件属性	分组选择和禁用由交互验证，未逐个写入此属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:1932	tests/consumer/museum/cases.json:45
+I04	api-member	RadioButton.IsChecked	馆内 typed 调用	BindChoiceSpecimen 中使用 RadioButton.IsChecked。	examples/museum/MuseumChoices.cs:16 | tests/consumer/managed/ControlsProbe.cs:48	tests/consumer/museum/cases.json:45
+I04	api-member	RadioButton.Name	馆内 typed 调用	BindChoiceSpecimen 中使用 RadioButton.Name。	examples/museum/MuseumChoices.cs:13	tests/consumer/museum/cases.json:45
+I04	api-member	Toggle.CheckedChanged	馆内 typed 调用	BindChoiceSpecimen 中使用 Toggle.CheckedChanged。	examples/museum/MuseumChoices.cs:9	tests/consumer/museum/cases.json:45
+I04	api-member	Toggle.Disabled	等价控件属性	开关状态和禁用由交互验证，未逐个写入此属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:1861	tests/consumer/museum/cases.json:45
+I04	api-member	Toggle.IsChecked	馆内 typed 调用	BindChoiceSpecimen 中使用 Toggle.IsChecked。	examples/museum/MuseumChoices.cs:10 | tests/consumer/managed/ControlsProbe.cs:47	tests/consumer/museum/cases.json:45
+I05	api-member	ExpandChangedEvent.Expanded	馆内 typed 调用	BindTreeBranches 中使用 ExpandChangedEvent.Expanded。	examples/museum/MuseumTrees.cs:24	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	ExpandChangedEvent.Item	馆内 typed 调用	BindTreeBranches 中使用 ExpandChangedEvent.Item。	examples/museum/MuseumTrees.cs:24	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	Tab.Disabled	等价控件属性	键盘穿过禁用项并读取当前页签，未单独写此访问器。	bindings/dotnet/core/Public/Yio.Nodes.cs:2326	tests/consumer/museum/cases/I05.json
+I05	api-member	Tab.Selected	馆内 typed 调用	ReadSelectedTabs 中使用 Tab.Selected。	examples/museum/MuseumTrees.cs:8	tests/consumer/museum/cases/I05.json
+I05	api-member	TabList.Activation	等价控件属性	两组作者标记驱动自动/手动激活、选择和焦点，未逐个订阅或写入此成员。	bindings/dotnet/core/Public/Yio.Nodes.cs:2240	tests/consumer/museum/cases/I05.json
+I05	api-member	TabList.Disabled	等价控件属性	两组作者标记驱动自动/手动激活、选择和焦点，未逐个订阅或写入此成员。	bindings/dotnet/core/Public/Yio.Nodes.cs:2245	tests/consumer/museum/cases/I05.json
+I05	api-member	TabList.SelectedIndex	工程测试直接调用	_Ready 中使用 TabList.SelectedIndex。	tests/consumer/managed/ControlsProbe.cs:49	tests/consumer/managed/ControlsProbe.cs:49
+I05	api-member	TabList.SelectionChanged	等价控件属性	两组作者标记驱动自动/手动激活、选择和焦点，未逐个订阅或写入此成员。	bindings/dotnet/core/Public/Yio.Nodes.cs:2248	tests/consumer/museum/cases/I05.json
+I05	api-member	Tree.CollapseAll	馆内 typed 调用	BindTreeBranches 中使用 Tree.CollapseAll。	examples/museum/MuseumTrees.cs:29	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	Tree.ExpandAll	馆内 typed 调用	BindTreeBranches 中使用 Tree.ExpandAll。	examples/museum/MuseumTrees.cs:28	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	Tree.SelectedItem	馆内 typed 调用	BindTreeBranches 中使用 Tree.SelectedItem。	examples/museum/MuseumTrees.cs:17	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	Tree.SelectionChanged	馆内 typed 调用	BindTreeBranches 中使用 Tree.SelectionChanged。	examples/museum/MuseumTrees.cs:27 | examples/museum/Museum.cs:54	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	TreeItem.Expanded	馆内 typed 调用	BindTreeBranches 中使用 TreeItem.Expanded。	examples/museum/MuseumTrees.cs:19 | tests/consumer/managed/ControlsProbe.cs:49	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	TreeItem.ExpandedChanged	馆内 typed 调用	BindTreeBranches 中使用 TreeItem.ExpandedChanged。	examples/museum/MuseumTrees.cs:22	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	TreeItem.IsBranch	馆内 typed 调用	BindTreeBranches 中使用 TreeItem.IsBranch。	examples/museum/MuseumTrees.cs:15	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	TreeItem.Level	馆内 typed 调用	BindTreeBranches 中使用 TreeItem.Level。	examples/museum/MuseumTrees.cs:19	tests/consumer/museum/cases/I05_tree.json
+I05	api-member	TreeItem.Select	等价树操作	公开的选中项、层级和可见行实际回读，未单独调用该便利入口。	bindings/dotnet/core/Public/Yio.Nodes.cs:2482	tests/consumer/museum/cases/I05.json
+I05	api-member	TreeItem.Selected	等价树操作	公开的选中项、层级和可见行实际回读，未单独调用该便利入口。	bindings/dotnet/core/Public/Yio.Nodes.cs:2454	tests/consumer/museum/cases/I05.json
+I05	api-member	TreeSelectionChangedEvent.SelectedItem	等价树操作	订阅 SelectionChanged 后通过树读取 SelectedItem，事件参数上的便利 getter 未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2412	tests/consumer/museum/cases/I05.json
+I05	api-member	TreeSelectionChangedEvent.Tree	等价树操作	订阅 SelectionChanged 后通过树读取 SelectedItem，事件参数上的便利 getter 未单独调用。	bindings/dotnet/core/Public/Yio.Nodes.cs:2411	tests/consumer/museum/cases/I05.json
+I06	api-member	Node.CancelClick	馆内 typed 调用	BindGestures 中使用 Node.CancelClick。	examples/museum/MuseumGestures.cs:23 | tests/consumer/managed/InputProbe.cs:113	tests/consumer/museum/cases.json:152
+I06	api-member	Node.Draggable	馆内 typed 调用	BindDrags 中使用 Node.Draggable。	examples/museum/MuseumDrags.cs:13 | tests/consumer/managed/InputProbe.cs:117	tests/consumer/museum/cases/I06_drag.json
+I06	api-member	Node.SetPointerCapture	馆内 typed 调用	BindDrags 中使用 Node.SetPointerCapture。	examples/museum/MuseumDrags.cs:17 | examples/museum/MuseumGestures.cs:20	tests/consumer/museum/cases/I06_drag.json
+L01	api-member	NodeStyle.Height	馆内 typed 调用	BindHeightTween 中使用 NodeStyle.Height。	examples/museum/MuseumHeightTween.cs:16 | examples/museum/MuseumPerformance.cs:54	tests/consumer/museum/cases/A02_sequence.json
+L01	api-member	NodeStyle.Margin	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:566	tests/consumer/museum/cases.json:246
+L01	api-member	NodeStyle.MaxHeight	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:535	tests/consumer/museum/cases.json:246
+L01	api-member	NodeStyle.MaxWidth	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:525	tests/consumer/museum/cases.json:246
+L01	api-member	NodeStyle.MinHeight	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:530	tests/consumer/museum/cases.json:246
+L01	api-member	NodeStyle.MinWidth	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:520	tests/consumer/museum/cases.json:246
+L01	api-member	NodeStyle.Padding	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:561	tests/consumer/museum/cases.json:246
+L01	api-member	NodeStyle.Width	馆内 typed 调用	BindTweenChannels 中使用 NodeStyle.Width。	examples/museum/MuseumAnimation.cs:14 | examples/museum/MuseumDepth.cs:46	tests/consumer/museum/cases/A02_channels.json
+L02	api-member	NodeStyle.AlignItems	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:602	tests/consumer/museum/cases.json:252
+L02	api-member	NodeStyle.Display	馆内 typed 调用	BindCatalog 中使用 NodeStyle.Display。	examples/museum/MuseumCatalog.cs:28 | examples/museum/MuseumMeters.cs:45	tests/consumer/museum.py
+L02	api-member	NodeStyle.FlexDirection	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:587	tests/consumer/museum/cases.json:252
+L02	api-member	NodeStyle.FlexWrap	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:592	tests/consumer/museum/cases.json:252
+L02	api-member	NodeStyle.Gap	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:576	tests/consumer/museum/cases.json:252
+L02	api-member	NodeStyle.JustifyContent	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:597	tests/consumer/museum/cases.json:252
+L03	api-member	Node.Geometry	馆内 typed 调用	BindTweenChannels 中使用 Node.Geometry。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumCursor.cs:29	tests/consumer/museum/cases/A02_channels.json
+L03	api-member	NodeGeometry.GlobalToLocal	馆内 typed 调用	BindCursor 中使用 NodeGeometry.GlobalToLocal。	examples/museum/MuseumCursor.cs:29 | examples/museum/MuseumDrags.cs:15	tests/consumer/museum/cases/I01_cursor.json
+L03	api-member	NodeGeometry.LayoutRect	工程测试直接调用	VerifyImageSizes 中使用 NodeGeometry.LayoutRect。	tests/consumer/managed/GameProbe.cs:116	tests/consumer/managed/GameProbe.cs:116
+L03	api-member	NodeGeometry.LocalToGlobal	馆内 typed 调用	BindDrags 中使用 NodeGeometry.LocalToGlobal。	examples/museum/MuseumDrags.cs:25	tests/consumer/museum/cases/I06_drag.json
+L03	api-member	NodeGeometry.WorldRect	馆内 typed 调用	BindTweenChannels 中使用 NodeGeometry.WorldRect。	examples/museum/MuseumAnimation.cs:12 | examples/museum/MuseumHeightTween.cs:14	tests/consumer/museum/cases/A02_channels.json
+L03	api-member	NodeStyle.Bottom	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:555	tests/consumer/museum/cases.json:266
+L03	api-member	NodeStyle.Left	馆内 typed 调用	BindStageSpecimen 中使用 NodeStyle.Left。	examples/museum/MuseumStages.cs:125	tests/consumer/museum/H01Audit.cs
+L03	api-member	NodeStyle.Position	工程测试直接调用	VerifyImageSizes 中使用 NodeStyle.Position。	tests/consumer/managed/GameProbe.cs:113	tests/consumer/managed/GameProbe.cs:113
+L03	api-member	NodeStyle.Right	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:550	tests/consumer/museum/cases.json:266
+L03	api-member	NodeStyle.Top	馆内 typed 调用	BindStageSpecimen 中使用 NodeStyle.Top。	examples/museum/MuseumStages.cs:126	tests/consumer/museum/H01Audit.cs
+L03	api-member	NodeStyle.ZIndex	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:648	tests/consumer/museum/cases.json:266
+L05	api-member	Container.PageChanged	馆内 typed 调用	BindScrollSpecimen 中使用 Container.PageChanged。	examples/museum/MuseumScroll.cs:14 | tests/consumer/managed/InputProbe.cs:99	tests/consumer/museum/cases.json:279
+L05	api-member	Container.PageIndex	馆内 typed 调用	BindScrollSpecimen 中使用 Container.PageIndex。	examples/museum/MuseumScroll.cs:19 | tests/consumer/managed/InputProbe.cs:152	tests/consumer/museum/cases.json:279
+L05	api-member	Container.ScrollPos	馆内 typed 调用	BindListSpecimen 中使用 Container.ScrollPos。	examples/museum/MuseumList.cs:126 | tests/consumer/managed/InputProbe.cs:152	tests/consumer/museum/cases/C03.json
+L05	api-member	Container.ScrollTo	工程测试直接调用	ClickNode 中使用 Container.ScrollTo。	tests/consumer/museum/MuseumAudit.cs:25 | tests/consumer/museum/MuseumCases.cs:32	tests/consumer/museum/MuseumAudit.cs:25
+L05	api-member	Container.ScrollToPage	馆内 typed 调用	BindScrollSpecimen 中使用 Container.ScrollToPage。	examples/museum/MuseumScroll.cs:18 | tests/consumer/managed/InputProbe.cs:153	tests/consumer/museum/cases.json:279
+L05	api-member	Container.Scrolled	馆内 typed 调用	BindScrollSpecimen 中使用 Container.Scrolled。	examples/museum/MuseumScroll.cs:13 | tests/consumer/managed/InputProbe.cs:104	tests/consumer/museum/cases.json:279
+L05	api-member	NodeStyle.OverflowX	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:608	tests/consumer/museum/cases.json:279
+L05	api-member	NodeStyle.OverflowY	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:613	tests/consumer/museum/cases.json:279
+P01	api-member	NodeStyle.BackgroundColor	馆内 typed 调用	BindStageSpecimen 中使用 NodeStyle.BackgroundColor。	examples/museum/MuseumStages.cs:75	tests/consumer/museum/H01Audit.cs
+P02	api-member	Image.Src	馆内 typed 调用	BindListSpecimen 中使用 Image.Src。	examples/museum/MuseumList.cs:64 | examples/museum/Museum.cs:123	tests/consumer/museum/cases/C03.json
+P03	api-member	NodeStyle.BorderWidth	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:571	tests/consumer/museum/cases.json:11
+S01	api-member	Node.Id	馆内 typed 调用	BindCatalog 中使用 Node.Id。	examples/museum/MuseumCatalog.cs:15 | examples/museum/MuseumChoices.cs:13	tests/consumer/museum.py
+S01	api-member	Node.Parent	馆内 typed 调用	BindRowOrder 中使用 Node.Parent。	examples/museum/MuseumClones.cs:25 | examples/museum/MuseumList.cs:13	tests/consumer/museum/cases/C02_order.json
+S02	api-member	ClassList.Add	馆内 typed 调用	BindAnimationSpecimen 中使用 ClassList.Add。	examples/museum/MuseumAnimation.cs:40 | examples/museum/MuseumCatalog.cs:35	tests/consumer/museum/cases.json:315
+S02	api-member	ClassList.Contains	等价类状态	标本实际增删或切换类，未单独运行此集合方法。	bindings/dotnet/core/Public/Yio.Nodes.cs:3092	tests/consumer/museum/cases.json:168
+S02	api-member	ClassList.Remove	馆内 typed 调用	BindCatalog 中使用 ClassList.Remove。	examples/museum/MuseumCatalog.cs:36 | examples/museum/MuseumCursor.cs:25	tests/consumer/museum.py
+S02	api-member	ClassList.Replace	等价类状态	标本实际增删或切换类，未单独运行此集合方法。	bindings/dotnet/core/Public/Yio.Nodes.cs:3101	tests/consumer/museum/cases.json:168
+S02	api-member	ClassList.Set	等价类状态	标本实际增删或切换类，未单独运行此集合方法。	bindings/dotnet/core/Public/Yio.Nodes.cs:3100	tests/consumer/museum/cases.json:168
+S02	api-member	ClassList.Toggle	馆内 typed 调用	BindClones 中使用 ClassList.Toggle。	examples/museum/MuseumClones.cs:51 | examples/museum/MuseumNumbers.cs:71	tests/consumer/museum/cases.json:35
+S02	api-member	Node.Classes	馆内 typed 调用	BindAnimationSpecimen 中使用 Node.Classes。	examples/museum/MuseumAnimation.cs:40 | examples/museum/MuseumCatalog.cs:35	tests/consumer/museum/cases.json:315
+S02	api-member	Node.Computed	工程测试直接调用	_Ready 中使用 Node.Computed。	tests/consumer/managed/ComponentProbe.cs:38 | tests/consumer/managed/ControlsProbe.cs:45	tests/consumer/managed/ComponentProbe.cs:38
+S02	api-member	Node.Style	馆内 typed 调用	BindTweenChannels 中使用 Node.Style。	examples/museum/MuseumAnimation.cs:14 | examples/museum/MuseumCatalog.cs:28	tests/consumer/museum/cases/A02_channels.json
+S02	api-member	NodeComputedStyle.Background	工程测试直接调用	_Ready 中使用 NodeComputedStyle.Background。	tests/consumer/managed/ControlsProbe.cs:45	tests/consumer/managed/ControlsProbe.cs:45
+S02	api-member	NodeComputedStyle.Border	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:495	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.Color	工程测试直接调用	_Ready 中使用 NodeComputedStyle.Color。	tests/consumer/managed/ComponentProbe.cs:38	tests/consumer/managed/ComponentProbe.cs:38
+S02	api-member	NodeComputedStyle.Display	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:486	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.FlexDirection	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:487	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.FontSize	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:496	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.FontWeight	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:497	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.LetterSpacing	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:500	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.LineHeight	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:499	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.Opacity	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:493	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.OverflowX	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:488	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.OverflowY	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:489	tests/consumer/museum/cases.json:168
+S02	api-member	NodeComputedStyle.TextAlign	等价画面	观察对应 CSS 最终布局或颜色，未逐个回读此 C# getter。	bindings/dotnet/core/Public/Yio.Nodes.cs:498	tests/consumer/museum/cases.json:168
+S02	api-member	StyleSheet.Add	馆内 typed 调用	BindGaugeLifecycle 中使用 StyleSheet.Add。	examples/museum/MuseumComponents.cs:73 | examples/museum/MuseumMasks.cs:13	tests/consumer/museum/cases/C01_lifecycle.json
+S02	api-member	StyleSheet.Clear	馆内 typed 调用	BindRuntimeStyles 中使用 StyleSheet.Clear。	examples/museum/MuseumRuntimeStyles.cs:31	tests/consumer/museum/cases/S03_runtime.json
+S02	api-member	UIContext.StyleSheet	馆内 typed 调用	BindGaugeLifecycle 中使用 UIContext.StyleSheet。	examples/museum/MuseumComponents.cs:73 | examples/museum/MuseumMasks.cs:8	tests/consumer/museum/cases/C01_lifecycle.json
+S03	api-member	NodeStyle.RemoveVar	馆内 typed 调用	BindRuntimeStyles 中使用 NodeStyle.RemoveVar。	examples/museum/MuseumRuntimeStyles.cs:43 | examples/museum/MuseumMasks.cs:18	tests/consumer/museum/cases/S03_runtime.json
+S03	api-member	NodeStyle.SetVar	馆内 typed 调用	BindRuntimeStyles 中使用 NodeStyle.SetVar。	examples/museum/MuseumRuntimeStyles.cs:36 | examples/museum/MuseumMasks.cs:14	tests/consumer/museum/cases/S03_runtime.json
+T01	api-member	Container.TextContent	馆内 typed 调用	BindAdaptation 中使用 Container.TextContent。	examples/museum/MuseumAdaptation.cs:10 | examples/museum/MuseumAnimation.cs:15	tests/consumer/museum/cases/L04.json
+T01	api-member	NodeStyle.TextColor	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:629	tests/consumer/museum/cases/T01.json
+T01	api-member	NodeStyle.YioColor	同义样式	对应作者 CSS 改变尺寸、外观或定位。此路径不单独调用该 C# 便利属性。	bindings/dotnet/core/Public/Yio.Nodes.cs:624	tests/consumer/museum/cases/T01.json
+T01	api-member	TextMetrics.H	等价操作 / 未独立调用	MeasureText 显示宽度和行数，未单独读取 H。	bindings/dotnet/core/Public/Yio.Nodes.cs:431	tests/consumer/museum/cases/T01.json
+T01	api-member	TextMetrics.LineCount	馆内 typed 调用	Open 中使用 TextMetrics.LineCount。	examples/museum/Museum.cs:105 | tests/consumer/managed/AdaptProbe.cs:60	tests/consumer/museum/cases/T01.json
+T01	api-member	TextMetrics.W	馆内 typed 调用	Open 中使用 TextMetrics.W。	examples/museum/Museum.cs:105	tests/consumer/museum/cases/T01.json
+T01	api-member	TextNode.Text	等价操作 / 未独立调用	可见文本与换行经过绘制验收，未专门调用匿名文本节点的 Text 读写器。	bindings/dotnet/core/Public/Yio.Nodes.cs:1249	tests/consumer/museum/cases/T02_breaks.json
+T01	api-member	UIContext.MeasureText	馆内 typed 调用	Open 中使用 UIContext.MeasureText。	examples/museum/Museum.cs:104 | tests/consumer/managed/AdaptProbe.cs:59	tests/consumer/museum/cases/T01.json
+T03	api-member	Link.Clicked	馆内 typed 调用	Open 中使用 Link.Clicked。	examples/museum/Museum.cs:68 | tests/consumer/managed/TypeProbe.cs:72	tests/consumer/museum/cases.json:224
+T03	api-member	Link.Href	馆内 typed 调用	Open 中使用 Link.Href。	examples/museum/Museum.cs:68 | tests/consumer/managed/TypeProbe.cs:72	tests/consumer/museum/cases.json:224
