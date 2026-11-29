@@ -1,0 +1,1820 @@
+{
+  "apkSha256": "14f606854b6302feb49cf58dd5110af415015b305b64632d33f13e0d9f35e608",
+  "installedApkSha256": "14f606854b6302feb49cf58dd5110af415015b305b64632d33f13e0d9f35e608",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.0",
+    "versionCode": 6,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "model": "2201123C",
+  "emulator": true,
+  "androidRelease": "15",
+  "gpu": "Qualcomm - Adreno (TM) 640",
+  "kernelPageBytes": 4096,
+  "api": "35",
+  "abi": "x86_64",
+  "screen": [
+    2560,
+    1440
+  ],
+  "viewportOrigin": [
+    0,
+    0
+  ],
+  "viewport": [
+    2560,
+    1440
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "center": [
+        "597f63",
+        "97b987",
+        "597f63",
+        "97b987"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "followup": {
+    "P02-html": [
+      {
+        "id": "inline-line",
+        "point": [
+          336,
+          965
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "inline-line",
+        "point": [
+          387,
+          965
+        ],
+        "expected": "f4bd54",
+        "android": "f4bd54"
+      },
+      {
+        "id": "inline-line",
+        "point": [
+          440,
+          965
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "natural",
+        "point": [
+          144,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "natural",
+        "point": [
+          552,
+          811
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "natural",
+        "point": [
+          565,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "natural",
+        "point": [
+          155,
+          824
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          619,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          899,
+          747
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          912,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          629,
+          760
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          965,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          1139,
+          693
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          1152,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          976,
+          707
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "both",
+        "point": [
+          1243,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "both",
+        "point": [
+          1520,
+          819
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "both",
+        "point": [
+          1534,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "both",
+        "point": [
+          1254,
+          832
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1587,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1792,
+          715
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1806,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1598,
+          728
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      }
+    ],
+    "P02-css": [
+      {
+        "id": "inline-line",
+        "point": [
+          336,
+          957
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "inline-line",
+        "point": [
+          387,
+          957
+        ],
+        "expected": "f4bd54",
+        "android": "f4bd54"
+      },
+      {
+        "id": "inline-line",
+        "point": [
+          440,
+          957
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "natural",
+        "point": [
+          144,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "natural",
+        "point": [
+          552,
+          811
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "natural",
+        "point": [
+          565,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "natural",
+        "point": [
+          155,
+          824
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          619,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          899,
+          747
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          912,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          629,
+          760
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          965,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          1139,
+          693
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          1152,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          976,
+          707
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "both",
+        "point": [
+          1243,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "both",
+        "point": [
+          1395,
+          683
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "both",
+        "point": [
+          1408,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "both",
+        "point": [
+          1254,
+          696
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1491,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1696,
+          709
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1710,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1502,
+          723
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      }
+    ],
+    "P02-restored": [
+      {
+        "id": "inline-line",
+        "point": [
+          336,
+          965
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "inline-line",
+        "point": [
+          387,
+          965
+        ],
+        "expected": "f4bd54",
+        "android": "f4bd54"
+      },
+      {
+        "id": "inline-line",
+        "point": [
+          440,
+          965
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "natural",
+        "point": [
+          144,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "natural",
+        "point": [
+          552,
+          811
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "natural",
+        "point": [
+          565,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "natural",
+        "point": [
+          155,
+          824
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          619,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          899,
+          747
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          912,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "width-only",
+        "point": [
+          629,
+          760
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          965,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          1139,
+          693
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          1152,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "height-only",
+        "point": [
+          976,
+          707
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "both",
+        "point": [
+          1243,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "both",
+        "point": [
+          1520,
+          819
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "both",
+        "point": [
+          1534,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "both",
+        "point": [
+          1254,
+          832
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1587,
+          616
+        ],
+        "expected": "ef896b",
+        "android": "ef896b"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1792,
+          715
+        ],
+        "expected": "70aed4",
+        "android": "70aed4"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1806,
+          619
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      },
+      {
+        "id": "inline",
+        "point": [
+          1598,
+          728
+        ],
+        "expected": "1f322d",
+        "android": "1f322d"
+      }
+    ],
+    "S02-base": [
+      {
+        "id": "plain",
+        "point": [
+          725,
+          563
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "plain",
+        "point": [
+          816,
+          563
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "plain",
+        "point": [
+          912,
+          563
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "present",
+        "point": [
+          725,
+          632
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "present",
+        "point": [
+          816,
+          632
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "present",
+        "point": [
+          912,
+          632
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "gold",
+        "point": [
+          725,
+          701
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "gold",
+        "point": [
+          816,
+          701
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "gold",
+        "point": [
+          912,
+          701
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "tone",
+        "point": [
+          725,
+          771
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "tone",
+        "point": [
+          816,
+          771
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "tone",
+        "point": [
+          912,
+          771
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "label",
+        "point": [
+          725,
+          840
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "label",
+        "point": [
+          816,
+          840
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "label",
+        "point": [
+          912,
+          840
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          725,
+          909
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          816,
+          909
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          912,
+          909
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "released",
+        "point": [
+          725,
+          979
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "released",
+        "point": [
+          816,
+          979
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "released",
+        "point": [
+          912,
+          979
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "absent",
+        "point": [
+          725,
+          1048
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "absent",
+        "point": [
+          816,
+          1048
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "absent",
+        "point": [
+          912,
+          1048
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      }
+    ],
+    "S02-selected": [
+      {
+        "id": "plain",
+        "point": [
+          725,
+          563
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "plain",
+        "point": [
+          816,
+          563
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "plain",
+        "point": [
+          912,
+          563
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "present",
+        "point": [
+          725,
+          632
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "present",
+        "point": [
+          816,
+          632
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "present",
+        "point": [
+          912,
+          632
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "gold",
+        "point": [
+          725,
+          701
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "gold",
+        "point": [
+          816,
+          701
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "gold",
+        "point": [
+          912,
+          701
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "tone",
+        "point": [
+          725,
+          771
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "tone",
+        "point": [
+          816,
+          771
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "tone",
+        "point": [
+          912,
+          771
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "label",
+        "point": [
+          725,
+          840
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "label",
+        "point": [
+          816,
+          840
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "label",
+        "point": [
+          912,
+          840
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          725,
+          909
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          816,
+          909
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          912,
+          909
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "released",
+        "point": [
+          725,
+          979
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "released",
+        "point": [
+          816,
+          979
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "released",
+        "point": [
+          912,
+          979
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "absent",
+        "point": [
+          725,
+          1048
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "absent",
+        "point": [
+          816,
+          1048
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "absent",
+        "point": [
+          912,
+          1048
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      }
+    ],
+    "S02-restored": [
+      {
+        "id": "plain",
+        "point": [
+          725,
+          563
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "plain",
+        "point": [
+          816,
+          563
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "plain",
+        "point": [
+          912,
+          563
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "present",
+        "point": [
+          725,
+          632
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "present",
+        "point": [
+          816,
+          632
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "present",
+        "point": [
+          912,
+          632
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "gold",
+        "point": [
+          725,
+          701
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "gold",
+        "point": [
+          816,
+          701
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "gold",
+        "point": [
+          912,
+          701
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "tone",
+        "point": [
+          725,
+          771
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "tone",
+        "point": [
+          816,
+          771
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "tone",
+        "point": [
+          912,
+          771
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "label",
+        "point": [
+          725,
+          840
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "label",
+        "point": [
+          816,
+          840
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "label",
+        "point": [
+          912,
+          840
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          725,
+          909
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          816,
+          909
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "pressed",
+        "point": [
+          912,
+          909
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "released",
+        "point": [
+          725,
+          979
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "released",
+        "point": [
+          816,
+          979
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "released",
+        "point": [
+          912,
+          979
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "absent",
+        "point": [
+          725,
+          1048
+        ],
+        "expected": "80b6a0",
+        "android": "80b6a0"
+      },
+      {
+        "id": "absent",
+        "point": [
+          816,
+          1048
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      },
+      {
+        "id": "absent",
+        "point": [
+          912,
+          1048
+        ],
+        "expected": "374b43",
+        "android": "374b43"
+      }
+    ],
+    "I03": {
+      "readonlyUnchanged": true,
+      "editableChanged": true,
+      "thirdDigitIgnored": true,
+      "matchedReadouts": [
+        "1 / 变化 1",
+        "1 / 变化 1",
+        "12 / 变化 2",
+        "12 / 变化 2",
+        "1 / 变化 3",
+        "空或未完成 / 变化 4"
+      ],
+      "keyboard": {
+        "readonly": {
+          "service": "com.sohu.inputmethod.sogou.chuizi/com.sohu.inputmethod.sogou.SogouIME",
+          "shown": false,
+          "viewShown": false,
+          "windowVisible": false,
+          "windowFrame": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "package": "org.yio.museum",
+          "inputType": "0x0",
+          "initialSelection": [
+            -1,
+            -1
+          ],
+          "currentSelection": [
+            0,
+            0
+          ]
+        },
+        "open": {
+          "service": "com.sohu.inputmethod.sogou.chuizi/com.sohu.inputmethod.sogou.SogouIME",
+          "shown": true,
+          "viewShown": true,
+          "windowVisible": true,
+          "windowFrame": [
+            0,
+            1440,
+            2560,
+            1440
+          ],
+          "package": "org.yio.museum",
+          "inputType": "0x3002",
+          "initialSelection": [
+            0,
+            0
+          ],
+          "currentSelection": [
+            0,
+            0
+          ]
+        },
+        "afterFirstDigit": {
+          "service": "com.sohu.inputmethod.sogou.chuizi/com.sohu.inputmethod.sogou.SogouIME",
+          "shown": true,
+          "viewShown": true,
+          "windowVisible": true,
+          "windowFrame": [
+            0,
+            1440,
+            2560,
+            1440
+          ],
+          "package": "org.yio.museum",
+          "inputType": "0x3002",
+          "initialSelection": [
+            0,
+            0
+          ],
+          "currentSelection": [
+            1,
+            1
+          ]
+        },
+        "closed": {
+          "service": "com.sohu.inputmethod.sogou.chuizi/com.sohu.inputmethod.sogou.SogouIME",
+          "shown": false,
+          "viewShown": true,
+          "windowVisible": false,
+          "windowFrame": [
+            0,
+            1440,
+            2560,
+            1440
+          ],
+          "package": "org.yio.museum",
+          "inputType": "0x3002",
+          "initialSelection": [
+            0,
+            0
+          ],
+          "currentSelection": [
+            1,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "L04": {
+    "vw": {
+      "left": 133,
+      "expectedLeft": 133,
+      "width": 640,
+      "expected": 640.0
+    },
+    "vh": {
+      "left": 133,
+      "expectedLeft": 133,
+      "width": 360,
+      "expected": 360.0
+    },
+    "vmin": {
+      "left": 133,
+      "expectedLeft": 133,
+      "width": 360,
+      "expected": 360.0
+    },
+    "vmax": {
+      "left": 133,
+      "expectedLeft": 133,
+      "width": 640,
+      "expected": 640.0
+    }
+  },
+  "L04-safe-area": {
+    "safeRect": [
+      0,
+      0,
+      2560,
+      1440
+    ],
+    "outerBox": [
+      133,
+      413,
+      709,
+      637
+    ],
+    "paintedInner": [
+      0,
+      0,
+      576,
+      223
+    ]
+  },
+  "L05": {
+    "short": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    },
+    "long": {
+      "startAfter": "3b5248",
+      "endAfter": "f0b43c",
+      "redOverflowPixels": 0
+    }
+  },
+  "catalog": {
+    "A01": "变换与原点",
+    "A01_pivots": "旋转轴心",
+    "A02": "过渡时序",
+    "A02_channels": "过渡通道与接管",
+    "A02_sequence": "错峰入场与展开",
+    "A03": "关键帧与缓动",
+    "A03_curves": "缓动色谱",
+    "A03_playback": "填充与播放句柄",
+    "A04": "整组滤镜与透明度",
+    "C01": "组件实例与插槽",
+    "C01_lifecycle": "组件连接与释放",
+    "C01_list": "销毁组件列表",
+    "C02": "模板克隆与节点生命周期",
+    "C02_clock": "帧与调度",
+    "C02_order": "顺序与身份",
+    "C03": "虚拟列表",
+    "C03_static": "静态列表",
+    "E01": "构建诊断与成品保护",
+    "E01_codes": "诊断码实录",
+    "E02": "图集、字体与热载",
+    "E02_cache": "图集页冷却",
+    "E03": "工作区、打包器与升级",
+    "E04": "Android 安装与恢复",
+    "E05": "压力与性能",
+    "E05_compare": "显示与跟随对照",
+    "H01": "舞台与原生场景",
+    "H02": "世界投影",
+    "H02_depth": "透视与遮挡",
+    "H03": "作者着色器",
+    "I01": "点击穿透与键盘焦点",
+    "I01_cursor": "桌面指针",
+    "I02": "单行与多行输入",
+    "I02_edit": "掩码与编辑事件",
+    "I03": "数值与进度",
+    "I03_motion": "进度动画折返",
+    "I04": "选中、开关与下拉",
+    "I05": "页签与树形选择",
+    "I05_tree": "多层树与批量收展",
+    "I06": "手势、捕获与取消",
+    "I06_drag": "跟手拖动与事件路由",
+    "I07": "模态确认",
+    "L01": "尺寸与盒模型",
+    "L01_spacing": "边距量尺",
+    "L02": "Flex 对齐与排列",
+    "L02_axes": "双轴对齐对照",
+    "L03": "定位与层叠",
+    "L03_inset": "四边定位",
+    "L04": "视口与安全区",
+    "L05": "分轴滚动与翻页",
+    "L05_vertical": "纵向吸附",
+    "P01": "颜色与渐变",
+    "P01_gradients": "色值与渐变半径",
+    "P02": "位图适配",
+    "P02_sizes": "图片的 HTML 尺寸",
+    "P03": "四边描边与阴影",
+    "P03_edges": "边宽、圆角与软影",
+    "P04": "九宫格皮肤",
+    "P04_slices": "九宫格切片简写",
+    "P05": "形状裁剪与命中",
+    "P05_masks": "局部坐标与动态图形",
+    "S01": "文档外壳与节点",
+    "S02": "选择器与层叠",
+    "S02_attributes": "属性选择器",
+    "S03": "变量与局部覆盖",
+    "S03_runtime": "运行时换肤",
+    "T01": "字体与度量",
+    "T02": "断行与省略",
+    "T02_breaks": "标点与行首",
+    "T03": "行内链接",
+    "T04": "字形与着色"
+  },
+  "E04": {
+    "before": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+      "marker": 1,
+      "backgroundCount": 1,
+      "resumeCount": 1,
+      "viewport": [
+        2560,
+        1440
+      ],
+      "safeRect": [
+        0,
+        0,
+        2560,
+        1440
+      ]
+    },
+    "resumed": {
+      "platform": "Android",
+      "abi": "x86_64",
+      "engine": "4.7.2-stable (official)",
+      "packageFormat": 67,
+      "packageSha256": "2aeec3048ab59bcab502e3008b8adbef5d6ea72ee5dad3c61cbaf0c2d91471c2",
+      "marker": 1,
+      "backgroundCount": 2,
+      "resumeCount": 2,
+      "viewport": [
+        2560,
+        1440
+      ],
+      "safeRect": [
+        0,
+        0,
+        2560,
+        1440
+      ]
+    }
+  },
+  "E05": {
+    "before": 43,
+    "after": 43,
+    "remaining": 0,
+    "workloads": [
+      {
+        "Workload": "500-bars",
+        "P50": 16.673,
+        "P95": 16.869,
+        "P99": 16.921,
+        "nodes": 1043,
+        "world": 500,
+        "frames": 120
+      },
+      {
+        "Workload": "C03",
+        "P50": 16.671,
+        "P95": 16.88,
+        "P99": 17.17,
+        "nodes": 136,
+        "world": 0,
+        "frames": 120
+      },
+      {
+        "Workload": "A04",
+        "P50": 16.66,
+        "P95": 17.075,
+        "P99": 17.81,
+        "nodes": 133,
+        "world": 0,
+        "frames": 120
+      }
+    ]
+  },
+  "H03": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1"
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1"
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1"
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1"
+    },
+    "source": {
+      "a": [
+        "4080c0",
+        "f4bd54"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ]
+    },
+    "source-restored": {
+      "a": [
+        "e3836e",
+        "e3836e"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ]
+    }
+  },
+  "hypervisor": "vbox"
+}
