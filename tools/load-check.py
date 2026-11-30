@@ -4,8 +4,11 @@ in a standard Godot 4.7.2 game installed outside the repository.
 The command does what tools/test-consumer.ps1 does without PowerShell 7: build the
 development package from --source, install it into a fresh game with the default
 `yio init`, then let real Godot processes load pages through tests/consumer/load_probe.gd.
-report.json and summary.md land in --out. Exit code 0 means every pass condition held,
-1 that the check finished with pages failing, 2 that the check itself could not finish."""
+report.json and summary.md land in --out. The verdict is decided by summarize() in a
+fixed order: every required command must exit 0, then the pages must load, then the
+rounded swatch must be drawn rounded in the game and in the browser. Exit code 0 means
+all of that held, 1 that the check finished and something did not, 2 that the check
+itself could not finish."""
 
 import argparse
 import csv
@@ -217,14 +220,26 @@ def find_godot(source, explicit):
     return Path(found)
 
 
+def engine_problem(version, pinned):
+    """Why this engine cannot run the check, or None. The .NET build reports the pinned
+    version too, with ".mono." in the string, and must not stand in for the standard one."""
+    if ".mono." in version:
+        return (f"Godot reports '{version}', which is the .NET build; the check needs the standard {pinned} release. "
+                "Pass --godot with it; GODOT_BIN may still point at the engine the managed tests use.")
+    if not version.startswith(pinned + "."):
+        return f"Godot reports '{version}' but the source pins {pinned}; pass --godot"
+    return None
+
+
 def describe_godot(source, executable):
     version = command_output(str(executable), "--version")
     pinned = (source / ".godot-version").read_text(encoding="utf-8").strip()
-    if not version.startswith(pinned + "."):
-        raise Failure(f"Godot at {executable} reports '{version}' but the source pins {pinned}; pass --godot")
+    problem = engine_problem(version, pinned)
+    if problem:
+        raise Failure(problem)
     binaries = [path for path in sorted(executable.parent.iterdir())
                 if path.is_file() and path.name.startswith("Godot") and path.suffix in ("", ".exe")]
-    return {"version": version, "executable": executable.name, "pinned": pinned,
+    return {"version": version, "executable": executable.name, "pinned": pinned, "build": "standard",
             "sha256": {path.name: sha256(path) for path in binaries}}
 
 
@@ -264,9 +279,10 @@ def add_radius(source):
     raise Failure("the first-screen template has no single-line #swatch rule")
 
 
-def judge(launches, exists, in_catalog):
-    """Sort a page into loaded, host error, missing file or a failure of the check itself."""
-    if not exists:
+def judge(launches, exists, build_exit=0):
+    """Sort a page into loaded, host error, missing file or a failure of the check itself.
+    A failed build counts as a missing page whatever an earlier build left behind."""
+    if build_exit or not exists:
         return "missing_file"
     results = [launch.get("result") for launch in launches]
     if any(launch.get("error") or launch.get("script_error") or not isinstance(result, dict) or "error" in result
@@ -302,6 +318,26 @@ def root_cause(status, reason, build_exit, in_catalog):
         if text in reason:
             return key
     return "other_host_error"
+
+
+def single_page_result(build, package, launch):
+    """Judge `yio build GAME main` on its own. Only a successful build counts: a failed one
+    leaves the entry of an earlier build in place, and loading that says nothing about this step."""
+    status = judge([launch], package is not None, build["exit"])
+    reason = f"yio build GAME main exited with {build['exit']}" if build["exit"] else first_reason([launch])
+    return {"package": package, "load": launch, "status": status, "reason": reason,
+            "root_cause": root_cause(status, reason, build["exit"], True)}
+
+
+# Every later step depends on these commands; a stage that never ran counts as failed.
+REQUIRED_COMMANDS = {"first_screen": ("check", "preview", "build"), "rounded": ("check", "preview", "build", "build_single"),
+                     "specimens": ("check", "build")}
+
+
+def failed_commands(report):
+    """Name each required command that did not exit 0, as "<stage>.<command>"."""
+    return [f"{stage}.{command}" for stage, commands in REQUIRED_COMMANDS.items() for command in commands
+            if (report.get("stages", {}).get(stage) or {}).get(command, {"exit": 1})["exit"]]
 
 
 def verdict(pixels, elements, rounded):
@@ -548,7 +584,7 @@ class Check:
     def judge_page(self, page, build_exit, output, root, in_catalog=True):
         page["package"] = self.page_package(page["res"], output["file_hashes"], root)
         launches = list(page["load"].values())
-        page["status"] = judge(launches, page["package"] is not None, in_catalog)
+        page["status"] = judge(launches, page["package"] is not None, build_exit)
         page["reason"] = first_reason(launches)
         page["root_cause"] = root_cause(page["status"], page["reason"], build_exit, in_catalog)
 
@@ -606,10 +642,10 @@ class Check:
             "load_page": self.launch("first-screen.load_page", self.request(page, "fresh"))}
         self.judge_page(page, stage["build"]["exit"], stage["output"], root)
         page["appearance"] = self.appearance(page, "first-screen-godot.png", rounded=False)
-        preview = self.cli("first-screen.preview", "preview", self.game)
-        page["preview"] = {"exit": preview["exit"], "diagnostics": preview["diagnostics"]}
-        page["browser"] = (self.browser(Path(preview["value"]["path"]), "first-screen", page, rounded=False)
-                           if preview["exit"] == 0 and preview["value"] else {"status": "failed", "reason": preview["error"]})
+        stage["preview"] = self.cli("first-screen.preview", "preview", self.game)
+        page["browser"] = (self.browser(Path(stage["preview"]["value"]["path"]), "first-screen", page, rounded=False)
+                           if stage["preview"]["exit"] == 0 and stage["preview"]["value"]
+                           else {"status": "failed", "reason": stage["preview"]["error"]})
 
     def rounded(self):
         stage = self.report["stages"]["rounded"] = {}
@@ -621,9 +657,10 @@ class Check:
             original.splitlines(True), edited.splitlines(True), "ui/main.html（默认）", "ui/main.html（加一行）", n=1))}
         source.write_text(edited, encoding="utf-8", newline="\n")
         try:
+            # Nothing of the first screen's build may stand in for this page's.
+            self.reset_build_output()
             stage["check"] = self.cli("rounded.check", "check", self.game)
-            preview = self.cli("rounded.preview", "preview", self.game)
-            stage["preview"] = {"exit": preview["exit"], "diagnostics": preview["diagnostics"]}
+            stage["preview"] = self.cli("rounded.preview", "preview", self.game)
             stage["build"] = self.cli("rounded.build", "build", self.game)
             stage["output"], root = self.output(generation=True)
             page["load"] = {
@@ -631,27 +668,15 @@ class Check:
                 "load_page": self.launch("rounded.load_page", self.request(page, "fresh"))}
             self.judge_page(page, stage["build"]["exit"], stage["output"], root)
             page["appearance"] = self.appearance(page, "rounded-godot.png", rounded=True)
-            page["browser"] = (self.browser(Path(preview["value"]["path"]), "rounded", page, rounded=True)
-                               if preview["exit"] == 0 and preview["value"] else {"status": "failed", "reason": preview["error"]})
+            page["browser"] = (self.browser(Path(stage["preview"]["value"]["path"]), "rounded", page, rounded=True)
+                               if stage["preview"]["exit"] == 0 and stage["preview"]["value"]
+                               else {"status": "failed", "reason": stage["preview"]["error"]})
             # `yio build GAME main` writes a different entry than the whole-workspace build does.
-            single = self.cli("rounded.build-single", "build", self.game, "main")
-            single_output, _ = self.output(generation=False)
-            launch = self.launch("rounded.single", self.request(page, "fresh"))
-            package = self.page_package(page["res"], single_output["file_hashes"], None)
-            page["single_page"] = {
-                "build": {key: single[key] for key in ("exit", "diagnostics", "error")},
-                "output": {key: single_output[key] for key in ("files", "sha256")},
-                "package": package, "load": launch, "status": judge([launch], package is not None, True)}
-            page["single_page"].update(reason=first_reason([launch]))
-            page["single_page"].update(root_cause=root_cause(page["single_page"]["status"], page["single_page"]["reason"], single["exit"], True))
-            browser = page["browser"]
-            page["pass"] = {
-                "check": stage["check"]["exit"] == 0, "preview": stage["preview"]["exit"] == 0,
-                "build": stage["build"]["exit"] == 0,
-                "game_loaded": page["status"] == "loaded" and page["single_page"]["status"] == "loaded",
-                "browser_radius": ((browser.get("elements") or {}).get("swatch") or {}).get("radius") == "8px",
-                "browser_rounded_drawn": bool((browser.get("verdict") or {}).get("rounded_drawn")),
-                "rounded_drawn": bool((page["appearance"].get("verdict") or {}).get("rounded_drawn"))}
+            stage["build_single"] = self.cli("rounded.build-single", "build", self.game, "main")
+            stage["output_single"], _ = self.output(generation=False)
+            page["single_page"] = single_page_result(
+                stage["build_single"], self.page_package(page["res"], stage["output_single"]["file_hashes"], None),
+                self.launch("rounded.single", self.request(page, "fresh")))
         finally:
             source.write_text(original, encoding="utf-8", newline="\n")
             self.reset_build_output()
@@ -692,6 +717,7 @@ class Check:
 
 
 def summarize(report):
+    """Decide the verdict from what was recorded: commands first, then loads, then pixels."""
     pages = report["pages"]
     first = next(page for page in pages if page["group"] == "first_screen")
     rounded = next(page for page in pages if page["group"] == "rounded")
@@ -701,11 +727,18 @@ def summarize(report):
     loaded = sum(page["status"] == "loaded" for page in specimens)
     # A page that loads but cannot be captured is a failure of the check, not of the page.
     complete = all(page["status"] != "infrastructure" and (page.get("appearance") or {}).get("status") != "failed" for page in pages)
-    appearance = (rounded.get("appearance") or {}).get("verdict") or {}
-    drawn = bool((rounded.get("pass") or {}).get("game_loaded")) and bool(appearance.get("rounded_drawn"))
-    pass_ = {"first_screen": first["status"] == "loaded", "rounded_drawn": drawn,
+    failed = failed_commands(report)
+    browser = rounded.get("browser") or {}
+    browser_rounded = (browser.get("status") == "measured"
+                       and ((browser.get("elements") or {}).get("swatch") or {}).get("radius") == "8px"
+                       and bool((browser.get("verdict") or {}).get("rounded_drawn")))
+    drawn = (rounded["status"] == "loaded" and rounded["single_page"]["status"] == "loaded"
+             and bool(((rounded.get("appearance") or {}).get("verdict") or {}).get("rounded_drawn")))
+    pass_ = {"commands_succeeded": not failed, "failed_commands": failed,
+             "first_screen": first["status"] == "loaded", "rounded_drawn": drawn, "browser_rounded": browser_rounded,
              "specimens": f"{loaded}/{len(specimens)}", "no_infrastructure_failure": complete}
-    pass_["all"] = pass_["first_screen"] and drawn and loaded == len(specimens) > 0 and complete
+    pass_["all"] = (not failed and pass_["first_screen"] and drawn and browser_rounded
+                    and loaded == len(specimens) > 0 and complete)
     report["summary"] = {
         "status": dict(Counter(page["status"] for page in pages)),
         "root_causes": [{"key": key, "label": CAUSE_LABELS.get(key, key), "reason": reason, "pages": count,
@@ -773,6 +806,10 @@ def yes(value):
     return "通过" if value else "未通过"
 
 
+def commands_line(failed):
+    return "通过" if not failed else "未通过（" + "、".join(failed) + "）"
+
+
 def cli_line(record):
     if not record["diagnostics"]:
         return f"退出码 {record['exit']}，无诊断"
@@ -782,14 +819,17 @@ def cli_line(record):
 
 
 def load_line(page):
+    words = {True: "成功", False: "失败", None: "无结论"}
     parts = []
     for name, launch in page.get("load", {}).items():
-        state = {True: "成功", False: "失败", None: "无结论"}[launch.get("loaded")]
+        state = words[launch.get("loaded")]
         parts.append(f"{state}（{LAUNCHES[name]}）" if len(page["load"]) > 1 or name != "load_page" else state)
-    if page.get("single_page"):
-        parts.append({True: "成功", False: "失败", None: "无结论"}[page["single_page"]["status"] == "loaded"] + "（单页构建后调用 load_page）")
-    text = "、".join(parts)
-    return text if page["status"] == "loaded" else text + f"；原因：{clean(page['reason'])}"
+    if "single_page" in page:
+        single = page["single_page"]
+        state = "构建失败，这一步没有入口" if single["root_cause"] == "build_failed" else words[single["status"] == "loaded"]
+        parts.append(f"{state}（单页构建后调用 load_page）")
+    reasons = [clean(record["reason"]) for record in (page, page.get("single_page")) if record and record.get("root_cause") and record.get("reason")]
+    return "、".join(parts) + (f"；原因：{'；'.join(reasons)}" if reasons else "")
 
 
 def browser_line(page):
@@ -832,8 +872,10 @@ def write_summary(check):
         "python tools/load-check.py --source <检出目录> --capture --baseline <上一份 report.json>",
         "```", "",
         "## 结论", "", "| 通过条件 | 结果 |", "| --- | --- |",
+        f"| 必测命令全部成功 | {commands_line(summary['pass']['failed_commands'])} |",
         f"| 默认首屏可加载 | {yes(summary['pass']['first_screen'])} |",
         f"| 合法圆角可绘制（加载成功且色块四角露出页面底色） | {yes(summary['pass']['rounded_drawn'])} |",
+        f"| 圆角在浏览器预览里生效 | {yes(summary['pass']['browser_rounded'])} |",
         f"| {spec['specimens']} 个标本可加载 | {summary['pass']['specimens']} |",
         f"| 没有基础设施失败 | {yes(summary['pass']['no_infrastructure_failure'])} |", "",
         f"截图方式：{CAPTURE_MODE[report.get('capture', 'not requested')]}。", "",
@@ -843,7 +885,7 @@ def write_summary(check):
         f"| 圆角页 check | {cli_line(stages['rounded']['check'])} |",
         f"| 圆角页浏览器预览 | {browser_line(rounded)} |",
         f"| 圆角页 build（整包 / 单页） | {cli_line(stages['rounded']['build'])}，{page_format(rounded['package'])} / "
-        f"{cli_line(rounded['single_page']['build'])}，{page_format(rounded['single_page']['package'])} |",
+        f"{cli_line(stages['rounded']['build_single'])}，{page_format(rounded['single_page']['package'])} |",
         f"| 圆角页在游戏里加载 | {load_line(rounded)} |",
         f"| 标本 check / build | {cli_line(spec['check'])} / {cli_line(spec['build'])} |",
         f"| 标本在游戏里加载 | {summary['pass']['specimens']} |", "",
