@@ -123,7 +123,16 @@ jobs:
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n notebook -k "system-images;android-35;google_apis;x86_64"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n notebook --device pixel_2 \
+            -p "$ANDROID_AVD_HOME/notebook.avd" -k "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/notebook.avd/config.ini"
+          if ! test -f "$ANDROID_AVD_HOME/notebook.ini"; then
+            printf 'path=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/notebook.avd" > "$ANDROID_AVD_HOME/notebook.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx notebook
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           nohup "$ANDROID_HOME/emulator/emulator" -avd notebook -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
