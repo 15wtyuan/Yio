@@ -42,6 +42,8 @@ cargo test --locked --workspace
 
 CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu 和 Windows 上执行 Rust 和 Godot 无窗口检查。如需定位环境失败，可直接在 Godot 中打开[冒烟工程](tests/environment/project/project.godot)。
 
+标准版 Godot 的 P04 验收会在仓库外安装插件并构建标本馆，重开两次游戏，与 Chromium 比较六组面板尺寸、按钮位置、计数和像素。运行命令和 GDScript 接线见 [P04 独立游戏示例](examples/native-p04/README.md)。
+
 ## 提交变更
 
 一个 PR 说明一个改动的动机，以及复现或验证它的方法。修改可观察行为时，请附上能复现该行为的输入和结果。升级 Godot 测试版本时，同步更新 [.godot-version](.godot-version) 和[官方安装包的校验值](tools/godot.sha256)。

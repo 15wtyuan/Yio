@@ -89,6 +89,15 @@ YioConsumerProbe="*res://probe.gd"
     Assert-Equal $first.swatch 'e5ad60'
     Assert-Equal $first.width 160
     Assert-Equal $first.height 44
+    Assert-Equal $first.page_size[0] 760
+    Assert-Equal $first.page_size[1] 400
+    $library = Join-Path $game 'yio_resources'
+    $generation = (Get-Content -Raw -LiteralPath (Join-Path $library 'active.json') | ConvertFrom-Json).root
+    $binary = Join-Path $library $generation 'ui/main.pkg.bin'
+    $goodBytes = [IO.File]::ReadAllBytes($binary)
+    [IO.File]::WriteAllBytes($binary, [byte[]](1, 2, 3))
+    $null = Invoke-Game 'main' '' 'ui/main.pkg.bin'
+    [IO.File]::WriteAllBytes($binary, $goodBytes)
     $revised = [IO.File]::ReadAllText($source).Replace('Yio 首屏', '营地已就绪').Replace('#e5ad60', '#6bc7a4')
     [IO.File]::WriteAllText($source, $revised)
     $null = Invoke-Checked $cli @('init', $game)

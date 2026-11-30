@@ -9,6 +9,9 @@ var evictions := 0
 var _sprites: Dictionary = {}
 var _pages: Dictionary = {}
 var _fonts: Dictionary = {}
+var _system_faces: Array[FontFile] = []
+var _checked_chars: Dictionary = {}
+var _fallbacks := PackedStringArray()
 
 func open() -> String:
 	var active = _read_json(ACTIVE)
@@ -72,6 +75,69 @@ func retain_sprites(keys: PackedStringArray) -> void:
 
 func resident_pages() -> int:
 	return _pages.size()
+
+func fits_viewport(package: String, template: String) -> bool:
+	if manifest.has("viewport_pages"):
+		return template in manifest.viewport_pages.get(package, [])
+	# Older generations recorded the page layout convention only in the optional JSON copy.
+	var folder := "" if package == "main" else package
+	var previous = _read_json(root.path_join("pages").path_join(folder).path_join(template + ".json"))
+	return previous is Dictionary and previous.has("elements")
+
+func configure_runtime(runtime: RefCounted, theme_font: Font) -> String:
+	_system_faces.clear()
+	_checked_chars.clear()
+	_fallbacks.clear()
+	var has_default := false
+	for entry in manifest.get("fonts", []):
+		var path := root.path_join("fonts").path_join(entry.file)
+		var error: String = runtime.register_font(entry.family, FileAccess.get_file_as_bytes(path), entry.default)
+		if not error.is_empty():
+			return "%s: %s" % [path, error]
+		has_default = has_default or entry.default
+		if entry.fallback:
+			_fallbacks.append(entry.family)
+	if not has_default:
+		var face := theme_font as FontFile
+		if face == null:
+			face = ThemeDB.fallback_font as FontFile
+		if face == null or not runtime.register_font("Godot theme", face.data, true).is_empty():
+			# Godot's built-in theme uses WOFF2. The shared runtime reads SFNT fonts.
+			var path := OS.get_system_font_path("sans-serif")
+			if path.is_empty():
+				return "no system font available; configure a default font with yio font set"
+			face = FontFile.new()
+			face.data = FileAccess.get_file_as_bytes(path)
+			var reason: String = runtime.register_font("Godot theme", face.data, true)
+			if not reason.is_empty():
+				return "%s: %s" % [path, reason]
+		_system_faces.append(face)
+	runtime.set_fallbacks(_fallbacks)
+	for key: String in _sprites:
+		var original: Array = _sprites[key].orig
+		runtime.set_image_size(key, Vector2i(original[0], original[1]))
+	return ""
+
+func prepare_text(runtime: RefCounted, text: String) -> void:
+	if _system_faces.is_empty():
+		return
+	for ch in text:
+		var code := ch.unicode_at(0)
+		if _checked_chars.has(code):
+			continue
+		_checked_chars[code] = true
+		if _system_faces.any(func(face: FontFile) -> bool: return face.has_char(code)):
+			continue
+		for path in OS.get_system_font_path_for_text("sans-serif", ch, TranslationServer.get_locale()):
+			if path in _fallbacks:
+				continue
+			var face := FontFile.new()
+			face.data = FileAccess.get_file_as_bytes(path)
+			if face.has_char(code) and runtime.register_font(path, face.data, false).is_empty():
+				_system_faces.append(face)
+				_fallbacks.append(path)
+				runtime.set_fallbacks(_fallbacks)
+				break
 
 func font(family := "") -> Font:
 	for entry in manifest.get("fonts", []):

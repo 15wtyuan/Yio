@@ -47,6 +47,8 @@ func run() -> void:
 			return
 		result = {"path": stage.page_path, "viewport": str(root.get_visible_rect()), "stage": str(stage.size), "title": title.text, "swatch": swatch.background.to_html(false),
 			"width": swatch.rect.size.x, "height": swatch.rect.size.y}
+		var page: Rect2 = stage.element("page").rect
+		result.page_size = [page.size.x, page.size.y]
 		sample = swatch.rect.get_center()
 	if args.size() > 1:
 		await RenderingServer.frame_post_draw

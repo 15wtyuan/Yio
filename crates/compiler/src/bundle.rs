@@ -234,10 +234,16 @@ impl Bundle {
             )?;
         }
         let mut entries = Vec::new();
+        let mut viewport_pages = BTreeMap::<_, Vec<_>>::new();
         for (package, pages) in &self.pages {
             for page in pages {
                 let rel = page_path(package, &page.name);
                 let descriptor = page_json(page)?;
+                // The original single-page preview fits its root to the viewport (preview.css).
+                // Keep this property with the active generation, alongside the binary templates.
+                if descriptor.get("elements").is_some() {
+                    viewport_pages.entry(package).or_default().push(&page.name);
+                }
                 write_file(
                     &root.join("pages").join(&rel),
                     &serde_json::to_vec(&descriptor).map_err(|e| e.to_string())?,
@@ -249,9 +255,11 @@ impl Bundle {
                 ));
             }
         }
+        let mut catalog = self.catalog();
+        catalog["viewport_pages"] = json!(viewport_pages);
         write_file(
             &root.join("yio.runtime.json"),
-            &serde_json::to_vec_pretty(&self.catalog()).map_err(|e| e.to_string())?,
+            &serde_json::to_vec_pretty(&catalog).map_err(|e| e.to_string())?,
             true,
         )?;
         let active = library.join("active.json");

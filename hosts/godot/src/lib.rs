@@ -1,3 +1,6 @@
+mod frame;
+mod runtime;
+
 use godot::prelude::*;
 use yio_core::{Document, Page, Rgba, Tag};
 
@@ -44,8 +47,10 @@ impl YioDocument {
         };
         document.elements().map(|(element, style)| {
             let tag = match element.tag { Tag::Div => "div", Tag::Span => "span", Tag::Button => "button" };
+            let classes: PackedStringArray = element.classes.iter().map(GString::from).collect();
             vdict! {
                 "tag" => tag, "id" => element.id.as_str(), "text" => element.text.as_str(),
+                "classes" => &classes,
                 "font_size" => i64::from(style.font_size), "padding" => style.padding,
                 "color" => godot_color(style.color), "background" => godot_color(style.background),
             }

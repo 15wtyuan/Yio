@@ -57,17 +57,20 @@ jobs:
         run: |
           python -m pip install -r tools/packer/requirements-build.txt
           ./tools/release.ps1 -Profile debug
-      - name: Compare pointer input and clipboard editing in Godot .NET and Chromium
+      - name: Compare standard Godot P04 and Godot .NET input with Chromium
         if: runner.os == 'Linux'
         shell: pwsh
         env:
           YIO_TEST_SYSTEM_CLIPBOARD: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
-          python -m pip install playwright
+          python -m pip install playwright pillow
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $godot = ./tools/install-godot.ps1 -DotNet
           $kit = ./tools/package-dev.ps1 -Profile debug
           $chrome = (Get-Command google-chrome).Source
+          $standard = ./tools/install-godot.ps1
+          python tests/consumer/native_p04.py $kit $standard target/native-p04 --browser $chrome
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $godot = ./tools/install-godot.ps1 -DotNet
           xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
           exit $LASTEXITCODE

@@ -882,6 +882,7 @@ dependencies = [
  "godot",
  "serde_json",
  "yio-core",
+ "yio-runtime",
 ]
 
 [[package]]

@@ -34,6 +34,7 @@ def run(command, cwd, timeout=240):
     result = subprocess.run(
         list(map(str, command)), cwd=cwd, timeout=timeout,
         capture_output=True, encoding="utf-8", errors="replace",
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
     if result.returncode:
         raise RuntimeError(f"{command[0]} ({result.returncode})\n{result.stdout}\n{result.stderr}")
@@ -42,12 +43,15 @@ def run(command, cwd, timeout=240):
 
 def browser_border_image(page, evidence):
     states = {}
+    wait_for_controls(page, [])
     with page.expect_navigation(wait_until="networkidle"):
         page.locator("#open-P04").click()
+    wait_for_controls(page, [])
     for state in ("initial", "wide", "tall", "filled", "empty", "reset"):
         if state == "reset":
             with page.expect_navigation(wait_until="networkidle"):
                 page.locator("#reset").click()
+            wait_for_controls(page, [])
         elif state != "initial":
             page.locator("#toggle-" + ("filled" if state == "empty" else state)).click()
         page.locator("#count").click()
