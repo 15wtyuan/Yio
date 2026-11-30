@@ -48,9 +48,11 @@ def digest(path):
 
 
 def prepare(game, args):
+    shutil.copyfile(Path(__file__).parent / "assets/compass.png", game / "icon.png")
     (game / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="Yio plugin acceptance"\n'
-        'run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+        'config/icon="res://icon.png"\nrun/main_scene="res://main.tscn"\n'
+        '[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
         'renderer/rendering_method.mobile="gl_compatibility"\n'
         'textures/vram_compression/import_etc2_astc=true\n', encoding="utf-8")
     (game / "main.tscn").write_text(
@@ -175,7 +177,8 @@ def accept(args, game):
             for abi in ABIS:
                 name = f"lib/{abi}/libyio_godot.so"
                 assert hashlib.sha256(apk.read(name)).hexdigest() == report["libraries"][f"android/{abi}/libyio_godot.so"]
-            assert "assets/yio_resources/active.json" in apk.namelist()
+            for name in ("addons/yio/package.json", "yio/main.json", "yio_resources/active.json"):
+                assert apk.namelist().count("assets/" + name) == 1, name
         adb = sdk / "platform-tools" / ("adb.exe" if WINDOWS else "adb")
         run([adb, "wait-for-device"], game)
         run([adb, "install", "-r", output], game)
@@ -217,4 +220,3 @@ if __name__ == "__main__":
         game = Path(scratch) / "Existing game"
         game.mkdir()
         accept(args, game)
-
