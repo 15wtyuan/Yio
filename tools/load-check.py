@@ -960,7 +960,7 @@ def run(options):
         (check.out / "report.json").write_text(json.dumps(compact(report), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         if "summary" in report:
             write_summary(check)
-    if check and (options.keep or failure):
+    if check and (options.keep or (failure and (check.game / "project.godot").exists())):
         print(f"kept the game and kit in {check.work}")
     elif check:
         shutil.rmtree(check.work, ignore_errors=True)
