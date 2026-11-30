@@ -51,7 +51,8 @@ def prepare(game, args):
     (game / "project.godot").write_text(
         'config_version=5\n[application]\nconfig/name="Yio plugin acceptance"\n'
         'run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
-        'renderer/rendering_method.mobile="gl_compatibility"\n', encoding="utf-8")
+        'renderer/rendering_method.mobile="gl_compatibility"\n'
+        'textures/vram_compression/import_etc2_astc=true\n', encoding="utf-8")
     (game / "main.tscn").write_text(
         '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://main.gd" id="1"]\n'
         '[node name="Notebook" type="Node"]\nscript = ExtResource("1")\n', encoding="utf-8")
@@ -162,13 +163,11 @@ def accept(args, game):
     env = os.environ.copy()
     if android:
         import runpy
-        settings = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/export-android.py"))["settings"]
+        repo = Path(__file__).resolve().parents[2]
+        exporter = runpy.run_path(str(repo / "tools/export-android.py"))
         java, sdk = (Path(env[name]) for name in ("JAVA_HOME", "ANDROID_HOME"))
-        key = game.parent / "debug.keystore"
-        run([java / "bin/keytool", "-genkeypair", "-keyalg", "RSA", "-alias", "androiddebugkey",
-             "-keystore", key, "-storepass", "android", "-keypass", "android",
-             "-dname", "CN=Android Debug,O=Android,C=US", "-validity", "9999"], game)
-        settings(game.parent, sdk, java, key, report["godot"], env)
+        key = exporter["debug_keystore"](repo / "target/android-build", java, env)
+        exporter["settings"](game.parent, sdk, java, key, report["godot"], env)
     run([*engine, "--import", "--frame-delay", "1000"], game, env=env)
     run([*engine, "--log-file", args.out / "export.log", "--export-debug", "Example", output], game, env=env)
     if android:
@@ -178,6 +177,7 @@ def accept(args, game):
                 assert hashlib.sha256(apk.read(name)).hexdigest() == report["libraries"][f"android/{abi}/libyio_godot.so"]
             assert "assets/yio_resources/active.json" in apk.namelist()
         adb = sdk / "platform-tools" / ("adb.exe" if WINDOWS else "adb")
+        run([adb, "wait-for-device"], game)
         run([adb, "install", "-r", output], game)
         run([adb, "shell", "monkey", "-p", "org.yio.notebook", "1"], game)
         for _ in range(60):
@@ -189,11 +189,16 @@ def accept(args, game):
             time.sleep(1)
         if marker not in log:
             raise RuntimeError(run([adb, "logcat", "-d", "-t", "500"], game)[-8000:])
+        evidence = [line for line in log.splitlines() if any(word in line for word in
+                    ("Godot Engine", "Initialize godot-rust", marker))]
+        (args.out / "launch.log").write_text("\n".join(evidence) + "\n", encoding="utf-8")
         report["deviceAbi"] = run([adb, "shell", "getprop", "ro.product.cpu.abi"], game).strip()
+        report["deviceApi"] = run([adb, "shell", "getprop", "ro.build.version.sdk"], game).strip()
     else:
         log = run([output, "--headless", "--log-file", args.out / "launch.log", "--quit-after", "240"], game.parent)
         # Windows GUI export templates write the game log even without an attached console.
         assert marker in log or marker in (args.out / "launch.log").read_text(encoding="utf-8")
+        report["pckSha256"] = digest(output.with_suffix(".pck"))
     report.update(platform=platform.platform(), product=output.name, productSha256=digest(output), launch=marker)
     (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

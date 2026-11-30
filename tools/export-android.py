@@ -47,6 +47,16 @@ def build_native(sdk, abis, destination, cache, managed=True):
             shutil.copy2(cache / target / "release" / name, destination / abi / name)
 
 
+def debug_keystore(cache, java, env):
+    cache.mkdir(parents=True, exist_ok=True)
+    key = cache / "debug.keystore"
+    if not key.is_file():
+        run([java / "bin/keytool", "-genkeypair", "-keyalg", "RSA", "-alias", "androiddebugkey",
+             "-keystore", key, "-storepass", "android", "-keypass", "android",
+             "-dname", "CN=Android Debug,O=Android,C=US", "-validity", "9999"], cache, env)
+    return key
+
+
 def settings(scratch, sdk, java, key, version, env):
     config = scratch / "config"
     if os.name == "nt":
@@ -61,6 +71,7 @@ def settings(scratch, sdk, java, key, version, env):
     major_minor = ".".join(version.split(".")[:2])
     (folder / f"editor_settings-{major_minor}.tres").write_text(
         '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+        'export/android/shutdown_adb_on_exit = false\n'
         + "".join(f"export/android/{name} = {json.dumps(path.as_posix(), ensure_ascii=False)}\n"
                   for name, path in (("java_sdk_path", java), ("android_sdk_path", sdk), ("debug_keystore", key))),
         encoding="utf-8")
@@ -134,11 +145,7 @@ def export(args):
          "-OutputDirectory", kit, "-Profile", "debug"], ROOT, env)
     desktop_ffi = kit / ("yio_ffi_c.dll" if os.name == "nt" else "libyio_ffi_c.so")
     expected_format = ctypes.CDLL(str(desktop_ffi)).yio_pkg_format_version()
-    key = cache / "debug.keystore"
-    if not args.release and not key.is_file():
-        run([java / "bin/keytool", "-genkeypair", "-keyalg", "RSA", "-alias", "androiddebugkey",
-             "-keystore", key, "-storepass", "android", "-keypass", "android",
-             "-dname", "CN=Android Debug,O=Android,C=US", "-validity", "9999"], cache, env)
+    key = cache / "debug.keystore" if args.release else debug_keystore(cache, java, env)
     mode = "release" if args.release else "debug"
     template = args.templates / "android_source.zip"
     if not template.is_file():
