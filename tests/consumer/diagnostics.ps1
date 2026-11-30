@@ -5,7 +5,12 @@ $Evidence=[IO.Directory]::CreateDirectory($Evidence).FullName
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 function Probe([string]$Name,[string[]]$Arguments,[int]$Expected=0){
     $output=Join-Path $Evidence $Name
-    $log=& $Cli --root $Game verify --godot $Godot --size 320x180 --page main/diag --scene res://probe.tscn --out $output @Arguments 2>&1 | Out-String
+    $flags = @('--size','320x180','--page','main/diag','--scene','res://probe.tscn','--out',$output) + $Arguments
+    if ('--render' -in $Arguments) {
+        $log = & python (Join-Path $PSScriptRoot 'godot_capture.py') --verify $Cli $Game $Godot @flags 2>&1 | Out-String
+    } else {
+        $log = & $Cli --root $Game verify --godot $Godot @flags 2>&1 | Out-String
+    }
     if ($LASTEXITCODE -ne $Expected) {throw "Probe $Name returned $LASTEXITCODE. $log"}
     Get-Content -LiteralPath (Join-Path $output 'godot.json') -Raw | ConvertFrom-Json
 }

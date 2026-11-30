@@ -37,7 +37,10 @@ public partial class ExportProbe : Godot.Node
             }
             string before=await ColorAt("export-before");
             var ready=Path.Combine(output,"ready.json");
-            File.WriteAllText(ready+".tmp",JsonSerializer.Serialize(new{x=point.X,y=point.Y,title=GetWindow().Title}));
+            var window=GetWindow();
+            var hwnd=OperatingSystem.IsWindows()
+                ? DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle,window.GetWindowId()) : 0;
+            File.WriteAllText(ready+".tmp",JsonSerializer.Serialize(new{x=point.X,y=point.Y,title=window.Title,hwnd}));
             File.Move(ready+".tmp",ready,true);
             if(Array.IndexOf(args,"--engine-input")>=0)
             {

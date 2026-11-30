@@ -1,16 +1,15 @@
 """Upgrade an independent game and verify a Godot desktop export from a different cwd."""
 import argparse
-import ctypes
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 from xml.sax.saxutils import escape
+from godot_capture import run_godot
 
 parser=argparse.ArgumentParser()
 for name in ("kit","previous","godot","templates","evidence"):
@@ -140,32 +139,35 @@ cmd([arg.godot,"--headless","--path",game,"--log-file",scratch/"export.log","--e
 assert gamebin.is_file() and (dest/("yio_ffi_c.dll" if windows else "libyio_ffi_c.so")).is_file()
 ready=run/"ready.json";ready.unlink(missing_ok=True)
 args=[gamebin,"--rendering-method","gl_compatibility","--log-file",scratch/"game.log","--",run]
-if not windows:args.append("--engine-input")
-process=subprocess.Popen(list(map(str,args)),cwd=scratch,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-try:
+
+
+def click_export(desktop, pid, process):
+    import win32event
+    import win32gui
+    import win32process
+
     for _ in range(400):
-        if ready.is_file() or process.poll() is not None:break
-        time.sleep(.05)
-    if not ready.is_file():raise RuntimeError((scratch/"game.log").read_text(encoding="utf-8",errors="replace")[-3000:])
-    point=json.loads(ready.read_text())
-    if windows:
-        from ctypes import wintypes
-        u=ctypes.windll.user32
-        found=[]
-        @ctypes.WINFUNCTYPE(wintypes.BOOL,wintypes.HWND,wintypes.LPARAM)
-        def locate(hwnd,_):
-            pid=wintypes.DWORD();u.GetWindowThreadProcessId(hwnd,ctypes.byref(pid))
-            if pid.value==process.pid and u.IsWindowVisible(hwnd):found.append(hwnd)
-            return True
-        u.EnumWindows(locate,0)
-        assert found,"Exported window missing"
-        xy=int(point["x"])|(int(point["y"])<<16)
-        for msg,state in [(0x200,0),(0x201,1),(0x202,0)]:
-            u.PostMessageW(found[0],msg,state,xy);time.sleep(.15)
-    code=process.wait(timeout=35)
-    if code:raise RuntimeError((scratch/"game.log").read_text(encoding="utf-8",errors="replace")[-2000:])
-finally:
-    if process.poll() is None:process.terminate()
+        if ready.is_file() or win32event.WaitForSingleObject(process, 50) != win32event.WAIT_TIMEOUT:
+            break
+    if not ready.is_file():
+        raise RuntimeError("Exported game did not become ready: " + str(scratch / "game.log"))
+    point = json.loads(ready.read_bytes())
+    # The IME can create other visible windows in the game's process.
+    hwnd = point["hwnd"]
+    if (hwnd not in desktop.EnumDesktopWindows() or not win32gui.IsWindowVisible(hwnd)
+            or win32process.GetWindowThreadProcessId(hwnd)[1] != pid):
+        raise RuntimeError("Could not find the exported game's window on its private desktop")
+    xy = int(point["x"]) | (int(point["y"]) << 16)
+    for message, state in [(0x200, 0), (0x201, 1), (0x202, 0)]:
+        win32gui.PostMessage(hwnd, message, state, xy)
+        time.sleep(.15)
+
+
+if windows:
+    run_godot(args, scratch, timeout=35, interact=click_export)
+else:
+    run_godot([*args, "--engine-input"], scratch, timeout=55)
+assert ready.is_file()
 report=json.loads((run/"export.json").read_bytes())
 assert report["native"]==new_version
 assert report["fontHash"]==prior["ui"+os.sep+"main.ttf"]

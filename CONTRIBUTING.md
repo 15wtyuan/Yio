@@ -34,9 +34,10 @@ cargo test --locked --workspace
 
 验收脚本从当前源码构建 CLI 和原生库，在系统临时目录里的独立游戏安装开发包，从另一个目录启动 Godot。它检查首屏标题、色块尺寸、重新构建、页面包缺失或损坏时的诊断，以及失败构建对上一份可用包的保留。随后通过 Godot 视口投递两次鼠标点击，核对背包改版前后的物品、详情和选中颜色。最后单独修改游戏数据再次核对结果。
 
-需要核对最终画面时，在有图形桌面的机器上安装 Python Playwright（`python -m pip install playwright`）。下面用本机 Chromium 系浏览器生成[首屏](docs/evidence/first-screen.png)和四张背包对照图，并断言 Godot 画面采样像素与 CSS 色值一致。也可用 `python -m playwright install chromium` 准备浏览器，省略 `-Browser`。
+需要核对最终画面时，Windows 验收脚本用 pywin32 创建私有桌面。Linux 使用当前图形会话，CI 通过 Xvfb 提供显示。以下命令生成 [Godot 首屏](docs/evidence/first-screen.png)和背包改版前后的 Godot、Chromium 截图，并核对 Godot 采样像素与 CSS 色值。Chromium 以无头模式运行。也可用 `python -m playwright install chromium` 准备浏览器，省略 `-Browser`。
 
 ```powershell
+python -m pip install playwright pillow "pywin32; sys_platform == 'win32'"
 ./tools/test-consumer.ps1 -CaptureDirectory ./target/evidence -Browser "/path/to/chrome"
 ```
 
@@ -52,7 +53,7 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 ## 桌面打包器
 
-准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`，截图依赖 Pillow。
+准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`。安装前述 pywin32 和 Pillow 后，打包器窗口、快捷键和截图都在私有桌面内验证。
 
 ## 发行与导出
 

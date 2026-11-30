@@ -9,7 +9,11 @@ $fonts = [IO.Directory]::CreateDirectory((Join-Path $ui 'fonts')).FullName
 $fixtures = Join-Path $repo 'examples/showcase/ui/res/fonts'
 $evidence = [ordered]@{ specimen = 'E02'; frames = [ordered]@{}; rejections = [ordered]@{} }
 $renderer = @('--headless')
-if ($CaptureDirectory) { $renderer = @('--rendering-method', 'gl_compatibility') }
+$runner = $Godot
+if ($CaptureDirectory) {
+    $runner = 'python'
+    $renderer = @((Join-Path $PSScriptRoot 'godot_capture.py'), $Godot, '--rendering-method', 'gl_compatibility')
+}
 [IO.File]::WriteAllText((Join-Path $game 'project.godot'), @"
 config_version=5
 [application]
@@ -37,7 +41,7 @@ function Test-Frame([string]$Revision,[string]$Color,[string]$ExpectedFont,[int]
     if ($CaptureDirectory) {
         $argsAfter = @('--',(Join-Path $CaptureDirectory "resources-$Revision.png"))
     }
-    $output = (& $Godot @renderer --path $game --quit-after 200 @argsAfter 2>&1 | Out-String)
+    $output = (& $runner @renderer --path $game --quit-after 200 @argsAfter 2>&1 | Out-String)
     if ($LASTEXITCODE -or $output -notmatch '(?m)^YIO_ASSETS (.+)$') {throw "Godot assets: $output"}
     $sample = $Matches[1] | ConvertFrom-Json
     if ($sample.font -notmatch $ExpectedFont -or $sample.fallbacks -ne $Fallbacks) {throw "Unexpected font: $($sample|ConvertTo-Json -Depth 5)"}
@@ -87,7 +91,7 @@ Test-Rollback 'SpriteMissingFromAtlas'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'assets/sky.png') -Destination (Join-Path $icons 'a.png') -Force
 $null=Invoke-Assets @('build')
 Test-Frame 'revised' '66b6c9' 'WenQuanYi' 0
-$reload = (& $Godot @renderer --path $game --quit-after 200 -- --hot 2>&1 | Out-String)
+$reload = (& $runner @renderer --path $game --quit-after 200 -- --hot 2>&1 | Out-String)
 if ($LASTEXITCODE -or $reload -notmatch '(?m)^YIO_HOT (.+)$') {throw "Hot reload: $reload"}
 $pair = $Matches[1] | ConvertFrom-Json
 if ($pair.Count -ne 2 -or ($CaptureDirectory -and ($pair[0].pixel -ne '38734d' -or $pair[1].pixel -ne '66b6c9')) -or

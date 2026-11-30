@@ -9,8 +9,9 @@ from pathlib import Path
 from urllib.request import urlopen
 from xml.sax.saxutils import escape
 
-from museum import REPO, run
 from playwright.sync_api import sync_playwright
+from godot_capture import run_godot
+from museum import REPO, run
 
 
 def browser_stage(game, cli, executable, out, specimen):
@@ -123,8 +124,8 @@ def main():
             f'<configuration><packageSources><clear/><add key="Godot" value="{feed}"/></packageSources></configuration>')
         run(["dotnet","build","YioGame.csproj","-p:NuGetAudit=false","--nologo","-v:q"], game)
         run([args.godot,"--headless","--path",game,"--import","--frame-delay","1000"], game)
-        output = run([args.godot,"--path",game,"--resolution","960x540","--",
-                      "--host-audit",args.evidence], game)
+        output = run_godot([args.godot,"--path",game,"--resolution","960x540","--",
+                            "--host-audit",args.evidence], game)
         if "MUSEUM_HOST_OK" not in output:
             raise RuntimeError(output)
         if args.specimen in ("H01","H02","C03","E04","E05"):
