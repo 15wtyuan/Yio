@@ -52,6 +52,20 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 完整控件和共享运行时的宿主使用 Godot 4.7.2 .NET 版及 .NET 10 SDK。运行 `./tools/test-managed.ps1` 会下载并核对引擎，在独立游戏安装当前包，从游戏 C# 脚本驱动原生舞台，验证节点、样式、事件、业务回显和页面重开。可传 `-Godot <路径>` 使用已有的同版本 .NET 引擎。
 
+## 标准 Godot 加载检查
+
+需要 Python 3.11，以及与 `.godot-version` 同版本的标准版 Godot；传入 .NET 版会被拒绝。在仓库根目录运行下列命令，从当前源码构建开发包，在系统临时目录里的独立游戏用默认 `yio init` 安装标准宿主，依次加载默认首屏、只加一行 `border-radius: 8px` 的首屏，以及标本索引中的全部标本。每页由单独的 Godot 进程通过实际的 `load_page` 加载，结果分为加载成功、宿主加载错误、缺文件和基础设施失败。
+
+```sh
+python tools/load-check.py --capture
+```
+
+输出目录默认是 `target/load-check`。其中的 report.json 记录被测提交、工具版本、开发包与页面包的 SHA-256 和逐页结果，summary.md 是同一份结果的汇总。判定按固定顺序进行：每条必测命令（check、preview、build，含单页构建）的退出码为 0，然后首屏和全部标本可加载，最后圆角在游戏和浏览器预览里都画成了圆角。构建失败的一步记为构建失败，即使上一次构建留下的入口仍能加载。退出码 0 表示全部满足，1 表示检查完成但有条件未满足，2 表示检查自身没能完成。浏览器对照需要 Playwright，`--capture` 另需 Pillow，会为每个加载成功的页面保存 Godot 截图并采样色块像素。Windows 上有窗口的 Godot 运行在独立的桌面上，不出现在当前屏幕；其他系统请在 xvfb 下使用。
+
+`--source` 指向另一个检出或工作树，例如基线提交的独立工作树。`--baseline` 传入上一份 `report.json` 时，汇总会列出相对它的逐页变化。基线提交与开发分支的两次记录见[加载检查记录](docs/evidence/load-check/README.md)。
+
+改动判定逻辑后运行 `python tools/test_load_check.py`。它把入库的两次报告重放过一遍判定，不需要启动 Godot，CI 也会运行。
+
 ## 桌面打包器
 
 准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`，截图依赖 Pillow。
