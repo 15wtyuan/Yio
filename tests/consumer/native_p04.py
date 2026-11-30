@@ -6,44 +6,14 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
-import uuid
 from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 
+from godot_capture import run_godot
 from museum import REPO, browser_border_image, check_border_image, run
-
-
-def run_on_windows_desktop(command, cwd):
-    import win32con
-    import win32event
-    import win32process
-    import win32service
-
-    name = "Yio-P04-" + uuid.uuid4().hex
-    desktop = win32service.CreateDesktop(name, 0, win32con.DESKTOP_CREATEWINDOW, None)
-    try:
-        startup = win32process.STARTUPINFO()
-        startup.lpDesktop = name
-        process, thread, _, _ = win32process.CreateProcess(
-            str(command[0]), subprocess.list2cmdline(list(map(str, command))),
-            None, None, False, win32con.CREATE_NO_WINDOW, None, str(cwd), startup,
-        )
-        thread.Close()
-        try:
-            if win32event.WaitForSingleObject(process, 240_000) == win32event.WAIT_TIMEOUT:
-                win32process.TerminateProcess(process, 1)
-                raise subprocess.TimeoutExpired(command, 240)
-            status = win32process.GetExitCodeProcess(process)
-            if status:
-                raise subprocess.CalledProcessError(status, command)
-        finally:
-            process.Close()
-    finally:
-        desktop.CloseDesktop()
 
 
 def capture_game(engine, game, directory):
@@ -51,10 +21,7 @@ def capture_game(engine, game, directory):
     flags = ["--path", game, "--resolution", "960x640", "--fixed-fps", "60", "--audio-driver", "Dummy",
              "--log-file", logfile, "--quit-after", "300", "--", directory]
     if os.name == "nt":
-        # The console wrapper starts another process. Bind the engine itself to the private desktop.
-        if engine.name.endswith("_console.exe"):
-            engine = engine.with_name(engine.name.removesuffix("_console.exe") + ".exe")
-        run_on_windows_desktop([engine, *flags], game.parent)
+        return run_godot([engine, *flags], game.parent)
     elif sys.platform.startswith("linux"):
         run(["xvfb-run", "-a", engine, *flags], game.parent)
     else:

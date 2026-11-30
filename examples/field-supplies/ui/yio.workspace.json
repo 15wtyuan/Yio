@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "design": { "w": 800, "h": 480 },
+  "packages": [{ "name": "expedition", "dirs": ["expedition"] }]
+}

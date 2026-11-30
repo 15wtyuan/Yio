@@ -78,6 +78,8 @@ jobs:
           $kit = ./tools/package-dev.ps1 -Profile debug
           $chrome = (Get-Command google-chrome).Source
           $standard = ./tools/install-godot.ps1
+          python tests/consumer/field_supplies.py $kit $standard
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tests/consumer/native_p04.py $kit $standard target/native-p04 --browser $chrome
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $godot = ./tools/install-godot.ps1 -DotNet

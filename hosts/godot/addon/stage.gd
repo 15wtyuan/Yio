@@ -8,6 +8,11 @@ signal load_failed(resource_path: String, reason: String)
 const EXTENSION := "res://addons/yio/yio.gdextension"
 const Assets := preload("res://addons/yio/assets.gd")
 const RuntimeCanvas := preload("res://addons/yio/runtime_canvas.gd")
+const Nodes := preload("res://addons/yio/nodes.gd")
+const EDIT_KEYS := {KEY_UP: 273, KEY_DOWN: 274, KEY_LEFT: 276, KEY_RIGHT: 275,
+	KEY_HOME: 278, KEY_END: 279, KEY_BACKSPACE: 8, KEY_DELETE: 127, KEY_ENTER: 13,
+	KEY_KP_ENTER: 13, KEY_TAB: 9, KEY_ESCAPE: 27, KEY_A: 97}
+var _api: Nodes
 var assets := Assets.new()
 var _canvas: RuntimeCanvas
 var _document: RefCounted
@@ -17,7 +22,8 @@ var _dirty := false
 var _pressed_id := ""
 
 func _ready() -> void:
-	resized.connect(_invalidate)
+	if not resized.is_connected(_invalidate):
+		resized.connect(_invalidate)
 	set_process(false)
 	if not page_path.is_empty():
 		load_page(page_path)
@@ -54,13 +60,38 @@ func load_page(path: String) -> bool:
 		_canvas = null
 		assets = Assets.new()
 	_document = document
+	var previous := _api
+	_api = Nodes.new(document, assets) if binary else null
 	set_process(_canvas != null)
 	page_path = path
 	_pressed_id = ""
 	_invalidate()
 	if _canvas != null:
 		_advance(0.0)
+	if previous:
+		previous.close()
 	return true
+
+func page_root() -> Nodes.Element:
+	return _api.wrap_node(_document.page_handle()) if _api else null
+
+func close_page() -> void:
+	var previous := _api
+	_api = null
+	_document = null
+	_canvas = null
+	_elements.clear()
+	_boxes.clear()
+	assets = Assets.new()
+	_pressed_id = ""
+	set_process(false)
+	queue_redraw()
+	if previous:
+		previous.close()
+
+func _exit_tree() -> void:
+	close_page()
+	request_ready()
 
 func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> bool:
 	# Keep the displayed page and its textures together if the new generation fails to open.
@@ -107,10 +138,20 @@ func _advance(delta: float) -> void:
 	_dirty = false
 	var frame: Dictionary = document.advance(size, delta)
 	_canvas.apply(get_canvas_item(), assets, frame)
-	for id: String in frame.clicks:
-		if document != _document:
-			break
-		activated.emit(id)
+	var api := _api
+	api.retire_removed()
+	for bind: Dictionary in frame.binds:
+		if api != _api or is_queued_for_deletion():
+			return
+		api.bind_row(bind)
+	for event: Dictionary in frame.events:
+		if api != _api or is_queued_for_deletion():
+			return
+		api.dispatch(event)
+		if api != _api or is_queued_for_deletion():
+			return
+		if event.has("button") and not event.button.is_empty() and document.node_type(event.target) != "":
+			activated.emit(event.button)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])
@@ -191,7 +232,18 @@ func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
 			_document.mouse_motion(event.position)
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed and _document.number_at(event.position):
+				focus_mode = Control.FOCUS_CLICK
+				grab_focus()
 			_document.mouse_button(event.position, event.pressed)
+			accept_event()
+		elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var direction := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1.0
+			_document.mouse_wheel(event.position, Vector2(0, direction * event.factor))
+			accept_event()
+		elif event is InputEventKey and _document.editing_number():
+			var modifiers := int(event.shift_pressed) | (int(event.ctrl_pressed) << 1) | (int(event.alt_pressed) << 2)
+			_document.key_input(EDIT_KEYS.get(event.keycode, event.keycode), modifiers, event.pressed, event.unicode)
 			accept_event()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
