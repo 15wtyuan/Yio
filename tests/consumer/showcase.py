@@ -11,6 +11,7 @@ import tempfile
 from xml.sax.saxutils import escape
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 from playwright.sync_api import sync_playwright
+from godot_capture import run_godot
 
 parser = argparse.ArgumentParser()
 for name in ("kit", "godot", "evidence"):
@@ -257,7 +258,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
         game,
         out / "import.log",
     )
-    log = run(
+    log = run_godot(
         [
             args.godot,
             "--path",
@@ -269,7 +270,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
             "--fixed-fps",
             "60",
             "--log-file",
-            game / "audit.log",
+            out / "game.log",
             "--quit-after",
             "3600",
             "--",
@@ -277,7 +278,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
             godot_shots,
         ],
         game,
-        out / "game.log",
+        timeout=360,
     )
     assert "YIO_SHOWCASE_OK 22" in log and "ERROR:" not in log
     native = json.loads((godot_shots / "godot.json").read_bytes())
@@ -325,7 +326,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
             encoding="utf-8"
         )
         recheck = Path(scratch) / "player-frames"
-        player_log = run(
+        player_log = run_godot(
             [
                 binary,
                 "--resolution",
@@ -341,6 +342,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
                 recheck,
             ],
             Path(scratch),
+            timeout=360,
         )
         assert (recheck / "godot.json").is_file(), player_log[-1500:]
         shipped = json.loads((recheck / "godot.json").read_bytes())

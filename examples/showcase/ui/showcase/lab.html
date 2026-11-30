@@ -500,7 +500,7 @@
         <div class="section-desc">验收（键盘操作，肉眼判据）：点击上方 tablist 任一 tab 聚焦后——① 按方向键：焦点框（蓝色高亮）移到相邻 tab，「焦点」读数立即跟随，但「选中」读数**保持不变**（manual 模式方向键只移焦点不选中）。② 按 Enter（或 Space）：「选中」读数才变为焦点所在 tab（SelectionChanged 只在提交时发）。③ 下方自动激活对照组（缺省行为）：按方向键——焦点与选中同步移动（焦点到哪选中到哪）。④ 手动组点鼠标某个 tab——直接选中该 tab（鼠标语义不受激活模型影响）。</div>
         <style>
           .mtab-row { display:flex; flex-direction:row; gap:8px; padding:6px; background-color:#101c28; border-radius:8px; }
-          .mtab { padding:10px 22px; border-radius:6px; font-size:14px; color:#9aa0b4; background-color:#00000000; border-width:2; border-style:solid; border-color:#00000000; }
+          .mtab { padding:10px 22px; border-radius:6px; font-size:14px; color:#9aa0b4; background-color:#00000000; border-width:2px; border-style:solid; border-color:#00000000; }
           .mtab[aria-selected="true"] { background-color:#2b4a6b; color:#ffffff; }
           .mtab:focus { border-color:#5fb4d4; }
         </style>

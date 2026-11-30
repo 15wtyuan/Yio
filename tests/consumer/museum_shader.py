@@ -13,6 +13,7 @@ from xml.sax.saxutils import escape
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+from godot_capture import run_godot
 from museum import REPO, run
 
 
@@ -86,8 +87,8 @@ def main():
             f'<configuration><packageSources><clear/><add key="Godot" value="{feed}"/></packageSources></configuration>')
         run(["dotnet", "build", "YioGame.csproj", "--nologo", "-v:q"], game)
         run([args.godot, "--headless", "--path", game, "--import", "--frame-delay", "1000"], game)
-        logs = run([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
-                    "--quit-after", "900", "--", "--shader-audit", out/"godot"], game)
+        logs = run_godot([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
+                          "--quit-after", "900", "--", "--shader-audit", out/"godot"], game)
         if "MUSEUM_SHADER_OK" not in logs:
             raise RuntimeError(logs)
         native = json.loads((out/"godot/H03.json").read_bytes())

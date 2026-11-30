@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 from PIL import ImageGrab
+from godot_capture import run_godot, run_on_windows_desktop
 
 kit, godot, evidence = map(lambda x: Path(x).resolve(), sys.argv[1:])
 repo = Path(__file__).resolve().parents[2]
@@ -21,10 +22,11 @@ u.SetProcessDPIAware()
 u.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 u.FindWindowW.restype = wintypes.HWND
 u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-u.GetForegroundWindow.restype = wintypes.HWND
-u.SetForegroundWindow.argtypes = [wintypes.HWND]
 u.SetActiveWindow.argtypes = [wintypes.HWND]
 u.SetActiveWindow.restype = wintypes.HWND
+u.SetFocus.argtypes = [wintypes.HWND]
+u.SetFocus.restype = wintypes.HWND
+u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
 u.WaitForInputIdle.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
@@ -33,8 +35,6 @@ kernel.CloseHandle.argtypes = [wintypes.HANDLE]
 u.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
 u.FindWindowExW.restype = wintypes.HWND
 u.GetFocus.restype = wintypes.HWND
-u.GetKeyState.restype = ctypes.c_short
-input_methods = set()
 
 def until(get, description, seconds=18):
     start = time.monotonic()
@@ -59,22 +59,17 @@ def activate_packer(hwnd):
         kernel.CloseHandle(process)
 
     caller = kernel.GetCurrentThreadId()
-    foreground = u.GetForegroundWindow()
-    foreground_thread = u.GetWindowThreadProcessId(foreground, None) if foreground else 0
-    attached = []
+    if not u.AttachThreadInput(caller, target_thread, True):
+        raise RuntimeError("Could not attach to the private packer window")
     try:
-        for thread in {foreground_thread, target_thread} - {0, caller}:
-            if u.AttachThreadInput(caller, thread, True):
-                attached.append(thread)
-        u.SetForegroundWindow(hwnd)
         u.SetActiveWindow(hwnd)
+        u.SetFocus(u.FindWindowExW(hwnd, None, "TkChild", None) or hwnd)
     finally:
-        for thread in reversed(attached):
-            u.AttachThreadInput(caller, thread, False)
+        u.AttachThreadInput(caller, target_thread, False)
     time.sleep(.6)
 
 
-def window_key(hwnd, vk, ctrl):
+def key(hwnd, vk, ctrl=False):
     thread = u.GetWindowThreadProcessId(hwnd, None)
     caller = kernel.GetCurrentThreadId()
     if not u.AttachThreadInput(caller, thread, True):
@@ -103,20 +98,6 @@ def window_key(hwnd, vk, ctrl):
         u.AttachThreadInput(caller, thread, False)
 
 
-def key(hwnd, vk, ctrl=False):
-    if u.GetForegroundWindow() != hwnd:
-        u.SetForegroundWindow(hwnd)
-    if u.GetForegroundWindow() != hwnd or u.GetKeyState(0x14) & 1:
-        input_methods.add("window messages")
-        window_key(hwnd, vk, ctrl)
-        return
-    input_methods.add("foreground keyboard")
-    if ctrl: u.keybd_event(0x11, 0, 0, 0)
-    u.keybd_event(vk, 0, 0, 0); u.keybd_event(vk, 0, 2, 0)
-    if ctrl: u.keybd_event(0x11, 0, 2, 0)
-    time.sleep(.09)
-
-
 def focus_design_width(hwnd):
     key(hwnd, ord("D"), True)
     # Tk applies the focus and selection after its shortcut callback returns.
@@ -142,9 +123,9 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
         proc=subprocess.run([kit/"yio.exe","--json","--root",game,*args],capture_output=True,encoding="utf-8",check=True)
         return json.loads(proc.stdout)
     def run_game(label):
-        proc=subprocess.run([godot,"--path",game,"--rendering-method","gl_compatibility","--quit-after","180",
-            "--log-file",root/(label+".log"),"--",evidence/(label+".png")],capture_output=True,encoding="utf-8",check=True,timeout=35)
-        return json.loads(next(s[11:] for s in proc.stdout.splitlines() if s.startswith("YIO_ASSETS ")))
+        output=run_godot([godot,"--path",game,"--rendering-method","gl_compatibility","--quit-after","180",
+            "--log-file",root/(label+".log"),"--",evidence/(label+".png")],root,timeout=35)
+        return json.loads(next(s[11:] for s in output.splitlines() if s.startswith("YIO_ASSETS ")))
     cli("init")
     icons=game/"ui/icons";icons.mkdir()
     for src,dest in [("moss","a"),("amber","b")]:
@@ -155,23 +136,30 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
     cli("font","set","Interface","main.ttf","--default")
     cli("design","320","100","letterbox");cli("build");before=run_game("before")
     log=root/"packer.jsonl"
-    proc=subprocess.Popen([kit/"yio-packer.exe","--workspace",game,"--log-file",log],
-                          cwd=root,env=dict(os.environ,YIO_PACKER_STATE=str(root/"recent.json")))
-    hwnd=None
-    try:
-        hwnd=until(lambda:u.FindWindowW(None,window_title),"Standalone packer did not open")
-        activate_packer(hwnd)
+
+    def run_packer(arguments, exercise):
+        def interact(_desktop, _pid, _process):
+            hwnd = until(lambda: u.FindWindowW(None, window_title), "Packer missing from its private desktop")
+            try:
+                activate_packer(hwnd)
+                exercise(hwnd)
+            finally:
+                u.PostMessageW(hwnd, 0x10, 0, 0)
+
+        # The deadline also covers UI polling, a rebuild and the 35-second Godot screenshot probe.
+        run_on_windows_desktop([kit/"yio-packer.exe", *arguments, "--log-file", log], root, timeout=90,
+                               interact=interact, env=dict(os.environ, YIO_PACKER_STATE=str(root/"recent.json")),
+                               inherit_desktop=True)
+
+    def edit_design(hwnd):
         focus_design_width(hwnd)
         for char in "360": key(hwnd,ord(char))
         key(hwnd,ord("S"),True)
         until(lambda:cli("list")["design"]["w"]==360, "GUI design did not reach CLI")
-        u.PostMessageW(hwnd,0x10,0,0);proc.wait(timeout=8);hwnd=None
-        proc=subprocess.Popen([kit/"yio-packer.exe","--import-image",root/"lantern.png","--log-file",log],
-                              cwd=root,env=dict(os.environ,YIO_PACKER_STATE=str(root/"recent.json")))
-        hwnd=until(lambda:u.FindWindowW(None,window_title),"Recent workspace did not reopen")
+
+    def check_import(hwnd):
         until(lambda:(icons/"lantern.png").is_file(),"GUI image import")
         assert (icons/"lantern.png").read_bytes()==(root/"lantern.png").read_bytes()
-        activate_packer(hwnd)
         key(hwnd,ord("B"),True)
         until(lambda:log.exists() and '"command": "build"' in log.read_text(encoding="utf-8"),"GUI build")
         assert json.loads(log.read_text(encoding="utf-8").splitlines()[-1])["exit"]==0
@@ -188,12 +176,11 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
         recent = Path(json.loads((root/"recent.json").read_text(encoding="utf-8"))[0])
         same_workspace = recent.samefile(game)
         assert same_workspace, (recent, game)
-        report={"input":sorted(input_methods),"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
+        report={"input":["window messages"],"version":cli("version")["cli"],"guiWidthReadByCli":360,"cliWidthAfterRefresh":400,
                 "matchingFiles":len(gui),"before":before["samples"][0]["pixel"],"after":after["samples"][0]["pixel"],
                 "font":after["font"],"recent":same_workspace,"recentPaths":{"saved":str(recent),"opened":str(game)}}
         (evidence/"desktop.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
         print("YIO_DESKTOP_OK",report)
-    finally:
-        if hwnd:u.PostMessageW(hwnd,0x10,0,0)
-        try:proc.wait(timeout=8)
-        except subprocess.TimeoutExpired:proc.terminate()
+
+    run_packer(["--workspace", game], edit_design)
+    run_packer(["--import-image", root/"lantern.png"], check_import)

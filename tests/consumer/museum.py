@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from godot_capture import run_godot
 from museum_cases import browser_cases, verify_cases, wait_for_controls
 from museum_input import browser_inputs, compare_inputs
 from museum_adaptation import browser_adaptation, compare_adaptation
@@ -215,8 +216,8 @@ def main():
         )
         run(["dotnet", "build", "YioGame.csproj", "-p:NuGetAudit=false", "--nologo", "-v:q"], game)
         run([args.godot, "--path", game, "--headless", "--import", "--frame-delay", "1000"], game)
-        log = run([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
-                   "--", "--audit", godot_dir], game, timeout=max(240, 2 * sum(map(len, cases.values()))))
+        log = run_godot([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
+                         "--", "--audit", godot_dir], game, timeout=max(240, 2 * sum(map(len, cases.values()))))
         if "MUSEUM_AUDIT_OK" not in log:
             raise RuntimeError(log)
         native = json.loads((godot_dir / "S02.json").read_text())

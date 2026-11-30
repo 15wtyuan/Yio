@@ -26,13 +26,17 @@ function Read-Result([string]$Log) {
 }
 
 function Invoke-Game([string]$Page, [string]$Capture, [string]$FailureText) {
+    $runner = $engine
     $flags = @('--headless')
-    if ($Capture) { $flags = @('--rendering-method', 'gl_compatibility', '--audio-driver', 'Dummy') }
+    if ($Capture) {
+        $runner = 'python'
+        $flags = @((Join-Path $repo 'tests/consumer/godot_capture.py'), $engine, '--rendering-method', 'gl_compatibility', '--audio-driver', 'Dummy')
+    }
     $flags += @('--resolution', '760x400', '--log-file', (Join-Path $scratch 'godot.log'), '--path', $game, '--quit-after', '240')
     if ($Page -eq 'main') { $flags += 'res://addons/yio/stage.tscn' }
     $flags += @('--', $Page)
     if ($Capture) { $flags += (Join-Path $CaptureDirectory "$Capture.png") }
-    $log = Invoke-Checked $engine $flags $FailureText
+    $log = Invoke-Checked $runner $flags $FailureText
     Write-Verbose $log
     if (-not $FailureText) { Read-Result $log }
 }
