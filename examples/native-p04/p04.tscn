@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://p04.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/yio/stage.tscn" id="2"]
+
+[node name="Museum" type="Node"]
+script = ExtResource("1")
+
+[node name="Stage" parent="." instance=ExtResource("2")]
+page_path = "res://yio/museum/P04.json"

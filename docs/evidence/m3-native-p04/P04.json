@@ -1,0 +1,261 @@
+{
+  "specimen": "museum/P04",
+  "viewport": [
+    960,
+    640
+  ],
+  "cli": "0.2.0",
+  "plugin": "0.2.0",
+  "package_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b",
+  "godot": {
+    "version": "4.7.2.stable.official.ed1daf0bf",
+    "matching_launches": 2,
+    "observed": {
+      "empty": {
+        "button": [
+          94.0,
+          53.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "5",
+        "size": [
+          320.0,
+          152.0
+        ]
+      },
+      "filled": {
+        "button": [
+          94.0,
+          53.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "597f63"
+        ],
+        "count": "4",
+        "size": [
+          320.0,
+          152.0
+        ]
+      },
+      "initial": {
+        "button": [
+          54.0,
+          35.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "1",
+        "size": [
+          240.0,
+          116.0
+        ]
+      },
+      "reset": {
+        "button": [
+          54.0,
+          35.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "1",
+        "size": [
+          240.0,
+          116.0
+        ]
+      },
+      "tall": {
+        "button": [
+          94.0,
+          53.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "3",
+        "size": [
+          320.0,
+          152.0
+        ]
+      },
+      "wide": {
+        "button": [
+          94.0,
+          35.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "2",
+        "size": [
+          320.0,
+          116.0
+        ]
+      }
+    }
+  },
+  "chromium": {
+    "version": "158.0.8127.89",
+    "observed": {
+      "initial": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      },
+      "wide": {
+        "size": [
+          320,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          35,
+          100,
+          42
+        ],
+        "count": "2"
+      },
+      "tall": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "3"
+      },
+      "filled": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "597f63"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "4"
+      },
+      "empty": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "5"
+      },
+      "reset": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      }
+    }
+  }
+}

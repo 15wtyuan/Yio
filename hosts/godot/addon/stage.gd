@@ -6,8 +6,10 @@ signal load_failed(resource_path: String, reason: String)
 @export_file("*.json") var page_path := "res://yio/main.json"
 
 const EXTENSION := "res://addons/yio/yio.gdextension"
-var assets = preload("res://addons/yio/assets.gd").new()
-var _font: Font
+const Assets := preload("res://addons/yio/assets.gd")
+const RuntimeCanvas := preload("res://addons/yio/runtime_canvas.gd")
+var assets := Assets.new()
+var _canvas: RuntimeCanvas
 var _document: RefCounted
 var _elements: Array[Dictionary] = []
 var _boxes := PackedVector4Array()
@@ -16,50 +18,99 @@ var _pressed_id := ""
 
 func _ready() -> void:
 	resized.connect(_invalidate)
+	set_process(false)
 	if not page_path.is_empty():
 		load_page(page_path)
 
 func load_page(path: String) -> bool:
-	if not ClassDB.class_exists(&"YioDocument"):
-		# A fresh game can launch directly, before the editor has scanned extensions.
-		GDExtensionManager.load_extension(EXTENSION)
-	if not ClassDB.class_exists(&"YioDocument"):
-		return _fail(path, "could not load " + EXTENSION)
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return _fail(path, error_string(FileAccess.get_open_error()))
-	var document: RefCounted = ClassDB.instantiate(&"YioDocument")
+	var content := file.get_as_text()
+	var descriptor = JSON.parse_string(content)
+	if descriptor is Dictionary and descriptor.get("format") == 3 and descriptor.has("previous") and not FileAccess.file_exists(Assets.ACTIVE):
+		descriptor = descriptor.previous
+		content = JSON.stringify(descriptor)
+	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 3 or descriptor.has("binary"))
+	var type := &"YioRuntime" if binary else &"YioDocument"
+	if not ClassDB.class_exists(type):
+		# A fresh game can launch directly, before the editor has scanned extensions.
+		GDExtensionManager.load_extension(EXTENSION)
+	if not ClassDB.class_exists(type):
+		return _fail(path, "missing %s in %s; close the game and run yio upgrade" % [type, EXTENSION])
+	var document: RefCounted = ClassDB.instantiate(type)
 	var metadata := "res://addons/yio/package.json"
 	if FileAccess.file_exists(metadata):
 		var installed = JSON.parse_string(FileAccess.get_file_as_string(metadata))
 		if not installed is Dictionary or not document.has_method("runtime_version") or installed.get("version") != document.runtime_version():
 			return _fail(metadata, "Yio runtime version mismatch; close the game and run yio upgrade")
-	var content := file.get_as_text()
-	var descriptor = JSON.parse_string(content)
-	if descriptor is Dictionary and descriptor.get("format") == 3 and descriptor.has("previous") and not FileAccess.file_exists(assets.ACTIVE):
-		content = JSON.stringify(descriptor.previous)
-	elif descriptor is Dictionary and descriptor.get("format") == 3:
-		var error: String = assets.open()
-		if not error.is_empty():
-			return _fail(path, error)
-		var package: String = descriptor.package
-		var template: String = descriptor.template
-		if not template in assets.manifest.get("pages", {}).get(package, []):
-			return _fail(path, "template missing from active generation")
-		var folder := "" if package == "main" else package
-		var location: String = assets.root.path_join("pages").path_join(folder).path_join(template + ".json")
-		content = FileAccess.get_file_as_string(location)
-		_font = assets.font()
+	if binary:
+		if not _load_binary(document, path, descriptor):
+			return false
 	else:
-		_font = null
-	var reason: String = document.open_package(content)
-	if not reason.is_empty():
-		return _fail(path, reason)
+		var reason: String = document.open_package(content)
+		if not reason.is_empty():
+			return _fail(path, reason)
+		_canvas = null
+		assets = Assets.new()
 	_document = document
+	set_process(_canvas != null)
 	page_path = path
 	_pressed_id = ""
 	_invalidate()
+	if _canvas != null:
+		_advance(0.0)
 	return true
+
+func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> bool:
+	# Keep the displayed page and its textures together if the new generation fails to open.
+	var library := Assets.new()
+	var bundled: bool = descriptor.get("format") == 3
+	if bundled or FileAccess.file_exists(Assets.ACTIVE):
+		var error := library.open()
+		if not error.is_empty():
+			return _fail(path, error)
+	var package = descriptor.get("package", "main")
+	var template = descriptor.get("template")
+	if not package is String or not template is String or template.is_empty():
+		return _fail(path, "invalid package or template in page descriptor")
+	var location: String
+	var viewport_root := descriptor.has("elements")
+	if bundled:
+		if not template in library.manifest.get("pages", {}).get(package, []):
+			return _fail(path, "template missing from active generation")
+		location = library.root.path_join("ui").path_join(package + ".pkg.bin")
+		viewport_root = library.fits_viewport(package, template)
+	else:
+		if not descriptor.binary is String or descriptor.binary != descriptor.binary.get_file():
+			return _fail(path, "expected a sibling .pkg.bin in page descriptor")
+		location = path.get_base_dir().path_join(descriptor.binary)
+	var file := FileAccess.open(location, FileAccess.READ)
+	if file == null:
+		return _fail(location, error_string(FileAccess.get_open_error()))
+	var reason := library.configure_runtime(runtime, get_theme_default_font())
+	if reason.is_empty():
+		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root)
+	if not reason.is_empty():
+		return _fail(location, reason)
+	if not library.manifest.get("fonts", []).any(func(font): return font.default):
+		library.prepare_text(runtime, runtime.page_text())
+	assets = library
+	_canvas = RuntimeCanvas.new()
+	return true
+
+func _process(delta: float) -> void:
+	_advance(delta)
+
+func _advance(delta: float) -> void:
+	var document := _document
+	_dirty = false
+	var frame: Dictionary = document.advance(size, delta)
+	_canvas.apply(get_canvas_item(), assets, frame)
+	for id: String in frame.clicks:
+		if document != _document:
+			break
+		activated.emit(id)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])
@@ -69,6 +120,8 @@ func _fail(path: String, reason: String) -> bool:
 func set_text(element_id: String, value: String) -> bool:
 	if _document == null or not _document.set_text(element_id, value):
 		return false
+	if _canvas != null:
+		assets.prepare_text(_document, value)
 	_invalidate()
 	return true
 
@@ -80,6 +133,8 @@ func set_class(element_id: String, class_name_to_set: String, enabled: bool) -> 
 
 func element(element_id: String) -> Dictionary:
 	_sync_layout()
+	if _canvas != null:
+		return _document.element(element_id)
 	for i in _elements.size():
 		if _elements[i].id == element_id and not element_id.is_empty():
 			var result := _elements[i].duplicate()
@@ -94,8 +149,11 @@ func _invalidate() -> void:
 func _sync_layout() -> void:
 	if not _dirty or _document == null:
 		return
+	if _canvas != null:
+		_advance(0.0)
+		return
 	_elements = _document.elements()
-	var font := _font if _font != null else get_theme_default_font()
+	var font := get_theme_default_font()
 	var measured := PackedVector2Array()
 	for item in _elements:
 		var extent := Vector2.ZERO
@@ -111,8 +169,10 @@ func _rect(i: int) -> Rect2:
 	return Rect2(box.x, box.y, box.z, box.w)
 
 func _draw() -> void:
+	if _canvas != null:
+		return
 	_sync_layout()
-	var font := _font if _font != null else get_theme_default_font()
+	var font := get_theme_default_font()
 	for i in _boxes.size():
 		var rect := _rect(i)
 		var item := _elements[i]
@@ -127,6 +187,13 @@ func _draw() -> void:
 		draw_string(font, start, item.text, alignment, maxf(0.0, rect.size.x - 2.0 * item.padding), px, item.color)
 
 func _gui_input(event: InputEvent) -> void:
+	if _canvas != null:
+		if event is InputEventMouseMotion:
+			_document.mouse_motion(event.position)
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			_document.mouse_button(event.position, event.pressed)
+			accept_event()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_sync_layout()
 		var hit := ""

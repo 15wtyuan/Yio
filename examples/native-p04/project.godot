@@ -1,0 +1,13 @@
+config_version=5
+
+[application]
+config/name="Yio P04"
+run/main_scene="res://p04.tscn"
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=640
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

@@ -30,6 +30,14 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/stage.gd"),
     ),
     (
+        "runtime_canvas.gd",
+        include_bytes!("../../../hosts/godot/addon/runtime_canvas.gd"),
+    ),
+    (
+        "runtime_canvas.gdshader",
+        include_bytes!("../../../hosts/godot/addon/runtime_canvas.gdshader"),
+    ),
+    (
         "stage.tscn",
         include_bytes!("../../../hosts/godot/addon/stage.tscn"),
     ),
