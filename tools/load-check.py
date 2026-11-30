@@ -62,6 +62,10 @@ HOST_CAUSES = [
     ("place text inside", "page_rejected_by_host", "宿主拒绝页面结构"),
     ("invalid value for", "page_rejected_by_host", "宿主拒绝页面结构"),
     ("File not found", "entry_unreadable", "宿主打不开页面包入口"),
+    ("expected a sibling .pkg.bin", "binary_missing", "页面包入口指向的二进制包不存在"),
+    ("invalid package or template", "descriptor_invalid", "页面包入口里的包名或模板名无效"),
+    ("missing YioRuntime in", "runtime_class_missing", "插件里没有新版运行时，宿主与开发包不配套"),
+    ("missing YioDocument in", "runtime_class_missing", "插件里没有旧版文档类，宿主与开发包不配套"),
 ]
 # Findings of the check itself rather than words from the host.
 CHECK_CAUSES = {
@@ -721,12 +725,16 @@ def compare(report, baseline):
     def state(page):
         return None if page is None else {"status": page["status"], "root_cause": page["root_cause"], "reason": page["reason"]}
 
+    def cause(page):
+        # None is a page the report does not have; "" is the empty cause of a page that loads.
+        return None if page is None else page["root_cause"]
+
     changes = []
     for key, page in after.items():
         old = before.get(key)
         if old is None:
             kind = "added"
-        elif (old["status"], old["root_cause"]) == (page["status"], page["root_cause"]):
+        elif cause(old) == cause(page) and old["status"] == page["status"]:
             kind = "unchanged"
         elif page["status"] == "loaded":
             kind = "improved"
@@ -738,6 +746,7 @@ def compare(report, baseline):
     changes += [{"group": key[0], "id": key[1], "kind": "removed", "before": state(page), "after": None}
                 for key, page in before.items() if key not in after]
     moved = [change for change in changes if change["kind"] != "unchanged"]
+    # Which cause pages moved away from, and to; None means the page is absent on that side.
     routes = Counter((change["before"]["root_cause"] if change["before"] else None,
                       change["after"]["root_cause"] if change["after"] else None) for change in moved)
     bundles = ((baseline.get("stages", {}).get("specimens", {}).get("output") or {}).get("sha256"),
@@ -746,10 +755,18 @@ def compare(report, baseline):
             "kinds": dict(Counter(change["kind"] for change in changes)),
             "bundle_sha256": {"before": bundles[0], "after": bundles[1], "same": bundles[0] == bundles[1]},
             "not_unchanged": moved,
-            "by_root_cause": [{"before": old or "（基线没有此页）", "after": new or "（本次没有此页）", "pages": count,
-                               "ids": [change["id"] for change in moved if (change["before"]["root_cause"] if change["before"] else None,
-                                                                         change["after"]["root_cause"] if change["after"] else None) == (old, new)]}
+            "by_root_cause": [{"before": old, "after": new, "pages": count,
+                               "ids": [change["id"] for change in moved
+                                       if (change["before"]["root_cause"] if change["before"] else None,
+                                           change["after"]["root_cause"] if change["after"] else None) == (old, new)]}
                               for (old, new), count in sorted(routes.items(), key=lambda item: (-item[1], str(item[0])))]}
+
+
+def route_label(key, run):
+    """Name a cause in the baseline comparison; None is a page that report does not have."""
+    if key is None:
+        return f"（{run}没有此页）"
+    return "加载成功" if key == "" else CAUSE_LABELS.get(key, key)
 
 
 def yes(value):
@@ -861,7 +878,7 @@ def write_summary(check):
                   f"页面包散列{'相同' if baseline['bundle_sha256']['same'] else '不同'}"
                   f"（基线 `{baseline['bundle_sha256']['before']}`，本次 `{baseline['bundle_sha256']['after']}`）。", "",
                   "| 基线根因 | 本次根因 | 页数 | 页面 |", "| --- | --- | --- | --- |"]
-        lines += [f"| {CAUSE_LABELS.get(route['before'], route['before'])} | {CAUSE_LABELS.get(route['after'], route['after'])} | "
+        lines += [f"| {route_label(route['before'], '基线')} | {route_label(route['after'], '本次')} | "
                   f"{route['pages']} | {' '.join(route['ids'])} |" for route in baseline["by_root_cause"]]
         if not baseline["by_root_cause"]:
             lines.append("| — | — | 0 | 逐页状态与根因都和基线相同 |")
