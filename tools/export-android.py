@@ -8,6 +8,7 @@ import os
 import platform
 import shutil
 import struct
+import sys
 import subprocess
 import tempfile
 from pathlib import Path
@@ -26,7 +27,7 @@ def run(command, cwd, env):
     subprocess.run([str(x) for x in command], cwd=cwd, env=env, check=True)
 
 
-def build_native(sdk, abis, game, cache):
+def build_native(sdk, abis, destination, cache, managed=True):
     ndk = sdk / "ndk/29.0.14206865/toolchains/llvm/prebuilt"
     host = {"Windows": "windows-x86_64", "Linux": "linux-x86_64"}[platform.system()]
     for abi in abis:
@@ -36,12 +37,14 @@ def build_native(sdk, abis, game, cache):
             raise FileNotFoundError(clang)
         env = os.environ.copy()
         env[f"CARGO_TARGET_{target.upper().replace('-', '_')}_LINKER"] = str(clang)
+        packages = ["-p", "yio-godot"]
+        if managed:
+            packages.extend(["-p", "yio_ffi_c"])
         run(["cargo", "build", "--locked", "--release", "--target", target,
-             "--target-dir", cache, "-p", "yio-godot", "-p", "yio_ffi_c"], ROOT, env)
-        destination = game / "addons/yio/bin/android" / abi
-        destination.mkdir(parents=True, exist_ok=True)
-        for name in NATIVE:
-            shutil.copy2(cache / target / "release" / name, destination / name)
+             "--target-dir", cache, *packages], ROOT, env)
+        (destination / abi).mkdir(parents=True, exist_ok=True)
+        for name in NATIVE if managed else NATIVE[:1]:
+            shutil.copy2(cache / target / "release" / name, destination / abi / name)
 
 
 def settings(scratch, sdk, java, key, version, env):
@@ -148,7 +151,7 @@ def export(args):
         cli = kit / ("yio.exe" if os.name == "nt" else "yio")
         for command in [("init", "--dotnet"), ("check",), ("build",)]:
             run([cli, "--root", game, *command], game, env)
-        build_native(sdk, abis, game, cache)
+        build_native(sdk, abis, game / "addons/yio/bin/android", cache)
         feed = args.godot.parent / "GodotSharp/Tools/nupkgs"
         config = ElementTree.Element("configuration")
         sources = ElementTree.SubElement(config, "packageSources")
@@ -191,7 +194,16 @@ def absolute(value):
     return Path(value).resolve()
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1:2] == ["native"]:
+    parser = argparse.ArgumentParser(description="Build both standard Android libraries for the development kit.")
+    parser.add_argument("native", choices=["native"])
+    parser.add_argument("output", type=absolute)
+    parser.add_argument("--sdk", type=absolute, default=os.environ.get("ANDROID_HOME"))
+    args = parser.parse_args()
+    if not args.sdk:
+        parser.error("Pass --sdk or set ANDROID_HOME")
+    build_native(args.sdk, ABIS, args.output, ROOT / "target/android-build", managed=False)
+elif __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=absolute)
     parser.add_argument("output", type=absolute)

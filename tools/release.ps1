@@ -1,5 +1,5 @@
 #requires -Version 7.0
-param([string]$OutputDirectory,[string]$Python='python',[ValidateSet('debug','release')][string]$Profile='release')
+param([string]$OutputDirectory,[string]$Python='python',[ValidateSet('debug','release')][string]$Profile='release',[string]$AndroidLibraries)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 if(!$OutputDirectory){$OutputDirectory=Join-Path $repo 'target/releases'}
@@ -13,6 +13,12 @@ $scratch=[IO.Directory]::CreateTempSubdirectory('yio-kit-')
 try {
     $kit=Join-Path $scratch.FullName $name
     $null=& (Join-Path $PSScriptRoot 'package-dev.ps1') -Profile $Profile -OutputDirectory $kit
+    if ($AndroidLibraries) {
+        foreach ($abi in 'arm64-v8a','x86_64') {
+            $dest = [IO.Directory]::CreateDirectory((Join-Path $kit "android/$abi"))
+            Copy-Item -LiteralPath (Join-Path $AndroidLibraries "$abi/libyio_godot.so") -Destination $dest.FullName
+        }
+    }
     $null=& (Join-Path $PSScriptRoot 'package-packer.ps1') -OutputDirectory $kit -Python $Python
     $null=& $Python (Join-Path $PSScriptRoot 'verify-kit.py') $kit --seal $version --godot (Get-Content (Join-Path $repo '.godot-version') -Raw).Trim()
     if($LASTEXITCODE){throw 'Kit version or consumption contract failed'}

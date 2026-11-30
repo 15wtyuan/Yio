@@ -1,0 +1,202 @@
+"""Consume one sealed archive from an existing external standard Godot game."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tempfile
+import time
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+PROBE = """extends Node
+
+func _ready():
+    var stage = load("res://addons/yio/stage.tscn").instantiate()
+    stage.page_path = ""
+    add_child(stage)
+    if stage.load_page("res://yio/main.json") and stage.element("title").get("text") == "Field notebook":
+        print("YIO_PLUGIN_OK ", ClassDB.instantiate("YioRuntime").runtime_version())
+        if DisplayServer.get_name() == "headless":
+            get_tree().quit()
+    else:
+        push_error("External game could not open the built notebook")
+        get_tree().quit(1)
+"""
+WINDOWS = os.name == "nt"
+EXE = "yio.exe" if WINDOWS else "yio"
+LIB = "yio_godot.dll" if WINDOWS else "libyio_godot.so"
+ABIS = ("arm64-v8a", "x86_64")
+
+
+def run(command, cwd, expected=0, env=None):
+    p = subprocess.run(list(map(str, command)), cwd=cwd, env=env, capture_output=True,
+                       encoding="utf-8", errors="replace", timeout=240)
+    log = p.stdout + p.stderr
+    if p.returncode != expected:
+        raise RuntimeError(f"{command} returned {p.returncode}, expected {expected}\n{log}")
+    return p.stdout
+
+
+def digest(path):
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def prepare(game, args):
+    (game / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="Yio plugin acceptance"\n'
+        'run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'
+        'renderer/rendering_method.mobile="gl_compatibility"\n', encoding="utf-8")
+    (game / "main.tscn").write_text(
+        '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://main.gd" id="1"]\n'
+        '[node name="Notebook" type="Node"]\nscript = ExtResource("1")\n', encoding="utf-8")
+    (game / "main.gd").write_text(PROBE, encoding="utf-8")
+    (game / "ART.md").write_text("The field notebook uses moss green.\n", encoding="utf-8")
+    (game / "ui").mkdir()
+    (game / "ui/main.html").write_text(
+        '<!doctype html><html><head><meta charset="utf-8"><title>Field notebook</title>'
+        '<style>#title { color: #477a62; }</style></head>'
+        '<body><div><span id="title">Field notebook</span></div></body></html>', encoding="utf-8")
+    owned = [game / name for name in ("ART.md", "main.tscn", "main.gd", "ui/main.html")]
+    before = list(map(digest, owned))
+    if args.previous:
+        old = args.previous / EXE
+        previous = json.loads(run([old, "--json", "version"], game))["cli"]
+        run([old, "init"], game)
+    else:
+        previous = None
+    kits = game / ".yio/kits"
+    shutil.unpack_archive(args.archive, kits)
+    kit, = kits.iterdir()
+    cli = kit / EXE
+
+    def call(*command, expected=0):
+        return json.loads(run([cli, "--json", *command], game, expected))
+
+    version = call("version")["cli"]
+    manifest = json.loads((kit / "release.json").read_bytes())
+    assert version == manifest["version"] and manifest["android"]
+    if previous:
+        assert previous != version and "upgrade" in call("check", expected=2)["error"]
+        call("upgrade")
+    call("init")
+    call("init")
+    assert (game / ".yio/使用说明.md").is_file()
+    addon = game / "addons/yio"
+    meta_path = addon / "package.json"
+    meta = json.loads(meta_path.read_bytes())
+    assert meta["version"] == version and not meta["dotnet"] and not (addon / "dotnet").exists()
+    assert f'version="{version}"' in (addon / "plugin.cfg").read_text()
+    meta_path.write_text(json.dumps({**meta, "version": "0.0.0"}))
+    assert "upgrade" in call("check", expected=2)["error"]
+    call("upgrade")
+    (addon / "bin" / LIB).unlink()
+    missing = call("check", expected=2)["error"]
+    assert LIB in missing and "upgrade" in missing
+    call("upgrade")
+    android = "android/arm64-v8a/libyio_godot.so"
+    source = kit / android
+    original = source.read_bytes()
+    source.write_bytes(original + b"mismatch")
+    assert "release.json" in call("upgrade", expected=2)["error"]
+    assert digest(addon / "bin" / android) == manifest["files"][android]
+    source.write_bytes(original)
+    call("check")
+    preview = call("preview", "main")["path"]
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=args.browser)
+        page = browser.new_page()
+        page.goto(Path(preview).as_uri())
+        assert page.locator("#title").inner_text() == "Field notebook"
+        browser.close()
+    call("build", "main")
+    assert (game / "yio/main.pkg.bin").is_file() and not (game / "yio_resources/active.json").exists()
+    call("build")
+    assert (game / "yio_resources/active.json").is_file() and list(map(digest, owned)) == before
+    names = [LIB, *(f"android/{abi}/libyio_godot.so" for abi in ABIS)]
+    libraries = {name: digest(addon / "bin" / name) for name in names}
+    assert all(manifest["files"][name] == value for name, value in libraries.items())
+    return dict(version=version, previous=previous, archive=args.archive.name, sha256=digest(args.archive),
+                libraries=libraries, missingLibrary=missing, preserved=[p.name for p in owned])
+
+
+def accept(args, game):
+    report = prepare(game, args)
+    marker = "YIO_PLUGIN_OK " + report["version"]
+    engine = [args.godot, "--headless", "--path", game]
+    report["godot"] = run([args.godot, "--version"], game).strip()
+    assert "mono" not in report["godot"] and marker in run([*engine, "--quit-after", "240"], game)
+    android = args.target == "android"
+    if android:
+        template = "android_debug.apk"
+        target = "Android"
+        options = ('gradle_build/use_gradle_build=false\npackage/unique_name="org.yio.notebook"\n'
+                   'architectures/armeabi-v7a=false\narchitectures/arm64-v8a=true\n'
+                   'architectures/x86=false\narchitectures/x86_64=true\n')
+    else:
+        target = "Windows Desktop" if WINDOWS else "Linux"
+        template = "windows_debug_x86_64.exe" if WINDOWS else "linux_debug.x86_64"
+        options = 'binary_format/architecture="x86_64"\napplication/modify_resources=false\n'
+    output = args.out / ("Notebook.apk" if android else "Notebook.exe" if WINDOWS else "Notebook.x86_64")
+    (game / "export_presets.cfg").write_text(
+        f'[preset.0]\nname="Example"\nplatform="{target}"\nrunnable=true\n'
+        'export_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\n'
+        f'custom_template/debug="{(args.templates / template).as_posix()}"\n' + options,
+        encoding="utf-8")
+    env = os.environ.copy()
+    if android:
+        import runpy
+        settings = runpy.run_path(str(Path(__file__).resolve().parents[2] / "tools/export-android.py"))["settings"]
+        java, sdk = (Path(env[name]) for name in ("JAVA_HOME", "ANDROID_HOME"))
+        key = game.parent / "debug.keystore"
+        run([java / "bin/keytool", "-genkeypair", "-keyalg", "RSA", "-alias", "androiddebugkey",
+             "-keystore", key, "-storepass", "android", "-keypass", "android",
+             "-dname", "CN=Android Debug,O=Android,C=US", "-validity", "9999"], game)
+        settings(game.parent, sdk, java, key, report["godot"], env)
+    run([*engine, "--import", "--frame-delay", "1000"], game, env=env)
+    run([*engine, "--log-file", args.out / "export.log", "--export-debug", "Example", output], game, env=env)
+    if android:
+        with ZipFile(output) as apk:
+            for abi in ABIS:
+                name = f"lib/{abi}/libyio_godot.so"
+                assert hashlib.sha256(apk.read(name)).hexdigest() == report["libraries"][f"android/{abi}/libyio_godot.so"]
+            assert "assets/yio_resources/active.json" in apk.namelist()
+        adb = sdk / "platform-tools" / ("adb.exe" if WINDOWS else "adb")
+        run([adb, "install", "-r", output], game)
+        run([adb, "shell", "monkey", "-p", "org.yio.notebook", "1"], game)
+        for _ in range(60):
+            pid = run([adb, "shell", "pidof", "org.yio.notebook"], game, expected=0).strip()
+            log = run([adb, "logcat", "-d", "--pid", pid], game)
+            if marker in log:
+                break
+            time.sleep(1)
+        assert marker in log, log[-4000:]
+        report["deviceAbi"] = run([adb, "shell", "getprop", "ro.product.cpu.abi"], game).strip()
+    else:
+        log = run([output, "--headless", "--log-file", args.out / "launch.log", "--quit-after", "240"], game.parent)
+        # Windows GUI export templates write the game log even without an attached console.
+        assert marker in log or marker in (args.out / "launch.log").read_text(encoding="utf-8")
+    report.update(platform=platform.platform(), product=output.name, productSha256=digest(output), launch=marker)
+    (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("target", choices=("desktop", "android"))
+    for name in ("archive", "godot", "templates", "out"):
+        parser.add_argument(name, type=lambda p: Path(p).resolve())
+    parser.add_argument("--previous", type=lambda p: Path(p).resolve())
+    parser.add_argument("--browser")
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="yio-standard-") as scratch:
+        game = Path(scratch) / "Existing game"
+        game.mkdir()
+        accept(args, game)
+

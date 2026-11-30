@@ -1,0 +1,124 @@
+name: Standard Godot plugin
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_RELEASE_STRIP: debuginfo
+  REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - name: Build matching Android GDExtensions
+        run: |
+          rustup target add aarch64-linux-android x86_64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865"
+          python tools/export-android.py native target/android-libraries
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-libraries-${{ env.REVISION }}
+          path: target/android-libraries
+          if-no-files-found: error
+
+  kit:
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: android-libraries-${{ env.REVISION }}
+          path: target/android-libraries
+      - name: Seal native development kit
+        shell: pwsh
+        run: |
+          python -m pip install -r tools/packer/requirements-build.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./tools/release.ps1 -AndroidLibraries target/android-libraries
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: yio-${{ matrix.platform }}-x64-${{ env.REVISION }}
+          path: target/releases
+          if-no-files-found: error
+      - name: Install archive in a standard game and launch desktop export
+        shell: pwsh
+        run: |
+          python -m pip install playwright
+          python -m playwright install chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $engine = ./tools/install-godot.ps1
+          $templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
+          $archive = (Get-ChildItem target/releases -File | Where-Object Extension -ne '.sha256').FullName
+          python tests/consumer/plugin.py desktop $archive $engine $templates target/notebook
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: notebook-${{ matrix.platform }}-x64-${{ env.REVISION }}
+          path: target/notebook
+          if-no-files-found: error
+
+  android:
+    needs: kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yio-linux-x64-${{ env.REVISION }}
+          path: target/releases
+      - name: Start a clean Android x86_64 emulator
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n notebook -k "system-images;android-35;google_apis;x86_64"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          nohup "$ANDROID_HOME/emulator/emulator" -avd notebook -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+      - name: Launch the two-ABI standard export
+        shell: pwsh
+        run: |
+          python -m pip install playwright
+          $engine = ./tools/install-godot.ps1
+          $templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
+          $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
+          python tests/consumer/plugin.py android $archive $engine $templates target/notebook --browser (Get-Command google-chrome).Source
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: notebook-android-${{ env.REVISION }}
+          path: target/notebook
+          if-no-files-found: error
+

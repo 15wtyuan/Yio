@@ -9,7 +9,7 @@ func _get_name() -> String:
 func _export_begin(features: PackedStringArray, _debug: bool, _path: String, _flags: int) -> void:
 	var active = JSON.parse_string(FileAccess.get_file_as_string(ACTIVE))
 	if not active is Dictionary or not str(active.get("root", "")).begins_with("generations/build-") or ".." in str(active.root):
-		get_export_platform().add_message(EditorExportPlatform.EXPORT_MESSAGE_ERROR, "Yio", "Run yio build before exporting. Missing or invalid " + ACTIVE)
+		get_export_platform().add_message(EditorExportPlatform.EXPORT_MESSAGE_ERROR, "Yio", "Run yio build from the game root WITHOUT a page argument before exporting. Missing or invalid " + ACTIVE)
 		return
 	var generation := "res://yio_resources/" + str(active.root)
 	if not FileAccess.file_exists(generation + "/yio.runtime.json"):
