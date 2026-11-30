@@ -1,0 +1,4878 @@
+{
+ "schema": 1,
+ "time": "2026-11-30T04:23:17+00:00",
+ "checker": {
+  "commit": "a666d05c9e93810e87cba8333edabd2eee58d25a",
+  "branch": "feat/34-load-check",
+  "dirty": false,
+  "changed_files": [],
+  "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "source": {
+  "commit": "1bc1e56e79c3a41671625a1f3726a5fb114d4f20",
+  "branch": "HEAD",
+  "dirty": false,
+  "changed_files": [],
+  "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "stages": {
+  "first_screen": {
+   "check": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null,
+    "wrote_build_output": false
+   },
+   "build": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
+   },
+   "output": {
+    "files": 4,
+    "sha256": "8a6b86048f88610715d3c576810fe93539fc94d6f5fa53f6e013e2017408c4d8",
+    "file_hashes": {
+     "yio/main.json": "dc5ddb4bb95cfbd26e475592e68970d4bc4a0f7f82fc4578480b3a723fd20c48",
+     "active/pages/main.json": "63cee466ec2b66612c1c9a66f93dd2d68fb9a37caea4ebd06fe4f641bc5c2a50",
+     "active/ui/main.pkg.bin": "4af5d0aea95efc60359978c04c2281fcb1bc23e0d49db411e0d5b9133a8ac1c1",
+     "active/yio.runtime.json": "c63591591b1c9e8fd338c13ff18c4d43eb45fb8c3e06478b484f406dcf0b7850"
+    }
+   }
+  },
+  "rounded": {
+   "edit": {
+    "file": "ui/main.html",
+    "declaration": "border-radius: 8px",
+    "diff": "--- ui/main.html（默认）\n+++ ui/main.html（加一行）\n@@ -8,3 +8,4 @@\n     #title { font-size: 32px; }\n-    #swatch { width: 160px; height: 44px; background-color: #e5ad60; }\n+    #swatch { width: 160px; height: 44px; background-color: #e5ad60;\n+    border-radius: 8px; }\n   </style>\n"
+   },
+   "check": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
+   },
+   "preview": {
+    "exit": 0,
+    "diagnostics": {}
+   },
+   "build": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
+   },
+   "output": {
+    "files": 4,
+    "sha256": "87e38ff74d61dc9d9937dbeb3e5bf6767fcffa18ea0e46eee379430dbe56330a",
+    "file_hashes": {
+     "yio/main.json": "dc5ddb4bb95cfbd26e475592e68970d4bc4a0f7f82fc4578480b3a723fd20c48",
+     "active/pages/main.json": "f342f72622c678350e66a7ad568fc8b13a48df7e5f1b1fb830f590a74030a5f3",
+     "active/ui/main.pkg.bin": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1",
+     "active/yio.runtime.json": "f334de20e7ab89229a8ea0950fe1b64e1e6c93c485776ce31dd6b0a66c49da30"
+    }
+   }
+  },
+  "specimens": {
+   "check": {
+    "exit": 0,
+    "diagnostics": {
+     "warning:FenceCustomPropCycle": 1,
+     "warning:FenceDisplayInline": 1,
+     "warning:FenceMixedPaintOrder": 61
+    },
+    "error": "of tree order, so this element may be silently covered. If the overlap is intended, make it explicit: `position:relative; z-index:0` (same visual, declared intent); otherwise give this element a higher z-index.\n  help: paint order is determined by stacking classes (static → z0 positioned/opacity/transform → positive z), not by DOM order — undeclared order only works by luck.\nwarning[FenceCustomPropCycle] in component \"S03\" (museum/S03.html:10:1):\n  custom property cycle var(--a) -> var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle"
+   },
+   "build": {
+    "exit": 0,
+    "diagnostics": {
+     "warning:FenceCustomPropCycle": 1,
+     "warning:FenceDisplayInline": 1,
+     "warning:FenceMixedPaintOrder": 61
+    },
+    "error": "of tree order, so this element may be silently covered. If the overlap is intended, make it explicit: `position:relative; z-index:0` (same visual, declared intent); otherwise give this element a higher z-index.\n  help: paint order is determined by stacking classes (static → z0 positioned/opacity/transform → positive z), not by DOM order — undeclared order only works by luck.\nwarning[FenceCustomPropCycle] in component \"S03\" (museum/S03.html:10:1):\n  custom property cycle var(--a) -> var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle"
+   },
+   "output": {
+    "files": 166,
+    "sha256": "d9ac4690a942b66c43f7481c3dbe5ed72a177f902289000179fd944192fbda4c",
+    "file_hashes": {
+     "yio/main.json": "dc5ddb4bb95cfbd26e475592e68970d4bc4a0f7f82fc4578480b3a723fd20c48",
+     "yio/museum/A01.json": "43baed7d0e3dbf73b0bad59598bad933f048561cc25ed5b0f1e33f6ccba926b2",
+     "yio/museum/A02.json": "aab59fba292fa532a46dde79128c376a1443b68c2b80f8c9055835d72d60b687",
+     "yio/museum/A03.json": "0a28bddade4d8167fc3eb16d869d0720f6c9cfa1de922657adacb55ef2f32c1b",
+     "yio/museum/A04.json": "ee3b8147ddadcd84fffc156c9d5d9b5bac574973b0fdaaa2a836f014040b41b6",
+     "yio/museum/A05.json": "2b3d677e84e0285d1ad81a7747a11437270ad9b86f454298a56244c93c3312ec",
+     "yio/museum/A06.json": "ca852cfc8b59f503abc2e9a430ad2233a2afcb057390f4091a4dae8a7a6fd1f5",
+     "yio/museum/A07.json": "de94dc1767a67f2fc9f831685016af95ea86d775f08879001d7480912434e9dd",
+     "yio/museum/A08.json": "87ff4355442af8055a765f513b2a15ca570109445256d8a88f55f9ae4922995a",
+     "yio/museum/A09.json": "65a4dbb9d704e625bcac2e2b750ff3ec87b891d09396e380ffa712bd875c721b",
+     "yio/museum/C01.json": "5ce7b404dc5e110e2b0ec0de6f1893b431ead722a8f3deebd81c85ed1cfcd917",
+     "yio/museum/C02.json": "db2650a5220c25a91a29f69d40749616ffcb101b7346a7795df5bdbd12337c77",
+     "yio/museum/C03.json": "e6a102931541f5c255ce92308209e619088cfd8ab214152636d107ce21455e5e",
+     "yio/museum/C04.json": "48fabe52b06e4025f937fa03314d5a867d5a8f7bbc41791a01681205651718f7",
+     "yio/museum/C05.json": "2bb78ac42af2c69e4b271e602aec28ed8327140124bc32c59efe4409be12c6b2",
+     "yio/museum/C06.json": "388a9d7dc2e0cb2de946e2fe7d81816ba58151ce54545b8bee78aa6152d8ea23",
+     "yio/museum/C07.json": "a7e163bd0251c0671f754f55ec19398fada05213d6745adc4653cb895695cb56",
+     "yio/museum/C08.json": "5ec372c44f2190362cb79ff7fe4fde9a5bb8261a28d154afe507d6967b0dfe9e",
+     "yio/museum/E01.json": "599f6511ca17ace632b093dacfafd8e2265ae9c6be98484924eb91c98e5f9018",
+     "yio/museum/E02.json": "568faffe311437c0b4dd4018715ba2552e8f52d198f5360751620baf6e4704a8",
+     "yio/museum/E03.json": "9af7e4068ebe11d29d79da0b50407d4e59d81e864804d59bba477750eb30215e",
+     "yio/museum/E04.json": "80fee2b6cffe04c2bd7067b343b57e5201ff6955ded72e0996badc7afc8184ed",
+     "yio/museum/E05.json": "7949cdb2cfe37b87227e58d0b661cc75c8be75f64dfe863b3dfdc521cfa97d6b",
+     "yio/museum/E06.json": "c78c04fcc7158a072717c759cade88312b15fd6702220dd677e946050f040506",
+     "yio/museum/E07.json": "db8430fc513c086a19c6b947b5d33014697eae39b4ffd7d3ff98896c572c7840",
+     "yio/museum/E08.json": "82ab048b86b45c19daba176a27de2d58b9384e431981ecbd25ddb7ef9b348642",
+     "yio/museum/H01.json": "75045776fcf7b388e1b9a7b39ff3ac5ed0d8208f7c16e1660e60ec9004641955",
+     "yio/museum/H02.json": "bd463a06f439f522b709e1221800996f4621393d19ef82bedea0049042e952ae",
+     "yio/museum/H03.json": "793e0a8097fead28e7c1e59bee3da775f4af548ee44198ca78a43093897ebc9f",
+     "yio/museum/H04.json": "6098165f3ecaddae2ff0d3b31ab678af7ebc673084a26ee94a7d6f72a7ecbacb",
+     "yio/museum/home.json": "cfaee434431fc8f57cd3764d466d180e8b530107a01b587a67e5021d5d90a018",
+     "yio/museum/I01.json": "630af2ddf2f0c32e244178a78bec595df0f08ebc0ae6d27b399337fcaea4eb56",
+     "yio/museum/I02.json": "701031bf4266ef81f5dd19b8e251bd16b2b13be57f8e4bc606322b8438bce453",
+     "yio/museum/I03.json": "29c5562651901f9f20ea2e6dc50a8506e0c5c0eda6034bf63e767a6c184617c4",
+     "yio/museum/I04.json": "f3eb6a0dff0407ff42b9191334b0f843f2a8be45e0497686af878721d11f8fe7",
+     "yio/museum/I05.json": "b1d2b9fddadea3a146842c9220c4486a6edf76aa2e02faf10d18313e759eb7c3",
+     "yio/museum/I06.json": "c2b08d146021cad4b68ade176d30808c809e59fb92cd4ab0ed9d027279c017af",
+     "yio/museum/I07.json": "86509da0afb773622250fd765a5678a86b83fdf97f63108bfc5a7059ded7560d",
+     "yio/museum/I08.json": "7a724706d28814f4e36eca18775b337890bf362c16ef04894bce3b4f3dcd0a5b",
+     "yio/museum/I09.json": "fc918bd4095bc66c7505334268a5978903c4dc314d2f1f5e3c09aa1f7a528017",
+     "yio/museum/I10.json": "dbca0336051b61e9dfcc852bb347b88ba8c12c6c309edf5f4d0f3f94793fdef8",
+     "yio/museum/I11.json": "0d0a8bfa7e91c31c69f31969b6cfb3bbdda595090b4ac6e8c8ac8edcddb0cc45",
+     "yio/museum/I12.json": "019860c2eb5b322baeee592822a0c92933dff13520745599ae486cee87509b07",
+     "yio/museum/L01.json": "b200ca8a76cc4b06e5b65cf8b89e52e652efbd7a8cdd9d840c1054649cb03e7a",
+     "yio/museum/L02.json": "030082ecadfe0887f9f089f231441ad9e16b73db8d621e061278183f83159cc7",
+     "yio/museum/L03.json": "f044d99b9accd67220437e6ce30287b4f12173de1de317996358b5e43721bf9e",
+     "yio/museum/L04.json": "acf2b5248f49b582f9b9fc619931974983341aeaa8f728a98c3c78849f159ff1",
+     "yio/museum/L05.json": "ea4648ceec7e5d8ff480c9ac23c92fde0de7efb44679d2fd57efa3debc7258b0",
+     "yio/museum/L06.json": "486cc2758cf5ef02bb357697040836fbf88af6bb5a3ca2acf0d9da8641539c34",
+     "yio/museum/L07.json": "35e72d3f62a4acfe3cc8fcdfd2bd6e11c446eaebca769e3dd49aed6a673a9e7b",
+     "yio/museum/L08.json": "26506248f497fe618544cca66b9dc3c9730e74d8f1dc9117bbe7d66d78e576bc",
+     "yio/museum/L09.json": "0af2658d780bb9fa02f206fe160c58d9ab36675d9bc964042768fb5be71eb8f9",
+     "yio/museum/museum-gauge.json": "494779af6a9b4604514e45de2f4f160aa1b488b29649a9dac121ee8187716118",
+     "yio/museum/museum-label.json": "fc2455066c9f51585d85eefe778a03f1061d31e536c9aa41e6ff4f67f1daef75",
+     "yio/museum/museum-tray.json": "1bc4e24acc9e3b87f8c5991f5b883d6cf6ffe7f624c22cf60ee8d700cfef2bc5",
+     "yio/museum/P01.json": "59936f4ee0a70212e39fc7ee5b60c9df6c7640e00464427b2dc6af91dfab4d01",
+     "yio/museum/P02.json": "ee0fca2df651b928c8af69c1f7b7ba195b117f5d638b7c03974a470b6a1f7d00",
+     "yio/museum/P03.json": "733d9d22bd358d363af58d037f1b1ee5bef9263587aa7f9848117d65ff589c2a",
+     "yio/museum/P04.json": "b1aaaa52d84d2795d36ddb98847b07125a874df3b19f2254f07fdc2600c2f4b8",
+     "yio/museum/P05.json": "5ea4456dca9d0af005cf29bff22112d3adde5ccf0b3ec03a4fffe884a8692c1f",
+     "yio/museum/P06.json": "c2169377979eaad4f0673e56918ced68edbc525093c1c40dc582a0b427833db6",
+     "yio/museum/P07.json": "cf2832f05346e5342a203ed8220acffa0f0b90471990f0193418155e75a83544",
+     "yio/museum/P08.json": "9143405fc903d09bc73c653b78ef4930ab74ec259890d6a9042500cee09b3ee3",
+     "yio/museum/P09.json": "b41b51df554cfe51e4dff02f7280a3d59de6fa31fb670c214d254f9ded4008d2",
+     "yio/museum/P10.json": "7758b26463af2b477e2b69b82e5bed45f2fc7345dae691a1d4ea88165311b93d",
+     "yio/museum/S01.json": "dde0193e40b12956668490f41b47d49c88278a18e29fbc7fa52b10f374a6efe4",
+     "yio/museum/S02.json": "b6fd08daf97811fe6b9d2464c6237f5736a580289cd192bb10f9e2cbd8857e3a",
+     "yio/museum/S03.json": "f43a5e567eb7b67e4d4bdf9c72daedb5d76206483918cd0347313cfd831ca150",
+     "yio/museum/S04.json": "610d70e1da786df933eda6d78a9d36cb88376c88be1265280e4e5859b09249b1",
+     "yio/museum/S05.json": "2472d28748a44caece068b387049858d8761667ab143f92f16fd1c6b5ae3ac0d",
+     "yio/museum/stage-overlay.json": "1efc386abe032d734d3cfcbab0cd3441b3f09c245ce372fb835fc3a98664f58d",
+     "yio/museum/T01.json": "0cdc1da2676d54e1b59bfe9f996c49c71a160da1654cf898d8568d1aea30d954",
+     "yio/museum/T02.json": "9b3302be0cace9c659946786e159ef0f747dd940db3bb2316cbe182f131b7037",
+     "yio/museum/T03.json": "0e85aa016d76a4e3102867976a5686141cc0291d4a219f927a7c65cd097dbc67",
+     "yio/museum/T04.json": "14fbd8195336528208478fdec6179e3fe1e35b1d47cf3b585e163ef90d65d00a",
+     "yio/museum/T05.json": "72e99f7f42696c788b3e8bbb1c87cd1c16a928156b8d0fce8be2326ad266be63",
+     "yio/swatch/chip.json": "48bfeaa1a4f19f9969ccfb97091eeb3972839d7bb6609eaaf2c5719a2598f99c",
+     "active/atlas/cache-samples.1.png": "9cb45ee49f571f72a6707557cd94bcdef738b0d5c791e7a730eec2dd52debcd2",
+     "active/atlas/cache-samples.atlas.json": "8e1227c45425d745e3d1242a1a4f7e40a2c80027a43f8077642864dff50bdf14",
+     "active/atlas/cache-samples.png": "9bf2b92c3b5a7a6b396da00a0ac498280dd9cdfb3cc68df20c97b36f9d7bed13",
+     "active/atlas/reference.1.png": "0f2e6d8ef936c07cae27d3292c74b61bcc94e20c75432a4dd9323dd1fb2301e3",
+     "active/atlas/reference.atlas.json": "ce382578e7a5655e771d5a06a271fdc3c9ca022ed4c761428cd5249a639c8264",
+     "active/atlas/reference.png": "cf1d509044b399682f8f1354f947f38d43a7da0d555b8f30b845f064e768eb6e",
+     "active/fonts/font-0.bytes": "272435f569f3e7ffa7cea299d0b175346738b5922eccaedb168eadb63f8123da",
+     "active/fonts/font-1.bytes": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954",
+     "active/pages/main.json": "63cee466ec2b66612c1c9a66f93dd2d68fb9a37caea4ebd06fe4f641bc5c2a50",
+     "active/pages/museum/A01.json": "98b767b5e03c1945e32b10a2ccf6fbf1205df039331ea03c105295e1068ad277",
+     "active/pages/museum/A02.json": "a5b0b2175171ca716329391af4054bae06b664850e82b19a5e87db8a22757ff3",
+     "active/pages/museum/A03.json": "778c80c4809eb91fbcd19758ba72f2ed50831ee00866a83b5aae5a7cb5118fc0",
+     "active/pages/museum/A04.json": "0b0ca9f5ec37b05b4b4a0c7a139e7b0cd3e067a74c943f9bdc3991ad8289c385",
+     "active/pages/museum/A05.json": "5e0610d2320cce1ddfe40237e823a01e3e16608c2879db248c054a620079c3be",
+     "active/pages/museum/A06.json": "f39329a428f0fedf9200b744018219a73cae46fcf32f9086c2b873fe9d9670bf",
+     "active/pages/museum/A07.json": "006ac85d1f6012591908ec8d410a7a4093c29e29f047e70ff30fda9955cbdf26",
+     "active/pages/museum/A08.json": "f16aa95cfa294ba92b446889639807dbac60d6fae6539bbed0915b1b75d03dc2",
+     "active/pages/museum/A09.json": "37ba2e9d60d48cfa43e82a4d371a80b0f55f3a47acf79a5481fff3a45f5cc5aa",
+     "active/pages/museum/C01.json": "1ef53dd4350b8e5b3ebc49224c2caf609e743b31cc76d8c0f546136e3031be1f",
+     "active/pages/museum/C02.json": "9c4a8e060852f379c833065359fb7611600b47dd45ad20998e5515ef555cf1cc",
+     "active/pages/museum/C03.json": "d3653f38d8648989bf628a9067988bf8c525b095de498fc8851a8d467e78eb5a",
+     "active/pages/museum/C04.json": "f8351d82146557e4a15f5bb351d5f8e20c2e4e2266a73c70ce1af0f16cd977f0",
+     "active/pages/museum/C05.json": "48774b806cebf0295282ae2d51503f31a2a55d5c569b744372c018ff762f1dbe",
+     "active/pages/museum/C06.json": "3279f6ae761479c13178142002c735670168ff9da048a50f502314bb9c42b401",
+     "active/pages/museum/C07.json": "00908ec6957d204a097054b4ee416733ce33ff3f87a688fbfd51bbfdb59ee20c",
+     "active/pages/museum/C08.json": "d6cfdb6113c1435ee589a047b0647fed6474c6e8eb8b8e244c566457d2ba8025",
+     "active/pages/museum/E01.json": "eec9a8ad4aa1b9a28dfb7bdaf7e934b2328ec8ad8105b1098294cce9965d2cf9",
+     "active/pages/museum/E02.json": "6388e9b05ad30505e87d67ad770fa240ca9dbea5e6093a19a3b7e47ac734f91b",
+     "active/pages/museum/E03.json": "5020e76aafd5a092ed0618436af2f54714ed2515aba7ecfdc16ba3410255d9d4",
+     "active/pages/museum/E04.json": "1c647a949dfb157b1ecaed179a8ed2f7ab0b44f71b84db93704839aec00d0869",
+     "active/pages/museum/E05.json": "ac064de62c6ea5b248df25f719566e23b14c6e36a9727f3c826899960f82dee5",
+     "active/pages/museum/E06.json": "e2d3074a455ca6b3d55123499c8e76f3a125563c561aea08eaaf34293ce62c69",
+     "active/pages/museum/E07.json": "df969d36de2595d57a0bee6837c3ad06eeb58bd8e82529852c33e5926dc77296",
+     "active/pages/museum/E08.json": "427c068281197a326f836fc60c3464c92b8aa7a6f0ab682c08abe44eef3c0209",
+     "active/pages/museum/H01.json": "09ac615d52e92c120391ea114f1b14f895f342511606a205cd12e199a19bc6d8",
+     "active/pages/museum/H02.json": "4eae088aff742380515cdce3e018c097c457b3051f687c90ce1a329f948bc1af",
+     "active/pages/museum/H03.json": "b97336da011c64532d3cc688c122930babb0dc40b84f1246cc821a79dc8962de",
+     "active/pages/museum/H04.json": "b4b46883b0251ce05241d0f9c13c9e9a575f171c28e71a6c38557d4e66b91abd",
+     "active/pages/museum/home.json": "dcf3e51f0c819bb718e557921012d8c3fa6f8a59e79b70052b78f99a308646e0",
+     "active/pages/museum/I01.json": "3a2e76ac9f3142a8492bea71bc5b5193c838c9d070b08f11b93dd8ba20638cd9",
+     "active/pages/museum/I02.json": "87792ef3fcce163b5cbe95a08bacae86b12e74634ad591bd0d99a3abe7e3eddb",
+     "active/pages/museum/I03.json": "f0c99252ec60444e203ef7982cc7bc458bfebee6c30a77c847fae02b1e1a064c",
+     "active/pages/museum/I04.json": "773fb5431a58601fa6439739c0bd33171282973ee1f163f0811f15d3fb4eb2c3",
+     "active/pages/museum/I05.json": "b422b4e1505433dd89e247be835d2703e797e43e87f3cad3227e18de16627cf3",
+     "active/pages/museum/I06.json": "3346f245b7e9039ad9141b8cbd9abdb7faf92c42a49cd87c74932909689e0eb4",
+     "active/pages/museum/I07.json": "7ba5dca8a24b76b0522d045ae4872fb9573f5b996aa0f7483ed6aa73b35516c3",
+     "active/pages/museum/I08.json": "45fa3fab5d995cab688ab0b3912ea3fe814999e6b389bad3514e2f33f0d86a6d",
+     "active/pages/museum/I09.json": "81a0eba25331f664cf93ed515b4d1810c217647bf21e6c0a8aad7386e7dd6871",
+     "active/pages/museum/I10.json": "1dfa3d5f2c1e25502ecb7299b0fb3283780b92c1833ef391ba2cb1b640d4e758",
+     "active/pages/museum/I11.json": "d9211e0d4dddef821701d5ca33f1e5fa0caf52c387b75fa353253e14e858d5b2",
+     "active/pages/museum/I12.json": "403dfafd3f0dcec924d22892a561a096152b257f331105d8bde5a546943a3484",
+     "active/pages/museum/L01.json": "3cf988a855536f68d9f83241ac2b60ebab97c177663a5fd4b9d365ac10dacd7c",
+     "active/pages/museum/L02.json": "e6580bb5e2792b99e99b58ad93992b5055d53dc920c98f363416669bbe536e94",
+     "active/pages/museum/L03.json": "0542fc303ccf4514063f2aa72340165f3d1e61f9c5f9eaa307d0124463273ed4",
+     "active/pages/museum/L04.json": "b203f6b92c8736bc90de8b396918f51a06783b8c0fcab2b557f0094f2b60bfcb",
+     "active/pages/museum/L05.json": "0182cfe0b12c083a3a2dc9a73b02dbb10f4af02dacae1717bde96f8b9238c01c",
+     "active/pages/museum/L06.json": "957e0c76c4d5ec373706885833e37a559cb961e0a80724aa0f064e98ebfda90d",
+     "active/pages/museum/L07.json": "1981ca0164ff0515c4672735273a9ddddb3622bbaa665c2955f2ee627db28c44",
+     "active/pages/museum/L08.json": "d35104531d558f5513cb1d30dccb1985e936618f9f38a344ebf855a04569148a",
+     "active/pages/museum/L09.json": "38d7ce36e31d54daace771e6658c896e6858963a775782508767b9396de55e56",
+     "active/pages/museum/museum-gauge.json": "b6ef4439e45a797a8a451bb1c6b946053d305735ee69047e58ffbaf9f7193f21",
+     "active/pages/museum/museum-label.json": "5beffa60d696917f8ac0bf75f5b4ab2c03b89beb012514050eb9544d746a934c",
+     "active/pages/museum/museum-tray.json": "9b9fa91e68191a00bc5abb23f35137eff0d045079cb16ab1ea062cb9e37ab7d4",
+     "active/pages/museum/P01.json": "ff7ebd4336b356679e2d738d4912f74d5beb5ef091e22aab17757781b3fbae27",
+     "active/pages/museum/P02.json": "428d2bf83b9fa09b4c287294400cd37e786d133db7ba5aa9dd7bdce5a587feeb",
+     "active/pages/museum/P03.json": "3743aee0d1efae30b376b8c8ff610f52324b4f18715b1aceb09db8df7b6a461f",
+     "active/pages/museum/P04.json": "fe760c4f66940c1770578787d751f721f978676ebeb3b870365fe5b563764e2c",
+     "active/pages/museum/P05.json": "e79b7a533e494f9505fe20cd0ccf02cedf3c5e383b4d43a7cde537ef9fa7424c",
+     "active/pages/museum/P06.json": "5b89d25ac13b76f7717e83bfe032186edc2ce9439190178314fe04e949635920",
+     "active/pages/museum/P07.json": "9b22ad411e99b44ab5ec9f439b11ecbc6a2b4940a93423abb97eec10b2015a82",
+     "active/pages/museum/P08.json": "0d7aed99280c7e14b444aa3e3308b827b16b644f86ebf062cd7367bdc35895be",
+     "active/pages/museum/P09.json": "71a6db217bc4af370b9c8a23403331b9d60f713470a23a68f32780ec64cc5d8b",
+     "active/pages/museum/P10.json": "e91ff890b09978aa30b00ad868a9e391a8638e9c8ab52236df203c18321b69ea",
+     "active/pages/museum/S01.json": "39c02128e9e0fdeccd680dfbd2ac7ab414146197b5454d348288ed8892ba3114",
+     "active/pages/museum/S02.json": "8f202bb8d6092235f8e3b912617a59ac3b5e224bcdac6bab24e1a45815f4f19b",
+     "active/pages/museum/S03.json": "e49e66f32c1f39bd4bd9f491916f4386c887d43a5e6d8ba812c7ec6a0c838671",
+     "active/pages/museum/S04.json": "90767cd88858b29f37994263fa24894f3c42b7df7fb89eb695b1123e853c2644",
+     "active/pages/museum/S05.json": "1c6b047d9fc9ce70308590a323b91aa65efd76402ee862700982feef62058e07",
+     "active/pages/museum/stage-overlay.json": "03a17a6533e246b9dc11d77e7e77e7855c0b9381ceba067b113d472ba21b2c41",
+     "active/pages/museum/T01.json": "459436bb58985f196cd13f80192388c71db009f7884be0ddf780c83bdb86c0d6",
+     "active/pages/museum/T02.json": "0c073247268e937229209fa9c5e9d2f4a66c357a4e14a12319b5efa8fa71d7fc",
+     "active/pages/museum/T03.json": "988c812156043e5d7ea92f709b0e214afb1f36acdb7719e9dfb52084eb96feeb",
+     "active/pages/museum/T04.json": "bc5211ea257387589e82614969b1c3054f3a0f56c96556705c262dcd40a7b243",
+     "active/pages/museum/T05.json": "696b8cb0d140f69890a4c2f0c5b1b0f441f4fafa921e4baa1647bb939d481399",
+     "active/pages/swatch/chip.json": "a73454294af1a1ea3b88065a13028aef0c9581dadf7da52ec32b713d1de7cfe7",
+     "active/ui/main.pkg.bin": "4af5d0aea95efc60359978c04c2281fcb1bc23e0d49db411e0d5b9133a8ac1c1",
+     "active/ui/museum.pkg.bin": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b",
+     "active/ui/swatch.pkg.bin": "2956976b642fa467d7abca315bab3ed7bc0b83728bcab8687e4f36f5edc95667",
+     "active/yio.runtime.json": "3cce83a2624451f84875ec9b59ae64d491fd46039c0e42c94a40fd59f88e4a50"
+    }
+   },
+   "catalog": {
+    "pages": {
+     "main": 1,
+     "museum": 75,
+     "swatch": 1
+    },
+    "design": {
+     "h": 640.0,
+     "w": 960.0
+    }
+   },
+   "specimens": 70
+  }
+ },
+ "tools": {
+  "os": "Windows-10-10.0.26200-SP0",
+  "python": "3.11.9",
+  "godot": {
+   "version": "4.7.2.stable.official.ed1daf0bf",
+   "executable": "Godot_v4.7.2-stable_win64_console.exe",
+   "pinned": "4.7.2",
+   "sha256": {
+    "Godot_v4.7.2-stable_win64.exe": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
+    "Godot_v4.7.2-stable_win64_console.exe": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643"
+   }
+  },
+  "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+  "cargo": "cargo 1.97.1 (c980f4866 2026-06-30)",
+  "browser": "145.0.7632.6"
+ },
+ "pages": [
+  {
+   "id": "main",
+   "group": "first_screen",
+   "title": "默认首屏",
+   "res": "res://yio/main.json",
+   "size": [
+    760,
+    400
+   ],
+   "ids": [
+    "page",
+    "title",
+    "swatch"
+   ],
+   "load": {
+    "default_scene": {
+     "exit": 0,
+     "seconds": 0.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      760.0,
+      400.0
+     ],
+     "image": null
+    },
+    "load_page": {
+     "exit": 0,
+     "seconds": 0.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      760.0,
+      400.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/main.json",
+    "entry_format": 3,
+    "entry_sha256": "dc5ddb4bb95cfbd26e475592e68970d4bc4a0f7f82fc4578480b3a723fd20c48",
+    "page_format": 1,
+    "page_sha256": "63cee466ec2b66612c1c9a66f93dd2d68fb9a37caea4ebd06fe4f641bc5c2a50",
+    "binary": "active/ui/main.pkg.bin",
+    "binary_sha256": "4af5d0aea95efc60359978c04c2281fcb1bc23e0d49db411e0d5b9133a8ac1c1"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "first-screen-godot.png",
+    "seconds": 1.3,
+    "pixels": {
+     "swatch.center": "e5ad60",
+     "swatch.corner": "e5ad60",
+     "swatch.edge": "e5ad60"
+    },
+    "verdict": {
+     "center_is_swatch": true,
+     "edge_is_swatch": true,
+     "corner_is_page": false,
+     "corner_is_swatch": true,
+     "rounded_drawn": false,
+     "square_drawn": true,
+     "as_expected": true
+    }
+   },
+   "preview": {
+    "exit": 0,
+    "diagnostics": {}
+   },
+   "browser": {
+    "status": "measured",
+    "image": "first-screen-browser.png",
+    "errors": [],
+    "elements": {
+     "page": {
+      "rect": [
+       0,
+       0,
+       760,
+       400
+      ],
+      "background": "rgb(24, 40, 34)",
+      "radius": "0px"
+     },
+     "title": {
+      "rect": [
+       40,
+       40,
+       680,
+       32
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px"
+     },
+     "swatch": {
+      "rect": [
+       40,
+       90,
+       160,
+       44
+      ],
+      "background": "rgb(229, 173, 96)",
+      "radius": "0px"
+     }
+    },
+    "pixels": {
+     "swatch.center": "e5ad60",
+     "swatch.corner": "e5ad60",
+     "swatch.edge": "e5ad60"
+    },
+    "verdict": {
+     "center_is_swatch": true,
+     "edge_is_swatch": true,
+     "corner_is_page": false,
+     "corner_is_swatch": true,
+     "rounded_drawn": false,
+     "square_drawn": true,
+     "as_expected": true
+    }
+   }
+  },
+  {
+   "id": "main+radius",
+   "group": "rounded",
+   "title": "首屏加一行 border-radius: 8px",
+   "res": "res://yio/main.json",
+   "size": [
+    760,
+    400
+   ],
+   "ids": [
+    "page",
+    "title",
+    "swatch"
+   ],
+   "load": {
+    "default_scene": {
+     "exit": 0,
+     "seconds": 0.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      760.0,
+      400.0
+     ],
+     "image": null
+    },
+    "load_page": {
+     "exit": 0,
+     "seconds": 0.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      760.0,
+      400.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/main.json",
+    "entry_format": 3,
+    "entry_sha256": "dc5ddb4bb95cfbd26e475592e68970d4bc4a0f7f82fc4578480b3a723fd20c48",
+    "page_format": 2,
+    "page_sha256": "f342f72622c678350e66a7ad568fc8b13a48df7e5f1b1fb830f590a74030a5f3",
+    "binary": "active/ui/main.pkg.bin",
+    "binary_sha256": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "rounded-godot.png",
+    "seconds": 1.3,
+    "pixels": {
+     "swatch.center": "e5ad60",
+     "swatch.corner": "182822",
+     "swatch.edge": "e5ad60"
+    },
+    "verdict": {
+     "center_is_swatch": true,
+     "edge_is_swatch": true,
+     "corner_is_page": true,
+     "corner_is_swatch": false,
+     "rounded_drawn": true,
+     "square_drawn": false,
+     "as_expected": true
+    }
+   },
+   "browser": {
+    "status": "measured",
+    "image": "rounded-browser.png",
+    "errors": [],
+    "elements": {
+     "page": {
+      "rect": [
+       0,
+       0,
+       760,
+       184
+      ],
+      "background": "rgb(24, 40, 34)",
+      "radius": "0px"
+     },
+     "title": {
+      "rect": [
+       40,
+       40,
+       680,
+       42
+      ],
+      "background": "rgba(0, 0, 0, 0)",
+      "radius": "0px"
+     },
+     "swatch": {
+      "rect": [
+       40,
+       100,
+       160,
+       44
+      ],
+      "background": "rgb(229, 173, 96)",
+      "radius": "8px"
+     }
+    },
+    "pixels": {
+     "swatch.center": "e5ad60",
+     "swatch.corner": "182822",
+     "swatch.edge": "e5ad60"
+    },
+    "verdict": {
+     "center_is_swatch": true,
+     "edge_is_swatch": true,
+     "corner_is_page": true,
+     "corner_is_swatch": false,
+     "rounded_drawn": true,
+     "square_drawn": false,
+     "as_expected": true
+    }
+   },
+   "single_page": {
+    "build": {
+     "exit": 0,
+     "diagnostics": {},
+     "error": null
+    },
+    "output": {
+     "files": 2,
+     "sha256": "32759d048bbe8a4c4a8c0ccc43b135019d55d23b4502fecdad5a29d1843f7fbe"
+    },
+    "package": {
+     "entry": "yio/main.json",
+     "entry_format": 2,
+     "entry_sha256": "4dc5e399cc3e0f2d1e21751ab3a517ca8755d2fe4204c5d76ccba7990f5dbf22",
+     "page_format": 2,
+     "binary": "yio/main.pkg.bin",
+     "binary_sha256": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1"
+    },
+    "load": {
+     "exit": 0,
+     "seconds": 0.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      760.0,
+      400.0
+     ],
+     "image": null
+    },
+    "status": "loaded",
+    "reason": "",
+    "root_cause": ""
+   },
+   "pass": {
+    "check": true,
+    "preview": true,
+    "build": true,
+    "game_loaded": true,
+    "browser_radius": true,
+    "browser_rounded_drawn": true,
+    "rounded_drawn": true
+   }
+  },
+  {
+   "id": "main",
+   "group": "specimens",
+   "title": "默认首屏（与标本同批构建）",
+   "res": "res://yio/main.json",
+   "size": [
+    760,
+    400
+   ],
+   "ids": [
+    "page",
+    "title",
+    "swatch"
+   ],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 0.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      760.0,
+      400.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/main.json",
+    "entry_format": 3,
+    "entry_sha256": "dc5ddb4bb95cfbd26e475592e68970d4bc4a0f7f82fc4578480b3a723fd20c48",
+    "page_format": 1,
+    "page_sha256": "63cee466ec2b66612c1c9a66f93dd2d68fb9a37caea4ebd06fe4f641bc5c2a50",
+    "binary": "active/ui/main.pkg.bin",
+    "binary_sha256": "4af5d0aea95efc60359978c04c2281fcb1bc23e0d49db411e0d5b9133a8ac1c1"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": ""
+  },
+  {
+   "id": "S01",
+   "group": "specimens",
+   "title": "文档外壳与节点",
+   "res": "res://yio/museum/S01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/S01.json",
+    "entry_format": 3,
+    "entry_sha256": "dde0193e40b12956668490f41b47d49c88278a18e29fbc7fa52b10f374a6efe4",
+    "page_format": 2,
+    "page_sha256": "39c02128e9e0fdeccd680dfbd2ac7ab414146197b5454d348288ed8892ba3114",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/S01.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "S02",
+   "group": "specimens",
+   "title": "选择器、状态与层叠",
+   "res": "res://yio/museum/S02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/S02.json",
+    "entry_format": 3,
+    "entry_sha256": "b6fd08daf97811fe6b9d2464c6237f5736a580289cd192bb10f9e2cbd8857e3a",
+    "page_format": 2,
+    "page_sha256": "8f202bb8d6092235f8e3b912617a59ac3b5e224bcdac6bab24e1a45815f4f19b",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/S02.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "S03",
+   "group": "specimens",
+   "title": "自定义属性与回退",
+   "res": "res://yio/museum/S03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 1.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/S03.json",
+    "entry_format": 3,
+    "entry_sha256": "f43a5e567eb7b67e4d4bdf9c72daedb5d76206483918cd0347313cfd831ca150",
+    "page_format": 2,
+    "page_sha256": "e49e66f32c1f39bd4bd9f491916f4386c887d43a5e6d8ba812c7ec6a0c838671",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/S03.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "S04",
+   "group": "specimens",
+   "title": "属性选择器",
+   "res": "res://yio/museum/S04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/S04.json",
+    "entry_format": 3,
+    "entry_sha256": "610d70e1da786df933eda6d78a9d36cb88376c88be1265280e4e5859b09249b1",
+    "page_format": 2,
+    "page_sha256": "90767cd88858b29f37994263fa24894f3c42b7df7fb89eb695b1123e853c2644",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/S04.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "S05",
+   "group": "specimens",
+   "title": "运行时换肤",
+   "res": "res://yio/museum/S05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/S05.json",
+    "entry_format": 3,
+    "entry_sha256": "2472d28748a44caece068b387049858d8761667ab143f92f16fd1c6b5ae3ac0d",
+    "page_format": 2,
+    "page_sha256": "1c6b047d9fc9ce70308590a323b91aa65efd76402ee862700982feef62058e07",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/S05.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "L01",
+   "group": "specimens",
+   "title": "尺寸与盒模型",
+   "res": "res://yio/museum/L01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L01.json",
+    "entry_format": 3,
+    "entry_sha256": "b200ca8a76cc4b06e5b65cf8b89e52e652efbd7a8cdd9d840c1054649cb03e7a",
+    "page_format": 2,
+    "page_sha256": "3cf988a855536f68d9f83241ac2b60ebab97c177663a5fd4b9d365ac10dacd7c",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L01.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "L02",
+   "group": "specimens",
+   "title": "Flex 排列",
+   "res": "res://yio/museum/L02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 3.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L02.json",
+    "entry_format": 3,
+    "entry_sha256": "030082ecadfe0887f9f089f231441ad9e16b73db8d621e061278183f83159cc7",
+    "page_format": 2,
+    "page_sha256": "e6580bb5e2792b99e99b58ad93992b5055d53dc920c98f363416669bbe536e94",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L02.png",
+    "seconds": 3.6
+   }
+  },
+  {
+   "id": "L03",
+   "group": "specimens",
+   "title": "定位与叠放",
+   "res": "res://yio/museum/L03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L03.json",
+    "entry_format": 3,
+    "entry_sha256": "f044d99b9accd67220437e6ce30287b4f12173de1de317996358b5e43721bf9e",
+    "page_format": 2,
+    "page_sha256": "0542fc303ccf4514063f2aa72340165f3d1e61f9c5f9eaa307d0124463273ed4",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L03.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "L04",
+   "group": "specimens",
+   "title": "分辨率、舞台与安全区",
+   "res": "res://yio/museum/L04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L04.json",
+    "entry_format": 3,
+    "entry_sha256": "acf2b5248f49b582f9b9fc619931974983341aeaa8f728a98c3c78849f159ff1",
+    "page_format": 2,
+    "page_sha256": "b203f6b92c8736bc90de8b396918f51a06783b8c0fcab2b557f0094f2b60bfcb",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L04.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "L05",
+   "group": "specimens",
+   "title": "逐轴裁剪、滚动与分页",
+   "res": "res://yio/museum/L05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L05.json",
+    "entry_format": 3,
+    "entry_sha256": "ea4648ceec7e5d8ff480c9ac23c92fde0de7efb44679d2fd57efa3debc7258b0",
+    "page_format": 2,
+    "page_sha256": "0182cfe0b12c083a3a2dc9a73b02dbb10f4af02dacae1717bde96f8b9238c01c",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L05.png",
+    "seconds": 4.0
+   }
+  },
+  {
+   "id": "L06",
+   "group": "specimens",
+   "title": "边距量尺",
+   "res": "res://yio/museum/L06.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 1.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L06.json",
+    "entry_format": 3,
+    "entry_sha256": "486cc2758cf5ef02bb357697040836fbf88af6bb5a3ca2acf0d9da8641539c34",
+    "page_format": 2,
+    "page_sha256": "957e0c76c4d5ec373706885833e37a559cb961e0a80724aa0f064e98ebfda90d",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L06.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "L07",
+   "group": "specimens",
+   "title": "双轴对齐对照",
+   "res": "res://yio/museum/L07.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L07.json",
+    "entry_format": 3,
+    "entry_sha256": "35e72d3f62a4acfe3cc8fcdfd2bd6e11c446eaebca769e3dd49aed6a673a9e7b",
+    "page_format": 2,
+    "page_sha256": "1981ca0164ff0515c4672735273a9ddddb3622bbaa665c2955f2ee627db28c44",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L07.png",
+    "seconds": 4.1
+   }
+  },
+  {
+   "id": "L08",
+   "group": "specimens",
+   "title": "四边定位",
+   "res": "res://yio/museum/L08.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L08.json",
+    "entry_format": 3,
+    "entry_sha256": "26506248f497fe618544cca66b9dc3c9730e74d8f1dc9117bbe7d66d78e576bc",
+    "page_format": 2,
+    "page_sha256": "d35104531d558f5513cb1d30dccb1985e936618f9f38a344ebf855a04569148a",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L08.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "L09",
+   "group": "specimens",
+   "title": "纵向吸附",
+   "res": "res://yio/museum/L09.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.7,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/L09.json",
+    "entry_format": 3,
+    "entry_sha256": "0af2658d780bb9fa02f206fe160c58d9ab36675d9bc964042768fb5be71eb8f9",
+    "page_format": 2,
+    "page_sha256": "38d7ce36e31d54daace771e6658c896e6858963a775782508767b9396de55e56",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/L09.png",
+    "seconds": 4.0
+   }
+  },
+  {
+   "id": "P01",
+   "group": "specimens",
+   "title": "色值与渐变",
+   "res": "res://yio/museum/P01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P01.json",
+    "entry_format": 3,
+    "entry_sha256": "59936f4ee0a70212e39fc7ee5b60c9df6c7640e00464427b2dc6af91dfab4d01",
+    "page_format": 2,
+    "page_sha256": "ff7ebd4336b356679e2d738d4912f74d5beb5ef091e22aab17757781b3fbae27",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P01.png",
+    "seconds": 3.7
+   }
+  },
+  {
+   "id": "P02",
+   "group": "specimens",
+   "title": "前景位图、背景与平铺",
+   "res": "res://yio/museum/P02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P02.json",
+    "entry_format": 3,
+    "entry_sha256": "ee0fca2df651b928c8af69c1f7b7ba195b117f5d638b7c03974a470b6a1f7d00",
+    "page_format": 2,
+    "page_sha256": "428d2bf83b9fa09b4c287294400cd37e786d133db7ba5aa9dd7bdce5a587feeb",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P02.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "P03",
+   "group": "specimens",
+   "title": "四边线型、圆角与阴影",
+   "res": "res://yio/museum/P03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P03.json",
+    "entry_format": 3,
+    "entry_sha256": "733d9d22bd358d363af58d037f1b1ee5bef9263587aa7f9848117d65ff589c2a",
+    "page_format": 2,
+    "page_sha256": "3743aee0d1efae30b376b8c8ff610f52324b4f18715b1aceb09db8df7b6a461f",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P03.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "P04",
+   "group": "specimens",
+   "title": "九宫格皮肤",
+   "res": "res://yio/museum/P04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P04.json",
+    "entry_format": 3,
+    "entry_sha256": "b1aaaa52d84d2795d36ddb98847b07125a874df3b19f2254f07fdc2600c2f4b8",
+    "page_format": 2,
+    "page_sha256": "fe760c4f66940c1770578787d751f721f978676ebeb3b870365fe5b563764e2c",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P04.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "P05",
+   "group": "specimens",
+   "title": "形状裁剪与命中",
+   "res": "res://yio/museum/P05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P05.json",
+    "entry_format": 3,
+    "entry_sha256": "5ea4456dca9d0af005cf29bff22112d3adde5ccf0b3ec03a4fffe884a8692c1f",
+    "page_format": 2,
+    "page_sha256": "e79b7a533e494f9505fe20cd0ccf02cedf3c5e383b4d43a7cde537ef9fa7424c",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P05.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "P06",
+   "group": "specimens",
+   "title": "色值与渐变半径",
+   "res": "res://yio/museum/P06.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.6,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P06.json",
+    "entry_format": 3,
+    "entry_sha256": "c2169377979eaad4f0673e56918ced68edbc525093c1c40dc582a0b427833db6",
+    "page_format": 2,
+    "page_sha256": "5b89d25ac13b76f7717e83bfe032186edc2ce9439190178314fe04e949635920",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P06.png",
+    "seconds": 3.5
+   }
+  },
+  {
+   "id": "P07",
+   "group": "specimens",
+   "title": "图片的 HTML 尺寸",
+   "res": "res://yio/museum/P07.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.8,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P07.json",
+    "entry_format": 3,
+    "entry_sha256": "cf2832f05346e5342a203ed8220acffa0f0b90471990f0193418155e75a83544",
+    "page_format": 2,
+    "page_sha256": "9b22ad411e99b44ab5ec9f439b11ecbc6a2b4940a93423abb97eec10b2015a82",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P07.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "P08",
+   "group": "specimens",
+   "title": "边宽、圆角与软影",
+   "res": "res://yio/museum/P08.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P08.json",
+    "entry_format": 3,
+    "entry_sha256": "9143405fc903d09bc73c653b78ef4930ab74ec259890d6a9042500cee09b3ee3",
+    "page_format": 2,
+    "page_sha256": "0d7aed99280c7e14b444aa3e3308b827b16b644f86ebf062cd7367bdc35895be",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P08.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "P09",
+   "group": "specimens",
+   "title": "九宫格切片简写",
+   "res": "res://yio/museum/P09.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P09.json",
+    "entry_format": 3,
+    "entry_sha256": "b41b51df554cfe51e4dff02f7280a3d59de6fa31fb670c214d254f9ded4008d2",
+    "page_format": 2,
+    "page_sha256": "71a6db217bc4af370b9c8a23403331b9d60f713470a23a68f32780ec64cc5d8b",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P09.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "P10",
+   "group": "specimens",
+   "title": "局部坐标与动态图形",
+   "res": "res://yio/museum/P10.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/P10.json",
+    "entry_format": 3,
+    "entry_sha256": "7758b26463af2b477e2b69b82e5bed45f2fc7345dae691a1d4ea88165311b93d",
+    "page_format": 2,
+    "page_sha256": "e91ff890b09978aa30b00ad868a9e391a8638e9c8ab52236df203c18321b69ea",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/P10.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "T01",
+   "group": "specimens",
+   "title": "字体、回退与度量",
+   "res": "res://yio/museum/T01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/T01.json",
+    "entry_format": 3,
+    "entry_sha256": "0cdc1da2676d54e1b59bfe9f996c49c71a160da1654cf898d8568d1aea30d954",
+    "page_format": 2,
+    "page_sha256": "459436bb58985f196cd13f80192388c71db009f7884be0ddf780c83bdb86c0d6",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/T01.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "T02",
+   "group": "specimens",
+   "title": "硬换行、软折行与省略",
+   "res": "res://yio/museum/T02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/T02.json",
+    "entry_format": 3,
+    "entry_sha256": "9b3302be0cace9c659946786e159ef0f747dd940db3bb2316cbe182f131b7037",
+    "page_format": 2,
+    "page_sha256": "0c073247268e937229209fa9c5e9d2f4a66c357a4e14a12319b5efa8fa71d7fc",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/T02.png",
+    "seconds": 3.5
+   }
+  },
+  {
+   "id": "T03",
+   "group": "specimens",
+   "title": "富文本与行内链接",
+   "res": "res://yio/museum/T03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/T03.json",
+    "entry_format": 3,
+    "entry_sha256": "0e85aa016d76a4e3102867976a5686141cc0291d4a219f927a7c65cd097dbc67",
+    "page_format": 2,
+    "page_sha256": "988c812156043e5d7ea92f709b0e214afb1f36acdb7719e9dfb52084eb96feeb",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/T03.png",
+    "seconds": 3.9
+   }
+  },
+  {
+   "id": "T04",
+   "group": "specimens",
+   "title": "字形着色与文字特效",
+   "res": "res://yio/museum/T04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.6,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/T04.json",
+    "entry_format": 3,
+    "entry_sha256": "14fbd8195336528208478fdec6179e3fe1e35b1d47cf3b585e163ef90d65d00a",
+    "page_format": 2,
+    "page_sha256": "bc5211ea257387589e82614969b1c3054f3a0f56c96556705c262dcd40a7b243",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/T04.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "T05",
+   "group": "specimens",
+   "title": "标点与行首",
+   "res": "res://yio/museum/T05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/T05.json",
+    "entry_format": 3,
+    "entry_sha256": "72e99f7f42696c788b3e8bbb1c87cd1c16a928156b8d0fce8be2326ad266be63",
+    "page_format": 2,
+    "page_sha256": "696b8cb0d140f69890a4c2f0c5b1b0f441f4fafa921e4baa1647bb939d481399",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/T05.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "I01",
+   "group": "specimens",
+   "title": "按钮、焦点、禁用与穿透",
+   "res": "res://yio/museum/I01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I01.json",
+    "entry_format": 3,
+    "entry_sha256": "630af2ddf2f0c32e244178a78bec595df0f08ebc0ae6d27b399337fcaea4eb56",
+    "page_format": 2,
+    "page_sha256": "3a2e76ac9f3142a8492bea71bc5b5193c838c9d070b08f11b93dd8ba20638cd9",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I01.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "I02",
+   "group": "specimens",
+   "title": "单行与多行输入",
+   "res": "res://yio/museum/I02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I02.json",
+    "entry_format": 3,
+    "entry_sha256": "701031bf4266ef81f5dd19b8e251bd16b2b13be57f8e4bc606322b8438bce453",
+    "page_format": 2,
+    "page_sha256": "87792ef3fcce163b5cbe95a08bacae86b12e74634ad591bd0d99a3abe7e3eddb",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I02.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "I03",
+   "group": "specimens",
+   "title": "数值、滑块与进度",
+   "res": "res://yio/museum/I03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I03.json",
+    "entry_format": 3,
+    "entry_sha256": "29c5562651901f9f20ea2e6dc50a8506e0c5c0eda6034bf63e767a6c184617c4",
+    "page_format": 2,
+    "page_sha256": "f0c99252ec60444e203ef7982cc7bc458bfebee6c30a77c847fae02b1e1a064c",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I03.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "I04",
+   "group": "specimens",
+   "title": "选中、开关与下拉",
+   "res": "res://yio/museum/I04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I04.json",
+    "entry_format": 3,
+    "entry_sha256": "f3eb6a0dff0407ff42b9191334b0f843f2a8be45e0497686af878721d11f8fe7",
+    "page_format": 2,
+    "page_sha256": "773fb5431a58601fa6439739c0bd33171282973ee1f163f0811f15d3fb4eb2c3",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I04.png",
+    "seconds": 2.9
+   }
+  },
+  {
+   "id": "I05",
+   "group": "specimens",
+   "title": "页签与树",
+   "res": "res://yio/museum/I05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I05.json",
+    "entry_format": 3,
+    "entry_sha256": "b1d2b9fddadea3a146842c9220c4486a6edf76aa2e02faf10d18313e759eb7c3",
+    "page_format": 2,
+    "page_sha256": "b422b4e1505433dd89e247be835d2703e797e43e87f3cad3227e18de16627cf3",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I05.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "I06",
+   "group": "specimens",
+   "title": "长按、捕获与拖放",
+   "res": "res://yio/museum/I06.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I06.json",
+    "entry_format": 3,
+    "entry_sha256": "c2b08d146021cad4b68ade176d30808c809e59fb92cd4ab0ed9d027279c017af",
+    "page_format": 2,
+    "page_sha256": "3346f245b7e9039ad9141b8cbd9abdb7faf92c42a49cd87c74932909689e0eb4",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I06.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "I07",
+   "group": "specimens",
+   "title": "模态确认与非模态层",
+   "res": "res://yio/museum/I07.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 1.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I07.json",
+    "entry_format": 3,
+    "entry_sha256": "86509da0afb773622250fd765a5678a86b83fdf97f63108bfc5a7059ded7560d",
+    "page_format": 2,
+    "page_sha256": "7ba5dca8a24b76b0522d045ae4872fb9573f5b996aa0f7483ed6aa73b35516c3",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I07.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "I08",
+   "group": "specimens",
+   "title": "桌面指针",
+   "res": "res://yio/museum/I08.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 1.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I08.json",
+    "entry_format": 3,
+    "entry_sha256": "7a724706d28814f4e36eca18775b337890bf362c16ef04894bce3b4f3dcd0a5b",
+    "page_format": 2,
+    "page_sha256": "45fa3fab5d995cab688ab0b3912ea3fe814999e6b389bad3514e2f33f0d86a6d",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I08.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "I09",
+   "group": "specimens",
+   "title": "掩码与编辑事件",
+   "res": "res://yio/museum/I09.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I09.json",
+    "entry_format": 3,
+    "entry_sha256": "fc918bd4095bc66c7505334268a5978903c4dc314d2f1f5e3c09aa1f7a528017",
+    "page_format": 2,
+    "page_sha256": "81a0eba25331f664cf93ed515b4d1810c217647bf21e6c0a8aad7386e7dd6871",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I09.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "I10",
+   "group": "specimens",
+   "title": "进度动画折返",
+   "res": "res://yio/museum/I10.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I10.json",
+    "entry_format": 3,
+    "entry_sha256": "dbca0336051b61e9dfcc852bb347b88ba8c12c6c309edf5f4d0f3f94793fdef8",
+    "page_format": 2,
+    "page_sha256": "1dfa3d5f2c1e25502ecb7299b0fb3283780b92c1833ef391ba2cb1b640d4e758",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I10.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "I11",
+   "group": "specimens",
+   "title": "多层树与批量收展",
+   "res": "res://yio/museum/I11.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I11.json",
+    "entry_format": 3,
+    "entry_sha256": "0d0a8bfa7e91c31c69f31969b6cfb3bbdda595090b4ac6e8c8ac8edcddb0cc45",
+    "page_format": 2,
+    "page_sha256": "d9211e0d4dddef821701d5ca33f1e5fa0caf52c387b75fa353253e14e858d5b2",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I11.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "I12",
+   "group": "specimens",
+   "title": "跟手拖动与事件路由",
+   "res": "res://yio/museum/I12.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.7,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/I12.json",
+    "entry_format": 3,
+    "entry_sha256": "019860c2eb5b322baeee592822a0c92933dff13520745599ae486cee87509b07",
+    "page_format": 2,
+    "page_sha256": "403dfafd3f0dcec924d22892a561a096152b257f331105d8bde5a546943a3484",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/I12.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "A01",
+   "group": "specimens",
+   "title": "变换与原点",
+   "res": "res://yio/museum/A01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A01.json",
+    "entry_format": 3,
+    "entry_sha256": "43baed7d0e3dbf73b0bad59598bad933f048561cc25ed5b0f1e33f6ccba926b2",
+    "page_format": 2,
+    "page_sha256": "98b767b5e03c1945e32b10a2ccf6fbf1205df039331ea03c105295e1068ad277",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A01.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "A02",
+   "group": "specimens",
+   "title": "过渡、补间与中断",
+   "res": "res://yio/museum/A02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A02.json",
+    "entry_format": 3,
+    "entry_sha256": "aab59fba292fa532a46dde79128c376a1443b68c2b80f8c9055835d72d60b687",
+    "page_format": 2,
+    "page_sha256": "a5b0b2175171ca716329391af4054bae06b664850e82b19a5e87db8a22757ff3",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A02.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "A03",
+   "group": "specimens",
+   "title": "关键帧、缓动与播放控制",
+   "res": "res://yio/museum/A03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.6,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A03.json",
+    "entry_format": 3,
+    "entry_sha256": "0a28bddade4d8167fc3eb16d869d0720f6c9cfa1de922657adacb55ef2f32c1b",
+    "page_format": 2,
+    "page_sha256": "778c80c4809eb91fbcd19758ba72f2ed50831ee00866a83b5aae5a7cb5118fc0",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A03.png",
+    "seconds": 3.5
+   }
+  },
+  {
+   "id": "A04",
+   "group": "specimens",
+   "title": "整组滤镜与透明度",
+   "res": "res://yio/museum/A04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.8,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A04.json",
+    "entry_format": 3,
+    "entry_sha256": "ee3b8147ddadcd84fffc156c9d5d9b5bac574973b0fdaaa2a836f014040b41b6",
+    "page_format": 2,
+    "page_sha256": "0b0ca9f5ec37b05b4b4a0c7a139e7b0cd3e067a74c943f9bdc3991ad8289c385",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A04.png",
+    "seconds": 4.2
+   }
+  },
+  {
+   "id": "A05",
+   "group": "specimens",
+   "title": "旋转轴心",
+   "res": "res://yio/museum/A05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 1.8,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A05.json",
+    "entry_format": 3,
+    "entry_sha256": "2b3d677e84e0285d1ad81a7747a11437270ad9b86f454298a56244c93c3312ec",
+    "page_format": 2,
+    "page_sha256": "5e0610d2320cce1ddfe40237e823a01e3e16608c2879db248c054a620079c3be",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A05.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "A06",
+   "group": "specimens",
+   "title": "过渡通道与接管",
+   "res": "res://yio/museum/A06.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A06.json",
+    "entry_format": 3,
+    "entry_sha256": "ca852cfc8b59f503abc2e9a430ad2233a2afcb057390f4091a4dae8a7a6fd1f5",
+    "page_format": 2,
+    "page_sha256": "f39329a428f0fedf9200b744018219a73cae46fcf32f9086c2b873fe9d9670bf",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A06.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "A07",
+   "group": "specimens",
+   "title": "错峰入场与展开",
+   "res": "res://yio/museum/A07.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A07.json",
+    "entry_format": 3,
+    "entry_sha256": "de94dc1767a67f2fc9f831685016af95ea86d775f08879001d7480912434e9dd",
+    "page_format": 2,
+    "page_sha256": "006ac85d1f6012591908ec8d410a7a4093c29e29f047e70ff30fda9955cbdf26",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A07.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "A08",
+   "group": "specimens",
+   "title": "缓动色谱",
+   "res": "res://yio/museum/A08.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A08.json",
+    "entry_format": 3,
+    "entry_sha256": "87ff4355442af8055a765f513b2a15ca570109445256d8a88f55f9ae4922995a",
+    "page_format": 2,
+    "page_sha256": "f16aa95cfa294ba92b446889639807dbac60d6fae6539bbed0915b1b75d03dc2",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A08.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "A09",
+   "group": "specimens",
+   "title": "填充与播放句柄",
+   "res": "res://yio/museum/A09.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/A09.json",
+    "entry_format": 3,
+    "entry_sha256": "65a4dbb9d704e625bcac2e2b750ff3ec87b891d09396e380ffa712bd875c721b",
+    "page_format": 2,
+    "page_sha256": "37ba2e9d60d48cfa43e82a4d371a80b0f55f3a47acf79a5481fff3a45f5cc5aa",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/A09.png",
+    "seconds": 3.3
+   }
+  },
+  {
+   "id": "C01",
+   "group": "specimens",
+   "title": "组件、作用域与槽",
+   "res": "res://yio/museum/C01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C01.json",
+    "entry_format": 3,
+    "entry_sha256": "5ce7b404dc5e110e2b0ec0de6f1893b431ead722a8f3deebd81c85ed1cfcd917",
+    "page_format": 2,
+    "page_sha256": "1ef53dd4350b8e5b3ebc49224c2caf609e743b31cc76d8c0f546136e3031be1f",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C01.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "C02",
+   "group": "specimens",
+   "title": "查询、运行时修改与销毁",
+   "res": "res://yio/museum/C02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C02.json",
+    "entry_format": 3,
+    "entry_sha256": "db2650a5220c25a91a29f69d40749616ffcb101b7346a7795df5bdbd12337c77",
+    "page_format": 2,
+    "page_sha256": "9c4a8e060852f379c833065359fb7611600b47dd45ad20998e5515ef555cf1cc",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C02.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "C03",
+   "group": "specimens",
+   "title": "动态与虚拟列表",
+   "res": "res://yio/museum/C03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.8,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C03.json",
+    "entry_format": 3,
+    "entry_sha256": "e6a102931541f5c255ce92308209e619088cfd8ab214152636d107ce21455e5e",
+    "page_format": 2,
+    "page_sha256": "d3653f38d8648989bf628a9067988bf8c525b095de498fc8851a8d467e78eb5a",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C03.png",
+    "seconds": 3.8
+   }
+  },
+  {
+   "id": "C04",
+   "group": "specimens",
+   "title": "组件连接与释放",
+   "res": "res://yio/museum/C04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C04.json",
+    "entry_format": 3,
+    "entry_sha256": "48fabe52b06e4025f937fa03314d5a867d5a8f7bbc41791a01681205651718f7",
+    "page_format": 2,
+    "page_sha256": "f8351d82146557e4a15f5bb351d5f8e20c2e4e2266a73c70ce1af0f16cd977f0",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C04.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "C05",
+   "group": "specimens",
+   "title": "销毁组件列表",
+   "res": "res://yio/museum/C05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 1.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C05.json",
+    "entry_format": 3,
+    "entry_sha256": "2bb78ac42af2c69e4b271e602aec28ed8327140124bc32c59efe4409be12c6b2",
+    "page_format": 2,
+    "page_sha256": "48774b806cebf0295282ae2d51503f31a2a55d5c569b744372c018ff762f1dbe",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C05.png",
+    "seconds": 2.8
+   }
+  },
+  {
+   "id": "C06",
+   "group": "specimens",
+   "title": "帧与调度",
+   "res": "res://yio/museum/C06.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C06.json",
+    "entry_format": 3,
+    "entry_sha256": "388a9d7dc2e0cb2de946e2fe7d81816ba58151ce54545b8bee78aa6152d8ea23",
+    "page_format": 2,
+    "page_sha256": "3279f6ae761479c13178142002c735670168ff9da048a50f502314bb9c42b401",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C06.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "C07",
+   "group": "specimens",
+   "title": "顺序与身份",
+   "res": "res://yio/museum/C07.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C07.json",
+    "entry_format": 3,
+    "entry_sha256": "a7e163bd0251c0671f754f55ec19398fada05213d6745adc4653cb895695cb56",
+    "page_format": 2,
+    "page_sha256": "00908ec6957d204a097054b4ee416733ce33ff3f87a688fbfd51bbfdb59ee20c",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C07.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "C08",
+   "group": "specimens",
+   "title": "静态列表",
+   "res": "res://yio/museum/C08.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.0,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/C08.json",
+    "entry_format": 3,
+    "entry_sha256": "5ec372c44f2190362cb79ff7fe4fde9a5bb8261a28d154afe507d6967b0dfe9e",
+    "page_format": 2,
+    "page_sha256": "d6cfdb6113c1435ee589a047b0647fed6474c6e8eb8b8e244c566457d2ba8025",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/C08.png",
+    "seconds": 3.1
+   }
+  },
+  {
+   "id": "H01",
+   "group": "specimens",
+   "title": "舞台、宿主加载与重开",
+   "res": "res://yio/museum/H01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.6,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/H01.json",
+    "entry_format": 3,
+    "entry_sha256": "75045776fcf7b388e1b9a7b39ff3ac5ed0d8208f7c16e1660e60ec9004641955",
+    "page_format": 2,
+    "page_sha256": "09ac615d52e92c120391ea114f1b14f895f342511606a205cd12e199a19bc6d8",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/H01.png",
+    "seconds": 3.2
+   }
+  },
+  {
+   "id": "H02",
+   "group": "specimens",
+   "title": "世界 UI 与原生场景",
+   "res": "res://yio/museum/H02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/H02.json",
+    "entry_format": 3,
+    "entry_sha256": "bd463a06f439f522b709e1221800996f4621393d19ef82bedea0049042e952ae",
+    "page_format": 2,
+    "page_sha256": "4eae088aff742380515cdce3e018c097c457b3051f687c90ce1a329f948bc1af",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/H02.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "H03",
+   "group": "specimens",
+   "title": "使用者自定义 shader",
+   "res": "res://yio/museum/H03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/H03.json",
+    "entry_format": 3,
+    "entry_sha256": "793e0a8097fead28e7c1e59bee3da775f4af548ee44198ca78a43093897ebc9f",
+    "page_format": 2,
+    "page_sha256": "b97336da011c64532d3cc688c122930babb0dc40b84f1246cc821a79dc8962de",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/H03.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "H04",
+   "group": "specimens",
+   "title": "透视与遮挡",
+   "res": "res://yio/museum/H04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.1,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/H04.json",
+    "entry_format": 3,
+    "entry_sha256": "6098165f3ecaddae2ff0d3b31ab678af7ebc673084a26ee94a7d6f72a7ecbacb",
+    "page_format": 2,
+    "page_sha256": "b4b46883b0251ce05241d0f9c13c9e9a575f171c28e71a6c38557d4e66b91abd",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/H04.png",
+    "seconds": 3.0
+   }
+  },
+  {
+   "id": "E01",
+   "group": "specimens",
+   "title": "围栏诊断与构建原子性",
+   "res": "res://yio/museum/E01.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.9,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E01.json",
+    "entry_format": 3,
+    "entry_sha256": "599f6511ca17ace632b093dacfafd8e2265ae9c6be98484924eb91c98e5f9018",
+    "page_format": 2,
+    "page_sha256": "eec9a8ad4aa1b9a28dfb7bdaf7e934b2328ec8ad8105b1098294cce9965d2cf9",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E01.png",
+    "seconds": 4.0
+   }
+  },
+  {
+   "id": "E02",
+   "group": "specimens",
+   "title": "资源编译、缓存与逐出",
+   "res": "res://yio/museum/E02.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.8,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E02.json",
+    "entry_format": 3,
+    "entry_sha256": "568faffe311437c0b4dd4018715ba2552e8f52d198f5360751620baf6e4704a8",
+    "page_format": 2,
+    "page_sha256": "6388e9b05ad30505e87d67ad770fa240ca9dbea5e6093a19a3b7e47ac734f91b",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E02.png",
+    "seconds": 4.0
+   }
+  },
+  {
+   "id": "E03",
+   "group": "specimens",
+   "title": "工作区、预览与桌面工具",
+   "res": "res://yio/museum/E03.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 3.2,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E03.json",
+    "entry_format": 3,
+    "entry_sha256": "9af7e4068ebe11d29d79da0b50407d4e59d81e864804d59bba477750eb30215e",
+    "page_format": 2,
+    "page_sha256": "5020e76aafd5a092ed0618436af2f54714ed2515aba7ecfdc16ba3410255d9d4",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E03.png",
+    "seconds": 3.6
+   }
+  },
+  {
+   "id": "E04",
+   "group": "specimens",
+   "title": "Android 导出与设备验收",
+   "res": "res://yio/museum/E04.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.8,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E04.json",
+    "entry_format": 3,
+    "entry_sha256": "80fee2b6cffe04c2bd7067b343b57e5201ff6955ded72e0996badc7afc8184ed",
+    "page_format": 2,
+    "page_sha256": "1c647a949dfb157b1ecaed179a8ed2f7ab0b44f71b84db93704839aec00d0869",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E04.png",
+    "seconds": 3.5
+   }
+  },
+  {
+   "id": "E05",
+   "group": "specimens",
+   "title": "性能与长期稳定性",
+   "res": "res://yio/museum/E05.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E05.json",
+    "entry_format": 3,
+    "entry_sha256": "7949cdb2cfe37b87227e58d0b661cc75c8be75f64dfe863b3dfdc521cfa97d6b",
+    "page_format": 2,
+    "page_sha256": "ac064de62c6ea5b248df25f719566e23b14c6e36a9727f3c826899960f82dee5",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E05.png",
+    "seconds": 3.4
+   }
+  },
+  {
+   "id": "E06",
+   "group": "specimens",
+   "title": "诊断码实录",
+   "res": "res://yio/museum/E06.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.4,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E06.json",
+    "entry_format": 3,
+    "entry_sha256": "c78c04fcc7158a072717c759cade88312b15fd6702220dd677e946050f040506",
+    "page_format": 2,
+    "page_sha256": "e2d3074a455ca6b3d55123499c8e76f3a125563c561aea08eaaf34293ce62c69",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E06.png",
+    "seconds": 3.5
+   }
+  },
+  {
+   "id": "E07",
+   "group": "specimens",
+   "title": "图集页冷却",
+   "res": "res://yio/museum/E07.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.5,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E07.json",
+    "entry_format": 3,
+    "entry_sha256": "db8430fc513c086a19c6b947b5d33014697eae39b4ffd7d3ff98896c572c7840",
+    "page_format": 2,
+    "page_sha256": "df969d36de2595d57a0bee6837c3ad06eeb58bd8e82529852c33e5926dc77296",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E07.png",
+    "seconds": 3.5
+   }
+  },
+  {
+   "id": "E08",
+   "group": "specimens",
+   "title": "显示与跟随对照",
+   "res": "res://yio/museum/E08.json",
+   "size": [
+    960.0,
+    640.0
+   ],
+   "ids": [],
+   "load": {
+    "load_page": {
+     "exit": 0,
+     "seconds": 2.3,
+     "loaded": true,
+     "reason": "",
+     "probe_error": null,
+     "godot_errors": [],
+     "stage": [
+      960.0,
+      640.0
+     ],
+     "image": null
+    }
+   },
+   "package": {
+    "entry": "yio/museum/E08.json",
+    "entry_format": 3,
+    "entry_sha256": "82ab048b86b45c19daba176a27de2d58b9384e431981ecbd25ddb7ef9b348642",
+    "page_format": 2,
+    "page_sha256": "427c068281197a326f836fc60c3464c92b8aa7a6f0ab682c08abe44eef3c0209",
+    "binary": "active/ui/museum.pkg.bin",
+    "binary_sha256": "d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b"
+   },
+   "status": "loaded",
+   "reason": "",
+   "root_cause": "",
+   "appearance": {
+    "status": "captured",
+    "image": "specimens/E08.png",
+    "seconds": 3.2
+   }
+  }
+ ],
+ "kit": {
+  "source": "built",
+  "profile": "debug",
+  "seconds": 1,
+  "files": {
+   "yio.exe": {
+    "sha256": "ffe39a90115af9fe929e47acd00599c49146c47313295a7a1dd217fce87e4b58",
+    "bytes": 10196480
+   },
+   "yio_godot.dll": {
+    "sha256": "7f15b8c5c9f995ca700d0a85f652f4e1525c5661b27d98f8e3ac0cede8212d5b",
+    "bytes": 9666560
+   },
+   "yio_ffi_c.dll": {
+    "sha256": "ce19546795f0f3e006b41070c4a1e1dd1e18541623b2300d4839e087a2358fab",
+    "bytes": 7767040
+   },
+   "使用说明.md": {
+    "sha256": "490730a84ea5c43b1073ce5ec2f56384a150e701ebd2a63362bc703b11f7225f",
+    "bytes": 13932
+   },
+   "fence.md": {
+    "sha256": "c7a1f91b05c96c78ce5af6007a50adc9ac31148ef854e12f90d29dd711b89daf",
+    "bytes": 82588
+   },
+   "browser-report.py": {
+    "sha256": "3d807c2a70172d2dae404ea909b14969cc697636037c21ee42e24eabaff75179",
+    "bytes": 1957
+   },
+   "LICENSE": {
+    "sha256": "811e9217413378d206f621d2ef61d7ed1f11cddde92c84e091441e8e0e8222b7",
+    "bytes": 1065
+   }
+  }
+ },
+ "game": {
+  "yio": {
+   "cli": "0.2.0",
+   "host": "0.2.0",
+   "page_format": 1
+  },
+  "init": {
+   "exit": 0,
+   "version": "0.2.0"
+  },
+  "dotnet": false
+ },
+ "capture": "private desktop",
+ "summary": {
+  "status": {
+   "loaded": 73
+  },
+  "root_causes": [],
+  "families": {
+   "S 结构": "5/5",
+   "L 布局": "9/9",
+   "P 绘图": "10/10",
+   "T 文字": "5/5",
+   "I 控件": "12/12",
+   "A 动画": "9/9",
+   "C 组件": "8/8",
+   "H 宿主": "4/4",
+   "E 工程": "8/8"
+  },
+  "pass": {
+   "first_screen": true,
+   "rounded_drawn": true,
+   "specimens": "70/70",
+   "no_infrastructure_failure": true,
+   "all": true
+  }
+ },
+ "baseline": {
+  "commit": "bca6b8c01fe9c85a5f43aeea3a4ca63cb5d1c832",
+  "dirty": false,
+  "kinds": {
+   "unchanged": 2,
+   "improved": 71
+  },
+  "bundle_sha256": {
+   "before": "a524705145a6156c2dd8b1a60a78c84d82e45d03c9f9048223ba12e51fe723e9",
+   "after": "d9ac4690a942b66c43f7481c3dbe5ed72a177f902289000179fd944192fbda4c",
+   "same": false
+  },
+  "not_unchanged": [
+   {
+    "group": "rounded",
+    "id": "main+radius",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 30"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "S01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "S02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "S03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "S04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "S05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L06",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L07",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L08",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "L09",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P06",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P07",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P08",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P09",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "P10",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "T01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "T02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "T03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "T04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "T05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I06",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I07",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I08",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I09",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I10",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I11",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "I12",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A06",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A07",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A08",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "A09",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C06",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C07",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "C08",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "H01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "H02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "H03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "H04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E01",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E02",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E03",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E04",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E05",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E06",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E07",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   },
+   {
+    "group": "specimens",
+    "id": "E08",
+    "kind": "improved",
+    "before": {
+     "status": "host_error",
+     "root_cause": "host_reads_only_legacy_json",
+     "reason": "missing field `elements` at line 1 column 29"
+    },
+    "after": {
+     "status": "loaded",
+     "root_cause": "",
+     "reason": ""
+    }
+   }
+  ],
+  "by_root_cause": [
+   {
+    "before": "host_reads_only_legacy_json",
+    "after": "",
+    "pages": 71,
+    "ids": [
+     "main+radius",
+     "S01",
+     "S02",
+     "S03",
+     "S04",
+     "S05",
+     "L01",
+     "L02",
+     "L03",
+     "L04",
+     "L05",
+     "L06",
+     "L07",
+     "L08",
+     "L09",
+     "P01",
+     "P02",
+     "P03",
+     "P04",
+     "P05",
+     "P06",
+     "P07",
+     "P08",
+     "P09",
+     "P10",
+     "T01",
+     "T02",
+     "T03",
+     "T04",
+     "T05",
+     "I01",
+     "I02",
+     "I03",
+     "I04",
+     "I05",
+     "I06",
+     "I07",
+     "I08",
+     "I09",
+     "I10",
+     "I11",
+     "I12",
+     "A01",
+     "A02",
+     "A03",
+     "A04",
+     "A05",
+     "A06",
+     "A07",
+     "A08",
+     "A09",
+     "C01",
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C06",
+     "C07",
+     "C08",
+     "H01",
+     "H02",
+     "H03",
+     "H04",
+     "E01",
+     "E02",
+     "E03",
+     "E04",
+     "E05",
+     "E06",
+     "E07",
+     "E08"
+    ]
+   }
+  ]
+ }
+}

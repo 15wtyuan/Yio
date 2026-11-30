@@ -60,7 +60,7 @@ python tools/load-check.py --capture
 
 输出目录默认是 `target/load-check`。其中的 report.json 记录被测提交、工具版本、开发包与页面包的 SHA-256 和逐页结果，summary.md 是同一份结果的汇总。退出码 0 表示首屏可加载、圆角可绘制且全部标本可加载，1 表示检查完成但有页面未通过，2 表示检查自身没能完成。加 `--capture` 会为每个加载成功的页面保存 Godot 截图并采样色块像素，浏览器对照与截图采样分别需要 Playwright 和 Pillow。Windows 上有窗口的 Godot 运行在独立的桌面上，不出现在当前屏幕；其他系统请在 xvfb 下使用。
 
-`--source` 指向另一个检出或工作树，例如基线提交的独立工作树。`--baseline` 传入上一份 `report.json` 时，汇总会列出相对它的逐页变化。
+`--source` 指向另一个检出或工作树，例如基线提交的独立工作树。`--baseline` 传入上一份 `report.json` 时，汇总会列出相对它的逐页变化。基线提交与开发分支的两次记录见[加载检查记录](docs/evidence/load-check/README.md)。
 
 ## 桌面打包器
 
