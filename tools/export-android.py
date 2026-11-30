@@ -194,15 +194,14 @@ def absolute(value):
     return Path(value).resolve()
 
 
-if __name__ == "__main__" and sys.argv[1:2] == ["native"]:
+if __name__ == "__main__" and "--native-libraries" in sys.argv[1:]:
     parser = argparse.ArgumentParser(description="Build both standard Android libraries for the development kit.")
-    parser.add_argument("native", choices=["native"])
-    parser.add_argument("output", type=absolute)
+    parser.add_argument("--native-libraries", required=True, type=absolute)
     parser.add_argument("--sdk", type=absolute, default=os.environ.get("ANDROID_HOME"))
     args = parser.parse_args()
     if not args.sdk:
         parser.error("Pass --sdk or set ANDROID_HOME")
-    build_native(args.sdk, ABIS, args.output, ROOT / "target/android-build", managed=False)
+    build_native(args.sdk, ABIS, args.native_libraries, ROOT / "target/android-build", managed=False)
 elif __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=absolute)

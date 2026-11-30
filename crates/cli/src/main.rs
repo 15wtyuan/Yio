@@ -229,10 +229,11 @@ fn run(cli: Cli) -> Result<Value, Failure> {
                 return Err("preview server accepts one workspace directory".into());
             }
             let project = Project::locate(args.first().unwrap_or(&root))?;
-            install::check_version(&project)?;
             if stop {
-                Ok(server::stop(&project)?)
-            } else if worker {
+                return Ok(server::stop(&project)?);
+            }
+            install::check_version(&project)?;
+            if worker {
                 Ok(server::worker(&project, port, idle_timeout)?)
             } else {
                 Ok(server::start(&project, port, idle_timeout)?)

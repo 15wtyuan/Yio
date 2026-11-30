@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import runpy
 import subprocess
 import tempfile
 
@@ -13,6 +14,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument("kit",type=Path)
 parser.add_argument("--seal",metavar="VERSION")
 parser.add_argument("--godot")
+parser.add_argument("--revision")
 args=parser.parse_args()
 kit=args.kit.resolve()
 cli=kit/("yio.exe" if os.name=="nt" else "yio")
@@ -36,8 +38,13 @@ if args.seal:
     ffi=ctypes.CDLL(str(kit/("yio_ffi_c.dll" if os.name=="nt" else "libyio_ffi_c.so")))
     ffi.yio_release_version.restype=ctypes.c_char_p
     assert ffi.yio_release_version().decode()==version
+    if (kit/"android").is_dir():
+        android = runpy.run_path(str(Path(__file__).with_name("export-android.py")))
+        for abi in android["ABIS"]:
+            with (kit/"android"/abi/"libyio_godot.so").open("rb") as library:
+                android["verify_native"](library, abi)
     release=dict(version=version,godot=args.godot,platform=platform.system(),arch=platform.machine(),
-                 android=(kit/"android").is_dir(),files=hashes())
+                 revision=args.revision,android=(kit/"android").is_dir(),files=hashes())
     (kit/"release.json").write_text(json.dumps(release,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     with tempfile.TemporaryDirectory(prefix="yio-kit-consumer-") as d:
         game=Path(d)

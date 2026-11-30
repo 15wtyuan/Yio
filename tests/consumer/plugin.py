@@ -71,6 +71,8 @@ def prepare(game, args):
     else:
         previous = None
     kits = game / ".yio/kits"
+    expected = Path(str(args.archive) + ".sha256").read_text().split()[0]
+    assert digest(args.archive) == expected, f"Wrong archive SHA-256: {args.archive}"
     shutil.unpack_archive(args.archive, kits)
     kit, = kits.iterdir()
     cli = kit / EXE
@@ -90,6 +92,7 @@ def prepare(game, args):
     addon = game / "addons/yio"
     meta_path = addon / "package.json"
     meta = json.loads(meta_path.read_bytes())
+    assert meta["revision"] == manifest["revision"]
     assert meta["version"] == version and not meta["dotnet"] and not (addon / "dotnet").exists()
     assert f'version="{version}"' in (addon / "plugin.cfg").read_text()
     meta_path.write_text(json.dumps({**meta, "version": "0.0.0"}))
@@ -113,6 +116,13 @@ def prepare(game, args):
         page = browser.new_page()
         page.goto(Path(preview).as_uri())
         assert page.locator("#title").inner_text() == "Field notebook"
+        url = call("preview", "--serve")["url"]
+        try:
+            page.goto(url + "/ws/main.html")
+            assert page.locator("#title").inner_text() == "Field notebook"
+        finally:
+            call("preview", "--stop")
+        chromium = browser.version
         browser.close()
     call("build", "main")
     assert (game / "yio/main.pkg.bin").is_file() and not (game / "yio_resources/active.json").exists()
@@ -121,7 +131,8 @@ def prepare(game, args):
     names = [LIB, *(f"android/{abi}/libyio_godot.so" for abi in ABIS)]
     libraries = {name: digest(addon / "bin" / name) for name in names}
     assert all(manifest["files"][name] == value for name, value in libraries.items())
-    return dict(version=version, previous=previous, archive=args.archive.name, sha256=digest(args.archive),
+    return dict(version=version, revision=manifest["revision"], previous=previous, chromium=chromium,
+                archive=args.archive.name, sha256=digest(args.archive),
                 libraries=libraries, missingLibrary=missing, preserved=[p.name for p in owned])
 
 
@@ -170,12 +181,14 @@ def accept(args, game):
         run([adb, "install", "-r", output], game)
         run([adb, "shell", "monkey", "-p", "org.yio.notebook", "1"], game)
         for _ in range(60):
-            pid = run([adb, "shell", "pidof", "org.yio.notebook"], game, expected=0).strip()
-            log = run([adb, "logcat", "-d", "--pid", pid], game)
+            pid = subprocess.run([adb, "shell", "pidof", "org.yio.notebook"],
+                                 capture_output=True, text=True, check=False, timeout=10).stdout.strip()
+            log = run([adb, "logcat", "-d", "--pid", pid], game) if pid else ""
             if marker in log:
                 break
             time.sleep(1)
-        assert marker in log, log[-4000:]
+        if marker not in log:
+            raise RuntimeError(run([adb, "logcat", "-d", "-t", "500"], game)[-8000:])
         report["deviceAbi"] = run([adb, "shell", "getprop", "ro.product.cpu.abi"], game).strip()
     else:
         log = run([output, "--headless", "--log-file", args.out / "launch.log", "--quit-after", "240"], game.parent)

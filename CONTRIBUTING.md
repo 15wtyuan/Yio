@@ -73,6 +73,20 @@ python tools/load-check.py --capture
 
 ## 发行与导出
 
+标准 Godot 插件的候选包由 `Standard Godot plugin` 工作流生成。Android 构建机准备 NDK 29.0.14206865、两个 Rust Android target 与 `ANDROID_HOME` 后，执行 `python tools/export-android.py --native-libraries target/android-libraries`。Windows 和 Linux x64 构建机分别取回同一提交的该目录，运行 `./tools/release.ps1 -AndroidLibraries target/android-libraries`。归档校验包含两个 ELF 的架构、16 KiB 对齐及 SHA-256。正式发行继续使用带版本和校验文件的归档。候选工件按 Actions 的保留期存储，可在对应源码版本重新运行工作流。
+
+消费验收只使用下载的归档、标准引擎及其官方模板。安装 Playwright 后，在仓库运行以下 PowerShell 命令，`$archive` 指向对应平台的 zip 或 tar.gz，`$chrome` 是 Chrome 路径。可追加 `--previous <0.2.0 开发包目录>` 重放真实升级。Android 验收需要 JDK、Android SDK 和一台已启动的 adb 设备。脚本将调试示例安装到该设备，并检查游戏实际加载页面后打印的原生版本。
+
+```powershell
+$engine = ./tools/install-godot.ps1
+$templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
+python tests/consumer/plugin.py desktop $archive $engine $templates target/notebook-desktop --browser $chrome
+$templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
+python tests/consumer/plugin.py android $archive $engine $templates target/notebook-android --browser $chrome
+```
+
+各输出目录中的 `result.json` 记录插件和引擎版本、归档及库的摘要、游戏文件保留结果与启动标记。桌面目录包含成品和旁边的 PCK、动态库，Android 目录包含双 ABI 的 `Notebook.apk`。工作流以 `notebook-<平台>-<提交>` 保存成品和记录。在 Linux 解压示例工件后运行 `chmod +x Notebook.x86_64` 恢复程序的执行权限。
+
 在干净检出运行 `./tools/release.ps1`。脚本为本机平台生成带版本号的归档和 SHA-256。封包前会打开打包器的版本资源，核对 CLI 与共享库版本，在仓库外安装 Godot 接入包，并逐字节比对分发文档及两份已安装原生库。`python tools/verify-kit.py <解压目录>` 可复查完整性。
 
 使用 `./tools/install-export-templates.ps1 -TemplateDirectory .tools/export-templates` 下载并检查官方 .NET 导出模板。Windows 实机回归用 `python tests/consumer/release.py <本版工具目录> <上一版工具目录> <Godot 控制台程序> .tools/export-templates/4.7.2.stable.mono target/release-evidence`。它在系统临时目录升级带项目规范、UI、图片和业务代码的游戏，使用 Godot Desktop 预设导出，再从另一个目录启动成品并点击。

@@ -1,7 +1,10 @@
 use crate::{MANUAL, SEED, VERSION};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use std::{env, fs, path::Path};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 use tempfile::tempdir_in;
 use yio_project::{Project, read_json, write_file};
 
@@ -72,6 +75,11 @@ fn desktop_library(stem: &str) -> String {
 
 pub fn check_version(project: &Project) -> Result<(), String> {
     let Some(installed) = version(project)? else {
+        if project.game.join("addons/yio/yio.gdextension").is_file() {
+            return Err(
+                "missing addons/yio/package.json; run the matching kit's yio upgrade".into(),
+            );
+        }
         return Ok(());
     };
     if installed != VERSION {
@@ -95,7 +103,7 @@ pub fn check_version(project: &Project) -> Result<(), String> {
 }
 
 struct Kit {
-    directory: std::path::PathBuf,
+    directory: PathBuf,
     release: Option<serde_json::Value>,
 }
 
@@ -123,7 +131,15 @@ impl Kit {
             }
             None
         };
-        Ok(Self { directory, release })
+        let kit = Self { directory, release };
+        if kit.release.is_some() {
+            kit.read(
+                exe.file_name()
+                    .and_then(|n| n.to_str())
+                    .ok_or("invalid CLI filename")?,
+            )?;
+        }
+        Ok(kit)
     }
 
     fn read(&self, name: &str) -> Result<Vec<u8>, String> {
@@ -197,7 +213,11 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         let binary = kit.read(&libname)?;
         let had_managed = installed.join("dotnet/Yio.props").is_file();
         let managed = enable_managed || had_managed;
-        let meta = serde_json::to_vec_pretty(&json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed})).unwrap();
+        let mut metadata = json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed});
+        if let Some(release) = &kit.release {
+            metadata["revision"] = release["revision"].clone();
+        }
+        let meta = serde_json::to_vec_pretty(&metadata).unwrap();
         let libpath = format!("bin/{libname}");
         let native_name = desktop_library("yio_ffi_c");
         let native_path = format!("bin/{native_name}");

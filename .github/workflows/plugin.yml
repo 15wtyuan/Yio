@@ -31,7 +31,7 @@ jobs:
         run: |
           rustup target add aarch64-linux-android x86_64-linux-android
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865"
-          python tools/export-android.py native target/android-libraries
+          python tools/export-android.py --native-libraries target/android-libraries
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: android-libraries-${{ env.REVISION }}
@@ -71,15 +71,35 @@ jobs:
           path: target/releases
           if-no-files-found: error
       - name: Install archive in a standard game and launch desktop export
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           python -m pip install playwright
-          python -m playwright install chromium
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $engine = ./tools/install-godot.ps1
           $templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
-          $archive = (Get-ChildItem target/releases -File | Where-Object Extension -ne '.sha256').FullName
-          python tests/consumer/plugin.py desktop $archive $engine $templates target/notebook
+          $archive = (Get-ChildItem target/releases -Filter *.zip).FullName
+          python tests/consumer/plugin.py desktop $archive $engine $templates target/notebook --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
+      - name: Prepare the previous producer revision for upgrade acceptance
+        if: runner.os == 'Linux'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 2256a93b38c78435f74bcc31c938553bc246783b
+          path: .tools/previous
+          persist-credentials: false
+      - name: Upgrade an existing standard game and launch Linux export
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:CARGO_TARGET_DIR = Join-Path $env:GITHUB_WORKSPACE 'target'
+          Push-Location .tools/previous
+          try { $previous = ./tools/package-dev.ps1 -OutputDirectory "$env:RUNNER_TEMP/yio-0.2.0" }
+          finally { Pop-Location }
+          $engine = ./tools/install-godot.ps1
+          $templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
+          $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
+          python tests/consumer/plugin.py desktop $archive $engine $templates target/notebook --browser (Get-Command google-chrome).Source --previous $previous
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: notebook-${{ matrix.platform }}-x64-${{ env.REVISION }}
@@ -106,8 +126,9 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n notebook -k "system-images;android-35;google_apis;x86_64"
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           nohup "$ANDROID_HOME/emulator/emulator" -avd notebook -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          adb wait-for-device
-          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 120 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
       - name: Launch the two-ABI standard export
         shell: pwsh
         run: |

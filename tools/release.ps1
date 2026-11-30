@@ -20,7 +20,9 @@ try {
         }
     }
     $null=& (Join-Path $PSScriptRoot 'package-packer.ps1') -OutputDirectory $kit -Python $Python
-    $null=& $Python (Join-Path $PSScriptRoot 'verify-kit.py') $kit --seal $version --godot (Get-Content (Join-Path $repo '.godot-version') -Raw).Trim()
+    $revision = git -C $repo rev-parse HEAD
+    if ($LASTEXITCODE) { throw 'Cannot identify the source revision' }
+    $null=& $Python (Join-Path $PSScriptRoot 'verify-kit.py') $kit --seal $version --revision $revision --godot (Get-Content (Join-Path $repo '.godot-version') -Raw).Trim()
     if($LASTEXITCODE){throw 'Kit version or consumption contract failed'}
     if($IsWindows){
         $archive=Join-Path $out "$name.zip"

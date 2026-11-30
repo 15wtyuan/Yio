@@ -14,26 +14,27 @@ Yio 是一个面向 AI 辅助开发的游戏 UI 框架，当前支持 Godot。AI
 
 使用标准版 Godot 4.7.2 和 GDScript。在仓库的 [Standard Godot plugin 构建记录](https://github.com/15wtyuan/Yio/actions/workflows/plugin.yml) 选择所需提交的成功运行，记下运行 ID。每次运行的 `yio-windows-x64-<提交>` 和 `yio-linux-x64-<提交>` 各包含一个版本化归档及同名 SHA-256 文件。两个开发包都包含同一提交的 Android arm64-v8a、x86_64 GDExtension。也可以在该运行页面直接下载工件。私有仓库需要有读取权限的账号。
 
-在包含 `project.godot` 的游戏根目录运行以下命令，将 RUN_ID 换成选定运行的数字 ID。Windows 自带的 PowerShell 5.1 即可执行。
+在包含 `project.godot` 的游戏根目录运行以下命令，将 RUN_ID 换成选定运行的数字 ID，COMMIT_SHA 换成工件名末尾的完整提交号。Windows 自带的 PowerShell 5.1 即可执行。
 
 ```powershell
-gh run download RUN_ID -R 15wtyuan/Yio -p 'yio-windows-x64-*' -D .yio/download
-$zip = Get-Item .yio/download/yio-0.2.1-windows-x64.zip
+gh run download RUN_ID -R 15wtyuan/Yio -n yio-windows-x64-COMMIT_SHA -D .yio/download/RUN_ID
+if ($LASTEXITCODE) { throw 'Download failed' }
+$zip = Get-Item .yio/download/RUN_ID/yio-0.2.1-windows-x64.zip -ErrorAction Stop
 if ((Get-FileHash $zip.FullName).Hash -ne (Get-Content "$($zip.FullName).sha256").Split(' ')[0]) { throw 'SHA-256 mismatch' }
-Expand-Archive $zip.FullName -DestinationPath .yio/kits -Force
+Expand-Archive $zip.FullName -DestinationPath .yio/kits -Force -ErrorAction Stop
 $yio = '.\.yio\kits\yio-0.2.1-windows-x64\yio.exe'
 & $yio init
 ```
 
 ```sh
-gh run download RUN_ID -R 15wtyuan/Yio -p 'yio-linux-x64-*' -D .yio/download
-(cd .yio/download && sha256sum -c yio-0.2.1-linux-x64.tar.gz.sha256) &&
-  mkdir -p .yio/kits && tar -xzf .yio/download/yio-0.2.1-linux-x64.tar.gz -C .yio/kits
 yio=.yio/kits/yio-0.2.1-linux-x64/yio
-"$yio" init
+gh run download RUN_ID -R 15wtyuan/Yio -n yio-linux-x64-COMMIT_SHA -D .yio/download/RUN_ID &&
+  (cd .yio/download/RUN_ID && sha256sum -c yio-0.2.1-linux-x64.tar.gz.sha256) &&
+  mkdir -p .yio/kits && tar -xzf .yio/download/RUN_ID/yio-0.2.1-linux-x64.tar.gz -C .yio/kits &&
+  "$yio" init
 ```
 
-CLI 与使用说明现在都在游戏工作区。AI 可从 `addons/yio/使用说明.md` 开始，先读游戏的美术约定，再用同目录版本的工具执行 `check`、`preview --serve` 和 `build`。预览命令返回浏览器 URL。在游戏根目录用 `godot --path . res://addons/yio/stage.tscn` 打开首屏。导出前执行不带页名的整包 `build`。升级时解压新包，关闭预览和 Godot，使用新包 CLI 执行 `upgrade`。[游戏内操作及修复说明](crates/cli/templates/使用说明.md)
+AI 可从游戏里的 `addons/yio/使用说明.md` 开始，先读游戏的美术约定，再用上面的 CLI 执行 `check`、`preview --serve` 和 `build`。预览命令返回浏览器 URL。在游戏根目录用 `godot --path . res://addons/yio/stage.tscn` 打开首屏。导出前执行不带页名的整包 `build`。升级时解压新包，关闭预览和 Godot，使用新包 CLI 执行 `upgrade`。[游戏内操作及修复说明](crates/cli/templates/使用说明.md)
 
 ### 在源码仓库预览标本馆
 
