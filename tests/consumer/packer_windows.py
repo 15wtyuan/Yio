@@ -146,7 +146,8 @@ with tempfile.TemporaryDirectory(prefix="yio-desktop-") as tmp:
             finally:
                 u.PostMessageW(hwnd, 0x10, 0, 0)
 
-        run_on_windows_desktop([kit/"yio-packer.exe", *arguments, "--log-file", log], root, timeout=8,
+        # The deadline also covers UI polling, a rebuild and the 35-second Godot screenshot probe.
+        run_on_windows_desktop([kit/"yio-packer.exe", *arguments, "--log-file", log], root, timeout=90,
                                interact=interact, env=dict(os.environ, YIO_PACKER_STATE=str(root/"recent.json")),
                                inherit_desktop=True)
 

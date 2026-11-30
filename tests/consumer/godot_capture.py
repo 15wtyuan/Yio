@@ -1,16 +1,50 @@
 """Run graphical acceptance probes on a private Windows desktop or the current Linux display."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, wait
 from contextlib import ExitStack
+from math import ceil
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Thread
+from time import monotonic
 import uuid
 
 
+def _start_interaction(interact, desktop_name, pid, process):
+    import win32api
+    import win32con
+    import win32service
+
+    # A blocked callback can outlive the caller's handles after the job is terminated.
+    current = win32api.GetCurrentProcess()
+    worker_process = win32api.DuplicateHandle(current, process, current, 0, False, win32con.DUPLICATE_SAME_ACCESS)
+    outcome = Future()
+
+    def drive_window():
+        try:
+            with ExitStack() as cleanup:
+                cleanup.callback(worker_process.Close)
+                original = win32service.GetThreadDesktop(win32api.GetCurrentThreadId())
+                desktop = win32service.OpenDesktop(desktop_name, 0, False, win32con.GENERIC_ALL)
+                cleanup.callback(desktop.CloseDesktop)
+                desktop.SetThreadDesktop()
+                cleanup.callback(original.SetThreadDesktop)
+                interact(desktop, pid, worker_process)
+        except BaseException as exc:
+            outcome.set_exception(exc)
+        else:
+            outcome.set_result(None)
+
+    # An unresponsive UI driver must not be joined at interpreter shutdown.
+    Thread(target=drive_window, daemon=True).start()
+    return outcome
+
+
 def run_on_windows_desktop(command, cwd, timeout=240, *, interact=None, env=None, inherit_desktop=False):
+    """Wait for both the command and its optional UI callback under one deadline."""
     import win32api
     import win32con
     import win32event
@@ -18,6 +52,7 @@ def run_on_windows_desktop(command, cwd, timeout=240, *, interact=None, env=None
     import win32process
     import win32service
 
+    deadline = monotonic() + timeout
     name = "Yio-test-" + uuid.uuid4().hex
     with ExitStack() as cleanup:
         desktop = win32service.CreateDesktop(name, 0, win32con.GENERIC_ALL, None)
@@ -49,19 +84,18 @@ def run_on_windows_desktop(command, cwd, timeout=240, *, interact=None, env=None
             raise
         win32process.ResumeThread(thread)
         try:
-            if interact:
-                # Window lookup and input queues belong to the calling thread's desktop.
-                def drive_window():
-                    desktop.SetThreadDesktop()
-                    interact(desktop, pid, process)
-
-                with ThreadPoolExecutor(max_workers=1) as worker:
-                    worker.submit(drive_window).result()
-            if win32event.WaitForSingleObject(process, int(timeout * 1000)) == win32event.WAIT_TIMEOUT:
+            if interact is not None:
+                outcome = _start_interaction(interact, name, pid, process)
+                if not wait([outcome], timeout=max(0, deadline - monotonic())).done:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                outcome.result()
+            remaining_ms = ceil((deadline - monotonic()) * 1000)
+            if remaining_ms <= 0 or win32event.WaitForSingleObject(process, remaining_ms) == win32event.WAIT_TIMEOUT:
                 raise subprocess.TimeoutExpired(command, timeout)
         except BaseException:
             win32job.TerminateJobObject(job, 1)
-            win32event.WaitForSingleObject(process, win32event.INFINITE)
+            # Give Windows a bounded interval to release the probe's log and screenshot files.
+            win32event.WaitForSingleObject(process, 1000)
             raise
         status = win32process.GetExitCodeProcess(process)
         if status:
