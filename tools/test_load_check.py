@@ -106,8 +106,12 @@ class WhichEngineMayRun(unittest.TestCase):
     def test_an_installed_dotnet_build_does_not_pass_describe_godot(self):
         version = (REPO / ".godot-version").read_text(encoding="utf-8").strip()
         stem = f"Godot_v{version}-stable_mono"
-        installed = [REPO / ".tools/godot" / f"{stem}_win64" / f"{stem}_win64_console.exe",
-                     REPO / ".tools/godot" / f"{stem}_linux_x86_64" / f"{stem}_linux.x86_64"]
+        try:
+            owner = pathlib.Path(load_check.git(REPO, "rev-parse", "--git-common-dir").decode().strip()).resolve().parent
+        except load_check.Failure:
+            owner = REPO
+        installed = [root / ".tools/godot" / f"{stem}_win64" / f"{stem}_win64_console.exe" for root in (REPO, owner)]
+        installed += [root / ".tools/godot" / f"{stem}_linux_x86_64" / f"{stem}_linux.x86_64" for root in (REPO, owner)]
         engine = next((path for path in installed if path.is_file()), None)
         if engine is None:
             self.skipTest("the .NET engine is not installed here")

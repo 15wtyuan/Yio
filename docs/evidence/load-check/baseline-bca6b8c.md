@@ -1,6 +1,6 @@
 # 标准 Godot 加载检查
 
-被测提交 `bca6b8c01fe9`（工作区干净），检查脚本所在提交 `a666d05c9e93`。
+被测提交 `bca6b8c01fe9`（工作区干净），检查脚本所在提交 `35b41b298e11`。
 Godot `4.7.2.stable.official.ed1daf0bf`，命令行 0.2.0，宿主 0.2.0，页面包格式 1，安装时没有启用 Godot .NET 宿主。
 
 ```sh
@@ -11,8 +11,10 @@ python tools/load-check.py --source <检出目录> --capture --baseline <上一�
 
 | 通过条件 | 结果 |
 | --- | --- |
+| 必测命令全部成功 | 通过 |
 | 默认首屏可加载 | 通过 |
 | 合法圆角可绘制（加载成功且色块四角露出页面底色） | 未通过 |
+| 圆角在浏览器预览里生效 | 通过 |
 | 70 个标本可加载 | 0/70 |
 | 没有基础设施失败 | 通过 |
 
@@ -27,7 +29,7 @@ python tools/load-check.py --source <检出目录> --capture --baseline <上一�
 | 圆角页 check | 退出码 0，无诊断 |
 | 圆角页浏览器预览 | 计算样式圆角 8px，截图采样与圆角一致 |
 | 圆角页 build（整包 / 单页） | 退出码 0，无诊断，格式 2 / 退出码 0，无诊断，格式 2 |
-| 圆角页在游戏里加载 | 失败（按使用说明直接启动首屏场景）、失败（新建舞台后调用 load_page）、失败（单页构建后调用 load_page）；原因：missing field `elements` |
+| 圆角页在游戏里加载 | 失败（按使用说明直接启动首屏场景）、失败（新建舞台后调用 load_page）、失败（单页构建后调用 load_page）；原因：missing field `elements`；missing field `elements` |
 | 标本 check / build | 退出码 0，warning 63 条 / 退出码 0，warning 63 条 |
 | 标本在游戏里加载 | 0/70 |
 

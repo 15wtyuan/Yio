@@ -9,7 +9,7 @@
 
 [基线汇总](baseline-bca6b8c.md) · [基线逐页数据](baseline-bca6b8c.json) · [开发分支汇总](dev-1bc1e56.md)（末尾是相对基线的变化） · [开发分支逐页数据](dev-1bc1e56.json)
 
-两次都用 Godot `4.7.2.stable.official.ed1daf0bf`、Rust 1.97.1 和 debug 构建的开发包。标本馆二进制包 `ui/museum.pkg.bin` 在两次里散列相同（`d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b`，与 [M2 验收](../m2-museum/version8.json) 的 `museumPackageSha256` 一致），所以两次的差别来自宿主，不来自页面的编译结果。开发包、页面包和每页入口的散列列在各自的汇总里。
+两次都用 Godot `4.7.2.stable.official.ed1daf0bf`（标准版）、Rust 1.97.1 和 debug 构建的开发包。标本馆二进制包 `ui/museum.pkg.bin` 在两次里散列相同（`d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b`，与 [M2 验收](../m2-museum/version8.json) 的 `museumPackageSha256` 一致），所以两次的差别来自宿主，不来自页面的编译结果。页面产物的散列是稳定的，同一提交重复构建结果相同。开发包二进制的散列只标识那一次构建：调试版每次重新链接都会不同，同一提交从头重建也是如此。两者都列在各自的汇总里。
 
 ## 基线上的失败原因
 
@@ -24,6 +24,8 @@
 圆角页在基线上游戏没有加载出画面，只有[浏览器样本](rounded-browser.png)；`1bc1e56` 上有 [Godot 样本](rounded-godot-1bc1e56.png)。70 个标本在 `1bc1e56` 上的首帧截图缩略图合在一张[总览图](specimens-1bc1e56.webp)里。
 
 ## 怎么读这些结果
+
+检查的退出码按固定顺序判定：每条必测命令（check、preview、build，含圆角页的单页构建）退出码为 0；然后首屏和全部标本可加载；最后圆角在游戏和浏览器预览里都画成了圆角。构建失败的一步记为构建失败，即使上一次构建留下的入口仍能加载。`python tools/test_load_check.py` 把这里的两份报告重放过一遍判定。
 
 加载成功只表示 `load_page` 返回 true，且没有发出 `load_failed`。标本页只保留截图，没有逐项像素断言，也没有做交互。首屏和圆角页采样三个点：色块中心和上边中点应为色块颜色；圆角页的左上角应为页面底色，默认首屏的左上角应为色块颜色。
 

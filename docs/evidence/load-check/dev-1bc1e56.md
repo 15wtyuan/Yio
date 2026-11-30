@@ -1,6 +1,6 @@
 # 标准 Godot 加载检查
 
-被测提交 `1bc1e56e79c3`（工作区干净），检查脚本所在提交 `a666d05c9e93`。
+被测提交 `1bc1e56e79c3`（工作区干净），检查脚本所在提交 `35b41b298e11`。
 Godot `4.7.2.stable.official.ed1daf0bf`，命令行 0.2.0，宿主 0.2.0，页面包格式 1，安装时没有启用 Godot .NET 宿主。
 
 ```sh
@@ -11,8 +11,10 @@ python tools/load-check.py --source <检出目录> --capture --baseline <上一�
 
 | 通过条件 | 结果 |
 | --- | --- |
+| 必测命令全部成功 | 通过 |
 | 默认首屏可加载 | 通过 |
 | 合法圆角可绘制（加载成功且色块四角露出页面底色） | 通过 |
+| 圆角在浏览器预览里生效 | 通过 |
 | 70 个标本可加载 | 70/70 |
 | 没有基础设施失败 | 通过 |
 
@@ -49,9 +51,9 @@ python tools/load-check.py --source <检出目录> --capture --baseline <上一�
 | 对象 | SHA-256 |
 | --- | --- |
 | Godot `Godot_v4.7.2-stable_win64_console.exe` | `c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643` |
-| 开发包 `yio.exe` | `ffe39a90115af9fe929e47acd00599c49146c47313295a7a1dd217fce87e4b58` |
-| 开发包 `yio_godot.dll` | `7f15b8c5c9f995ca700d0a85f652f4e1525c5661b27d98f8e3ac0cede8212d5b` |
-| 开发包 `yio_ffi_c.dll` | `ce19546795f0f3e006b41070c4a1e1dd1e18541623b2300d4839e087a2358fab` |
+| 开发包 `yio.exe` | `14345c9ec6613168b689a0055c4d54c25b5249f26bd197615a2417a12965e510` |
+| 开发包 `yio_godot.dll` | `263cbee8d68d49722e7236dbb328588a7308d9bea191a20755f98b603da42258` |
+| 开发包 `yio_ffi_c.dll` | `88f66877fd6efc2d61db5fc52183c8b1e9115fb1f7031b93fb15c63b2cd73862` |
 | 页面包（入口加当前生效的资源代，共 166 个文件） | `d9ac4690a942b66c43f7481c3dbe5ed72a177f902289000179fd944192fbda4c` |
 | 标本馆二进制包 ui/museum.pkg.bin | `d74b4f16717702a33dadbe1e7ad8167a1d0050f9ee3ff16be4df7db935f1e80b` |
 

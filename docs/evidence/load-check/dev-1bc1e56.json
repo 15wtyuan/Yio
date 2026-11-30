@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "time": "2026-11-30T04:23:17+00:00",
+ "time": "2026-11-30T06:12:18+00:00",
  "checker": {
-  "commit": "a666d05c9e93810e87cba8333edabd2eee58d25a",
+  "commit": "35b41b298e11b8c054a3c586917fdf040a1cb2b9",
   "branch": "feat/34-load-check",
   "dirty": false,
   "changed_files": [],
@@ -37,6 +37,11 @@
      "active/ui/main.pkg.bin": "4af5d0aea95efc60359978c04c2281fcb1bc23e0d49db411e0d5b9133a8ac1c1",
      "active/yio.runtime.json": "c63591591b1c9e8fd338c13ff18c4d43eb45fb8c3e06478b484f406dcf0b7850"
     }
+   },
+   "preview": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
    }
   },
   "rounded": {
@@ -52,7 +57,8 @@
    },
    "preview": {
     "exit": 0,
-    "diagnostics": {}
+    "diagnostics": {},
+    "error": null
    },
    "build": {
     "exit": 0,
@@ -67,6 +73,19 @@
      "active/pages/main.json": "f342f72622c678350e66a7ad568fc8b13a48df7e5f1b1fb830f590a74030a5f3",
      "active/ui/main.pkg.bin": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1",
      "active/yio.runtime.json": "f334de20e7ab89229a8ea0950fe1b64e1e6c93c485776ce31dd6b0a66c49da30"
+    }
+   },
+   "build_single": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
+   },
+   "output_single": {
+    "files": 2,
+    "sha256": "32759d048bbe8a4c4a8c0ccc43b135019d55d23b4502fecdad5a29d1843f7fbe",
+    "file_hashes": {
+     "yio/main.json": "4dc5e399cc3e0f2d1e21751ab3a517ca8755d2fe4204c5d76ccba7990f5dbf22",
+     "yio/main.pkg.bin": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1"
     }
    }
   },
@@ -282,6 +301,7 @@
    "version": "4.7.2.stable.official.ed1daf0bf",
    "executable": "Godot_v4.7.2-stable_win64_console.exe",
    "pinned": "4.7.2",
+   "build": "standard",
    "sha256": {
     "Godot_v4.7.2-stable_win64.exe": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
     "Godot_v4.7.2-stable_win64_console.exe": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643"
@@ -322,7 +342,7 @@
     },
     "load_page": {
      "exit": 0,
-     "seconds": 0.5,
+     "seconds": 0.4,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -364,10 +384,6 @@
      "square_drawn": true,
      "as_expected": true
     }
-   },
-   "preview": {
-    "exit": 0,
-    "diagnostics": {}
    },
    "browser": {
     "status": "measured",
@@ -546,15 +562,6 @@
     }
    },
    "single_page": {
-    "build": {
-     "exit": 0,
-     "diagnostics": {},
-     "error": null
-    },
-    "output": {
-     "files": 2,
-     "sha256": "32759d048bbe8a4c4a8c0ccc43b135019d55d23b4502fecdad5a29d1843f7fbe"
-    },
     "package": {
      "entry": "yio/main.json",
      "entry_format": 2,
@@ -565,7 +572,7 @@
     },
     "load": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.5,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -579,15 +586,6 @@
     "status": "loaded",
     "reason": "",
     "root_cause": ""
-   },
-   "pass": {
-    "check": true,
-    "preview": true,
-    "build": true,
-    "game_loaded": true,
-    "browser_radius": true,
-    "browser_rounded_drawn": true,
-    "rounded_drawn": true
    }
   },
   {
@@ -607,7 +605,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.5,
+     "seconds": 0.4,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -758,7 +756,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/S03.png",
-    "seconds": 2.8
+    "seconds": 2.7
    }
   },
   {
@@ -844,7 +842,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/S05.png",
-    "seconds": 3.4
+    "seconds": 3.2
    }
   },
   {
@@ -860,7 +858,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.2,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -887,7 +885,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L01.png",
-    "seconds": 3.1
+    "seconds": 2.8
    }
   },
   {
@@ -903,7 +901,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 3.0,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -930,7 +928,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L02.png",
-    "seconds": 3.6
+    "seconds": 3.1
    }
   },
   {
@@ -973,7 +971,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L03.png",
-    "seconds": 3.3
+    "seconds": 3.0
    }
   },
   {
@@ -989,7 +987,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.5,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1016,7 +1014,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L04.png",
-    "seconds": 3.4
+    "seconds": 3.1
    }
   },
   {
@@ -1032,7 +1030,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.9,
+     "seconds": 2.7,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1059,7 +1057,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L05.png",
-    "seconds": 4.0
+    "seconds": 3.6
    }
   },
   {
@@ -1075,7 +1073,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 1.9,
+     "seconds": 1.8,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1102,7 +1100,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L06.png",
-    "seconds": 2.8
+    "seconds": 2.7
    }
   },
   {
@@ -1118,7 +1116,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.9,
+     "seconds": 2.6,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1145,7 +1143,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L07.png",
-    "seconds": 4.1
+    "seconds": 3.4
    }
   },
   {
@@ -1161,7 +1159,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.0,
+     "seconds": 1.7,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1188,7 +1186,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L08.png",
-    "seconds": 3.2
+    "seconds": 2.6
    }
   },
   {
@@ -1204,7 +1202,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.7,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1231,7 +1229,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/L09.png",
-    "seconds": 4.0
+    "seconds": 2.8
    }
   },
   {
@@ -1247,7 +1245,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.5,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1274,7 +1272,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P01.png",
-    "seconds": 3.7
+    "seconds": 3.0
    }
   },
   {
@@ -1290,7 +1288,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.5,
+     "seconds": 1.9,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1317,7 +1315,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P02.png",
-    "seconds": 3.1
+    "seconds": 2.8
    }
   },
   {
@@ -1333,7 +1331,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.1,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1360,7 +1358,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P03.png",
-    "seconds": 3.1
+    "seconds": 2.9
    }
   },
   {
@@ -1376,7 +1374,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.3,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1403,7 +1401,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P04.png",
-    "seconds": 3.2
+    "seconds": 2.9
    }
   },
   {
@@ -1419,7 +1417,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1446,7 +1444,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P05.png",
-    "seconds": 3.2
+    "seconds": 3.1
    }
   },
   {
@@ -1462,7 +1460,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.6,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1489,7 +1487,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P06.png",
-    "seconds": 3.5
+    "seconds": 3.1
    }
   },
   {
@@ -1505,7 +1503,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.8,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1532,7 +1530,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P07.png",
-    "seconds": 3.4
+    "seconds": 2.9
    }
   },
   {
@@ -1548,7 +1546,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.3,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1618,7 +1616,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P09.png",
-    "seconds": 3.1
+    "seconds": 3.2
    }
   },
   {
@@ -1661,7 +1659,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/P10.png",
-    "seconds": 3.4
+    "seconds": 3.3
    }
   },
   {
@@ -1677,7 +1675,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.3,
+     "seconds": 2.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1704,7 +1702,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/T01.png",
-    "seconds": 3.2
+    "seconds": 3.1
    }
   },
   {
@@ -1720,7 +1718,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.5,
+     "seconds": 2.4,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1747,7 +1745,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/T02.png",
-    "seconds": 3.5
+    "seconds": 3.2
    }
   },
   {
@@ -1790,7 +1788,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/T03.png",
-    "seconds": 3.9
+    "seconds": 3.1
    }
   },
   {
@@ -1806,7 +1804,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.6,
+     "seconds": 2.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1833,7 +1831,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/T04.png",
-    "seconds": 3.2
+    "seconds": 3.1
    }
   },
   {
@@ -1849,7 +1847,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.1,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1876,7 +1874,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/T05.png",
-    "seconds": 3.0
+    "seconds": 2.8
    }
   },
   {
@@ -1892,7 +1890,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.2,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1919,7 +1917,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I01.png",
-    "seconds": 3.1
+    "seconds": 3.0
    }
   },
   {
@@ -1935,7 +1933,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.3,
+     "seconds": 2.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -1962,7 +1960,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I02.png",
-    "seconds": 3.2
+    "seconds": 3.1
    }
   },
   {
@@ -1978,7 +1976,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2005,7 +2003,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I03.png",
-    "seconds": 3.3
+    "seconds": 3.2
    }
   },
   {
@@ -2064,7 +2062,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2091,7 +2089,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I05.png",
-    "seconds": 3.3
+    "seconds": 3.0
    }
   },
   {
@@ -2150,7 +2148,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 1.9,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2236,7 +2234,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.5,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2263,7 +2261,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I09.png",
-    "seconds": 3.4
+    "seconds": 3.9
    }
   },
   {
@@ -2279,7 +2277,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.1,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2306,7 +2304,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I10.png",
-    "seconds": 3.0
+    "seconds": 2.9
    }
   },
   {
@@ -2322,7 +2320,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2349,7 +2347,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I11.png",
-    "seconds": 3.2
+    "seconds": 3.1
    }
   },
   {
@@ -2365,7 +2363,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.7,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2392,7 +2390,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/I12.png",
-    "seconds": 3.4
+    "seconds": 3.2
    }
   },
   {
@@ -2408,7 +2406,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2435,7 +2433,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A01.png",
-    "seconds": 3.3
+    "seconds": 3.0
    }
   },
   {
@@ -2451,7 +2449,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.0,
+     "seconds": 1.9,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2478,7 +2476,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A02.png",
-    "seconds": 3.0
+    "seconds": 3.1
    }
   },
   {
@@ -2494,7 +2492,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.6,
+     "seconds": 3.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2521,7 +2519,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A03.png",
-    "seconds": 3.5
+    "seconds": 3.8
    }
   },
   {
@@ -2537,7 +2535,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.8,
+     "seconds": 2.7,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2564,7 +2562,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A04.png",
-    "seconds": 4.2
+    "seconds": 3.4
    }
   },
   {
@@ -2580,7 +2578,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 1.8,
+     "seconds": 1.7,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2607,7 +2605,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A05.png",
-    "seconds": 2.8
+    "seconds": 2.6
    }
   },
   {
@@ -2650,7 +2648,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A06.png",
-    "seconds": 3.1
+    "seconds": 3.0
    }
   },
   {
@@ -2693,7 +2691,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A07.png",
-    "seconds": 3.1
+    "seconds": 3.0
    }
   },
   {
@@ -2709,7 +2707,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.0,
+     "seconds": 1.8,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2736,7 +2734,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A08.png",
-    "seconds": 3.1
+    "seconds": 2.7
    }
   },
   {
@@ -2752,7 +2750,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.3,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2779,7 +2777,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/A09.png",
-    "seconds": 3.3
+    "seconds": 3.1
    }
   },
   {
@@ -2795,7 +2793,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.2,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -2822,7 +2820,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/C01.png",
-    "seconds": 3.1
+    "seconds": 2.9
    }
   },
   {
@@ -2908,7 +2906,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/C03.png",
-    "seconds": 3.8
+    "seconds": 3.7
    }
   },
   {
@@ -2951,7 +2949,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/C04.png",
-    "seconds": 3.4
+    "seconds": 3.2
    }
   },
   {
@@ -3037,7 +3035,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/C06.png",
-    "seconds": 3.0
+    "seconds": 2.9
    }
   },
   {
@@ -3096,7 +3094,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.0,
+     "seconds": 1.9,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3123,7 +3121,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/C08.png",
-    "seconds": 3.1
+    "seconds": 2.8
    }
   },
   {
@@ -3139,7 +3137,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.6,
+     "seconds": 2.5,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3166,7 +3164,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/H01.png",
-    "seconds": 3.2
+    "seconds": 3.3
    }
   },
   {
@@ -3182,7 +3180,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.2,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3209,7 +3207,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/H02.png",
-    "seconds": 3.0
+    "seconds": 2.9
    }
   },
   {
@@ -3225,7 +3223,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.2,
+     "seconds": 2.1,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3268,7 +3266,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.1,
+     "seconds": 2.0,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3295,7 +3293,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/H04.png",
-    "seconds": 3.0
+    "seconds": 2.9
    }
   },
   {
@@ -3311,7 +3309,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.9,
+     "seconds": 2.8,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3338,7 +3336,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E01.png",
-    "seconds": 4.0
+    "seconds": 3.7
    }
   },
   {
@@ -3354,7 +3352,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.8,
+     "seconds": 2.7,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3381,7 +3379,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E02.png",
-    "seconds": 4.0
+    "seconds": 3.6
    }
   },
   {
@@ -3397,7 +3395,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 3.2,
+     "seconds": 2.5,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3424,7 +3422,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E03.png",
-    "seconds": 3.6
+    "seconds": 3.3
    }
   },
   {
@@ -3440,7 +3438,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.8,
+     "seconds": 2.6,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3483,7 +3481,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.5,
+     "seconds": 2.4,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3510,7 +3508,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E05.png",
-    "seconds": 3.4
+    "seconds": 3.3
    }
   },
   {
@@ -3526,7 +3524,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.4,
+     "seconds": 2.5,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3553,7 +3551,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E06.png",
-    "seconds": 3.5
+    "seconds": 3.2
    }
   },
   {
@@ -3569,7 +3567,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.5,
+     "seconds": 2.4,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3596,7 +3594,7 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E07.png",
-    "seconds": 3.5
+    "seconds": 3.1
    }
   },
   {
@@ -3612,7 +3610,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 2.3,
+     "seconds": 2.2,
      "loaded": true,
      "reason": "",
      "probe_error": null,
@@ -3639,25 +3637,25 @@
    "appearance": {
     "status": "captured",
     "image": "specimens/E08.png",
-    "seconds": 3.2
+    "seconds": 2.9
    }
   }
  ],
  "kit": {
   "source": "built",
   "profile": "debug",
-  "seconds": 1,
+  "seconds": 52,
   "files": {
    "yio.exe": {
-    "sha256": "ffe39a90115af9fe929e47acd00599c49146c47313295a7a1dd217fce87e4b58",
+    "sha256": "14345c9ec6613168b689a0055c4d54c25b5249f26bd197615a2417a12965e510",
     "bytes": 10196480
    },
    "yio_godot.dll": {
-    "sha256": "7f15b8c5c9f995ca700d0a85f652f4e1525c5661b27d98f8e3ac0cede8212d5b",
+    "sha256": "263cbee8d68d49722e7236dbb328588a7308d9bea191a20755f98b603da42258",
     "bytes": 9666560
    },
    "yio_ffi_c.dll": {
-    "sha256": "ce19546795f0f3e006b41070c4a1e1dd1e18541623b2300d4839e087a2358fab",
+    "sha256": "88f66877fd6efc2d61db5fc52183c8b1e9115fb1f7031b93fb15c63b2cd73862",
     "bytes": 7767040
    },
    "使用说明.md": {
@@ -3708,8 +3706,11 @@
    "E 工程": "8/8"
   },
   "pass": {
+   "commands_succeeded": true,
+   "failed_commands": [],
    "first_screen": true,
    "rounded_drawn": true,
+   "browser_rounded": true,
    "specimens": "70/70",
    "no_infrastructure_failure": true,
    "all": true

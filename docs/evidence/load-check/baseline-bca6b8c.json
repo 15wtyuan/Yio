@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "time": "2026-11-30T04:22:36+00:00",
+ "time": "2026-11-30T06:11:34+00:00",
  "checker": {
-  "commit": "a666d05c9e93810e87cba8333edabd2eee58d25a",
+  "commit": "35b41b298e11b8c054a3c586917fdf040a1cb2b9",
   "branch": "feat/34-load-check",
   "dirty": false,
   "changed_files": [],
@@ -37,6 +37,11 @@
      "active/ui/main.pkg.bin": "4af5d0aea95efc60359978c04c2281fcb1bc23e0d49db411e0d5b9133a8ac1c1",
      "active/yio.runtime.json": "32662308f5865b073562239bdc4c1cecefcde3224e8e8e09f0de6cb118060a51"
     }
+   },
+   "preview": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
    }
   },
   "rounded": {
@@ -52,7 +57,8 @@
    },
    "preview": {
     "exit": 0,
-    "diagnostics": {}
+    "diagnostics": {},
+    "error": null
    },
    "build": {
     "exit": 0,
@@ -67,6 +73,19 @@
      "active/pages/main.json": "f342f72622c678350e66a7ad568fc8b13a48df7e5f1b1fb830f590a74030a5f3",
      "active/ui/main.pkg.bin": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1",
      "active/yio.runtime.json": "32662308f5865b073562239bdc4c1cecefcde3224e8e8e09f0de6cb118060a51"
+    }
+   },
+   "build_single": {
+    "exit": 0,
+    "diagnostics": {},
+    "error": null
+   },
+   "output_single": {
+    "files": 2,
+    "sha256": "32759d048bbe8a4c4a8c0ccc43b135019d55d23b4502fecdad5a29d1843f7fbe",
+    "file_hashes": {
+     "yio/main.json": "4dc5e399cc3e0f2d1e21751ab3a517ca8755d2fe4204c5d76ccba7990f5dbf22",
+     "yio/main.pkg.bin": "cb998ef8436323afbf61f0a4db6a3bddbe9f2cef6686af5a64fa87009dbb9cd1"
     }
    }
   },
@@ -282,6 +301,7 @@
    "version": "4.7.2.stable.official.ed1daf0bf",
    "executable": "Godot_v4.7.2-stable_win64_console.exe",
    "pinned": "4.7.2",
+   "build": "standard",
    "sha256": {
     "Godot_v4.7.2-stable_win64.exe": "ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424",
     "Godot_v4.7.2-stable_win64_console.exe": "c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643"
@@ -349,7 +369,7 @@
    "appearance": {
     "status": "captured",
     "image": "first-screen-godot.png",
-    "seconds": 1.3,
+    "seconds": 1.2,
     "pixels": {
      "swatch.center": "e5ad60",
      "swatch.corner": "e5ad60",
@@ -364,10 +384,6 @@
      "square_drawn": true,
      "as_expected": true
     }
-   },
-   "preview": {
-    "exit": 0,
-    "diagnostics": {}
    },
    "browser": {
     "status": "measured",
@@ -438,7 +454,7 @@
    "load": {
     "default_scene": {
      "exit": 0,
-     "seconds": 0.3,
+     "seconds": 0.4,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 30",
      "probe_error": null,
@@ -535,15 +551,6 @@
     }
    },
    "single_page": {
-    "build": {
-     "exit": 0,
-     "diagnostics": {},
-     "error": null
-    },
-    "output": {
-     "files": 2,
-     "sha256": "32759d048bbe8a4c4a8c0ccc43b135019d55d23b4502fecdad5a29d1843f7fbe"
-    },
     "package": {
      "entry": "yio/main.json",
      "entry_format": 2,
@@ -570,15 +577,6 @@
     "status": "host_error",
     "reason": "missing field `elements` at line 1 column 54",
     "root_cause": "host_reads_only_legacy_json"
-   },
-   "pass": {
-    "check": true,
-    "preview": true,
-    "build": true,
-    "game_loaded": false,
-    "browser_radius": true,
-    "browser_rounded_drawn": true,
-    "rounded_drawn": false
    }
   },
   {
@@ -716,7 +714,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -756,7 +754,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -836,7 +834,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -876,7 +874,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -916,7 +914,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -996,7 +994,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.3,
+     "seconds": 0.4,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -1636,7 +1634,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -1796,7 +1794,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -1956,7 +1954,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.3,
+     "seconds": 0.4,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2036,7 +2034,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.3,
+     "seconds": 0.4,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2156,7 +2154,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2196,7 +2194,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2236,7 +2234,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2396,7 +2394,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2476,7 +2474,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -2916,7 +2914,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -3356,7 +3354,7 @@
    "load": {
     "load_page": {
      "exit": 0,
-     "seconds": 0.4,
+     "seconds": 0.3,
      "loaded": false,
      "reason": "missing field `elements` at line 1 column 29",
      "probe_error": null,
@@ -3570,8 +3568,11 @@
    "E 工程": "0/8"
   },
   "pass": {
+   "commands_succeeded": true,
+   "failed_commands": [],
    "first_screen": true,
    "rounded_drawn": false,
+   "browser_rounded": true,
    "specimens": "0/70",
    "no_infrastructure_failure": true,
    "all": false
