@@ -80,6 +80,8 @@ python tools/catalog/entry_points.py target/debug/yio.exe target/entry-points
 
 `--browser` 另需 Playwright，用无头 Chromium 量同一首屏在 `yio preview` 写出的文件和 `yio preview --serve` 工作台里的差别，并记下每条待裁决的声明在 Chromium 里的结果。`--godot` 另需与 `.godot-version` 同版本的标准版 Godot，构建产物由真实的 Godot 进程无窗口加载；每次启动都放在独立桌面上，不出现在当前屏幕。[提交前的实测记录](docs/evidence/entry-points/README.md)
 
+改动了判定逻辑后运行 `python tools/test_entry_points.py`。它把入库的报告重放过一遍汇总，并检查判定规则，不需要启动 Godot，CI 也会运行。
+
 ## 桌面打包器
 
 准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`。安装前述 pywin32 和 Pillow 后，打包器窗口、快捷键和截图都在私有桌面内验证。

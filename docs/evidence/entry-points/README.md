@@ -171,4 +171,4 @@ python tools/catalog/entry_points.py target/debug/yio.exe docs/evidence/entry-po
 
 `--godot` 需要与 `.godot-version` 同版本的标准版 Godot，默认在 `GODOT_BIN`、`.tools/godot` 和 `PATH` 里找。每次启动都放在独立桌面上，不出现在当前屏幕。`--browser` 需要 Playwright。
 
-改动了判定逻辑后运行 `python tools/test_entry_points.py`。它把入库的这份报告重放过一遍汇总，并检查判定规则，不需要启动 Godot，CI 也可以运行。
+改动了判定逻辑后运行 `python tools/test_entry_points.py`。它把入库的这份报告重放过一遍汇总，并检查判定规则，不需要启动 Godot，CI 也会运行。

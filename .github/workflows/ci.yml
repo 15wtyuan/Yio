@@ -44,6 +44,8 @@ jobs:
         run: cargo check --locked --workspace --all-targets --no-default-features
       - name: Replay the recorded load checks through their verdict
         run: python tools/test_load_check.py
+      - name: Replay the recorded entry check through its verdict
+        run: python tools/test_entry_points.py
       - name: Test workspace with the pinned Godot engine
         shell: pwsh
         run: |
