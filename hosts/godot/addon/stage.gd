@@ -9,9 +9,14 @@ const EXTENSION := "res://addons/yio/yio.gdextension"
 const Assets := preload("res://addons/yio/assets.gd")
 const RuntimeCanvas := preload("res://addons/yio/runtime_canvas.gd")
 const Nodes := preload("res://addons/yio/nodes.gd")
+const TextInput := preload("res://addons/yio/text_input.gd")
+const PointerInput := preload("res://addons/yio/pointer_input.gd")
 const EDIT_KEYS := {KEY_UP: 273, KEY_DOWN: 274, KEY_LEFT: 276, KEY_RIGHT: 275,
 	KEY_HOME: 278, KEY_END: 279, KEY_BACKSPACE: 8, KEY_DELETE: 127, KEY_ENTER: 13,
-	KEY_KP_ENTER: 13, KEY_TAB: 9, KEY_ESCAPE: 27, KEY_A: 97}
+	KEY_KP_ENTER: 13, KEY_TAB: 9, KEY_ESCAPE: 27}
+var _text_input := TextInput.new()
+var _pointer := PointerInput.new()
+var _modal_keys: Dictionary = {}
 var _api: Nodes
 var assets := Assets.new()
 var _canvas: RuntimeCanvas
@@ -24,6 +29,8 @@ var _pressed_id := ""
 func _ready() -> void:
 	if not resized.is_connected(_invalidate):
 		resized.connect(_invalidate)
+	if not focus_exited.is_connected(_release_input):
+		focus_exited.connect(_release_input)
 	set_process(false)
 	if not page_path.is_empty():
 		load_page(page_path)
@@ -59,7 +66,10 @@ func load_page(path: String) -> bool:
 			return _fail(path, reason)
 		_canvas = null
 		assets = Assets.new()
+	_release_input()
+	_pointer.reset()
 	_document = document
+	focus_mode = Control.FOCUS_ALL if binary else Control.FOCUS_NONE
 	var previous := _api
 	_api = Nodes.new(document, assets) if binary else null
 	set_process(_canvas != null)
@@ -76,6 +86,8 @@ func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
 
 func close_page() -> void:
+	_release_input()
+	_pointer.reset()
 	var previous := _api
 	_api = null
 	_document = null
@@ -124,6 +136,8 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root)
 	if not reason.is_empty():
 		return _fail(location, reason)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		runtime.set_clipboard(DisplayServer)
 	library.prepare_subtree(runtime, runtime.page_handle())
 	assets = library
 	_canvas = RuntimeCanvas.new()
@@ -135,8 +149,10 @@ func _process(delta: float) -> void:
 func _advance(delta: float) -> void:
 	var document := _document
 	_dirty = false
-	var frame: Dictionary = document.advance(size, delta)
-	_canvas.apply(get_canvas_item(), assets, frame)
+	var layout := _pointer.layout(self, document, assets.manifest)
+	var frame: Dictionary = document.advance(layout, delta)
+	_canvas.apply(get_canvas_item(), assets, frame, _pointer.transform)
+	_text_input.sync(self, document, _pointer.transform)
 	var api := _api
 	api.retire_removed()
 	for bind: Dictionary in frame.binds:
@@ -227,23 +243,87 @@ func _draw() -> void:
 		var alignment := HORIZONTAL_ALIGNMENT_CENTER if item.tag == "button" else HORIZONTAL_ALIGNMENT_LEFT
 		draw_string(font, start, item.text, alignment, maxf(0.0, rect.size.x - 2.0 * item.padding), px, item.color)
 
+func set_preedit(text: String, caret := 0) -> void:
+	if _canvas and has_focus():
+		assets.prepare_text(_document, text)
+		_text_input.set_preedit(self, _document, text, caret)
+
+func _release_input() -> void:
+	_text_input.release(self)
+	_modal_keys.clear()
+	if _document and _document.has_method("focused_handle"):
+		_pointer.cancel(_document)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_OS_IME_UPDATE and has_focus():
+		set_preedit(DisplayServer.ime_get_text(), DisplayServer.ime_get_selection().x)
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_input()
+		_text_input.window_focus(self, false)
+	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+		_text_input.window_focus(self, true)
+
+func design_to_local(point: Vector2) -> Vector2:
+	return _pointer.transform * point
+
+func local_to_design(point: Vector2) -> Vector2:
+	return _pointer.transform.affine_inverse() * point
+
+func set_safe_insets(insets: Vector4) -> bool:
+	if not _pointer.set_safe_insets(insets):
+		return false
+	_invalidate()
+	_sync_layout()
+	return true
+
+func set_adapt_mode(mode: String) -> bool:
+	if not _pointer.set_adapt_mode(mode):
+		return false
+	_invalidate()
+	_sync_layout()
+	return true
+
+func use_display_safe_area() -> void:
+	_pointer.use_display_safe_area()
+	_invalidate()
+	_sync_layout()
+
+func _route_key(event: InputEventKey) -> void:
+	var document := _document
+	# A queued click and a key can arrive before the next process frame.
+	_advance(0.0)
+	if document != _document:
+		return
+	if _text_input.consume_key(self, event):
+		accept_event()
+		return
+	var modal: bool = document.has_modal()
+	var captured := _modal_keys.has(event.keycode)
+	if not event.pressed:
+		_modal_keys.erase(event.keycode)
+	elif modal:
+		_modal_keys[event.keycode] = true
+	if captured or modal or document.focused_editor() >= 0 or event.keycode in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		accept_event()
+	var mods := int(event.shift_pressed) | (int(event.is_command_or_control_pressed()) << 1) | (int(event.alt_pressed) << 2)
+	var code := int(EDIT_KEYS.get(event.keycode, event.keycode))
+	if event.keycode >= KEY_A and event.keycode <= KEY_Z:
+		code = event.keycode - KEY_A + 97
+	if event.pressed and event.unicode >= 32:
+		assets.prepare_text(document, String.chr(event.unicode))
+	document.key_input(code, mods, event.pressed, event.unicode)
+	_advance(0.0)
+
 func _gui_input(event: InputEvent) -> void:
 	if _canvas != null:
-		if event is InputEventMouseMotion:
-			_document.mouse_motion(event.position)
-		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed and _document.number_at(event.position):
-				focus_mode = Control.FOCUS_CLICK
+		_sync_layout()
+		if not _canvas:
+			return
+		if event is InputEventKey:
+			_route_key(event)
+		elif _pointer.handle(_document, event):
+			if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and event.pressed:
 				grab_focus()
-			_document.mouse_button(event.position, event.pressed)
-			accept_event()
-		elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var direction := -1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1.0
-			_document.mouse_wheel(event.position, Vector2(0, direction * event.factor))
-			accept_event()
-		elif event is InputEventKey and _document.editing_number():
-			var modifiers := int(event.shift_pressed) | (int(event.ctrl_pressed) << 1) | (int(event.alt_pressed) << 2)
-			_document.key_input(EDIT_KEYS.get(event.keycode, event.keycode), modifiers, event.pressed, event.unicode)
 			accept_event()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:

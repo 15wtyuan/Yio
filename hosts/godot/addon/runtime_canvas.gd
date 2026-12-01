@@ -5,8 +5,13 @@ const PAINT := preload("res://addons/yio/runtime_canvas.gdshader")
 var _items: Dictionary = {}
 var _glyphs: Dictionary = {}
 var _materials: Dictionary = {}
+var _root := RID()
 
-func apply(parent: RID, assets: RefCounted, frame: Dictionary) -> void:
+func apply(parent: RID, assets: RefCounted, frame: Dictionary, transform := Transform2D.IDENTITY) -> void:
+	if not _root.is_valid():
+		_root = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(_root, parent)
+	RenderingServer.canvas_item_set_transform(_root, transform)
 	for page: Dictionary in frame.glyphs:
 		var image := Image.create_from_data(page.width, page.height, false, Image.FORMAT_R8, page.pixels)
 		if _glyphs.has(page.path):
@@ -20,7 +25,7 @@ func apply(parent: RID, assets: RefCounted, frame: Dictionary) -> void:
 	for row: Dictionary in frame.rows:
 		if not _items.has(row.id):
 			var rid := RenderingServer.canvas_item_create()
-			RenderingServer.canvas_item_set_parent(rid, parent)
+			RenderingServer.canvas_item_set_parent(rid, _root)
 			_items[row.id] = {"rid": rid, "texture": null}
 		var item: Dictionary = _items[row.id]
 		RenderingServer.canvas_item_set_transform(item.rid, row.transform)
@@ -63,3 +68,5 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for item: Dictionary in _items.values():
 			RenderingServer.free_rid(item.rid)
+		if _root.is_valid():
+			RenderingServer.free_rid(_root)

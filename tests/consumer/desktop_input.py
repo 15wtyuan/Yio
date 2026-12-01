@@ -1,0 +1,335 @@
+"""Drive standard Godot on a private Windows desktop. I02 writes its selected sample text to the system clipboard."""
+
+import argparse
+import ctypes
+from ctypes import wintypes
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+import win32api
+import win32con
+import win32event
+import win32gui
+import win32process
+
+from godot_capture import run_godot
+
+from desktop_input_game import install
+
+
+def point_param(point):
+    return (round(point[0]) & 0xffff) | ((round(point[1]) & 0xffff) << 16)
+
+
+class Replay:
+    def __init__(self, folder, report, desktop, pid, process):
+        self.folder = folder
+        self.report = report
+        self.process = process
+        self.serial = 0
+        self.recorded_events = 0
+        self.state = {}
+        self.hwnd = self.reply()["hwnd"]
+        assert self.hwnd in desktop.EnumDesktopWindows() and win32gui.IsWindowVisible(self.hwnd)
+        self.thread, owner = win32process.GetWindowThreadProcessId(self.hwnd)
+        assert owner == pid
+        # Activate only the target thread's window on the launcher's private desktop.
+        caller = win32api.GetCurrentThreadId()
+        win32process.AttachThreadInput(caller, self.thread, True)
+        try:
+            win32gui.SetActiveWindow(self.hwnd)
+            win32gui.SetFocus(self.hwnd)
+        finally:
+            win32process.AttachThreadInput(caller, self.thread, False)
+
+    def reply(self):
+        path = self.folder / f"reply{self.serial}.json"
+        deadline = time.monotonic() + 18
+        while not path.is_file():
+            if time.monotonic() > deadline or win32event.WaitForSingleObject(self.process, 30) != win32event.WAIT_TIMEOUT:
+                raise RuntimeError(f"Game failed to acknowledge command {self.serial}")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def command(self, op="snapshot", **fields):
+        self.serial += 1
+        path = self.folder / f"cmd{self.serial}.json"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(dict(op=op, **fields)), encoding="utf-8")
+        tmp.replace(path)
+        self.state = self.reply()
+        if op == "load":
+            self.recorded_events = 0
+        return self.state
+
+    def record(self, name):
+        self.command()
+        events = self.state["events"]
+        counts = {}
+        for receiver, signal, *_ in events:
+            bucket = counts.setdefault(receiver, {})
+            bucket[signal] = bucket.get(signal, 0) + 1
+        self.report[name] = dict(self.state, events=events[self.recorded_events:], eventCounts=counts)
+        self.recorded_events = len(events)
+        return self.state["fields"]
+
+    def mouse(self, kind, pos, flags=0):
+        win32gui.PostMessage(self.hwnd, kind, flags, point_param(pos))
+        time.sleep(.07)
+
+    def click(self, field):
+        point = self.command()["fields"][field]["client"]
+        self.mouse(win32con.WM_MOUSEMOVE, point)
+        self.mouse(win32con.WM_LBUTTONDOWN, point, win32con.MK_LBUTTON)
+        self.mouse(win32con.WM_LBUTTONUP, point)
+
+    def key(self, vk, *, ctrl=False):
+        def post(code, down):
+            scan = win32api.MapVirtualKey(code, 0) << 16
+            win32gui.PostMessage(self.hwnd, win32con.WM_KEYDOWN if down else win32con.WM_KEYUP,
+                                 code, scan | (1 if down else 0xc0000001))
+            time.sleep(.06)
+
+        if not ctrl:
+            post(vk, True)
+            post(vk, False)
+            return
+        # Posted Ctrl messages do not update the target queue keyboard state.
+        caller = win32api.GetCurrentThreadId()
+        win32process.AttachThreadInput(caller, self.thread, True)
+        user32 = ctypes.windll.user32
+        saved = (ctypes.c_ubyte * 256)()
+        try:
+            if not user32.GetKeyboardState(saved):
+                raise ctypes.WinError()
+            keys = type(saved).from_buffer_copy(saved)
+            keys[win32con.VK_CONTROL] = keys[win32con.VK_LCONTROL] = 0x80
+            if not user32.SetKeyboardState(keys):
+                raise ctypes.WinError()
+            post(win32con.VK_CONTROL, True)
+            post(vk, True)
+            post(vk, False)
+            post(win32con.VK_CONTROL, False)
+        finally:
+            user32.SetKeyboardState(saved)
+            win32process.AttachThreadInput(caller, self.thread, False)
+
+    def changes(self, field):
+        return sum(record[:2] == [field, "value"] for record in self.state["events"])
+
+    def expect_text(self, field, label, value, selection, preedit, changes):
+        actual = self.record(field + "-" + label)[field]
+        assert (actual["value"], actual["selection"], actual["composition"], actual["focus"], self.changes(field)) == (
+            value, selection, preedit, True, changes), (label, field, actual, self.state["events"])
+
+    def text(self, field, seed, end):
+        self.click(field)
+        self.key(win32con.VK_F2)
+        self.record(field + "-keyboard")
+        keys = [e for e in self.state["events"] if e[:2] == [field, "key"]]
+        assert len(keys) == 2 and keys[0][2] and not keys[1][2] and keys[0][3:] == keys[1][3:], keys
+        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.record(field + "-seed")
+        prior = self.changes(field)
+        selected = seed.encode("utf-8")[1:end].decode("utf-8")
+        self.key(ord("C"), ctrl=True)
+        self.expect_text(field, "copy", seed, [1, end], "", prior)
+        copied = self.command("clipboard_equals", expected=selected)
+        self.report[field + "-clipboard"] = copied
+        assert copied["matches"], ("system clipboard copy", field, copied)
+        self.key(ord("X"), ctrl=True)
+        cut = "A" if field == "limited" else "AB"
+        self.expect_text(field, "cut", cut, [1, 1], "", prior + 1)
+        self.key(ord("V"), ctrl=True)
+        self.expect_text(field, "paste", seed, [end, end], "", prior + 2)
+        self.command("seed", id=field, value=seed, selection=[1, end])
+        prior = self.changes(field)
+        self.command("preedit", text="ni")
+        self.expect_text(field, "injected-preedit", seed, [1, end], "ni", prior)
+        self.key(win32con.VK_ESCAPE)
+        self.expect_text(field, "injected-cancel", seed, [1, end], "", prior)
+        self.command("preedit", text="ni")
+        self.key(win32con.VK_RETURN)
+        self.expect_text(field, "injected-confirm-key", seed, [1, end], "ni", prior)
+        win32gui.PostMessage(self.hwnd, win32con.WM_CHAR, ord("你"), 1)
+        self.expect_text(field, "wm-char-commit", "A你" + cut[1:], [4, 4], "", prior + 1)
+        self.system_ime(field, seed, end)
+        self.click(field)
+        self.command("seed", id=field, value=seed, selection=[1, end])
+        prior = self.changes(field)
+        assert not any(e[:2] == [field, "submitted"] for e in self.state["events"]), self.state
+        self.key(win32con.VK_RETURN)
+        if field == "limited":
+            self.expect_text(field, "enter", seed, [1, end], "", prior)
+            assert [e for e in self.state["events"] if e[:2] == [field, "submitted"]] == [[field, "submitted", seed]]
+        else:
+            self.expect_text(field, "enter", "A\nB", [2, 2], "", prior + 1)
+            assert not any(e[:2] == [field, "submitted"] for e in self.state["events"]), self.state
+
+    def system_ime(self, field, seed, end):
+        # Only actual pinyin keys reach the provider. A WM_CHAR or host preedit would bypass it.
+        self.command("seed", id=field, value=seed, selection=[1, end])
+        prior = self.changes(field)
+        user32 = ctypes.windll.user32
+        user32.GetKeyboardLayout.restype = wintypes.HANDLE
+        hkl = user32.GetKeyboardLayout(self.thread)
+        result = {"initialLayout": hex(hkl), "actions": [], "status": "unverified"}
+        self.report[field + "-system-ime"] = result
+        count = user32.GetKeyboardLayoutList(0, None)
+        loaded = (wintypes.HANDLE * count)()
+        user32.GetKeyboardLayoutList(count, loaded)
+        chinese = next((layout for layout in loaded if layout & 0xffff == 0x0804), None)
+        if not chinese:
+            result["reason"] = "No Simplified Chinese layout on the private desktop"
+            return
+        win32gui.PostMessage(self.hwnd, win32con.WM_INPUTLANGCHANGEREQUEST, 0, chinese)
+        time.sleep(.2)
+        result["activeLayout"] = hex(user32.GetKeyboardLayout(self.thread))
+        imm = ctypes.windll.imm32
+        imm.ImmGetDefaultIMEWnd.argtypes = [wintypes.HWND]
+        imm.ImmGetDefaultIMEWnd.restype = wintypes.HWND
+        ime_window = imm.ImmGetDefaultIMEWnd(self.hwnd)
+        if ime_window:
+            result["open"] = bool(win32gui.SendMessage(ime_window, 0x0283, 5, 0))  # IMC_GETOPENSTATUS
+            result["conversionMode"] = win32gui.SendMessage(ime_window, 0x0283, 1, 0)
+        for action in ("cancel", "commit"):
+            self.key(ord("N"))
+            self.key(ord("I"))
+            result["actions"].append("N I")
+            time.sleep(.3)
+            before = self.record(field + "-pinyin-" + action)[field]
+            if not self.state["displayPreedit"]:
+                result["reason"] = "System returned no composition for posted pinyin keystrokes"
+                self.key(win32con.VK_ESCAPE)
+                return
+            assert before["composition"] == self.state["displayPreedit"], before
+            assert before["value"] == seed and before["selection"] == [1, end] and self.changes(field) == prior, before
+            self.key(win32con.VK_ESCAPE if action == "cancel" else win32con.VK_SPACE)
+            result["actions"].append("Escape" if action == "cancel" else "Space")
+            after = self.record(field + "-system-" + action)[field]
+            assert after["focus"] and not after["composition"], after
+            if action == "cancel":
+                assert after["value"] == seed and after["selection"] == [1, end] and self.changes(field) == prior, after
+            else:
+                text = after["value"]
+                assert text[0] == "A" and len(text) >= 2 and "\u3400" <= text[1] <= "\u9fff", after
+                candidate = text[1:] if field == "limited" else text[1:-1]
+                assert text == "A" + candidate + ("" if field == "limited" else "B"), after
+                pos = 1 + len(candidate.encode("utf-8"))
+                assert after["selection"] == [pos, pos] and self.changes(field) == prior + 1, after
+                result.update(status="passed", candidate=candidate)
+
+    def scrolling(self):
+        self.command("load", page="L05")
+        initial = self.record("L05-initial")
+        point = initial["long"]["client"]
+        self.mouse(win32con.WM_MOUSEMOVE, point)
+        wheel_position = win32gui.ClientToScreen(self.hwnd, tuple(map(int, point)))
+        self.mouse(0x020e, wheel_position, 120 << 16)  # WM_MOUSEHWHEEL
+        assert self.record("L05-block-horizontal")["long"]["scroll"] == [0, 0]
+        self.mouse(win32con.WM_MOUSEWHEEL, wheel_position, (-120 & 0xffff) << 16)
+        time.sleep(.5)
+        long = self.record("L05-wheel")["long"]["scroll"]
+        assert long[0] == 0 and long[1] > 0, long
+        for phase, xy in [("down", [160, 44]), ("move", [110, 44]), ("move", [50, 44]), ("up", [50, 44])]:
+            self.command("touch", id="short", phase=phase, xy=xy)
+        assert self.record("L05-block-horizontal-drag")["short"]["scroll"] == [0, 0]
+        for field, points in [("short", [(160, 86), (141, 55), (118, 8)]),
+                              ("rail", [(165, 25), (110, 25), (60, 25), (10, 25)])]:
+            self.command("touch", id=field, phase="down", xy=points[0])
+            for xy in points[1:]:
+                self.command("touch", id=field, phase="move", xy=xy)
+            self.command("touch", id=field, phase="up", xy=points[-1])
+            time.sleep(1)
+            actual = self.record("L05-drag-" + field)[field]
+            if field == "short":
+                assert actual["scroll"][0] == 0 and actual["scroll"][1] > 0, actual
+            else:
+                assert actual["page"] == 1 and abs(actual["scroll"][0] - 180) < .5, actual
+                pages = [e[2] for e in self.state["events"] if e[:2] == ["rail", "page"]]
+                assert pages.count(1) == 1 and pages[-1] == 1, pages
+
+    def modal(self):
+        self.command("load", page="I07")
+        before = self.record("I07-before-transform")["launch"]["client"]
+        self.command("transform")
+        after = self.record("I07-transform")["launch"]
+        width, height = self.state["stageSize"]
+        sx, sy = self.state["screenScale"]
+        # Independently center the original 960x640 specimen inside the inset rectangle.
+        w, h = width - 72 - 12, height - 36 - 10
+        scale = min(w / 960, h / 640)
+        x, y = after["center"]
+        client = [round((72 + (w - 960 * scale) / 2 + x * scale) * sx),
+                  round((36 + (h - 640 * scale) / 2 + y * scale) * sy)]
+        assert before != client and client == after["client"], (before, client, after)
+        self.report["I07-independent-client"] = client
+        for phase in ("down", "cancel"):
+            self.command("touch", id="launch", phase=phase, xy=[8, 8])
+        self.record("I07-touch-cancel")
+        cancelled = [e[1] for e in self.state["events"] if e[0] == "launch" and e[-1] == 5]
+        assert cancelled == ["down", "up"], cancelled
+        assert not any(e[:2] == ["launch", "clicked"] for e in self.state["events"]), self.state
+        self.click("launch")
+        opened = self.record("I07-open")
+        assert opened["cancel"]["focus"] or opened["confirm"]["focus"], opened
+        click_route = [e for e in self.state["events"] if e[1] == "click"]
+        assert [e[0] for e in click_route] == ["launch", "root"], click_route
+        assert all(abs(a-b) <= 2 for a, b in zip(click_route[0][3], after["center"])), (click_route, after)
+        self.click("background")
+        assert not any(e[:2] == ["background", "clicked"] for e in self.record_events("I07-background"))
+        self.key(win32con.VK_ESCAPE)
+        closed = self.record("I07-close")
+        assert closed["launch"]["focus"], closed
+
+    def record_events(self, name):
+        self.record(name)
+        return self.state["events"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for arg in ("kit", "godot", "output"):
+        parser.add_argument(arg, type=lambda s: Path(s).resolve())
+    parser.add_argument("--only", choices=["I02", "L05", "I07"], help="replay a single specimen")
+    parser.add_argument("--require-system-ime", action="store_true", help="fail unless pinyin keys produce a system composition and commit")
+    args = parser.parse_args()
+    if args.require_system_ime and args.only not in (None, "I02"):
+        parser.error("--require-system-ime requires I02")
+    args.output.mkdir(parents=True, exist_ok=True)
+    report = {}
+    version = subprocess.check_output([args.godot, "--version"], text=True).strip()
+    assert version.startswith("4.7.2.stable.") and "mono" not in version, version
+    report["godot"] = version
+
+    with tempfile.TemporaryDirectory(prefix="yio-input-") as tmp:
+        root = Path(tmp)
+        game = root / "game"
+        install(args.kit, game)
+
+        def interact(desktop, pid, process):
+            replay = Replay(root, report, desktop, pid, process)
+            if args.only in (None, "I02"):
+                replay.text("limited", "A中", 4)
+                replay.text("sample", "A中\néB", 7)
+            if args.only in (None, "L05"):
+                replay.scrolling()
+            if args.only in (None, "I07"):
+                replay.modal()
+            replay.command("quit")
+
+        try:
+            log = run_godot([args.godot, "--path", game, "--audio-driver", "Dummy",
+                             "--log-file", args.output / "godot.log", "--", root], root, interact=interact)
+            assert "ERROR:" not in log, log
+            if args.require_system_ime:
+                assert all(report[f + "-system-ime"]["status"] == "passed" for f in ("limited", "sample"))
+        finally:
+            (args.output / "desktop-input.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print("Passed desktop input replay.", args.output / "desktop-input.json")
+
+
+if __name__ == "__main__":
+    main()

@@ -34,6 +34,14 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/stage.gd"),
     ),
     (
+        "pointer_input.gd",
+        include_bytes!("../../../hosts/godot/addon/pointer_input.gd"),
+    ),
+    (
+        "text_input.gd",
+        include_bytes!("../../../hosts/godot/addon/text_input.gd"),
+    ),
+    (
         "runtime_canvas.gd",
         include_bytes!("../../../hosts/godot/addon/runtime_canvas.gd"),
     ),

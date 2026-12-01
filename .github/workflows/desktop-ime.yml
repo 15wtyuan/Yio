@@ -1,0 +1,57 @@
+name: Desktop system IME
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hosts/godot/**'
+      - 'crates/runtime/**'
+      - 'crates/cli/src/install.rs'
+      - 'tests/consumer/desktop_*'
+      - '.github/workflows/desktop-ime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pinyin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      XMODIFIERS: '@im=ibus'
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install X11 input tools and Pinyin
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ibus ibus-libpinyin xdotool x11-utils xvfb
+      - name: Build the standard Godot kit
+        shell: pwsh
+        run: |
+          $kit = ./tools/package-dev.ps1 -Profile debug
+          $engine = ./tools/install-godot.ps1
+          "YIO_KIT=$kit" >> $env:GITHUB_ENV
+          "GODOT_BIN=$engine" >> $env:GITHUB_ENV
+      - name: Select and cancel candidates in the installed game
+        run: |
+          xvfb-run -a dbus-run-session -- bash -eu -c '
+            ibus-daemon --daemonize --xim --panel=disable --emoji-extension=disable
+            for i in {1..50}; do
+              if xprop -root XIM_SERVERS | grep -q "@server=ibus"; then break; fi
+              sleep 0.2
+            done
+            xprop -root XIM_SERVERS
+            python tests/consumer/desktop_ime_linux.py "$YIO_KIT" "$GODOT_BIN" target/system-ime
+          '
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: desktop-system-ime
+          path: target/system-ime/

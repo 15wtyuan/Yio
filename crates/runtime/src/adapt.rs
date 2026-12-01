@@ -35,6 +35,19 @@ pub struct AdaptResult {
     pub offset_y: f32,
 }
 
+impl AdaptResult {
+    /// Convert the top, right, bottom and left safe margins to CSS design units.
+    pub fn safe_insets(&self, (x, y, w, h): (f32, f32, f32, f32)) -> [f32; 4] {
+        [
+            y - self.offset_y,
+            self.offset_x + self.root_w * self.scale - (x + w),
+            self.offset_y + self.root_h * self.scale - (y + h),
+            x - self.offset_x,
+        ]
+        .map(|margin| margin.max(0.0) / self.scale)
+    }
+}
+
 /// 安全区无效时使用全屏。设计尺寸无效时使用 1080×1920。
 pub fn compute(
     design: (f32, f32),
