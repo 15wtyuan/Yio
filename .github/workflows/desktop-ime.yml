@@ -22,7 +22,7 @@ jobs:
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       LIBGL_ALWAYS_SOFTWARE: '1'
-      XMODIFIERS: '@im=ibus'
+      XMODIFIERS: '@im=fcitx'
       LC_ALL: en_US.UTF-8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -31,7 +31,7 @@ jobs:
       - name: Install X11 input tools and Pinyin
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ibus ibus-libpinyin xdotool x11-utils xvfb
+          sudo apt-get install -y --no-install-recommends fcitx5 fcitx5-chinese-addons openbox xdotool x11-utils xvfb
       - name: Build the standard Godot kit
         shell: pwsh
         run: |
@@ -41,11 +41,25 @@ jobs:
           "GODOT_BIN=$engine" >> $env:GITHUB_ENV
       - name: Select and cancel candidates in the installed game
         run: |
+          export XDG_CONFIG_HOME="$(mktemp -d)"
+          mkdir -p "$XDG_CONFIG_HOME/fcitx5"
+          cat > "$XDG_CONFIG_HOME/fcitx5/profile" <<'PROFILE'
+          [Groups/0]
+          Name=Default
+          Default Layout=us
+          DefaultIM=pinyin
+          [Groups/0/Items/0]
+          Name=keyboard-us
+          [Groups/0/Items/1]
+          Name=pinyin
+          [GroupOrder]
+          0=Default
+          PROFILE
           xvfb-run -a dbus-run-session -- bash -eu -c '
-            gsettings set org.freedesktop.ibus.general use-system-keyboard-layout true
-            ibus-daemon --daemonize --xim --panel=disable --emoji-extension=disable
+            openbox > /tmp/yio-openbox.log 2>&1 &
+            fcitx5 -d
             for i in {1..50}; do
-              if xprop -root XIM_SERVERS | grep -q "@server=ibus"; then break; fi
+              if xprop -root XIM_SERVERS | grep -q "@server=fcitx"; then break; fi
               sleep 0.2
             done
             xprop -root XIM_SERVERS

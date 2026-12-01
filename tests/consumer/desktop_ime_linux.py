@@ -23,7 +23,7 @@ class Probe:
         self.records = records
         self.serial = 0
         self.window = str(self.reply()["hwnd"])
-        output("xdotool", "windowfocus", "--sync", self.window)
+        output("xdotool", "windowactivate", "--sync", self.window)
 
     def reply(self):
         file = self.folder / f"reply{self.serial}.json"
@@ -48,6 +48,8 @@ class Probe:
         state = self.command()
         record = dict(field=field, action=action, **state["fields"][field],
                       displayPreedit=state["displayPreedit"])
+        record["xInputFocus"] = output("xdotool", "getwindowfocus", "-f")
+        record["gameWindow"] = self.window
         for signal in ("value", "submitted"):
             record[signal + "Events"] = [e[2] for e in state["events"] if e[:2] == [field, signal]]
         self.records.append(record)
@@ -57,8 +59,10 @@ class Probe:
         x, y = self.command()["fields"][field]["client"]
         output("xdotool", "mousemove", "--window", self.window, str(round(x)), str(round(y)), "click", "1")
         assert self.command()["fields"][field]["focus"], field
-        output("ibus", "engine", "libpinyin")
-        assert output("ibus", "engine") == "libpinyin"
+        output("fcitx5-remote", "-s", "pinyin")
+        output("fcitx5-remote", "-o")
+        assert output("fcitx5-remote", "-n") == "pinyin"
+        print(output("xwininfo", "-tree", "-id", self.window), flush=True)
         original = "A" + selected + suffix
         selection = [1, 1 + len(selected.encode())]
         self.command("seed", id=field, value=original, selection=selection)
@@ -88,8 +92,8 @@ class Probe:
 
 def run(kit, godot, evidence):
     evidence.mkdir(exist_ok=True, parents=True)
-    report = dict(provider="IBus libpinyin over XIM", input="xdotool XTEST n i, Escape / space",
-                  godot=output(godot, "--headless", "--version"), ibus=output("ibus", "version"),
+    report = dict(provider="Fcitx 5 Pinyin over XIM", input="xdotool XTEST n i, Escape / space",
+                  godot=output(godot, "--headless", "--version"), fcitx=output("fcitx5", "-v"),
                   observations=[])
     try:
         with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=1) as pool:
