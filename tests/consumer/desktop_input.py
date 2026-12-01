@@ -238,9 +238,26 @@ class Replay:
                 assert after["selection"] == [pos, pos] and self.changes(field) == prior + 1, after
                 result.update(status="passed", candidate=candidate)
 
+    def hover(self, fields):
+        # The rail is outside the container shared by the short and long scroll panes.
+        self.mouse(win32con.WM_MOUSEMOVE, fields["rail"]["client"])
+        self.record("L05-hover-outside")
+        transitions = {}
+        for field in ("short", "long", "rail"):
+            self.mouse(win32con.WM_MOUSEMOVE, fields[field]["client"])
+            label = "L05-hover-" + field
+            self.record(label)
+            transitions[field] = [e for e in self.report[label]["events"] if e[1] in ("enter", "leave")]
+        assert transitions == {
+            "short": [["short", "enter", True], ["sample", "enter", True]],
+            "long": [["short", "leave", True], ["long", "enter", True]],
+            "rail": [["long", "leave", True], ["sample", "leave", True]],
+        }, transitions
+
     def scrolling(self):
         self.command("load", page="L05")
         initial = self.record("L05-initial")
+        self.hover(initial)
         point = initial["long"]["client"]
         self.mouse(win32con.WM_MOUSEMOVE, point)
         wheel_position = win32gui.ClientToScreen(self.hwnd, tuple(map(int, point)))

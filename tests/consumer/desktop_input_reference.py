@@ -64,6 +64,20 @@ def observe(page, urls):
         record(name + "-enter", name, text_state(field))
 
     page.goto(urls["L05"], wait_until="networkidle")
+    page.locator("#rail").hover()
+    hover_events = page.evaluate_handle("""() => {
+        const events = [];
+        for (const id of ["sample", "short", "long"]) {
+            const port = document.getElementById(id);
+            for (const gesture of ["enter", "leave"]) {
+                port.addEventListener("pointer" + gesture, e => events.push([id, gesture, e.target === port]));
+            }
+        }
+        return events;
+    }""")
+    for field in ("short", "long", "rail"):
+        page.locator("#" + field).hover()
+        observed["L05-hover-" + field] = {"events": hover_events.evaluate("events => events.splice(0)")}
     long = page.locator("#long")
     scroll = "e => [e.scrollLeft, e.scrollTop]"
     long.hover()
@@ -129,6 +143,10 @@ def main():
     path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     desktop = json.loads(args.recording.read_text(encoding="utf-8"))
     for label, record in result["observed"].items():
+        if "events" in record:
+            events = [e for e in desktop[label]["events"] if e[1] in ("enter", "leave")]
+            assert sorted(events) == sorted(record["events"]), (label, record, events)
+            continue
         host = desktop[label]["fields"][record["node"]]
         assert record["state"] == {k: host[k] for k in record["state"]}, (label, record, host)
     print("Matched desktop input checkpoints.", path)

@@ -58,6 +58,7 @@ fn routed(
     scene: &Scene,
     hit: NodeId,
     hit_rows: &HashMap<NodeId, i32>,
+    bubbles: bool,
     mut event: VarDictionary,
 ) -> Option<VarDictionary> {
     let modal = yio_runtime::scene::dialog::modal_ancestor(scene, hit);
@@ -66,7 +67,9 @@ fn routed(
     for node in std::iter::successors(scene.get(hit), |node| {
         node.parent.and_then(|p| scene.get(p))
     }) {
-        route.push(node.id.0 as i64);
+        if node.id == hit || bubbles {
+            route.push(node.id.0 as i64);
+        }
         if let Some(&index) = hit_rows.get(&node.id) {
             if row_index(scene, node.id) != Some(index) {
                 return None;
@@ -111,7 +114,9 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                 let pointer = vdict! { "signal" => "pointer_event", "target" => target,
                 "gesture" => gesture_name(gesture), "position" => Vector2::from_array(sample.position),
                     "contact" => sample.contact, "button" => sample.button };
-                if let Some(pointer) = routed(scene, event.target, hit_rows, pointer) {
+                // The stage emits enter/leave separately for each crossed boundary.
+                let bubbles = !matches!(gesture, Gesture::Enter | Gesture::Leave);
+                if let Some(pointer) = routed(scene, event.target, hit_rows, bubbles, pointer) {
                     events.push(&pointer);
                 }
                 if gesture == Gesture::Click
@@ -130,7 +135,7 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                 modifiers,
             } => {
                 let key = vdict! { "signal" => "key_event", "target" => target, "pressed" => down, "code" => code, "modifiers" => modifiers };
-                if let Some(key) = routed(scene, event.target, hit_rows, key) {
+                if let Some(key) = routed(scene, event.target, hit_rows, true, key) {
                     events.push(&key);
                 }
             }

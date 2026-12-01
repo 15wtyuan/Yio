@@ -35,6 +35,12 @@ func load_specimen(name_: String) -> void:
 		if page == "I07":
 			node.clicked.connect(func(): events.append([id, "clicked"]))
 			node.pointer_event.connect(trace_pointer.bind(id))
+	if page == "L05":
+		for id: String in ["sample", "short", "long"]:
+			var port = stage.page_root().find(id)
+			port.pointer_event.connect(func(gesture, target, _pos, _contact, _button):
+				if gesture in ["enter", "leave"]:
+					events.append([id, gesture, target == port]))
 	stage.page_root().pointer_event.connect(trace_pointer.bind("root"))
 
 func trace_pointer(gesture, target, position_, contact, button, observer) -> void:
