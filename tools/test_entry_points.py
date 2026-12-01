@@ -182,13 +182,63 @@ class TheStagesThatWereAskedFor(unittest.TestCase):
     def test_the_missing_sprite_page_is_judged_as_the_negative_it_is(self):
         # Today the single-page build lets it through. Once #37 teaches it the whole-workspace checks, both refuse,
         # and then nothing is left to load and nothing to report.
-        today = {"whole": False, "single": True}
+        today = {"whole": 1, "single": 0}
         self.assertEqual(entry_points.built_anyway(today), ["single"])
-        self.assertEqual(entry_points.sprite_problems(today), ["缺图的页面：单页构建放行了它"])
-        fixed = {"whole": False, "single": False}
+        self.assertEqual(entry_points.build_problems("missing-sprite", today), ["缺图的页面：单页构建放行了它"])
+        fixed = {"whole": 1, "single": 1}
         self.assertEqual(entry_points.built_anyway(fixed), [])
-        self.assertEqual(entry_points.sprite_problems(fixed), [])
-        self.assertEqual(entry_points.sprite_problems({"whole": True, "single": False}), ["缺图的页面：整包构建放行了它"])
+        self.assertEqual(entry_points.build_problems("missing-sprite", fixed), [])
+        self.assertEqual(entry_points.build_problems("missing-sprite", {"whole": 0, "single": 1}), ["缺图的页面：整包构建放行了它"])
+
+    def test_a_build_keeps_its_real_exit_status(self):
+        # Third review of #54: with the whole-workspace command exiting 2 and the single-page process 101, both were
+        # recorded as "refused" and the check exited 0. Only exit code 1 is the fence refusing a page.
+        injected = {"whole": 2, "single": 101}
+        self.assertEqual(entry_points.build_problems("missing-sprite", injected),
+                         ["缺图的页面：整包构建命令或环境错误，不是拦截", "缺图的页面：单页构建异常退出（退出码 101），不是拦截"])
+        self.assertEqual(entry_points.built_anyway(injected), [], "nothing was built, so nothing is loaded")
+        self.assertEqual(entry_points.build_problems("missing-sprite", {"whole": 1, "single": -11}),
+                         ["缺图的页面：单页构建异常退出（退出码 -11），不是拦截"])
+        # The first screens have to build: any other status leaves nothing to load, and the problem says why.
+        self.assertEqual(entry_points.build_problems("default", {"whole": 0, "single": 0}), [])
+        self.assertEqual(entry_points.build_problems("default", {"whole": 1, "single": 101}),
+                         ["default：整包构建被围栏拒绝，没有产出可加载的页面", "default：单页构建异常退出（退出码 101），没有产出可加载的页面"])
+        # The page every entry must reject before the last good package is looked at.
+        labels = {"check": "check", "build": "build"}
+        self.assertEqual(entry_points.refusal_problems("x", {"check": 1, "build": 1}, labels), [])
+        self.assertEqual(entry_points.refusal_problems("x", {"check": 0, "build": 2}, labels),
+                         ["x：check放行了它", "x：build命令或环境错误，不是拦截"])
+
+    def test_the_two_artifacts_of_one_page_are_told_apart(self):
+        # Third review of #54: both builds ran, then both launches opened the same entry file, which the single-page
+        # build had replaced. A whole-workspace artifact of 160 px and a single-page one of 91 px gave two rows of 91.
+        wide = {"elements": {"swatch": [40.0, 90.0, 160.0, 44.0]}}
+        narrow = {"elements": {"swatch": [40.0, 90.0, 91.0, 44.0]}}
+        self.assertEqual(entry_points.control_problems({"whole": wide, "single": narrow}), [])
+        self.assertEqual(entry_points.control_problems({"whole": narrow, "single": narrow}),
+                         ["对照页：整包构建之后量到的色块宽是 91.0，应为 160"])
+        self.assertEqual(entry_points.control_problems({"whole": None, "single": None}),
+                         ["对照页：整包构建之后量到的色块宽是 None，应为 160", "对照页：单页构建之后量到的色块宽是 None，应为 91"])
+
+    def test_one_row_of_the_game_stage_by_its_real_exits_and_readings(self):
+        # The rows as the stage writes them. The page is the row's id; the first run of this passed the display
+        # name instead and reported today's letting-through as a rejection.
+        loaded = {"loaded": True, "elements": {"swatch": [40.0, 90.0, 160.0, 44.0]}}
+        today = {"page": "missing-sprite", "exits": {"whole": 1, "single": 0}, "single": {**loaded, "errors": ["Yio: missing atlas sprite"]}}
+        self.assertEqual(entry_points.launch_problems(today), ["缺图的页面：单页构建放行了它"])
+        injected = {"page": "missing-sprite", "exits": {"whole": 2, "single": 101}, "errors": {"whole": "os error 3", "single": "panicked"}}
+        self.assertEqual(entry_points.launch_problems(injected),
+                         ["缺图的页面：整包构建命令或环境错误，不是拦截", "缺图的页面：单页构建异常退出（退出码 101），不是拦截"])
+        self.assertEqual(entry_points.launch_problems({"page": "default", "exits": {"whole": 0, "single": 0}, "whole": loaded, "single": loaded}), [])
+        self.assertEqual(entry_points.launch_problems({"page": "default", "exits": {"whole": 0, "single": 0}, "whole": loaded,
+                                                       "single": {"loaded": False, "reason": "missing field", "elements": {}}}),
+                         ["default：单页构建之后没有加载成功"])
+        wide = {"elements": {"swatch": [40.0, 90.0, 160.0, 44.0]}}
+        self.assertEqual(entry_points.launch_problems({"page": entry_points.CONTROL, "exits": {"whole": 0, "single": 0}, "whole": wide, "single": wide}),
+                         ["对照页：单页构建之后量到的色块宽是 160.0，应为 91"])
+        kept = {"page": "last good", "illegal_exits": {"check": 1, "build": 0}, "illegal_kept_output": True,
+                "still_loads": {"loaded": True}}
+        self.assertEqual(entry_points.launch_problems(kept), ["last good：build放行了它"])
 
     def test_a_preview_entry_that_measured_no_node_is_a_problem(self):
         # What Chromium returns for a page with none of the nodes: the keys are there, every reading is null.
@@ -216,11 +266,17 @@ class TheRecordedRun(unittest.TestCase):
     def test_the_game_side_of_the_missing_sprite_deviation_is_recorded_as_a_let_through(self):
         godot = self.report["godot"]
         row = next(row for row in godot["launches"] if row["page"] == "missing-sprite")
-        self.assertEqual(row["built"], {"whole": False, "single": True}, "today the single-page build lets the page through")
+        self.assertEqual(row["exits"], {"whole": 1, "single": 0}, "today the single-page build lets the page through")
         self.assertIn("single", row, "the game is asked what it does with a package it should never have got")
         self.assertNotIn("whole", row, "a build that refused leaves nothing to load")
-        self.assertEqual(godot["problems"], entry_points.sprite_problems(row["built"]))
+        self.assertEqual(godot["problems"], ["缺图的页面：单页构建放行了它"])
         self.assertEqual(self.report["browser"]["problems"], [])
+
+    def test_each_row_of_the_game_loaded_its_own_artifact(self):
+        control = next(row for row in self.report["godot"]["launches"] if row["page"] == entry_points.CONTROL)
+        self.assertEqual(entry_points.control_problems(control), [])
+        self.assertEqual({entry: control[entry]["elements"]["swatch"][2] for entry in ("whole", "single")},
+                         {"whole": 160.0, "single": 91.0})
 
     def test_the_runs_the_review_made_would_not_pass_for_real(self):
         # `--only V250` records five misplaced diagnostics, `--only W07` two single/whole splits.

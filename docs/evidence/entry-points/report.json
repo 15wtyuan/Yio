@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": {
-  "commit": "c55f74a6200b477bb859fdc2f9ab8a05c5a71415",
+  "commit": "98a09bbc501b2d4788b1b2f05bde8fb256da903f",
   "branch": "feat/36-fence-parity",
   "dirty": true,
   "changed_files": [
@@ -12,7 +12,7 @@
    "tools/catalog/entry_points.py",
    "tools/test_entry_points.py"
   ],
-  "state_sha256": "8a169f2c10152cbe249e363b42d5b1663766a90ca81cab96db2608f7aa0c7b9c"
+  "state_sha256": "32963de5cddac94c1df0aeca989b6e51417b27db2746ffbad78add37f8147aa3"
  },
  "cli": {
   "version": "0.2.0",
@@ -27441,9 +27441,9 @@
   "launches": [
    {
     "page": "default",
-    "built": {
-     "whole": true,
-     "single": true
+    "exits": {
+     "whole": 0,
+     "single": 0
     },
     "whole": {
      "exit": 0,
@@ -27500,9 +27500,9 @@
    },
    {
     "page": "rounded",
-    "built": {
-     "whole": true,
-     "single": true
+    "exits": {
+     "whole": 0,
+     "single": 0
     },
     "whole": {
      "exit": 0,
@@ -27559,9 +27559,9 @@
    },
    {
     "page": "letter-spacing",
-    "built": {
-     "whole": true,
-     "single": true
+    "exits": {
+     "whole": 0,
+     "single": 0
     },
     "whole": {
      "exit": 0,
@@ -27618,9 +27618,9 @@
    },
    {
     "page": "missing-sprite",
-    "built": {
-     "whole": false,
-     "single": true
+    "exits": {
+     "whole": 1,
+     "single": 0
     },
     "single": {
      "exit": 0,
@@ -27637,6 +27637,65 @@
      "errors": [
       "ERROR: Yio: missing atlas sprite icons/missing.png"
      ]
+    }
+   },
+   {
+    "page": "control",
+    "exits": {
+     "whole": 0,
+     "single": 0
+    },
+    "whole": {
+     "exit": 0,
+     "loaded": true,
+     "reason": "",
+     "elements": {
+      "page": [
+       0.0,
+       0.0,
+       760.0,
+       400.0
+      ],
+      "swatch": [
+       40.0,
+       90.0,
+       160.0,
+       44.0
+      ],
+      "title": [
+       40.0,
+       40.0,
+       680.0,
+       32.0
+      ]
+     },
+     "errors": []
+    },
+    "single": {
+     "exit": 0,
+     "loaded": true,
+     "reason": "",
+     "elements": {
+      "page": [
+       0.0,
+       0.0,
+       760.0,
+       400.0
+      ],
+      "swatch": [
+       40.0,
+       90.0,
+       91.0,
+       44.0
+      ],
+      "title": [
+       40.0,
+       40.0,
+       680.0,
+       32.0
+      ]
+     },
+     "errors": []
     }
    },
    {

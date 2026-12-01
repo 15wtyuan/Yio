@@ -721,18 +721,78 @@ def run_matrix(cli, game, base, selected):
 BUILDS = (("whole", ("build",)), ("single", ("build", "main")))
 BUILD_LABELS = {"whole": "整包构建", "single": "单页构建"}
 PREVIEWS = (("file", "preview 文件"), ("serve", "--serve 工作台"))
+ENTRY_LABELS = {name: name for name in NAMES}
 REQUIRED = ("page", "title", "swatch")  # the nodes of the first screen both previews have to measure
 MISSING_SPRITE = '<div id="page" style="display:flex"><img src="icons/missing.png" alt="a"></div>'
+PAGE_LABELS = {"missing-sprite": "缺图的页面", "control": "对照页"}
+CONTROL = "control"  # a page edited between its two builds, so that each artifact shows its own swatch width
+CONTROL_WIDTHS = {"whole": 160, "single": 91}
 
 
-def built_anyway(built):
+def how_it_ended(code):
+    """What an exit status of the CLI means. The CLI documents 0, 1 and 2; any other status is a crash."""
+    return {0: "成功", 1: "被围栏拒绝", 2: "命令或环境错误"}.get(code, f"异常退出（退出码 {code}）")
+
+
+def built_anyway(exits):
     """For a page both builds must reject: the builds that produced a package anyway, in their order. That is the
     deviation, whichever entry it is today; when both refuse there is nothing left to load in the game."""
-    return [entry for entry, _ in BUILDS if built[entry]]
+    return [entry for entry, _ in BUILDS if exits[entry] == 0]
 
 
-def sprite_problems(built):
-    return [f"缺图的页面：{BUILD_LABELS[entry]}放行了它" for entry in built_anyway(built)]
+def refusal_problems(subject, exits, labels):
+    """For a page every entry must refuse, by the real exit status of each. Exit code 1 is the fence refusing it.
+    Nothing else may pass for that: 0 lets the page through, 2 is a command or environment error, any other status
+    a crash. Each is a problem of its own."""
+    problems = []
+    for entry, code in exits.items():
+        if code == 1:
+            continue
+        if code == 0:
+            problems.append(f"{subject}：{labels[entry]}放行了它")
+        else:
+            problems.append(f"{subject}：{labels[entry]}{how_it_ended(code)}，不是拦截")
+    return problems
+
+
+def build_problems(page, exits):
+    """What the two builds of one page did wrong, `page` being the row's page. The first screens must build, the
+    control page among them; the missing sprite must be refused by both."""
+    if page == "missing-sprite":
+        return refusal_problems(PAGE_LABELS[page], exits, BUILD_LABELS)
+    return [f"{PAGE_LABELS.get(page, page)}：{BUILD_LABELS[entry]}{how_it_ended(code)}，没有产出可加载的页面"
+            for entry, code in exits.items() if code != 0]
+
+
+def launch_problems(row):
+    """What one row of the Godot stage got wrong, from the real exit statuses and the readings it keeps."""
+    if "illegal_exits" in row:
+        problems = refusal_problems(row["page"], row["illegal_exits"], ENTRY_LABELS)
+        if not row["illegal_kept_output"]:
+            problems.append(f"{row['page']}：非法页改动了构建产物")
+        if not row["still_loads"]["loaded"]:
+            problems.append(f"{row['page']}：圆角页之后加载失败")
+        return problems
+    problems = build_problems(row["page"], row["exits"])
+    if row["page"] == CONTROL:
+        return problems + control_problems(row)
+    if row["page"] != "missing-sprite":
+        problems += [f"{row['page']}：{label}之后没有加载成功" for entry, label in BUILD_LABELS.items()
+                     if row["exits"][entry] == 0 and not (row.get(entry) and row[entry]["loaded"])]
+    return problems
+
+
+def control_problems(row):
+    """The control page is edited between its two builds, so each artifact shows its own swatch width. A row that
+    shows the other's width was not loading what it claims: the single-page build replaces the entry file that the
+    whole-workspace build wrote, so a whole-workspace artifact loaded only after both builds is already gone."""
+    problems = []
+    for entry, expected in CONTROL_WIDTHS.items():
+        found = (row.get(entry) or {}).get("elements", {}).get("swatch")
+        width = found[2] if isinstance(found, list) and len(found) == 4 else None
+        if width != expected:
+            problems.append(f"对照页：{BUILD_LABELS[entry]}之后量到的色块宽是 {width}，应为 {expected}")
+    return problems
 
 
 def missing_measurements(data):
@@ -854,17 +914,27 @@ def godot_stage(cli, game, work, variants, base, explicit):
                 "errors": [line[:200] for line in log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]}
 
     rows = []
-    pages = {**variants, "missing-sprite": MISSING_SPRITE}
+    control = base.replace("width: 160px", f"width: {CONTROL_WIDTHS['single']}px")
+    if control == base:
+        raise CouldNotFinish("the first screen has no 160px swatch any more; the control page needs another difference")
+    pages = {**variants, "missing-sprite": MISSING_SPRITE, CONTROL: base}
     for name, source in pages.items():
         (game / "ui/main.html").write_text(source, encoding="utf-8", newline="\n")
         clear_output(game)
         try:
-            built = {entry: yio(cli, game, *command)[0]["exit"] == 0 for entry, command in BUILDS}
-            row = {"page": name, "built": built}
-            # The first screens must load after both builds. The missing sprite is the negative, a page both
-            # builds must reject: only a build that produced it anyway leaves something to load in the game.
-            for entry in ([entry for entry, _ in BUILDS] if name != "missing-sprite" else built_anyway(built)):
-                if built[entry]:
+            exits = {}
+            row = {"page": name, "exits": exits}
+            for entry, command in BUILDS:
+                if name == CONTROL and entry == "single":
+                    (game / "ui/main.html").write_text(control, encoding="utf-8", newline="\n")
+                record = yio(cli, game, *command)[0]
+                exits[entry] = record["exit"]
+                if record["exit"] not in (0, 1):
+                    row.setdefault("errors", {})[entry] = record.get("error", "")
+                # Load at once: the next build replaces the entry file this one wrote. The first screens must load
+                # after both builds. The missing sprite is the negative, a page both builds must refuse: only a
+                # build that produced it anyway leaves something to load in the game.
+                if record["exit"] == 0:
                     row[entry] = launch(f"{name}-{entry}")
             rows.append(row)
         finally:
@@ -884,23 +954,8 @@ def godot_stage(cli, game, work, variants, base, explicit):
                      "illegal_kept_output": output_digest(game) == digest,
                      "still_loads": launch(f"still-{index}")})
         (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
-    problems = []
-    for row in rows:
-        if "illegal_exits" in row:
-            if not all(code == 1 for code in row["illegal_exits"].values()):
-                problems.append(f"{row['page']}：非法页有入口没有以退出码 1 结束")
-            if not row["illegal_kept_output"]:
-                problems.append(f"{row['page']}：非法页改动了构建产物")
-            if not row["still_loads"]["loaded"]:
-                problems.append(f"{row['page']}：圆角页之后加载失败")
-        elif row["page"] == "missing-sprite":
-            problems += sprite_problems(row["built"])
-        else:
-            for entry, label in BUILD_LABELS.items():
-                if not (row.get(entry) and row[entry]["loaded"]):
-                    problems.append(f"{row['page']}：{label}之后没有加载成功")
     return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display",
-            "problems": problems}
+            "problems": [problem for row in rows for problem in launch_problems(row)]}
 
 
 # 汇总
@@ -940,23 +995,26 @@ def godot_lines(godot):
         return ["", "## Godot 实测", "", f"未测（{godot.get('reason')}）。"]
     lines = ["", "## Godot 实测", "",
              f"Godot `{godot['version']}`，无窗口加载，进程运行在{'独立桌面' if godot.get('desktop') == 'private' else '当前显示环境'}上。"
-             "矩形依次是 x、y、宽、高。三个首屏在两种构建之后都应当加载成功；缺图的页面是负例，两种构建都应当拒绝它。", "",
-             "| 页面 | 入口 | 加载 | 根节点矩形 | 标题矩形 | 色块矩形 | 日志 |", "| --- | --- | --- | --- | --- | --- | --- |"]
+             "矩形依次是 x、y、宽、高。每一步构建之后立即加载它写出的产物。三个首屏在两种构建之后都应当加载成功；"
+             f"缺图的页面是负例，两种构建都应当拒绝它；对照页在两次构建之间被改过，整包产物的色块宽 {CONTROL_WIDTHS['whole']}，"
+             f"单页产物的宽 {CONTROL_WIDTHS['single']}，两行各自量到的必须是自己的那个。", "",
+             "| 页面 | 入口 | 加载 | 根节点矩形 | 标题矩形 | 色块矩形 | 日志 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for row in godot["launches"]:
+        name = PAGE_LABELS.get(row["page"], row["page"])
         if "good" in row:
             after = row["still_loads"]
-            exits = "，".join(f"{name} {code}" for name, code in row["illegal_exits"].items())
-            lines.append(f"| {row['page']} | 非法页的退出码：{exits}；构建产物{'没有变化' if row['illegal_kept_output'] else '被改动'} | "
+            exits = "，".join(f"{entry} {code}" for entry, code in row["illegal_exits"].items())
+            lines.append(f"| {name} | 非法页的退出码：{exits}；构建产物{'没有变化' if row['illegal_kept_output'] else '被改动'} | "
                          f"圆角页{'仍可加载' if after['loaded'] else '加载失败'} | {rect(after['elements'].get('page'))} | — | {rect(after['elements'].get('swatch'))} | "
                          f"{'；'.join(after['errors']) or '—'} |")
             continue
         for entry, label in BUILD_LABELS.items():
             data = row.get(entry)
             if not data:
-                lines.append(f"| {row['page']} | {label} | {'已拒绝' if row['page'] == 'missing-sprite' else '构建失败，没有加载'} | | | | |")
+                lines.append(f"| {name} | {label} | {how_it_ended(row['exits'][entry])} | | | | |")
                 continue
             elements = data["elements"]
-            lines.append(f"| {row['page']} | {label} | {'成功' if data['loaded'] else '失败：' + data['reason']} | {rect(elements.get('page'))} | "
+            lines.append(f"| {name} | {label} | {'成功' if data['loaded'] else '失败：' + data['reason']} | {rect(elements.get('page'))} | "
                          f"{rect(elements.get('title'))} | {rect(elements.get('swatch'))} | {'；'.join(data['errors']) or '—'} |")
     return lines + stage_problems(godot)
 
