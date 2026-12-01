@@ -12,6 +12,8 @@
 
 `python tools/catalog/diagnostic_codes.py <CLI> <报告目录>` 从编译器和围栏的源码枚举诊断码，为每个码建立独立工作区，核对 check 和 build 的严重级别、退出码和文件位置。E01-codes.json 保留源输入和完整诊断。更新注册表或诊断文案时，加上 `--write-museum` 从本次实际输出生成 E06「诊断码实录」中的卡片。
 
+`python tools/catalog/entry_points.py <CLI> <报告目录> [--browser --godot]` 把同一批正反例分别送进五个入口：整包 `check`、单页 `check`、单页 `build`、整包 `build` 和 `preview`。用例来自上面前两份驱动，再加上单行圆角、组合样式、运行时切类、无效长写与简写、工作区级校验五个家族。每条用例记下预期出处、声明位置，以及各入口的退出码、诊断和构建路径。report.json 是完整记录，summary.md 是汇总，`--only R02,W01` 重跑指定用例，`--list` 只列出用例。`--browser` 用无头 Chromium 量同一首屏在 `yio preview` 写出的文件和 `yio preview --serve` 工作台里的差别；`--godot` 用标准版 Godot 加载构建产物，每次启动都放在独立桌面上。退出码 1 表示有用例与预期不符，或明确要求的阶段测出了问题；2 表示有明确要求的阶段没能运行。命令行只以退出码 1 算作围栏拒绝，崩溃等异常退出单独记为执行异常。[实测记录](../../docs/evidence/entry-points/README.md)
+
 ~~~powershell
 python tools/catalog/check.py
 python tools/catalog/check.py --legacy E:/workspace/Yio_old/showcase/showcase
