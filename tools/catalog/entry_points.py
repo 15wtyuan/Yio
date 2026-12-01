@@ -14,7 +14,9 @@ fence the documents leave open: its outcome is recorded and not counted as a dev
 
 `--browser` measures the first screen in both previews with headless Chromium. `--godot` loads built
 pages in the pinned standard Godot; every launch, headless included, runs on a private desktop. The
-exit code is 1 when some entry disagreed with the promise, 2 when the run itself could not finish.
+exit code is 1 when a case differs from the promise or a stage that was asked for measured a problem,
+and 2 when the run could not finish, a stage that was asked for included. A run the CLI ends with
+any status but 0, 1 or 2 is a crash: it is counted apart and never as a page the fence stopped.
 """
 
 import argparse
@@ -43,13 +45,13 @@ FAMILIES = {"radius": "单行圆角", "combined": "组合样式", "class": "运�
             "workspace": "工作区级校验", "accepted": "M2 正例", "rejected": "M2 反例"}
 PREFIX = {"radius": "R", "combined": "C", "class": "K", "values": "V", "workspace": "W", "accepted": "A", "rejected": "D"}
 OUTCOMES = ("legal-passed", "legal-rejected", "illegal-blocked", "illegal-passed", "ruling-accepted", "ruling-rejected",
-            "environment")
+            "environment", "crashed")
 OUTCOME_NAMES = {"legal-passed": "合法·通过", "legal-rejected": "合法·被拒", "illegal-blocked": "非法·拦住",
                  "illegal-passed": "非法·放行", "ruling-accepted": "待裁决·接受", "ruling-rejected": "待裁决·拒绝",
-                 "environment": "环境异常"}
+                 "environment": "环境异常", "crashed": "执行异常"}
 FINDING_NAMES = {"legal-rejected": "合法写法被拒绝", "illegal-passed": "越界写法被放行", "misplaced": "诊断没有指到源声明",
-                 "single-whole": "单页与整包结论不同", "environment": "环境异常", "output-changed": "非法页仍写出了产物",
-                 "path-change": "同一页在不同入口换了构建路径"}
+                 "single-whole": "单页与整包结论不同", "environment": "环境异常", "crashed": "命令行异常退出",
+                 "output-changed": "非法页仍写出了产物", "path-change": "同一页在不同入口换了构建路径"}
 FENCE, MANUAL, M2 = "docs/design/fence.md", "crates/cli/templates/使用说明.md", "docs/design/m2-fence.md"
 VALUE_CHECK, REGISTRY = "crates/fence/src/value_check.rs", "crates/fence/src/schema/css.rs"
 PAGE_COMMAND, BUNDLE = "crates/cli/src/main.rs page_command", "crates/compiler/src/bundle.rs analyze"
@@ -520,7 +522,7 @@ def yio(cli, game, *command):
     compact = [f"{'E' if severity == 'error' else 'w'}:{code}:{file}:{line}:{column}" for severity, code, file, line, column, _ in diagnostics]
     if compact:
         record["diagnostics"] = compact
-    if result.returncode == 2:
+    if result.returncode not in (0, 1):  # 2 is the documented command or environment error; anything else a crash
         record["error"] = value.get("error") or result.stderr.decode("utf-8", "replace")[-300:]
     return record, diagnostics, value
 
@@ -622,9 +624,13 @@ def exit_code(run):
 
 
 def outcome(kind, run):
-    """Sort one run of one entry: by what was promised, then by the exit code (0 pass, 1 fence, 2 environment)."""
+    """Sort one run of one entry: by what was promised, then by the exit code. The CLI documents 0, 1 and 2.
+    Any other status (101 for a Rust panic, a negative one for a signal on Unix) is not a verdict but a crash:
+    it must not be counted as a page the fence stopped, whatever the promise was."""
     run = run if isinstance(run, dict) else {"exit": run}
     code, rejected = run["exit"], any(item.startswith("E:") for item in run.get("diagnostics", []))
+    if code not in (0, 1, 2):
+        return "crashed"
     if code == 2:
         return "environment"
     if kind == "legal":
@@ -632,6 +638,18 @@ def outcome(kind, run):
     if kind == "illegal":
         return "illegal-passed" if code == 0 else "illegal-blocked"
     return "ruling-accepted" if code == 0 else "ruling-rejected"
+
+
+def process_exit(report):
+    """The exit code of the whole check. 0: everything that was asked for agreed with the promise. 1: some entry did
+    not, or a stage that was asked for measured a problem. 2: the check could not finish, because a stage that was
+    asked for (the browser, Godot) could not run."""
+    stages = report.get("requested", [])
+    if any(report.get(stage, {}).get("status") != "measured" for stage in stages):
+        return 2
+    if any(report[stage].get("problems") for stage in stages):
+        return 1
+    return int(any(record.get("findings") for record in report["cases"]))
 
 
 def signature(diagnostics):
@@ -644,7 +662,7 @@ def findings(case, runs, paths, kept):
     found = []
     for name, (record, diagnostics) in runs.items():
         verdict = outcome(case["kind"], record)
-        if verdict in ("legal-rejected", "illegal-passed", "environment"):
+        if verdict in ("legal-rejected", "illegal-passed", "environment", "crashed"):
             found.append(f"{verdict}:{name}")
         elif verdict == "illegal-blocked" and not located(case, diagnostics):
             found.append(f"misplaced:{name}")
@@ -742,8 +760,11 @@ def browser_stage(cli, game, work, variants, declarations):
         compat = tab.evaluate("document.compatMode")
         tab.close()
         browser.close()
+    # A preview that could not be measured is a problem of the check, not a finding about the page.
+    problems = [f"{row['page']}：{label}没有量到（{row[entry].get('error', '缺少读数')}）"
+                for row in rows for entry, label in (("file", "preview 文件"), ("serve", "--serve 工作台")) if "page" not in row[entry]]
     return {"status": "measured", "viewport": list(SIZE), "pages": rows, "chromium": browser_version,
-            "reference_mode": compat, "reference": reference}
+            "reference_mode": compat, "reference": reference, "problems": problems}
 
 
 _LOAD_CHECK = None
@@ -818,7 +839,22 @@ def godot_stage(cli, game, work, variants, base, explicit):
                      "illegal_kept_output": output_digest(game) == digest,
                      "still_loads": launch(f"still-{index}")})
         (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
-    return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display"}
+    problems = []
+    for row in rows:
+        if "illegal_exits" in row:
+            if not all(code == 1 for code in row["illegal_exits"].values()):
+                problems.append(f"{row['page']}：非法页有入口没有以退出码 1 结束")
+            if not row["illegal_kept_output"]:
+                problems.append(f"{row['page']}：非法页改动了构建产物")
+            if not row["still_loads"]["loaded"]:
+                problems.append(f"{row['page']}：圆角页之后加载失败")
+        else:
+            # The missing sprite is the recorded deviation: its whole-workspace build is expected to fail.
+            for entry, label in (("whole", "整包构建"), ("single", "单页构建")):
+                if (row["page"] != "missing-sprite" or entry == "single") and not (row.get(entry) and row[entry]["loaded"]):
+                    problems.append(f"{row['page']}：{label}之后没有加载成功")
+    return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display",
+            "problems": problems}
 
 
 # 汇总
@@ -844,7 +880,12 @@ def browser_lines(browser):
                 lines.append(f"| {row['page']} | {label} | {data.get('error', '未测量')} | | | |")
                 continue
             lines.append(f"| {row['page']} | {label} | {rect(data['page'])} | {rect(data['title'])} | {data['body']['font']} | {data['body']['lineHeight']} |")
-    return lines
+    return lines + stage_problems(browser)
+
+
+def stage_problems(stage):
+    """What a stage that ran found wrong with the check itself or with the product, when it found something."""
+    return ["", "这个阶段测出的问题：", *(f"- {problem}" for problem in stage.get("problems", []))] if stage.get("problems") else []
 
 
 def godot_lines(godot):
@@ -870,21 +911,26 @@ def godot_lines(godot):
             elements = data["elements"]
             lines.append(f"| {row['page']} | {label} | {'成功' if data['loaded'] else '失败：' + data['reason']} | {rect(elements.get('page'))} | "
                          f"{rect(elements.get('title'))} | {rect(elements.get('swatch'))} | {'；'.join(data['errors']) or '—'} |")
-    return lines
+    return lines + stage_problems(godot)
 
 
 def summary(report):
     counts = Counter((name, outcome(record["kind"], record["runs"][name])) for record in report["cases"] for name in NAMES)
     kinds = Counter((record["family"], record["kind"]) for record in report["cases"])
     legal = [record for record in report["cases"] if record["kind"] == "legal"]
+    code = process_exit(report)
     lines = ["# 入口核对：同一批正反例过围栏、单页构建和整包构建", "",
              f"被测提交 `{report['source']['commit'][:12]}`，命令行 `{report['cli']['version']}`，SHA-256 `{report['cli']['sha256']}`。"
              f"{len(report['cases'])} 个用例各过 5 个入口，每次从同一份已知可用的构建开始。", "",
+             {0: "退出码 0：没有与预期不符的地方。",
+              1: "退出码 1：有与预期不符的地方，见下面“与预期不符的地方”和各阶段测出的问题。",
+              2: "退出码 2：明确要求的阶段没能运行，见该阶段的说明。"}[code], "",
              "```sh",
              "python tools/catalog/entry_points.py <开发包>/yio.exe <报告目录> --browser --godot",
              "```", "",
              "## 各入口的结论", "",
-             "合法用例应当在每个入口通过，非法用例应当在每个入口被拦住并指到源声明。待裁决的写法只记录现状。", "",
+             "合法用例应当在每个入口通过，非法用例应当在每个入口被拦住并指到源声明。待裁决的写法只记录现状。"
+             "环境异常是命令行以退出码 2 结束的运行；执行异常是它以其他状态退出的运行，比如崩溃（101）或被信号终止。两种都不算拦住。", "",
              "| 入口 | " + " | ".join(OUTCOME_NAMES[name] for name in OUTCOMES) + " |",
              "| --- | " + " | ".join("---" for _ in OUTCOMES) + " |"]
     lines += [f"| `{name}` | " + " | ".join(str(counts[name, key]) for key in OUTCOMES) + " |" for name in NAMES]
@@ -942,7 +988,8 @@ def summary(report):
               "- report.json 的 `cases` 里，每条用例有预期出处 `source`（先文档、后代码）、声明位置 `where`、各入口的退出码与诊断 `runs`、"
               "构建路径 `paths`，以及与预期不符的地方 `findings`。",
               "- `output-changed` 表示一个非法页仍然写出了构建产物，通常是某个入口放行了它的构建。",
-              "- 重跑指定用例加 `--only R02,V010`；只列用例不运行加 `--list`。驱动的退出码 1 表示有入口与预期不符，2 表示驱动自己没能跑完。", ""]
+              "- 重跑指定用例加 `--only R02,V010`；只列用例不运行加 `--list`。驱动的退出码 1 表示有用例与预期不符，或明确要求的阶段测出了问题；"
+              "2 表示核对自己没能完成，包括明确要求的阶段没能运行。", ""]
     return "\n".join(lines)
 
 
@@ -1008,7 +1055,9 @@ def run(args, game, work):
                 buckets[key].append(item)
     report = {"schema": 1, "source": load_check().describe_source(ROOT), "cli": {"version": yio(cli, game, "version")[2].get("cli"),
                                                                                 "sha256": hashlib.sha256(cli.read_bytes()).hexdigest()},
-              "entries": NAMES, "families": FAMILIES, "family_sources": sources, "cases": run_matrix(cli, game, base, made)}
+              "entries": NAMES, "families": FAMILIES, "family_sources": sources,
+              "requested": [stage for stage, asked in (("browser", args.browser), ("godot", args.godot is not None)) if asked],
+              "cases": run_matrix(cli, game, base, made)}
     screens = first_screens(base)
     (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
 
@@ -1018,7 +1067,7 @@ def run(args, game, work):
         (args.evidence / "summary.md").write_text(summary(report), encoding="utf-8", newline="\n")
 
     write()  # the matrix is on disk before anything optional can fail
-    for stage in (("browser",) if args.browser else ()) + (("godot",) if args.godot is not None else ()):
+    for stage in report["requested"]:
         try:
             if stage == "browser":
                 # Only a declaration can be handed to the browser as one; a selector is not a declaration.
@@ -1030,16 +1079,20 @@ def run(args, game, work):
                         shutil.copy2(work / f"default-{name}.png", args.evidence / f"preview-{name}-default.png")
             else:
                 report["godot"] = godot_stage(cli, game, work, screens, base, args.godot)
-        except Exception as error:  # an optional stage that fails is recorded; the matrix stays
+        except Exception as error:  # a stage that was asked for and failed is recorded, and fails the check
             report[stage] = {"status": "failed", "reason": f"{type(error).__name__}: {error}"[:300]}
     write()
     counts = Counter(outcome(record["kind"], record["runs"][name]) for record in report["cases"] for name in NAMES)
-    misplaced = sum("misplaced" in finding for record in report["cases"] for finding in record.get("findings", []))
-    split = sum("single-whole" in finding for record in report["cases"] for finding in record.get("findings", []))
+    deviating = sum(bool(record.get("findings")) for record in report["cases"])
+    code = process_exit(report)
     print(f"report: {args.evidence / 'summary.md'}")
-    print(f"legal rejected {counts['legal-rejected']}, illegal passed {counts['illegal-passed']}, environment {counts['environment']}, "
-          f"misplaced {misplaced}, single/whole {split}")
-    return int(bool(counts["legal-rejected"] or counts["illegal-passed"] or counts["environment"]))
+    print(f"{deviating} of {len(report['cases'])} cases differ from the promise; legal rejected {counts['legal-rejected']}, "
+          f"illegal passed {counts['illegal-passed']}, environment {counts['environment']}, crashed {counts['crashed']}; "
+          f"requested stages {report['requested']}; exit {code}")
+    for stage in report["requested"]:
+        for problem in report.get(stage, {}).get("problems", []):
+            print(f"{stage}: {problem}")
+    return code
 
 
 if __name__ == "__main__":

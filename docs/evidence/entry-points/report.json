@@ -1,17 +1,21 @@
 {
  "schema": 1,
  "source": {
-  "commit": "2256a93b38c78435f74bcc31c938553bc246783b",
+  "commit": "fe0152c69ec4e6734b6a4199290dbe543a714865",
   "branch": "feat/36-fence-parity",
   "dirty": true,
   "changed_files": [
    "CONTRIBUTING.md",
-   "tools/catalog/README.md",
    "docs/evidence/entry-points/README.md",
+   "docs/evidence/entry-points/preview-file-default.png",
+   "docs/evidence/entry-points/preview-serve-default.png",
+   "docs/evidence/entry-points/report.json",
+   "docs/evidence/entry-points/summary.md",
+   "tools/catalog/README.md",
    "tools/catalog/entry_points.py",
    "tools/test_entry_points.py"
   ],
-  "state_sha256": "7a05055ff49fa876ea1a77b9cd489c99f7233d9271ebf97fa339c662af5748fb"
+  "state_sha256": "0ac2dc69e927fb9e0999fd39a93fd405fe513d7c22129cf1a5be8bb8d65dcf28"
  },
  "cli": {
   "version": "0.2.0",
@@ -138,6 +142,10 @@
    ]
   }
  },
+ "requested": [
+  "browser",
+  "godot"
+ ],
  "cases": [
   {
    "id": "R01",
@@ -27420,7 +27428,8 @@
     "kept": true,
     "computed": "grayscale(1) brightness(1)"
    }
-  }
+  },
+  "problems": []
  },
  "godot": {
   "status": "measured",
@@ -27745,6 +27754,7 @@
     }
    }
   ],
-  "desktop": "private"
+  "desktop": "private",
+  "problems": []
  }
 }

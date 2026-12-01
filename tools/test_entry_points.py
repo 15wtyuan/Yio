@@ -65,6 +65,19 @@ class WhatCountsAsADeviation(unittest.TestCase):
                 self.assertNotIn("illegal-passed:build", found)
                 self.assertNotIn("legal-rejected:build", found)
 
+    def test_a_crash_is_never_a_page_the_fence_stopped(self):
+        # 101 is a Rust panic; a negative status is a signal on Unix. Neither is a verdict.
+        for kind in ("legal", "illegal", "ruling"):
+            for status in (101, -11):
+                with self.subTest(kind=kind, status=status):
+                    self.assertEqual(entry_points.outcome(kind, status), "crashed")
+                    self.assertEqual(entry_points.outcome(kind, {"exit": status, "error": "thread 'main' panicked"}), "crashed")
+                    found = findings(dict(ILLEGAL, kind=kind), default=BLOCKED, build=status)
+                    self.assertIn("crashed:build", found)
+                    self.assertNotIn("illegal-blocked:build", found)
+        self.assertEqual(entry_points.outcome("illegal", 1), "illegal-blocked", "only exit code 1 is the fence refusing a page")
+        self.assertEqual(entry_points.outcome("illegal", 2), "environment")
+
     def test_a_page_whose_place_is_open_is_only_recorded(self):
         ruling = dict(ILLEGAL, kind="ruling")
         self.assertEqual(findings(ruling, default=BLOCKED), [])
@@ -119,9 +132,64 @@ class WhatCountsAsADeviation(unittest.TestCase):
         self.assertEqual(entry_points.outcome("legal", 2), "environment")
 
 
+def a_report(found=(), requested=(), **stages):
+    """A report of illegal pages that were all blocked, with the findings and stage results given."""
+    cases = []
+    for findings_ in found:
+        cases.append({"id": f"V{len(cases) + 1:03d}", "family": "values", "kind": "illegal", "declaration": "x",
+                      "runs": {name: 1 for name in entry_points.NAMES}, "findings": list(findings_)})
+    return {"cases": cases, "requested": list(requested), **stages}
+
+
+class TheExitCodeOfTheCheck(unittest.TestCase):
+    """Review of #54: a run that only found misplaced diagnostics, or only a single-page/whole-workspace split,
+    exited 0, and so did a run whose requested Godot never started. Downstream automation took that for a pass."""
+
+    def test_nothing_asked_for_disagreed(self):
+        self.assertEqual(entry_points.process_exit(a_report()), 0)
+        self.assertEqual(entry_points.process_exit(a_report(requested=["godot"], godot={"status": "measured", "problems": []})), 0)
+
+    def test_only_misplaced_diagnostics_exit_1(self):
+        self.assertEqual(entry_points.process_exit(a_report([every("misplaced")])), 1)
+
+    def test_only_a_single_whole_split_exits_1(self):
+        self.assertEqual(entry_points.process_exit(a_report([["single-whole:check main", "single-whole:build main"]])), 1)
+
+    def test_any_other_finding_exits_1(self):
+        for finding in ("legal-rejected:check", "illegal-passed:build main", "environment:build", "crashed:preview main",
+                        "output-changed", "path-change"):
+            with self.subTest(finding=finding):
+                self.assertEqual(entry_points.process_exit(a_report([[finding]])), 1)
+
+    def test_a_stage_that_was_asked_for_and_could_not_run_exits_2(self):
+        self.assertEqual(entry_points.process_exit(a_report(requested=["godot"], godot={"status": "failed", "reason": "no Godot"})), 2)
+        self.assertEqual(entry_points.process_exit(a_report(requested=["browser"], browser={"status": "skipped", "reason": "no Playwright"})), 2)
+        self.assertEqual(entry_points.process_exit(a_report(requested=["godot"])), 2, "a stage that left no result at all")
+
+    def test_a_stage_that_ran_and_found_a_problem_exits_1(self):
+        stage = {"status": "measured", "problems": ["默认首屏：整包构建之后没有加载成功"]}
+        self.assertEqual(entry_points.process_exit(a_report(requested=["godot"], godot=stage)), 1)
+
+    def test_a_stage_nobody_asked_for_does_not_decide(self):
+        self.assertEqual(entry_points.process_exit(a_report(godot={"status": "failed", "reason": "no Godot"})), 0)
+
+
 class TheRecordedRun(unittest.TestCase):
     def setUp(self):
         self.report = json.loads((EVIDENCE / "report.json").read_text(encoding="utf-8"))
+
+    def test_the_recorded_run_exits_1(self):
+        self.assertEqual(entry_points.process_exit(self.report), 1)
+        self.assertEqual(self.report["requested"], ["browser", "godot"])
+        self.assertEqual([self.report[stage]["status"] for stage in self.report["requested"]], ["measured", "measured"])
+
+    def test_the_runs_the_review_made_would_not_pass_for_real(self):
+        # `--only V250` records five misplaced diagnostics, `--only W07` two single/whole splits.
+        for identifier, finding in (("V250", "misplaced"), ("W07", "single-whole")):
+            with self.subTest(case=identifier):
+                record = next(record for record in self.report["cases"] if record["id"] == identifier)
+                self.assertTrue(record["findings"] and all(item.startswith(finding + ":") for item in record["findings"]), record["findings"])
+                self.assertEqual(entry_points.process_exit({"cases": [record], "requested": []}), 1)
 
     def test_the_recorded_summary_is_what_the_verdict_writes(self):
         written = entry_points.summary(self.report).encode("utf-8")

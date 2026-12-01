@@ -76,7 +76,7 @@ cargo build --locked -p yio -p yio-godot -p yio_ffi_c
 python tools/catalog/entry_points.py target/debug/yio.exe target/entry-points
 ```
 
-合法用例应在每个入口通过，非法用例应在每个入口被拦住并指到源声明。退出码 0 表示全部如此，1 表示有入口与预期不符，2 表示核对自己没能完成。`--only R02,W01` 重跑指定用例，`--list` 只列出用例。
+合法用例应在每个入口通过，非法用例应在每个入口被拦住并指到源声明。退出码 0 表示全部如此，1 表示有用例与预期不符或明确要求的阶段测出了问题，2 表示核对自己没能完成，包括明确要求的阶段没能运行。命令行只以退出码 1 算作围栏拒绝；以其他状态结束的运行，比如崩溃，单独记为执行异常，不算拦住。`--only R02,W01` 重跑指定用例，`--list` 只列出用例。
 
 `--browser` 另需 Playwright，用无头 Chromium 量同一首屏在 `yio preview` 写出的文件和 `yio preview --serve` 工作台里的差别，并记下每条待裁决的声明在 Chromium 里的结果。`--godot` 另需与 `.godot-version` 同版本的标准版 Godot，构建产物由真实的 Godot 进程无窗口加载；每次启动都放在独立桌面上，不出现在当前屏幕。[提交前的实测记录](docs/evidence/entry-points/README.md)
 
