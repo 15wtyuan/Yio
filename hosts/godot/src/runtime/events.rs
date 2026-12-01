@@ -110,7 +110,7 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
             Signal::Pointer(gesture, sample) => {
                 let pointer = vdict! { "signal" => "pointer_event", "target" => target,
                 "gesture" => gesture_name(gesture), "position" => Vector2::from_array(sample.position),
-                "contact" => sample.contact };
+                    "contact" => sample.contact, "button" => sample.button };
                 if let Some(pointer) = routed(scene, event.target, hit_rows, pointer) {
                     events.push(&pointer);
                 }

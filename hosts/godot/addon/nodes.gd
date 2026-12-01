@@ -6,7 +6,7 @@ class Element:
 	signal scrolled(position: Vector2, delta: Vector2)
 	signal page_changed(index: int)
 	signal released
-	signal pointer_event(gesture: String, target: Element, position: Vector2, contact: int)
+	signal pointer_event(gesture: String, target: Element, position: Vector2, contact: int, button: int)
 	signal key_event(pressed: bool, code: int, modifiers: int)
 	signal focus_changed(focused: bool)
 
@@ -16,7 +16,9 @@ class Element:
 
 	func focus() -> void:
 		if is_live():
-			_api().runtime.request_node_focus(_handle)
+			var api := _api()
+			api.runtime.request_node_focus(_handle)
+			api.stage.grab_focus()
 
 	var _owner: WeakRef
 	var _handle: int
@@ -146,11 +148,13 @@ class ListView extends Element:
 
 var runtime: RefCounted
 var assets: RefCounted
+var stage: Control
 var _nodes: Dictionary[int, Element] = {}
 
-func _init(document: RefCounted, library: RefCounted) -> void:
+func _init(document: RefCounted, library: RefCounted, control: Control) -> void:
 	runtime = document
 	assets = library
+	stage = control
 
 func wrap_node(handle: int) -> Element:
 	if runtime == null or handle < 0:
@@ -183,6 +187,7 @@ func retire_removed() -> void:
 func close() -> void:
 	runtime = null
 	assets = null
+	stage = null
 	var retired := _nodes.values()
 	_nodes.clear()
 	for node: Element in retired:
@@ -205,12 +210,12 @@ func dispatch(event: Dictionary) -> void:
 	if event.has("route"):
 		var target := wrap_node(event.target)
 		for handle: int in event.route:
-			if not target or not target.is_live() or not bindings_match(event):
+			if not target or not target.is_live() or stage.is_queued_for_deletion() or not bindings_match(event):
 				return
 			var receiver: Element = _nodes.get(handle)
 			if receiver and receiver.is_live():
 				if event.signal == "pointer_event":
-					receiver.pointer_event.emit(event.gesture, target, event.position, event.contact)
+					receiver.pointer_event.emit(event.gesture, target, event.position, event.contact, event.button)
 				else:
 					receiver.key_event.emit(event.pressed, event.code, event.modifiers)
 		return

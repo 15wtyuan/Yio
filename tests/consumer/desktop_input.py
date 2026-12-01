@@ -15,9 +15,8 @@ import win32event
 import win32gui
 import win32process
 
-from godot_capture import run_godot
-
 from desktop_input_game import install
+from godot_capture import run_godot
 
 
 def point_param(point):
@@ -85,18 +84,18 @@ class Replay:
         self.mouse(win32con.WM_LBUTTONDOWN, point, win32con.MK_LBUTTON)
         self.mouse(win32con.WM_LBUTTONUP, point)
 
-    def key(self, vk, *, ctrl=False):
+    def key(self, vk, modifier=None):
         def post(code, down):
             scan = win32api.MapVirtualKey(code, 0) << 16
             win32gui.PostMessage(self.hwnd, win32con.WM_KEYDOWN if down else win32con.WM_KEYUP,
                                  code, scan | (1 if down else 0xc0000001))
             time.sleep(.06)
 
-        if not ctrl:
+        if modifier is None:
             post(vk, True)
             post(vk, False)
             return
-        # Posted Ctrl messages do not update the target queue keyboard state.
+        # Posted modifier messages do not update the target queue keyboard state.
         caller = win32api.GetCurrentThreadId()
         win32process.AttachThreadInput(caller, self.thread, True)
         user32 = ctypes.windll.user32
@@ -105,13 +104,14 @@ class Replay:
             if not user32.GetKeyboardState(saved):
                 raise ctypes.WinError()
             keys = type(saved).from_buffer_copy(saved)
-            keys[win32con.VK_CONTROL] = keys[win32con.VK_LCONTROL] = 0x80
+            left = {win32con.VK_CONTROL: win32con.VK_LCONTROL, win32con.VK_SHIFT: win32con.VK_LSHIFT}
+            keys[modifier] = keys[left[modifier]] = 0x80
             if not user32.SetKeyboardState(keys):
                 raise ctypes.WinError()
-            post(win32con.VK_CONTROL, True)
+            post(modifier, True)
             post(vk, True)
             post(vk, False)
-            post(win32con.VK_CONTROL, False)
+            post(modifier, False)
         finally:
             user32.SetKeyboardState(saved)
             win32process.AttachThreadInput(caller, self.thread, False)
@@ -130,19 +130,21 @@ class Replay:
         self.record(field + "-keyboard")
         keys = [e for e in self.state["events"] if e[:2] == [field, "key"]]
         assert len(keys) == 2 and keys[0][2] and not keys[1][2] and keys[0][3:] == keys[1][3:], keys
-        self.command("seed", id=field, value=seed, selection=[1, end])
-        self.record(field + "-seed")
-        prior = self.changes(field)
+        self.command("seed", id=field, value=seed, selection=[1, 1])
         selected = seed.encode("utf-8")[1:end].decode("utf-8")
-        self.key(ord("C"), ctrl=True)
+        for _ in selected:
+            self.key(win32con.VK_RIGHT, win32con.VK_SHIFT)
+        assert self.record(field + "-seed")[field]["selection"] == [1, end]
+        prior = self.changes(field)
+        self.key(ord("C"), win32con.VK_CONTROL)
         self.expect_text(field, "copy", seed, [1, end], "", prior)
         copied = self.command("clipboard_equals", expected=selected)
         self.report[field + "-clipboard"] = copied
         assert copied["matches"], ("system clipboard copy", field, copied)
-        self.key(ord("X"), ctrl=True)
+        self.key(ord("X"), win32con.VK_CONTROL)
         cut = "A" if field == "limited" else "AB"
         self.expect_text(field, "cut", cut, [1, 1], "", prior + 1)
-        self.key(ord("V"), ctrl=True)
+        self.key(ord("V"), win32con.VK_CONTROL)
         self.expect_text(field, "paste", seed, [end, end], "", prior + 2)
         self.command("seed", id=field, value=seed, selection=[1, end])
         prior = self.changes(field)
@@ -191,9 +193,24 @@ class Replay:
         imm.ImmGetDefaultIMEWnd.argtypes = [wintypes.HWND]
         imm.ImmGetDefaultIMEWnd.restype = wintypes.HWND
         ime_window = imm.ImmGetDefaultIMEWnd(self.hwnd)
-        if ime_window:
-            result["open"] = bool(win32gui.SendMessage(ime_window, 0x0283, 5, 0))  # IMC_GETOPENSTATUS
-            result["conversionMode"] = win32gui.SendMessage(ime_window, 0x0283, 1, 0)
+        if not ime_window:
+            result["reason"] = "Godot has no default IME window"
+            return
+        wm_ime_control = 0x0283
+        get_open, set_open, get_conversion, set_conversion = 5, 6, 1, 2
+        was_open = win32gui.SendMessage(ime_window, wm_ime_control, get_open, 0)
+        mode = win32gui.SendMessage(ime_window, wm_ime_control, get_conversion, 0)
+        try:
+            win32gui.SendMessage(ime_window, wm_ime_control, set_open, 1)
+            win32gui.SendMessage(ime_window, wm_ime_control, set_conversion, mode | 1)  # IME_CMODE_NATIVE
+            result["open"] = bool(win32gui.SendMessage(ime_window, wm_ime_control, get_open, 0))
+            result["conversionMode"] = win32gui.SendMessage(ime_window, wm_ime_control, get_conversion, 0)
+            self.pinyin_keys(field, seed, end, prior, result)
+        finally:
+            win32gui.SendMessage(ime_window, wm_ime_control, set_conversion, mode)
+            win32gui.SendMessage(ime_window, wm_ime_control, set_open, was_open)
+
+    def pinyin_keys(self, field, seed, end, prior, result):
         for action in ("cancel", "commit"):
             self.key(ord("N"))
             self.key(ord("I"))
@@ -269,7 +286,7 @@ class Replay:
         for phase in ("down", "cancel"):
             self.command("touch", id="launch", phase=phase, xy=[8, 8])
         self.record("I07-touch-cancel")
-        cancelled = [e[1] for e in self.state["events"] if e[0] == "launch" and e[-1] == 5]
+        cancelled = [e[1] for e in self.state["events"] if len(e) == 6 and e[0] == "launch" and e[4] == 5]
         assert cancelled == ["down", "up"], cancelled
         assert not any(e[:2] == ["launch", "clicked"] for e in self.state["events"]), self.state
         self.click("launch")
@@ -277,6 +294,7 @@ class Replay:
         assert opened["cancel"]["focus"] or opened["confirm"]["focus"], opened
         click_route = [e for e in self.state["events"] if e[1] == "click"]
         assert [e[0] for e in click_route] == ["launch", "root"], click_route
+        assert all(e[4:] == [-1, 0] for e in click_route), click_route
         assert all(abs(a-b) <= 2 for a, b in zip(click_route[0][3], after["center"])), (click_route, after)
         self.click("background")
         assert not any(e[:2] == ["background", "clicked"] for e in self.record_events("I07-background"))

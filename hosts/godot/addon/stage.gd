@@ -29,8 +29,8 @@ var _pressed_id := ""
 func _ready() -> void:
 	if not resized.is_connected(_invalidate):
 		resized.connect(_invalidate)
-	if not focus_exited.is_connected(_release_input):
-		focus_exited.connect(_release_input)
+	if not focus_exited.is_connected(_on_focus_exited):
+		focus_exited.connect(_on_focus_exited)
 	set_process(false)
 	if not page_path.is_empty():
 		load_page(page_path)
@@ -71,7 +71,7 @@ func load_page(path: String) -> bool:
 	_document = document
 	focus_mode = Control.FOCUS_ALL if binary else Control.FOCUS_NONE
 	var previous := _api
-	_api = Nodes.new(document, assets) if binary else null
+	_api = Nodes.new(document, assets, self) if binary else null
 	set_process(_canvas != null)
 	page_path = path
 	_pressed_id = ""
@@ -165,9 +165,8 @@ func _advance(delta: float) -> void:
 		api.dispatch(event)
 		if api != _api or is_queued_for_deletion():
 			return
-		var button: String = event.get("button", "")
-		if not button.is_empty() and document.node_type(event.target) != "" and api.bindings_match(event):
-			activated.emit(button)
+		if event.signal == "clicked" and not event.button.is_empty() and document.node_type(event.target) != "" and api.bindings_match(event):
+			activated.emit(event.button)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])
@@ -254,6 +253,11 @@ func _release_input() -> void:
 	if _document and _document.has_method("focused_handle"):
 		_pointer.cancel(_document)
 
+func _on_focus_exited() -> void:
+	_release_input()
+	if _canvas:
+		_document.request_node_focus(-1)
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_OS_IME_UPDATE and has_focus():
 		set_preedit(DisplayServer.ime_get_text(), DisplayServer.ime_get_selection().x)
@@ -292,7 +296,7 @@ func _route_key(event: InputEventKey) -> void:
 	var document := _document
 	# A queued click and a key can arrive before the next process frame.
 	_advance(0.0)
-	if document != _document:
+	if document != _document or is_queued_for_deletion():
 		return
 	if _text_input.consume_key(self, event):
 		accept_event()
@@ -309,6 +313,13 @@ func _route_key(event: InputEventKey) -> void:
 	var code := int(EDIT_KEYS.get(event.keycode, event.keycode))
 	if event.keycode >= KEY_A and event.keycode <= KEY_Z:
 		code = event.keycode - KEY_A + 97
+	elif event.keycode >= KEY_F1 and event.keycode <= KEY_F12:
+		code = event.keycode - KEY_F1 + 282
+	elif event.keycode == KEY_UNKNOWN:
+		code = 0
+	var paste := event.pressed and event.keycode == KEY_V and event.is_command_or_control_pressed()
+	if paste and document.focused_editor() >= 0 and DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		assets.prepare_text(document, DisplayServer.clipboard_get())
 	if event.pressed and event.unicode >= 32:
 		assets.prepare_text(document, String.chr(event.unicode))
 	document.key_input(code, mods, event.pressed, event.unicode)

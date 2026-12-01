@@ -47,6 +47,8 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 [补给站样例](examples/field-supplies/README.md)给出 SDK 到 GDScript 的类型与事件对照，以及双实例、数值编辑、虚拟列表复用和回调内重挂的回放命令。
 
+[标准 Godot 桌面输入回放](docs/evidence/m3-desktop-input/README.md)用 I02、L05 和 I07 核对文本、系统输入法、滚动吸附、焦点和设计坐标，附有 Windows 私有桌面与 Chromium 对照命令。
+
 ## 提交变更
 
 一个 PR 说明一个改动的动机，以及复现或验证它的方法。修改可观察行为时，请附上能复现该行为的输入和结果。升级 Godot 测试版本时，同步更新 [.godot-version](.godot-version) 和[官方安装包的校验值](tools/godot.sha256)。

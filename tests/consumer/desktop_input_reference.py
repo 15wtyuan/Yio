@@ -47,7 +47,8 @@ def observe(page, urls):
         field.evaluate("(e, end) => e.setSelectionRange(1, end)", end)
         field.press("Control+c")
         copied = page.evaluate("navigator.clipboard.readText()")
-        assert copied == seed[1:end], (name, copied)
+        # Windows CF_UNICODETEXT represents a textarea newline as CRLF.
+        assert copied.replace("\r\n", "\n") == seed[1:end], (name, copied)
         record(name + "-copy", name, text_state(field))
         field.press("Control+x")
         record(name + "-cut", name, text_state(field))
@@ -84,10 +85,13 @@ def observe(page, urls):
     index = int(page.locator("#snap-page").text_content().split()[1]) - 1
     record("L05-drag-rail", "rail", {"scroll": rail.evaluate(scroll), "page": index})
 
-    page.goto(urls["I07"])
+    page.goto(urls["I07"], wait_until="networkidle")
+    page.wait_for_function("document.documentElement.dataset.museumNavigationReady === 'true'")
     page.locator("#launch").click()
+    page.wait_for_function("document.activeElement.id === 'cancel'")
     record("I07-open", "cancel", {"focus": page.locator("#cancel").evaluate("e => e === document.activeElement")})
     page.keyboard.press("Escape")
+    page.wait_for_function("document.activeElement.id === 'launch'")
     record("I07-close", "launch", {"focus": page.locator("#launch").evaluate("e => e === document.activeElement")})
     return observed
 

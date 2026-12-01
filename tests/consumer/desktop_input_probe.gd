@@ -37,14 +37,14 @@ func load_specimen(name_: String) -> void:
 			node.pointer_event.connect(trace_pointer.bind(id))
 	stage.page_root().pointer_event.connect(trace_pointer.bind("root"))
 
-func trace_pointer(gesture, target, position_, contact, observer) -> void:
+func trace_pointer(gesture, target, position_, contact, button, observer) -> void:
 	if gesture in ["click", "down", "up", "cancel"]:
 		var name_ = "descendant"
 		for id: String in ids:
 			if stage.page_root().find(id) == target:
 				name_ = id
 				break
-		events.append([observer, gesture, name_, vec(position_), contact])
+		events.append([observer, gesture, name_, vec(position_), contact, button])
 
 func vec(v) -> Array:
 	return [v.x, v.y]

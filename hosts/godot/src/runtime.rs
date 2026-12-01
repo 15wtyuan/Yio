@@ -260,7 +260,11 @@ impl YioRuntime {
 
     #[func]
     fn request_node_focus(&mut self, handle: i64) {
-        self.stage.request_focus(NodeId(handle as u64));
+        if handle < 0 {
+            self.stage.blur();
+        } else {
+            self.stage.request_focus(NodeId(handle as u64));
+        }
     }
 
     #[func]
@@ -471,13 +475,15 @@ impl YioRuntime {
 
     #[func]
     fn key_input(&mut self, code: u32, modifiers: u8, pressed: bool, unicode: u32) {
-        self.keys.push(KeyEvent {
-            key_code: code,
-            modifiers,
-            is_down: pressed,
-            pad: [0; 2],
-        });
-        if pressed && unicode >= 32 && modifiers & 6 == 0 {
+        if code != 0 {
+            self.keys.push(KeyEvent {
+                key_code: code,
+                modifiers,
+                is_down: pressed,
+                pad: [0; 2],
+            });
+        }
+        if pressed && (unicode >= 32 || (code == 0 && unicode == 10)) && modifiers & 6 == 0 {
             self.text.push(unicode);
         }
     }

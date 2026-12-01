@@ -42,6 +42,7 @@ jobs:
       - name: Select and cancel candidates in the installed game
         run: |
           xvfb-run -a dbus-run-session -- bash -eu -c '
+            gsettings set org.freedesktop.ibus.general use-system-keyboard-layout true
             ibus-daemon --daemonize --xim --panel=disable --emoji-extension=disable
             for i in {1..50}; do
               if xprop -root XIM_SERVERS | grep -q "@server=ibus"; then break; fi
