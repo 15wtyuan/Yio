@@ -31,6 +31,8 @@ Windows 完整回放通过。Chromium 158.0.8127.89 的 16 个对照点与游戏
 
 Windows 注入回放通过与 `NOTIFICATION_OS_IME_UPDATE` 共用的入口设置预编辑。候选确认键和普通 Enter 分开投递。系统拼音回放只发送 N、I，再检查 `DisplayServer.ime_get_text()` 与控件中的预编辑，二者都非空才继续检查 Escape 和空格选词。私有桌面实测收到 ASCII，系统候选仍待 Windows 桌面验证。Chromium 的 `Input.imeSetComposition` 和 `Input.insertText` 同样属于注入操作。
 
+Linux 的独立 X11 图形会话使用 Fcitx 5.1.19 拼音。XTEST 向当前窗口发送 n、i，两种框都从 DisplayServer 和 Rust 读到 `ni`。Escape 清除预编辑并保留选区。重新拼写并按空格后，单行由 `A旧` 变为 `A你`，多行由 `A中\né\nB` 变为 `A你\nB`。这两次选词的光标都落在字节 4，焦点仍在原输入框，各增加一次 `value_changed`，均未触发 `submitted`。完整复跑的依赖、Xvfb 会话和命令见工作流。[系统拼音读数](system-ime.json) · [实际运行](https://github.com/15wtyuan/Yio/actions/runs/46609222969) · [Linux 复跑命令](../../../.github/workflows/desktop-ime.yml)
+
 ## 指针、滚动和模态
 
 | 操作 | 标准 Godot 的游戏读数 |
