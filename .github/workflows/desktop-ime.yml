@@ -42,7 +42,8 @@ jobs:
       - name: Select and cancel candidates in the installed game
         run: |
           export XDG_CONFIG_HOME="$(mktemp -d)"
-          mkdir -p "$XDG_CONFIG_HOME/fcitx5"
+          mkdir -p "$XDG_CONFIG_HOME/fcitx5/conf"
+          echo 'UseOnTheSpot=True' > "$XDG_CONFIG_HOME/fcitx5/conf/xim.conf"
           cat > "$XDG_CONFIG_HOME/fcitx5/profile" <<'PROFILE'
           [Groups/0]
           Name=Default
