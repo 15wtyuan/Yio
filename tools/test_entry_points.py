@@ -174,6 +174,36 @@ class TheExitCodeOfTheCheck(unittest.TestCase):
         self.assertEqual(entry_points.process_exit(a_report(godot={"status": "failed", "reason": "no Godot"})), 0)
 
 
+class TheStagesThatWereAskedFor(unittest.TestCase):
+    """Second review of #54: the Godot stage took today's deviation for the promise, so a correct rejection of the
+    missing-sprite page would have failed the check; the browser stage passed a preview in which none of the
+    measured nodes existed."""
+
+    def test_the_missing_sprite_page_is_judged_as_the_negative_it_is(self):
+        # Today the single-page build lets it through. Once #37 teaches it the whole-workspace checks, both refuse,
+        # and then nothing is left to load and nothing to report.
+        today = {"whole": False, "single": True}
+        self.assertEqual(entry_points.built_anyway(today), ["single"])
+        self.assertEqual(entry_points.sprite_problems(today), ["缺图的页面：单页构建放行了它"])
+        fixed = {"whole": False, "single": False}
+        self.assertEqual(entry_points.built_anyway(fixed), [])
+        self.assertEqual(entry_points.sprite_problems(fixed), [])
+        self.assertEqual(entry_points.sprite_problems({"whole": True, "single": False}), ["缺图的页面：整包构建放行了它"])
+
+    def test_a_preview_entry_that_measured_no_node_is_a_problem(self):
+        # What Chromium returns for a page with none of the nodes: the keys are there, every reading is null.
+        placeholder = {"viewport": [760, 400], "body": {"font": "sans-serif", "lineHeight": "16px"}, "page": None, "title": None, "swatch": None}
+        self.assertEqual(entry_points.missing_measurements(placeholder), ["page", "title", "swatch"])
+        measured = {"page": {"rect": [0, 0, 760, 400]}, "title": {"rect": [40, 40, 680, 32]}, "swatch": {"rect": [40, 90, 160, 44]}}
+        self.assertEqual(entry_points.missing_measurements(measured), [])
+        self.assertEqual(entry_points.missing_measurements({**measured, "swatch": {"rect": [40, 90, 160]}}), ["swatch"], "a reading is four numbers")
+        self.assertEqual(entry_points.missing_measurements({**measured, "title": None}), ["title"])
+        self.assertEqual(entry_points.missing_measurements({"error": "the workbench shows no page"}), ["page", "title", "swatch"])
+        self.assertEqual(entry_points.preview_problems([{"page": "placeholder", "file": placeholder, "serve": placeholder}]),
+                         ["placeholder：preview 文件没有量到 page、title、swatch", "placeholder：--serve 工作台没有量到 page、title、swatch"])
+        self.assertEqual(entry_points.preview_problems([{"page": "default", "file": measured, "serve": measured}]), [])
+
+
 class TheRecordedRun(unittest.TestCase):
     def setUp(self):
         self.report = json.loads((EVIDENCE / "report.json").read_text(encoding="utf-8"))
@@ -182,6 +212,15 @@ class TheRecordedRun(unittest.TestCase):
         self.assertEqual(entry_points.process_exit(self.report), 1)
         self.assertEqual(self.report["requested"], ["browser", "godot"])
         self.assertEqual([self.report[stage]["status"] for stage in self.report["requested"]], ["measured", "measured"])
+
+    def test_the_game_side_of_the_missing_sprite_deviation_is_recorded_as_a_let_through(self):
+        godot = self.report["godot"]
+        row = next(row for row in godot["launches"] if row["page"] == "missing-sprite")
+        self.assertEqual(row["built"], {"whole": False, "single": True}, "today the single-page build lets the page through")
+        self.assertIn("single", row, "the game is asked what it does with a package it should never have got")
+        self.assertNotIn("whole", row, "a build that refused leaves nothing to load")
+        self.assertEqual(godot["problems"], entry_points.sprite_problems(row["built"]))
+        self.assertEqual(self.report["browser"]["problems"], [])
 
     def test_the_runs_the_review_made_would_not_pass_for_real(self):
         # `--only V250` records five misplaced diagnostics, `--only W07` two single/whole splits.

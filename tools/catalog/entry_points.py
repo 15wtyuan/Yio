@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import shutil
@@ -717,6 +718,49 @@ def run_matrix(cli, game, base, selected):
 
 # 预览与游戏
 
+BUILDS = (("whole", ("build",)), ("single", ("build", "main")))
+BUILD_LABELS = {"whole": "整包构建", "single": "单页构建"}
+PREVIEWS = (("file", "preview 文件"), ("serve", "--serve 工作台"))
+REQUIRED = ("page", "title", "swatch")  # the nodes of the first screen both previews have to measure
+MISSING_SPRITE = '<div id="page" style="display:flex"><img src="icons/missing.png" alt="a"></div>'
+
+
+def built_anyway(built):
+    """For a page both builds must reject: the builds that produced a package anyway, in their order. That is the
+    deviation, whichever entry it is today; when both refuse there is nothing left to load in the game."""
+    return [entry for entry, _ in BUILDS if built[entry]]
+
+
+def sprite_problems(built):
+    return [f"缺图的页面：{BUILD_LABELS[entry]}放行了它" for entry in built_anyway(built)]
+
+
+def missing_measurements(data):
+    """The nodes of the first screen one preview entry did not measure. A node counts only with a reading of four
+    finite numbers: MEASURE keeps the key and gives null when the element is not in the page at all."""
+    if not isinstance(data, dict):
+        return list(REQUIRED)
+    missing = []
+    for key in REQUIRED:
+        node = data.get(key)
+        box = node.get("rect") if isinstance(node, dict) else None
+        if not (isinstance(box, list) and len(box) == 4
+                and all(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) for value in box)):
+            missing.append(key)
+    return missing
+
+
+def preview_problems(rows):
+    """What the two previews left unmeasured: an entry that did not measure the nodes of the first screen."""
+    problems = []
+    for row in rows:
+        for entry, label in PREVIEWS:
+            missing = missing_measurements(row[entry])
+            if missing:
+                why = row[entry].get("error") if isinstance(row[entry], dict) else None
+                problems.append(f"{row['page']}：{label}没有量到 {'、'.join(missing)}" + (f"（{why}）" if why else ""))
+    return problems
+
 
 def browser_stage(cli, game, work, variants, declarations):
     """The same first screen in the two previews: the file `yio preview` writes and the served workbench.
@@ -760,11 +804,8 @@ def browser_stage(cli, game, work, variants, declarations):
         compat = tab.evaluate("document.compatMode")
         tab.close()
         browser.close()
-    # A preview that could not be measured is a problem of the check, not a finding about the page.
-    problems = [f"{row['page']}：{label}没有量到（{row[entry].get('error', '缺少读数')}）"
-                for row in rows for entry, label in (("file", "preview 文件"), ("serve", "--serve 工作台")) if "page" not in row[entry]]
     return {"status": "measured", "viewport": list(SIZE), "pages": rows, "chromium": browser_version,
-            "reference_mode": compat, "reference": reference, "problems": problems}
+            "reference_mode": compat, "reference": reference, "problems": preview_problems(rows)}
 
 
 _LOAD_CHECK = None
@@ -813,14 +854,18 @@ def godot_stage(cli, game, work, variants, base, explicit):
                 "errors": [line[:200] for line in log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]}
 
     rows = []
-    pages = {**variants, "missing-sprite": '<div id="page" style="display:flex"><img src="icons/missing.png" alt="a"></div>'}
+    pages = {**variants, "missing-sprite": MISSING_SPRITE}
     for name, source in pages.items():
         (game / "ui/main.html").write_text(source, encoding="utf-8", newline="\n")
         clear_output(game)
         try:
-            row = {"page": name}
-            for entry, command in (("whole", ("build",)), ("single", ("build", "main"))):
-                row[entry] = launch(f"{name}-{entry}") if yio(cli, game, *command)[0]["exit"] == 0 else None
+            built = {entry: yio(cli, game, *command)[0]["exit"] == 0 for entry, command in BUILDS}
+            row = {"page": name, "built": built}
+            # The first screens must load after both builds. The missing sprite is the negative, a page both
+            # builds must reject: only a build that produced it anyway leaves something to load in the game.
+            for entry in ([entry for entry, _ in BUILDS] if name != "missing-sprite" else built_anyway(built)):
+                if built[entry]:
+                    row[entry] = launch(f"{name}-{entry}")
             rows.append(row)
         finally:
             (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
@@ -848,10 +893,11 @@ def godot_stage(cli, game, work, variants, base, explicit):
                 problems.append(f"{row['page']}：非法页改动了构建产物")
             if not row["still_loads"]["loaded"]:
                 problems.append(f"{row['page']}：圆角页之后加载失败")
+        elif row["page"] == "missing-sprite":
+            problems += sprite_problems(row["built"])
         else:
-            # The missing sprite is the recorded deviation: its whole-workspace build is expected to fail.
-            for entry, label in (("whole", "整包构建"), ("single", "单页构建")):
-                if (row["page"] != "missing-sprite" or entry == "single") and not (row.get(entry) and row[entry]["loaded"]):
+            for entry, label in BUILD_LABELS.items():
+                if not (row.get(entry) and row[entry]["loaded"]):
                     problems.append(f"{row['page']}：{label}之后没有加载成功")
     return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display",
             "problems": problems}
@@ -874,12 +920,13 @@ def browser_lines(browser):
              "矩形依次是 x、y、宽、高。", "",
              "| 页面 | 入口 | 根节点矩形 | 标题矩形 | 正文字体 | 正文行高 |", "| --- | --- | --- | --- | --- | --- |"]
     for row in browser["pages"]:
-        for entry, label in (("file", "preview 文件"), ("serve", "--serve 工作台")):
+        for entry, label in PREVIEWS:
             data = row[entry]
-            if "page" not in data:
-                lines.append(f"| {row['page']} | {label} | {data.get('error', '未测量')} | | | |")
+            if not isinstance(data, dict) or "error" in data:
+                lines.append(f"| {row['page']} | {label} | {data.get('error', '未测量') if isinstance(data, dict) else '未测量'} | | | |")
                 continue
-            lines.append(f"| {row['page']} | {label} | {rect(data['page'])} | {rect(data['title'])} | {data['body']['font']} | {data['body']['lineHeight']} |")
+            body = data.get("body") or {}
+            lines.append(f"| {row['page']} | {label} | {rect(data.get('page'))} | {rect(data.get('title'))} | {body.get('font', '—')} | {body.get('lineHeight', '—')} |")
     return lines + stage_problems(browser)
 
 
@@ -893,7 +940,7 @@ def godot_lines(godot):
         return ["", "## Godot 实测", "", f"未测（{godot.get('reason')}）。"]
     lines = ["", "## Godot 实测", "",
              f"Godot `{godot['version']}`，无窗口加载，进程运行在{'独立桌面' if godot.get('desktop') == 'private' else '当前显示环境'}上。"
-             "矩形依次是 x、y、宽、高。", "",
+             "矩形依次是 x、y、宽、高。三个首屏在两种构建之后都应当加载成功；缺图的页面是负例，两种构建都应当拒绝它。", "",
              "| 页面 | 入口 | 加载 | 根节点矩形 | 标题矩形 | 色块矩形 | 日志 |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for row in godot["launches"]:
         if "good" in row:
@@ -903,10 +950,10 @@ def godot_lines(godot):
                          f"圆角页{'仍可加载' if after['loaded'] else '加载失败'} | {rect(after['elements'].get('page'))} | — | {rect(after['elements'].get('swatch'))} | "
                          f"{'；'.join(after['errors']) or '—'} |")
             continue
-        for entry, label in (("whole", "整包构建"), ("single", "单页构建")):
+        for entry, label in BUILD_LABELS.items():
             data = row.get(entry)
             if not data:
-                lines.append(f"| {row['page']} | {label} | 构建失败，没有加载 | | | | |")
+                lines.append(f"| {row['page']} | {label} | {'已拒绝' if row['page'] == 'missing-sprite' else '构建失败，没有加载'} | | | | |")
                 continue
             elements = data["elements"]
             lines.append(f"| {row['page']} | {label} | {'成功' if data['loaded'] else '失败：' + data['reason']} | {rect(elements.get('page'))} | "

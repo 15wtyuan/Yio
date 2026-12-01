@@ -1,21 +1,18 @@
 {
  "schema": 1,
  "source": {
-  "commit": "fe0152c69ec4e6734b6a4199290dbe543a714865",
+  "commit": "c55f74a6200b477bb859fdc2f9ab8a05c5a71415",
   "branch": "feat/36-fence-parity",
   "dirty": true,
   "changed_files": [
-   "CONTRIBUTING.md",
-   "docs/evidence/entry-points/README.md",
    "docs/evidence/entry-points/preview-file-default.png",
    "docs/evidence/entry-points/preview-serve-default.png",
    "docs/evidence/entry-points/report.json",
    "docs/evidence/entry-points/summary.md",
-   "tools/catalog/README.md",
    "tools/catalog/entry_points.py",
    "tools/test_entry_points.py"
   ],
-  "state_sha256": "0ac2dc69e927fb9e0999fd39a93fd405fe513d7c22129cf1a5be8bb8d65dcf28"
+  "state_sha256": "8a169f2c10152cbe249e363b42d5b1663766a90ca81cab96db2608f7aa0c7b9c"
  },
  "cli": {
   "version": "0.2.0",
@@ -27444,6 +27441,10 @@
   "launches": [
    {
     "page": "default",
+    "built": {
+     "whole": true,
+     "single": true
+    },
     "whole": {
      "exit": 0,
      "loaded": true,
@@ -27499,6 +27500,10 @@
    },
    {
     "page": "rounded",
+    "built": {
+     "whole": true,
+     "single": true
+    },
     "whole": {
      "exit": 0,
      "loaded": true,
@@ -27554,6 +27559,10 @@
    },
    {
     "page": "letter-spacing",
+    "built": {
+     "whole": true,
+     "single": true
+    },
     "whole": {
      "exit": 0,
      "loaded": true,
@@ -27609,7 +27618,10 @@
    },
    {
     "page": "missing-sprite",
-    "whole": null,
+    "built": {
+     "whole": false,
+     "single": true
+    },
     "single": {
      "exit": 0,
      "loaded": true,
@@ -27755,6 +27767,8 @@
    }
   ],
   "desktop": "private",
-  "problems": []
+  "problems": [
+   "缺图的页面：单页构建放行了它"
+  ]
  }
 }
