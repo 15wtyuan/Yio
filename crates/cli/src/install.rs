@@ -1,6 +1,10 @@
 use crate::{MANUAL, SEED, VERSION};
 use serde_json::json;
-use std::{env, fs, path::Path};
+use sha2::{Digest, Sha256};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 use tempfile::tempdir_in;
 use yio_project::{Project, read_json, write_file};
 
@@ -13,10 +17,6 @@ const RETIRED_HOST_FILES: &[&str] = &[
 ];
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
-    (
-        "plugin.cfg",
-        include_bytes!("../../../hosts/godot/addon/plugin.cfg"),
-    ),
     (
         "editor_plugin.gd",
         include_bytes!("../../../hosts/godot/addon/editor_plugin.gd"),
@@ -57,28 +57,130 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
     ),
 ];
 
-pub fn version(project: &Project) -> Result<Option<String>, String> {
+#[derive(serde::Deserialize)]
+pub struct HostVersion {
+    pub version: String,
+    revision: Option<String>,
+}
+
+pub fn version(project: &Project) -> Result<Option<HostVersion>, String> {
     let path = project.game.join("addons/yio/package.json");
     if !path.is_file() {
         return Ok(None);
     }
-    let meta: serde_json::Value = read_json(&path)?;
-    meta.get("version")
-        .and_then(|v| v.as_str())
-        .map(|v| Some(v.to_owned()))
-        .ok_or_else(|| format!("{}: missing Yio version", path.display()))
+    read_json(&path).map(Some)
+}
+
+fn desktop_library(stem: &str) -> String {
+    format!(
+        "{}{stem}{}",
+        env::consts::DLL_PREFIX,
+        env::consts::DLL_SUFFIX
+    )
 }
 
 pub fn check_version(project: &Project) -> Result<(), String> {
-    if let Some(installed) = version(project)?
-        && installed != VERSION
+    check_host(project, &Kit::locate()?)
+}
+
+fn check_host(project: &Project, kit: &Kit) -> Result<(), String> {
+    let Some(installed) = version(project)? else {
+        if project.game.join("addons/yio/yio.gdextension").is_file() {
+            return Err(
+                "missing addons/yio/package.json; run the matching kit's yio upgrade".into(),
+            );
+        }
+        return Ok(());
+    };
+    if installed.version != VERSION {
+        return Err(format!(
+            "Yio host {}, CLI {VERSION}; run yio upgrade --root \"{}\"",
+            installed.version,
+            project.game.display()
+        ));
+    }
+    if let Some(host_revision) = installed.revision
+        && let Some(release) = &kit.release
+        && let Some(cli_revision) = release["revision"].as_str()
+        && host_revision != cli_revision
     {
         return Err(format!(
-            "Yio host {installed}, CLI {VERSION}; run yio upgrade --root \"{}\"",
+            "Yio {VERSION} revision mismatch: host {host_revision}, CLI {cli_revision}; run yio upgrade --root \"{}\"",
+            project.game.display()
+        ));
+    }
+    let native = project
+        .game
+        .join("addons/yio/bin")
+        .join(desktop_library("yio_godot"));
+    if !native.is_file() {
+        return Err(format!(
+            "missing {}; close Godot and run the matching kit's yio upgrade --root \"{}\"",
+            native.display(),
             project.game.display()
         ));
     }
     Ok(())
+}
+
+struct Kit {
+    directory: PathBuf,
+    release: Option<serde_json::Value>,
+}
+
+impl Kit {
+    fn locate() -> Result<Self, String> {
+        let exe = env::current_exe().map_err(|e| e.to_string())?;
+        let directory = exe.parent().ok_or("missing CLI directory")?.to_owned();
+        let manifest = directory.join("release.json");
+        let release = if manifest.is_file() {
+            let release: serde_json::Value = read_json(&manifest)?;
+            if release["version"] != VERSION {
+                return Err(format!(
+                    "{}: kit version {}, CLI {VERSION}; extract the complete matching archive",
+                    manifest.display(),
+                    release["version"]
+                ));
+            }
+            Some(release)
+        } else {
+            if directory.join("android").is_dir() {
+                return Err(format!(
+                    "missing {}; extract the complete development package",
+                    manifest.display()
+                ));
+            }
+            None
+        };
+        let kit = Self { directory, release };
+        if kit.release.is_some() {
+            kit.read(
+                exe.file_name()
+                    .and_then(|n| n.to_str())
+                    .ok_or("invalid CLI filename")?,
+            )?;
+        }
+        Ok(kit)
+    }
+
+    fn read(&self, name: &str) -> Result<Vec<u8>, String> {
+        let path = self.directory.join(name);
+        let data = fs::read(&path).map_err(|e| {
+            format!(
+                "{}: {e}; extract the complete matching development package",
+                path.display()
+            )
+        })?;
+        if let Some(release) = &self.release
+            && release["files"][name] != format!("{:x}", Sha256::digest(&data))
+        {
+            return Err(format!(
+                "{} differs from release.json; extract the complete matching archive and retry",
+                path.display()
+            ));
+        }
+        Ok(data)
+    }
 }
 
 pub fn scaffold(project: &Project) -> Result<(), String> {
@@ -124,42 +226,45 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
                 installed.display()
             ));
         }
+        let kit = Kit::locate()?;
         if !upgrade {
-            check_version(project)?;
+            check_host(project, &kit)?;
         }
-        let libname = format!(
-            "{}yio_godot{}",
-            env::consts::DLL_PREFIX,
-            env::consts::DLL_SUFFIX
-        );
-        let library = env::current_exe()
-            .map_err(|e| e.to_string())?
-            .with_file_name(&libname);
-        let binary = fs::read(&library).map_err(|e| {
-            format!(
-                "{}: {e}; keep the development package together",
-                library.display()
-            )
-        })?;
+        let libname = desktop_library("yio_godot");
+        let binary = kit.read(&libname)?;
         let had_managed = installed.join("dotnet/Yio.props").is_file();
         let managed = enable_managed || had_managed;
-        let meta = serde_json::to_vec_pretty(&json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed})).unwrap();
+        let mut metadata = json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed});
+        if let Some(release) = &kit.release {
+            metadata["revision"] = release["revision"].clone();
+        }
+        let meta = serde_json::to_vec_pretty(&metadata).unwrap();
         let libpath = format!("bin/{libname}");
-        let native_name = format!(
-            "{}yio_ffi_c{}",
-            env::consts::DLL_PREFIX,
-            env::consts::DLL_SUFFIX
-        );
+        let native_name = desktop_library("yio_ffi_c");
         let native_path = format!("bin/{native_name}");
         let mut files: Vec<(&str, &[u8])> = ADDON_FILES.to_vec();
+        let plugin =
+            include_str!("../../../hosts/godot/addon/plugin.cfg").replace("@VERSION@", VERSION);
+        let mut android = Vec::new();
+        if kit.release.as_ref().is_some_and(|r| r["android"] == true) {
+            for abi in ["arm64-v8a", "x86_64"] {
+                let name = format!("android/{abi}/libyio_godot.so");
+                android.push((format!("bin/{name}"), kit.read(&name)?));
+            }
+        }
+        files.extend(
+            android
+                .iter()
+                .map(|(path, data)| (path.as_str(), data.as_slice())),
+        );
         files.extend([
+            ("plugin.cfg", plugin.as_bytes()),
             ("package.json", meta.as_slice()),
             (libpath.as_str(), binary.as_slice()),
         ]);
         let native;
         if managed {
-            native = fs::read(library.with_file_name(&native_name))
-                .map_err(|e| format!("missing {native_name} in development package: {e}"))?;
+            native = kit.read(&native_name)?;
             files.push((&native_path, &native));
             for (name, bytes) in crate::managed::sources() {
                 files.push((name, bytes));

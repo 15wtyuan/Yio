@@ -8,6 +8,7 @@ import os
 import platform
 import shutil
 import struct
+import sys
 import subprocess
 import tempfile
 from pathlib import Path
@@ -26,7 +27,7 @@ def run(command, cwd, env):
     subprocess.run([str(x) for x in command], cwd=cwd, env=env, check=True)
 
 
-def build_native(sdk, abis, game, cache):
+def build_native(sdk, abis, destination, cache, managed=True):
     ndk = sdk / "ndk/29.0.14206865/toolchains/llvm/prebuilt"
     host = {"Windows": "windows-x86_64", "Linux": "linux-x86_64"}[platform.system()]
     for abi in abis:
@@ -36,12 +37,24 @@ def build_native(sdk, abis, game, cache):
             raise FileNotFoundError(clang)
         env = os.environ.copy()
         env[f"CARGO_TARGET_{target.upper().replace('-', '_')}_LINKER"] = str(clang)
+        packages = ["-p", "yio-godot"]
+        if managed:
+            packages.extend(["-p", "yio_ffi_c"])
         run(["cargo", "build", "--locked", "--release", "--target", target,
-             "--target-dir", cache, "-p", "yio-godot", "-p", "yio_ffi_c"], ROOT, env)
-        destination = game / "addons/yio/bin/android" / abi
-        destination.mkdir(parents=True, exist_ok=True)
-        for name in NATIVE:
-            shutil.copy2(cache / target / "release" / name, destination / name)
+             "--target-dir", cache, *packages], ROOT, env)
+        (destination / abi).mkdir(parents=True, exist_ok=True)
+        for name in NATIVE if managed else NATIVE[:1]:
+            shutil.copy2(cache / target / "release" / name, destination / abi / name)
+
+
+def debug_keystore(cache, java, env):
+    cache.mkdir(parents=True, exist_ok=True)
+    key = cache / "debug.keystore"
+    if not key.is_file():
+        run([java / "bin/keytool", "-genkeypair", "-keyalg", "RSA", "-alias", "androiddebugkey",
+             "-keystore", key, "-storepass", "android", "-keypass", "android",
+             "-dname", "CN=Android Debug,O=Android,C=US", "-validity", "9999"], cache, env)
+    return key
 
 
 def settings(scratch, sdk, java, key, version, env):
@@ -58,6 +71,7 @@ def settings(scratch, sdk, java, key, version, env):
     major_minor = ".".join(version.split(".")[:2])
     (folder / f"editor_settings-{major_minor}.tres").write_text(
         '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+        'export/android/shutdown_adb_on_exit = false\n'
         + "".join(f"export/android/{name} = {json.dumps(path.as_posix(), ensure_ascii=False)}\n"
                   for name, path in (("java_sdk_path", java), ("android_sdk_path", sdk), ("debug_keystore", key))),
         encoding="utf-8")
@@ -131,11 +145,7 @@ def export(args):
          "-OutputDirectory", kit, "-Profile", "debug"], ROOT, env)
     desktop_ffi = kit / ("yio_ffi_c.dll" if os.name == "nt" else "libyio_ffi_c.so")
     expected_format = ctypes.CDLL(str(desktop_ffi)).yio_pkg_format_version()
-    key = cache / "debug.keystore"
-    if not args.release and not key.is_file():
-        run([java / "bin/keytool", "-genkeypair", "-keyalg", "RSA", "-alias", "androiddebugkey",
-             "-keystore", key, "-storepass", "android", "-keypass", "android",
-             "-dname", "CN=Android Debug,O=Android,C=US", "-validity", "9999"], cache, env)
+    key = cache / "debug.keystore" if args.release else debug_keystore(cache, java, env)
     mode = "release" if args.release else "debug"
     template = args.templates / "android_source.zip"
     if not template.is_file():
@@ -148,7 +158,7 @@ def export(args):
         cli = kit / ("yio.exe" if os.name == "nt" else "yio")
         for command in [("init", "--dotnet"), ("check",), ("build",)]:
             run([cli, "--root", game, *command], game, env)
-        build_native(sdk, abis, game, cache)
+        build_native(sdk, abis, game / "addons/yio/bin/android", cache)
         feed = args.godot.parent / "GodotSharp/Tools/nupkgs"
         config = ElementTree.Element("configuration")
         sources = ElementTree.SubElement(config, "packageSources")
@@ -191,7 +201,15 @@ def absolute(value):
     return Path(value).resolve()
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--native-libraries" in sys.argv[1:]:
+    parser = argparse.ArgumentParser(description="Build both standard Android libraries for the development kit.")
+    parser.add_argument("--native-libraries", required=True, type=absolute)
+    parser.add_argument("--sdk", type=absolute, default=os.environ.get("ANDROID_HOME"))
+    args = parser.parse_args()
+    if not args.sdk:
+        parser.error("Pass --sdk or set ANDROID_HOME")
+    build_native(args.sdk, ABIS, args.native_libraries, ROOT / "target/android-build", managed=False)
+elif __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=absolute)
     parser.add_argument("output", type=absolute)

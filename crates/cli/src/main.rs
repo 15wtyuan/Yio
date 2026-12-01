@@ -188,7 +188,7 @@ fn run(cli: Cli) -> Result<Value, Failure> {
         Command::Version => {
             let project = Project::locate(&root).ok();
             let host = match project {
-                Some(p) => install::version(&p)?,
+                Some(p) => install::version(&p)?.map(|host| host.version),
                 None => None,
             };
             Ok(
@@ -229,10 +229,11 @@ fn run(cli: Cli) -> Result<Value, Failure> {
                 return Err("preview server accepts one workspace directory".into());
             }
             let project = Project::locate(args.first().unwrap_or(&root))?;
-            install::check_version(&project)?;
             if stop {
-                Ok(server::stop(&project)?)
-            } else if worker {
+                return Ok(server::stop(&project)?);
+            }
+            install::check_version(&project)?;
+            if worker {
                 Ok(server::worker(&project, port, idle_timeout)?)
             } else {
                 Ok(server::start(&project, port, idle_timeout)?)
@@ -370,12 +371,12 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
         _ => unreachable!(),
     };
     let project = Project::locate(start)?;
-    install::check_version(&project)?;
     let _guard = if action == "build" {
         Some(project.lock()?)
     } else {
         None
     };
+    install::check_version(&project)?;
     if page.is_none() && action != "preview" {
         let bundle = yio_compiler::bundle::analyze(&project)?;
         for diagnostic in &bundle.diagnostics {
