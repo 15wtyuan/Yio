@@ -102,7 +102,7 @@ def run_on_windows_desktop(command, cwd, timeout=240, *, interact=None, env=None
             raise subprocess.CalledProcessError(status, command)
 
 
-def run_godot(command, cwd, timeout=240, *, interact=None):
+def run_godot(command, cwd, timeout=240, *, interact=None, env=None):
     """Return the Godot log, including probe markers printed by the GUI executable."""
     engine, *args = command
     engine = Path(engine)
@@ -119,9 +119,9 @@ def run_godot(command, cwd, timeout=240, *, interact=None):
         command = [engine, *args]
         try:
             if os.name == "nt":
-                run_on_windows_desktop(command, cwd, timeout, interact=interact)
+                run_on_windows_desktop(command, cwd, timeout, interact=interact, env=env)
             elif sys.platform.startswith("linux"):
-                subprocess.run(command, cwd=cwd, stdout=subprocess.DEVNULL, timeout=timeout, check=True)
+                subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.DEVNULL, timeout=timeout, check=True)
             else:
                 raise RuntimeError("The capture runner supports Windows and Linux")
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:

@@ -75,7 +75,7 @@ python tools/load-check.py --capture
 
 标准 Godot 插件的候选包由 `Standard Godot plugin` 工作流生成。Android 构建机准备 NDK 29.0.14206865、两个 Rust Android target 与 `ANDROID_HOME` 后，执行 `python tools/export-android.py --native-libraries target/android-libraries`。Windows 和 Linux x64 构建机分别取回同一提交的该目录，运行 `./tools/release.ps1 -AndroidLibraries target/android-libraries`。归档校验包含两个 ELF 的架构、16 KiB 对齐及 SHA-256。正式发行继续使用带版本和校验文件的归档。候选工件按 Actions 的保留期存储，可在对应源码版本重新运行工作流。
 
-消费验收只使用下载的归档、标准引擎及其官方模板。安装 Playwright 后，在仓库运行以下 PowerShell 命令，`$archive` 指向对应平台的 zip 或 tar.gz，`$chrome` 是 Chrome 路径。可追加 `--previous <0.2.0 开发包目录>` 重放真实升级。Android 验收需要 JDK、Android SDK 和一台已启动的 adb 设备。脚本将调试示例安装到该设备，并检查游戏实际加载页面后打印的原生版本。
+消费验收使用下载的归档、标准引擎及其官方模板。安装 Playwright，Windows 另需 pywin32，供共享启动器在私有桌面运行 Godot 和桌面导出物。在仓库运行以下 PowerShell 命令，`$archive` 指向对应平台的 zip 或 tar.gz，`$chrome` 是 Chrome 路径。可追加 `--previous <已解压的旧开发包目录>` 重放升级，包括版本号相同、提交不同的两个候选包。Android 验收需要 JDK、Android SDK 和一台已启动的 adb 设备。脚本将调试示例安装到该设备，并检查游戏实际加载页面后打印的原生版本。
 
 ```powershell
 $engine = ./tools/install-godot.ps1

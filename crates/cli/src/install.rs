@@ -53,16 +53,18 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
     ),
 ];
 
-pub fn version(project: &Project) -> Result<Option<String>, String> {
+#[derive(serde::Deserialize)]
+pub struct HostVersion {
+    pub version: String,
+    revision: Option<String>,
+}
+
+pub fn version(project: &Project) -> Result<Option<HostVersion>, String> {
     let path = project.game.join("addons/yio/package.json");
     if !path.is_file() {
         return Ok(None);
     }
-    let meta: serde_json::Value = read_json(&path)?;
-    meta.get("version")
-        .and_then(|v| v.as_str())
-        .map(|v| Some(v.to_owned()))
-        .ok_or_else(|| format!("{}: missing Yio version", path.display()))
+    read_json(&path).map(Some)
 }
 
 fn desktop_library(stem: &str) -> String {
@@ -74,6 +76,10 @@ fn desktop_library(stem: &str) -> String {
 }
 
 pub fn check_version(project: &Project) -> Result<(), String> {
+    check_host(project, &Kit::locate()?)
+}
+
+fn check_host(project: &Project, kit: &Kit) -> Result<(), String> {
     let Some(installed) = version(project)? else {
         if project.game.join("addons/yio/yio.gdextension").is_file() {
             return Err(
@@ -82,9 +88,20 @@ pub fn check_version(project: &Project) -> Result<(), String> {
         }
         return Ok(());
     };
-    if installed != VERSION {
+    if installed.version != VERSION {
         return Err(format!(
-            "Yio host {installed}, CLI {VERSION}; run yio upgrade --root \"{}\"",
+            "Yio host {}, CLI {VERSION}; run yio upgrade --root \"{}\"",
+            installed.version,
+            project.game.display()
+        ));
+    }
+    if let Some(host_revision) = installed.revision
+        && let Some(release) = &kit.release
+        && let Some(cli_revision) = release["revision"].as_str()
+        && host_revision != cli_revision
+    {
+        return Err(format!(
+            "Yio {VERSION} revision mismatch: host {host_revision}, CLI {cli_revision}; run yio upgrade --root \"{}\"",
             project.game.display()
         ));
     }
@@ -205,10 +222,10 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
                 installed.display()
             ));
         }
-        if !upgrade {
-            check_version(project)?;
-        }
         let kit = Kit::locate()?;
+        if !upgrade {
+            check_host(project, &kit)?;
+        }
         let libname = desktop_library("yio_godot");
         let binary = kit.read(&libname)?;
         let had_managed = installed.join("dotnet/Yio.props").is_file();

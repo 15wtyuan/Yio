@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -12,6 +13,7 @@ import time
 from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
+from godot_capture import run_godot
 
 PROBE = """extends Node
 
@@ -67,12 +69,12 @@ def prepare(game, args):
         '<body><div><span id="title">Field notebook</span></div></body></html>', encoding="utf-8")
     owned = [game / name for name in ("ART.md", "main.tscn", "main.gd", "ui/main.html")]
     before = list(map(digest, owned))
+    addon = game / "addons/yio"
+    meta_path = addon / "package.json"
+    previous = {}
     if args.previous:
-        old = args.previous / EXE
-        previous = json.loads(run([old, "--json", "version"], game))["cli"]
-        run([old, "init"], game)
-    else:
-        previous = None
+        run([args.previous / EXE, "init"], game)
+        previous = json.loads(meta_path.read_bytes())
     kits = game / ".yio/kits"
     expected = Path(str(args.archive) + ".sha256").read_text().split()[0]
     assert digest(args.archive) == expected, f"Wrong archive SHA-256: {args.archive}"
@@ -83,24 +85,43 @@ def prepare(game, args):
     def call(*command, expected=0):
         return json.loads(run([cli, "--json", *command], game, expected))
 
+    def expect_upgrade(host, cli):
+        for command in ("check", "build"):
+            error = call(command, expected=2)["error"]
+            assert host in error and cli in error and "yio upgrade" in error, error
+        assert not (game / "yio_resources/active.json").exists()
+
     version = call("version")["cli"]
     manifest = json.loads((kit / "release.json").read_bytes())
     assert version == manifest["version"] and manifest["android"]
     if previous:
-        assert previous != version and "upgrade" in call("check", expected=2)["error"]
+        if previous["version"] != version:
+            expect_upgrade(previous["version"], version)
+        elif previous.get("revision") and previous["revision"] != manifest["revision"]:
+            expect_upgrade(previous["revision"], manifest["revision"])
+        else:
+            call("check")
         call("upgrade")
     call("init")
     call("init")
     assert (game / ".yio/使用说明.md").is_file()
-    addon = game / "addons/yio"
-    meta_path = addon / "package.json"
     meta = json.loads(meta_path.read_bytes())
     assert meta["revision"] == manifest["revision"]
+    loose_cli = game.parent / EXE
+    shutil.copy2(cli, loose_cli)
+    run([loose_cli, "check"], game)
     assert meta["version"] == version and not meta["dotnet"] and not (addon / "dotnet").exists()
     assert f'version="{version}"' in (addon / "plugin.cfg").read_text()
     meta_path.write_text(json.dumps({**meta, "version": "0.0.0"}))
-    assert "upgrade" in call("check", expected=2)["error"]
+    expect_upgrade("0.0.0", version)
     call("upgrade")
+    prior_revision = "0" * 40
+    meta_path.write_text(json.dumps({**meta, "revision": prior_revision}))
+    expect_upgrade(prior_revision, manifest["revision"])
+    meta_path.write_text(json.dumps({key: value for key, value in meta.items() if key != "revision"}))
+    call("check")
+    call("upgrade")
+    assert json.loads(meta_path.read_bytes()) == meta
     (addon / "bin" / LIB).unlink()
     missing = call("check", expected=2)["error"]
     assert LIB in missing and "upgrade" in missing
@@ -134,7 +155,8 @@ def prepare(game, args):
     names = [LIB, *(f"android/{abi}/libyio_godot.so" for abi in ABIS)]
     libraries = {name: digest(addon / "bin" / name) for name in names}
     assert all(manifest["files"][name] == value for name, value in libraries.items())
-    return dict(version=version, revision=manifest["revision"], previous=previous, chromium=chromium,
+    return dict(version=version, revision=manifest["revision"], previous=previous.get("version"),
+                previousRevision=previous.get("revision"), chromium=chromium,
                 archive=args.archive.name, sha256=digest(args.archive),
                 libraries=libraries, missingLibrary=missing, preserved=[p.name for p in owned])
 
@@ -143,8 +165,10 @@ def accept(args, game):
     report = prepare(game, args)
     marker = "YIO_PLUGIN_OK " + report["version"]
     engine = [args.godot, "--headless", "--path", game]
-    report["godot"] = run([args.godot, "--version"], game).strip()
-    assert "mono" not in report["godot"] and marker in run([*engine, "--quit-after", "240"], game)
+    game_log = run_godot([*engine, "--quit-after", "240"], game)
+    banner = re.search(r"^Godot Engine v(\S+)", game_log, re.MULTILINE)
+    assert banner and "mono" not in banner[1] and marker in game_log.splitlines(), game_log
+    report["godot"] = banner[1]
     android = args.target == "android"
     if android:
         template = "android_debug.apk"
@@ -170,8 +194,10 @@ def accept(args, game):
         java, sdk = (Path(env[name]) for name in ("JAVA_HOME", "ANDROID_HOME"))
         key = exporter["debug_keystore"](repo / "target/android-build", java, env)
         exporter["settings"](game.parent, sdk, java, key, report["godot"], env)
-    run([*engine, "--import", "--frame-delay", "1000"], game, env=env)
-    run([*engine, "--log-file", args.out / "export.log", "--export-debug", "Example", output], game, env=env)
+    run_godot([*engine, "--import", "--frame-delay", "1000"], game, env=env)
+    export_log = args.out / "export.log"
+    export_log.unlink(missing_ok=True)
+    run_godot([*engine, "--log-file", export_log, "--export-debug", "Example", output], game, env=env)
     if android:
         with ZipFile(output) as apk:
             for abi in ABIS:
@@ -198,9 +224,10 @@ def accept(args, game):
         report["deviceAbi"] = run([adb, "shell", "getprop", "ro.product.cpu.abi"], game).strip()
         report["deviceApi"] = run([adb, "shell", "getprop", "ro.build.version.sdk"], game).strip()
     else:
-        log = run([output, "--headless", "--log-file", args.out / "launch.log", "--quit-after", "240"], game.parent)
-        # Windows GUI export templates write the game log even without an attached console.
-        assert marker in log or marker in (args.out / "launch.log").read_text(encoding="utf-8")
+        launch_log = args.out / "launch.log"
+        launch_log.unlink(missing_ok=True)
+        log = run_godot([output, "--headless", "--log-file", launch_log, "--quit-after", "240"], game.parent)
+        assert marker in log.splitlines(), log
         report["pckSha256"] = digest(output.with_suffix(".pck"))
     report.update(platform=platform.platform(), product=output.name, productSha256=digest(output), launch=marker)
     (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

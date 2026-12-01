@@ -74,7 +74,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python -m pip install playwright
+          python -m pip install playwright pywin32
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $engine = ./tools/install-godot.ps1
           $templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
           $archive = (Get-ChildItem target/releases -Filter *.zip).FullName
