@@ -82,9 +82,22 @@ func _process(_delta: float) -> void:
 	var path := folder.path_join("cmd%d.json" % (serial + 1))
 	if busy or not FileAccess.file_exists(path):
 		return
+	# A Windows rename can become visible before the new file is readable.
+	var stream := FileAccess.open(path, FileAccess.READ)
+	if stream == null:
+		return
+	var command_text := stream.get_as_text()
+	stream.close()
+	if command_text.is_empty():
+		return
+	var parsed: Variant = JSON.parse_string(command_text)
+	if not parsed is Dictionary:
+		push_error("Invalid replay command in %s" % path)
+		get_tree().quit(1)
+		return
+	var cmd: Dictionary = parsed
 	busy = true
 	serial += 1
-	var cmd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	match cmd.op:
 		"load":
 			load_specimen(cmd.page)

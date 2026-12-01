@@ -47,13 +47,20 @@ class Replay:
     def reply(self, operation):
         path = self.folder / f"reply{self.serial}.json"
         deadline = time.monotonic() + 18
-        while not path.is_file():
-            if win32event.WaitForSingleObject(self.process, 30) != win32event.WAIT_TIMEOUT:
+        exited = False
+        while True:
+            try:
+                contents = path.read_text(encoding="utf-8")
+            except (FileNotFoundError, PermissionError):
+                contents = ""
+            if contents:
+                return json.loads(contents)
+            if exited:
                 code = win32process.GetExitCodeProcess(self.process)
                 raise RuntimeError(f"Game exited with code {code} before replying to {operation} ({self.serial})")
             if time.monotonic() > deadline:
                 raise TimeoutError(f"Timed out waiting for {operation} ({self.serial})")
-        return json.loads(path.read_text(encoding="utf-8"))
+            exited = win32event.WaitForSingleObject(self.process, 30) != win32event.WAIT_TIMEOUT
 
     def command(self, op="snapshot", **fields):
         self.serial += 1
