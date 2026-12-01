@@ -257,6 +257,7 @@ impl YioRuntime {
     fn node_type(&self, handle: i64) -> GString {
         match self.stage.get_node_kind(NodeId(handle as u64)) {
             Some(NodeKind::Button) => "Button",
+            Some(NodeKind::Image) => "Image",
             Some(NodeKind::NumberField) => "NumberField",
             Some(NodeKind::ListView) => "ListView",
             Some(NodeKind::ListItem) => "ListItem",
@@ -265,6 +266,49 @@ impl YioRuntime {
             None => "",
         }
         .into()
+    }
+
+    #[func]
+    fn set_image(&mut self, handle: i64, src: GString) -> bool {
+        self.stage
+            .set_src(NodeId(handle as u64), &src.to_string())
+            .is_ok()
+    }
+
+    #[func]
+    fn set_image_texture(&mut self, handle: i64, texture: i64) -> bool {
+        self.stage.scene.as_mut().is_some_and(|scene| {
+            yio_runtime::scene::dynamic::set_image_texture(
+                scene,
+                NodeId(handle as u64),
+                texture as u64,
+            )
+            .is_ok()
+        })
+    }
+
+    #[func]
+    fn image_layout_size(&self, handle: i64) -> Vector2 {
+        let Some(scene) = &self.stage.scene else {
+            return Vector2::ZERO;
+        };
+        let id = NodeId(handle as u64);
+        let Some(node) = scene.get(id) else {
+            return Vector2::ZERO;
+        };
+        // Inline images receive their box from line layout and have no standalone layout box.
+        let mut parent = node.parent;
+        while let Some(ancestor) = parent.and_then(|id| scene.get(id)) {
+            if ancestor.rich_text_block
+                && let Some(image) = scene.text_layouts[ancestor.id.index()]
+                    .as_ref()
+                    .and_then(|line| line.images.iter().find(|image| image.source == id))
+            {
+                return Vector2::new(image.w, image.h);
+            }
+            parent = ancestor.parent;
+        }
+        Vector2::new(node.layout_rect.w, node.layout_rect.h)
     }
 
     #[func]

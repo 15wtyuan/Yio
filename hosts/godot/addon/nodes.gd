@@ -28,6 +28,9 @@ class Element:
 	func has_class(css_class: String) -> bool:
 		return is_live() and _api().runtime.has_node_class(_handle, css_class)
 
+	func set_image(src: String) -> bool:
+		return is_live() and _api().runtime.set_image(_handle, src)
+
 	func set_class(css_class: String, enabled: bool) -> bool:
 		return is_live() and _api().runtime.toggle_node_class(_handle, css_class, enabled)
 

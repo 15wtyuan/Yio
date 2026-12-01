@@ -18,6 +18,10 @@ const RETIRED_HOST_FILES: &[&str] = &[
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
+        "canvas_shader.gd",
+        include_bytes!("../../../hosts/godot/addon/canvas_shader.gd"),
+    ),
+    (
         "editor_plugin.gd",
         include_bytes!("../../../hosts/godot/addon/editor_plugin.gd"),
     ),
@@ -40,6 +44,14 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
     (
         "runtime_canvas.gdshader",
         include_bytes!("../../../hosts/godot/addon/runtime_canvas.gdshader"),
+    ),
+    (
+        "runtime_groups.gd",
+        include_bytes!("../../../hosts/godot/addon/runtime_groups.gd"),
+    ),
+    (
+        "runtime_group.gdshader",
+        include_bytes!("../../../hosts/godot/addon/runtime_group.gdshader"),
     ),
     (
         "stage.tscn",

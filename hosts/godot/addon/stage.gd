@@ -8,6 +8,7 @@ signal load_failed(resource_path: String, reason: String)
 const EXTENSION := "res://addons/yio/yio.gdextension"
 const Assets := preload("res://addons/yio/assets.gd")
 const RuntimeCanvas := preload("res://addons/yio/runtime_canvas.gd")
+const CanvasShader := preload("res://addons/yio/canvas_shader.gd")
 const Nodes := preload("res://addons/yio/nodes.gd")
 const EDIT_KEYS := {KEY_UP: 273, KEY_DOWN: 274, KEY_LEFT: 276, KEY_RIGHT: 275,
 	KEY_HOME: 278, KEY_END: 279, KEY_BACKSPACE: 8, KEY_DELETE: 127, KEY_ENTER: 13,
@@ -15,6 +16,7 @@ const EDIT_KEYS := {KEY_UP: 273, KEY_DOWN: 274, KEY_LEFT: 276, KEY_RIGHT: 275,
 var _api: Nodes
 var assets := Assets.new()
 var _canvas: RuntimeCanvas
+var _shader_bindings: Dictionary[Nodes.Element, CanvasShader] = {}
 var _document: RefCounted
 var _elements: Array[Dictionary] = []
 var _boxes := PackedVector4Array()
@@ -74,6 +76,29 @@ func load_page(path: String) -> bool:
 
 func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
+
+func bind_canvas_shader(slot: Nodes.Element, shader: Shader, texture: Texture2D = null) -> CanvasShader:
+	if slot == null or not slot.is_live() or slot._api() != _api or _document.node_type(slot._handle) != "Image":
+		return null
+	if shader == null or shader.get_mode() != Shader.MODE_CANVAS_ITEM:
+		return null
+	if _shader_bindings.has(slot):
+		_shader_bindings[slot].release()
+	var binding := CanvasShader.new()
+	binding.attach(self, slot, shader, texture)
+	_shader_bindings[slot] = binding
+	binding.released.connect(_forget_shader.bind(slot), CONNECT_ONE_SHOT)
+	return binding
+
+func _forget_shader(slot: Nodes.Element) -> void:
+	_shader_bindings.erase(slot)
+
+func resource_counts() -> Dictionary:
+	var counts := _canvas.resource_counts() if _canvas else {
+		"items": 0, "groups": 0, "materials": 0, "glyph_pages": 0, "mesh_uploads": 0}
+	counts.merge({"atlas_pages": assets.resident_pages(), "atlas_loads": assets.loads,
+		"atlas_evictions": assets.evictions, "shader_bindings": _shader_bindings.size()})
+	return counts
 
 func close_page() -> void:
 	var previous := _api
@@ -136,7 +161,9 @@ func _advance(delta: float) -> void:
 	var document := _document
 	_dirty = false
 	var frame: Dictionary = document.advance(size, delta)
-	_canvas.apply(get_canvas_item(), assets, frame)
+	for binding: CanvasShader in _shader_bindings.values():
+		binding.fit_slot()
+	_canvas.apply(self, assets, frame)
 	var api := _api
 	api.retire_removed()
 	for bind: Dictionary in frame.binds:
