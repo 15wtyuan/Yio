@@ -56,9 +56,10 @@ jobs:
           [GroupOrder]
           0=Default
           PROFILE
+          mkdir -p target/system-ime
           xvfb-run -a dbus-run-session -- bash -eu -c '
             openbox > /tmp/yio-openbox.log 2>&1 &
-            fcitx5 -d
+            fcitx5 --verbose "default=4,xim=5,xim_key=5,key_trace=5" >target/system-ime/fcitx.log 2>&1 &
             for i in {1..50}; do
               if xprop -root XIM_SERVERS | grep -q "@server=fcitx"; then break; fi
               sleep 0.2

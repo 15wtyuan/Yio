@@ -4,6 +4,8 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -47,18 +49,34 @@ class Probe:
     def measure(self, field, action):
         state = self.command()
         record = dict(field=field, action=action, **state["fields"][field],
-                      displayPreedit=state["displayPreedit"])
+                      displayPreedit=state["displayPreedit"], platform=state["platform"])
         record["xInputFocus"] = output("xdotool", "getwindowfocus", "-f")
         record["gameWindow"] = self.window
+        children = output("xwininfo", "-tree", "-id", self.window)
+        record["xChildWindows"] = {}
+        for xid in re.findall(r"^\s+(0x[0-9a-f]+) ", children, re.MULTILINE):
+            attrs = output("xwininfo", "-stats", "-id", xid)
+            record["xChildWindows"][xid] = re.search(r"Map State: (\w+)", attrs)[1]
         for signal in ("value", "submitted"):
             record[signal + "Events"] = [e[2] for e in state["events"] if e[:2] == [field, signal]]
         self.records.append(record)
         return record
 
+    def native_reference(self):
+        output("xdotool", "mousemove", "--window", self.window, "40", "24", "click", "1")
+        state = self.command()
+        assert state["platform"]["referenceFocus"], state
+        output("fcitx5-remote", "-s", "pinyin")
+        output("fcitx5-remote", "-o")
+        output("xdotool", "key", "--delay", "120", "n", "i")
+        self.measure("limited", "reference LineEdit n i")
+        output("xdotool", "key", "space")
+        self.measure("limited", "reference LineEdit space")
+
     def exercise(self, field, selected, suffix):
         x, y = self.command()["fields"][field]["client"]
         output("xdotool", "mousemove", "--window", self.window, str(round(x)), str(round(y)), "click", "1")
-        assert self.command()["fields"][field]["focus"], field
+        assert self.measure(field, "click")["focus"], field
         output("fcitx5-remote", "-s", "pinyin")
         output("fcitx5-remote", "-o")
         assert output("fcitx5-remote", "-n") == "pinyin"
@@ -100,11 +118,14 @@ def run(kit, godot, evidence):
             root = Path(tmp)
             game = root / "game"
             install(kit, game)
+            (game / "probe.gd").rename(game / "input_probe.gd")
+            shutil.copy(Path(__file__).with_name("desktop_ime_probe.gd"), game / "probe.gd")
             args = [godot, "--display-driver", "x11", "--audio-driver", "Dummy", "--verbose",
                     "--path", game, "--log-file", evidence / "godot.log", "--", root]
             process = pool.submit(run_godot, args, root, timeout=65)
             probe = Probe(root, process, report["observations"])
             try:
+                probe.native_reference()
                 probe.exercise("limited", "旧", "")
                 probe.exercise("sample", "中\né", "\nB")
             finally:
