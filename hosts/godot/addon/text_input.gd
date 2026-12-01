@@ -15,14 +15,19 @@ func sync(stage: Control, document: RefCounted, layout := Transform2D.IDENTITY) 
 		_editing = next
 		if _editing >= 0 and DisplayServer.has_feature(DisplayServer.FEATURE_IME):
 			_ime_active = true
-			DisplayServer.window_set_ime_active(true, stage.get_window().get_window_id())
 	if _ime_active:
 		var caret: Rect2 = document.editor_caret(_editing)
 		var point := stage.get_screen_transform() * layout * Vector2(caret.position.x, caret.end.y)
 		var anchor := Vector2i(point.round())
 		if anchor != _anchor:
+			# X11 can return focus to the game window after a click. Reclaim its XIM child
+			# when placing the caret, as Godot's LineEdit does.
+			DisplayServer.window_set_ime_active(true, stage.get_window().get_window_id())
 			DisplayServer.window_set_ime_position(anchor, stage.get_window().get_window_id())
 			_anchor = anchor
+
+func pointer_released() -> void:
+	_anchor = null
 
 func set_preedit(stage: Control, document: RefCounted, text: String, caret: int) -> void:
 	if document == _document and _editing >= 0 and stage.has_focus() and _window_focused:

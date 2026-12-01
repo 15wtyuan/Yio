@@ -333,6 +333,8 @@ func _gui_input(event: InputEvent) -> void:
 		if event is InputEventKey:
 			_route_key(event)
 		elif _pointer.handle(_document, event):
+			if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and not event.pressed:
+				_text_input.pointer_released()
 			if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT or event is InputEventScreenTouch) and event.pressed:
 				grab_focus()
 			accept_event()
