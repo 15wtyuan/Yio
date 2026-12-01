@@ -15,6 +15,8 @@ python tests/consumer/desktop_input_reference.py $kit target/desktop-input/deskt
 
 第一条 Python 命令输出逐步的值、选区、焦点、舞台事件和窗口输入法状态。加 `--require-system-ime` 会把未观察到系统预编辑或候选提交判为失败。第二条命令在同一版博物馆的浏览器预览重放操作，与标准宿主记录逐项比较。独立验证 Rust 的命中、焦点、编辑、滚动与吸附可运行 `cargo test --locked -p yio-runtime`。
 
+Windows 完整回放通过。Chromium 158.0.8127.89 的 16 个对照点与游戏读数一致。两份记录都按操作命名，`events` 是这一步新增的游戏回调，`eventCounts` 是本页到这一步的累计次数。[Windows 记录](windows.json) · [Chromium 记录](chromium.json)
+
 ## I02
 
 选区按 UTF-8 字节记录，起点是锚点，终点是光标。单行选择 `A中` 的「中」得到 [1,4]。多行选择 `A中\néB` 的「中、换行、é」得到 [1,7]。剪贴板在 Windows 接口处将 CRLF 还原为控件使用的 LF。
