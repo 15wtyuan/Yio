@@ -342,5 +342,25 @@ class TheRecordedRun(unittest.TestCase):
         self.assertFalse([record["id"] for record in self.report["cases"] if any("environment" in item for item in record.get("findings", []))])
 
 
+class FenceParityEvidence(unittest.TestCase):
+    def test_fixes_replay_against_the_same_cases_as_the_baseline(self):
+        evidence = REPO / "docs/evidence/fence-parity"
+        baseline = json.loads((evidence / "baseline.json").read_text(encoding="utf-8"))
+        report = json.loads((evidence / "report.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(entry_points.process_exit(baseline), 1)
+        self.assertEqual(sum(bool(case.get("findings")) for case in baseline["cases"]), 10)
+        self.assertEqual({case["id"] for case in baseline["cases"] if case["kind"] == "ruling"},
+                         {case["id"] for case in report["cases"] if case.get("reviewed")})
+        self.assertEqual([case["id"] for case in baseline["cases"]], [case["id"] for case in report["cases"]])
+        self.assertEqual(len(report["cases"]), 1075)
+        for case in report["cases"]:
+            self.assertEqual(tuple(case["runs"]), tuple(entry_points.NAMES), case["id"])
+        self.assertEqual(report["requested"], ["browser", "godot"])
+        self.assertTrue(report["capture"])
+        self.assertEqual(entry_points.process_exit(report), 0)
+        self.assertEqual((evidence / "summary.md").read_bytes(), entry_points.summary(report).encode("utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
