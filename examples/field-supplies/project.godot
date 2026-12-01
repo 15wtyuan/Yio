@@ -1,0 +1,12 @@
+config_version=5
+
+[application]
+config/name="Expedition supplies"
+run/main_scene="res://camp.tscn"
+
+[display]
+window/size/viewport_width=800
+window/size/viewport_height=480
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

@@ -24,7 +24,7 @@ $game
 
 1. 场景中的 Stage 打开 `res://yio/museum/P04.json`，从活动构建目录读取 `ui/museum.pkg.bin`、字体和图集。GDExtension 将 P04 模板实例化到 Rust 舞台。[页面入口](../../hosts/godot/addon/stage.gd) · [原生舞台](../../hosts/godot/src/runtime.rs)
 2. 首帧和后续帧都由 `Stage::tick_and_render` 计算。GDExtension 传出新增或变化的网格、变换与字形图集页，插件将图片 UV 映射到图集区域，按绘制顺序提交给 Godot 的 RenderingServer。[帧转换](../../hosts/godot/src/frame.rs) · [画布提交](../../hosts/godot/addon/runtime_canvas.gd)
-3. Godot 将鼠标事件交给 Stage。Rust 根据上一帧的几何命中按钮，插件发出 `activated(id)`。游戏脚本调用 `set_class` 切换 `wide`、`tall`、`filled`，或调用 `set_text` 更新计数。下一帧使用改动后的 CSS 和文本。
+3. 游戏在页面根上按 ID 查找 `UI.ActionButton` 并连接 `clicked`。Rust 根据上一帧的几何命中按钮，插件向该实例的订阅者分发信号。游戏用面板的 `set_class` 切换宽、高和填心，用 `UI.Text.text` 更新计数。复位后在新页面上重新接线。
 
 ## 重跑浏览器与游戏对照
 

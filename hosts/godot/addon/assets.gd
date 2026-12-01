@@ -118,6 +118,10 @@ func configure_runtime(runtime: RefCounted, theme_font: Font) -> String:
 		runtime.set_image_size(key, Vector2i(original[0], original[1]))
 	return ""
 
+func prepare_subtree(runtime: RefCounted, handle: int) -> void:
+	if not _system_faces.is_empty():
+		prepare_text(runtime, runtime.read_text(handle))
+
 func prepare_text(runtime: RefCounted, text: String) -> void:
 	if _system_faces.is_empty():
 		return
