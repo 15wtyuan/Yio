@@ -1033,13 +1033,13 @@ def godot_stage(cli, game, work, variants, base, explicit, capture):
 
         clear_output(game)
         sprite = game / "ui/icons/badge.png"
-        (game / "ui/main.html").write_text('<div id="page"><img id="swatch" src="icons/badge.png" alt="badge" '
+        (game / "ui/main.html").write_text('<div id="page" style="display:flex"><img id="swatch" src="icons/badge.png" alt="badge" '
                                            'style="width:48px;height:48px"></div>', encoding="utf-8")
         for revision, color in enumerate(("338855", "7755aa")):
             if revision:
                 # The inherited relative URL resolves where the image declaration consumes it.
                 (game / "ui/main.html").write_text('<link rel="stylesheet" href="icons/panel.css">'
-                                                   '<div id="page" style="--art:url(badge.png)"><div id="swatch"></div></div>',
+                                                   '<div id="page" style="display:flex;--art:url(badge.png)"><div id="swatch"></div></div>',
                                                    encoding="utf-8")
                 (game / "ui/icons/panel.css").write_text("#swatch { width:48px; height:48px; "
                                                          "background-image:var(--art); background-size:cover }",
@@ -1050,8 +1050,11 @@ def godot_stage(cli, game, work, variants, base, explicit, capture):
             reading = launch(f"single-resource-{revision}", render=True)
             resources.append({"source": "background-image:var(--art)" if revision else "img src",
                               "expected": color, **reading})
-            if reading.get("pixels", {}).get("center") != color or reading["errors"]:
-                problems.append(f"单页资源第 {revision + 1} 次构建：精灵像素或加载日志与新资源不符")
+            if reading["elements"].get("swatch") != [0, 0, 48, 48]:
+                problems.append(f"单页资源第 {revision + 1} 次构建：预期色块矩形 [0,0,48,48]，实测 {reading['elements'].get('swatch')}")
+            expected_pixels = dict.fromkeys(("top_left", "top_right", "bottom_left", "bottom_right", "edge", "center"), color)
+            if reading.get("pixels") != expected_pixels or reading["errors"]:
+                problems.append(f"单页资源第 {revision + 1} 次构建：预期四角、上边及中心均为 {color}，实测 {reading.get('pixels')}，错误 {reading['errors']}")
     return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display",
             "captured": capture, "single_resources": resources,
             "problems": [problem for row in rows for problem in launch_problems(row)] + problems}
