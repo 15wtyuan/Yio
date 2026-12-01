@@ -124,8 +124,7 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root)
 	if not reason.is_empty():
 		return _fail(location, reason)
-	if not library.manifest.get("fonts", []).any(func(font): return font.default):
-		library.prepare_text(runtime, runtime.page_text())
+	library.prepare_subtree(runtime, runtime.page_handle())
 	assets = library
 	_canvas = RuntimeCanvas.new()
 	return true
@@ -150,8 +149,9 @@ func _advance(delta: float) -> void:
 		api.dispatch(event)
 		if api != _api or is_queued_for_deletion():
 			return
-		if event.has("button") and not event.button.is_empty() and document.node_type(event.target) != "":
-			activated.emit(event.button)
+		var button: String = event.get("button", "")
+		if not button.is_empty() and document.node_type(event.target) != "" and api.bindings_match(event):
+			activated.emit(button)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])

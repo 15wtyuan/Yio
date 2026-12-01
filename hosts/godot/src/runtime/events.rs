@@ -22,6 +22,36 @@ pub(super) fn active_rows(stage: &Stage) -> HashMap<NodeId, i32> {
         .collect()
 }
 
+fn click(scene: &Scene, hit: NodeId, hit_rows: &HashMap<NodeId, i32>) -> Option<VarDictionary> {
+    let ancestors = std::iter::successors(scene.get(hit), |node| {
+        node.parent.and_then(|p| scene.get(p))
+    });
+    let target = ancestors
+        .clone()
+        .find(|node| matches!(node.kind, NodeKind::Button | NodeKind::ListItem))?;
+    let legacy_id = if target.kind == NodeKind::Button {
+        target.id_attr.as_deref().unwrap_or("")
+    } else {
+        ""
+    };
+    let mut event =
+        vdict! { "signal" => "clicked", "target" => target.id.0 as i64, "button" => legacy_id };
+    let mut bindings = VarDictionary::new();
+    for node in ancestors {
+        if let Some(&index) = hit_rows.get(&node.id) {
+            // A scroll during this tick or an earlier game callback can recycle any enclosing row.
+            if row_index(scene, node.id) != Some(index) {
+                return None;
+            }
+            bindings.set(node.id.0 as i64, index);
+        }
+    }
+    if !bindings.is_empty() {
+        event.set("row_bindings", &bindings);
+    }
+    Some(event)
+}
+
 pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<VarDictionary> {
     let mut events = Array::new();
     let Some(scene) = &stage.scene else {
@@ -31,27 +61,8 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
         let target = event.target.0 as i64;
         match event.signal {
             Signal::Pointer(Gesture::Click, _) => {
-                let ancestors = std::iter::successors(scene.get(event.target), |node| {
-                    node.parent.and_then(|p| scene.get(p))
-                });
-                // Picking uses last frame's geometry. A scroll in this tick can rebind that slot.
-                if ancestors.clone().any(|node| {
-                    hit_rows
-                        .get(&node.id)
-                        .is_some_and(|old| Some(*old) != row_index(scene, node.id))
-                }) {
-                    continue;
-                }
-                if let Some(node) = ancestors
-                    .into_iter()
-                    .find(|node| matches!(node.kind, NodeKind::Button | NodeKind::ListItem))
-                {
-                    let legacy_id = if node.kind == NodeKind::Button {
-                        node.id_attr.as_deref().unwrap_or("")
-                    } else {
-                        ""
-                    };
-                    events.push(&vdict! { "signal" => "clicked", "target" => node.id.0 as i64, "button" => legacy_id });
+                if let Some(click) = click(scene, event.target, hit_rows) {
+                    events.push(&click);
                 }
             }
             Signal::ValueChanged(value)

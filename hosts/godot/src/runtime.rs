@@ -432,18 +432,19 @@ impl YioRuntime {
         self.stage.set_key_input(&self.keys);
         self.stage.set_text_input(&self.text);
         self.stage.set_wheel_input(&self.wheels);
-        self.keys.clear();
-        self.text.clear();
-        self.wheels.clear();
-        let hit_rows = if self
-            .pointers
-            .iter()
-            .any(|event| event.kind == PointerKind::Up)
+        let hit_rows = if !self.keys.is_empty()
+            || self
+                .pointers
+                .iter()
+                .any(|event| event.kind == PointerKind::Up)
         {
             events::active_rows(&self.stage)
         } else {
             Default::default()
         };
+        self.keys.clear();
+        self.text.clear();
+        self.wheels.clear();
         self.pointers.clear();
         self.stage.advance_time(elapsed);
         let data = self.stage.tick_and_render();

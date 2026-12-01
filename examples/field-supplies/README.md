@@ -12,6 +12,8 @@ $godot = ./tools/install-godot.ps1
 python tests/consumer/field_supplies.py $kit $godot
 ```
 
+末段回放在仅有拉丁字母的页面挂载含「静漢」的清单，核对首次布局的缺字报告。系统需有覆盖这两个字的字体。追加 `--font-capture target/field-supplies` 会用 Pillow 逐像素比较首次显示和写回相同文本后的两张裁图。Windows 使用私有桌面，Linux 在命令前加 `xvfb-run -a` 即可使用虚拟显示器。
+
 | 回放输入 | 可观察结果 |
 | --- | --- |
 | 两个营地各领取一次 | 山脊营 42 → 40，湿地营 30 → 27 |
@@ -20,6 +22,7 @@ python tests/consumer/field_supplies.py $kit $godot
 | 点击索引 13 的可见行 | 显示 `Day 5 / Lamp oil`。该槽位仅有一个点击订阅 |
 | 列表清零，再连续投递换班和旧面板的领取点击 | 已回收的槽位索引为 −1。换班后旧按钮释放一次，新面板仍显示 35 |
 | 在新面板领取、重开页面，在第一次绑定行的回调中再次重开 | 山脊营余 30。旧列表仅收到第一条绑定，湿地营仍余 27 |
+| 同帧依次点清空清单、第 0 行和行内按钮 | 槽位进入停用状态，旧点击均丢弃。恢复该行后，在按钮自身的 `clicked` 回调清空清单，也会取消尚待发送的 `activated` |
 | 关闭页面，再重开并释放 Stage | 所持旧引用的 `is_live()` 为假 |
 
 ## 从现有 SDK 接线

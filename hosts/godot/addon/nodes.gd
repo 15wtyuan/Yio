@@ -38,6 +38,7 @@ class Element:
 		var instance: Element = api.wrap_node(api.runtime.mount_template(_handle, template))
 		if instance:
 			instance._mounted = true
+			api.assets.prepare_subtree(api.runtime, instance._handle)
 		return instance
 
 	func unmount() -> bool:
@@ -140,9 +141,17 @@ func bind_row(event: Dictionary) -> void:
 	if list and list.is_live() and runtime.row_index(event.row) == event.index:
 		list.bind_item.emit(wrap_node(event.row), event.index)
 
+func bindings_match(event: Dictionary) -> bool:
+	if event.has("row_bindings"):
+		var bindings: Dictionary = event.row_bindings
+		for row: int in bindings:
+			if runtime.row_index(row) != bindings[row]:
+				return false
+	return true
+
 func dispatch(event: Dictionary) -> void:
 	var node: Element = _nodes.get(event.target)
-	if node == null or not node.is_live():
+	if node == null or not node.is_live() or not bindings_match(event):
 		return
 	match event.signal:
 		"clicked": node.emit_signal(&"clicked")

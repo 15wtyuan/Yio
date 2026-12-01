@@ -54,6 +54,57 @@ func bound(row: UI.ListItem, index: int) -> void:
 func read(panel: UI.Element, id: String) -> String:
 	return (panel.find(id) as UI.Text).text
 
+func check_manifest(stage: Control) -> void:
+	var manifest: UI.Element = stage.page_root().find("ridge").mount("dispatch")
+	var stamp := manifest.find("stamp") as UI.Text
+	var capture := OS.get_cmdline_user_args()
+	if capture.is_empty():
+		await frames()
+	else:
+		await RenderingServer.frame_post_draw
+		save_stamp(stamp, capture[0].path_join("first.png"))
+		stamp.text = stamp.text
+		await RenderingServer.frame_post_draw
+		save_stamp(stamp, capture[0].path_join("rewritten.png"))
+
+	var rows: Array[UI.ListItem] = []
+	var hits: Array[String] = []
+	var list := manifest.find("orders") as UI.ListView
+	list.bind_item.connect(func(row: UI.ListItem, _index: int): rows.append(row), CONNECT_ONE_SHOT)
+	list.set_item_count(1)
+	await frames()
+	var row := rows[0]
+	var label := row.find("label")
+	var details := row.find("details") as UI.ActionButton
+	row.clicked.connect(func(): hits.append("row %d" % row.index))
+	details.clicked.connect(func(): hits.append("details %d" % row.index))
+	stage.activated.connect(func(id: String):
+		if id == "details": hits.append("activated"))
+	click(label)
+	click(details)
+	await frames()
+	check(hits == ["row 0", "details 0", "activated"], "live row and inner button each receive their hit")
+	hits.clear()
+	var clear := manifest.find("clear") as UI.ActionButton
+	clear.clicked.connect(func(): list.set_item_count(0))
+	click(clear)
+	click(label)
+	click(details)
+	await frames()
+	check(row.is_live() and row.index == -1 and hits.is_empty(), "suppress queued row and inner-button hits after clear: %s" % [hits])
+	hits.clear()
+	list.set_item_count(1)
+	await frames()
+	details.clicked.connect(func(): list.set_item_count(0), CONNECT_ONE_SHOT)
+	click(details)
+	await frames()
+	check(hits == ["details 0"], "recheck binding between clicked and activated: %s" % [hits])
+	manifest.unmount()
+
+func save_stamp(stamp: UI.Text, path: String) -> void:
+	var image := get_viewport().get_texture().get_image().get_region(Rect2i(stamp.rect))
+	check(image.save_png(path) == OK, "capture mounted stamp")
+
 func run() -> void:
 	await frames()
 	var game = get_tree().current_scene
@@ -141,6 +192,8 @@ func run() -> void:
 	stage.close_page()
 	check(not ridge.is_live() and stage.page_root() == null, "explicit close")
 	game.reopen()
+	game.panels.ridge.unmount()
+	await check_manifest(stage)
 	var last: UI.Element = stage.page_root()
 	stage.queue_free()
 	await frames()
