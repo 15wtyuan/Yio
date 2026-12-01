@@ -694,14 +694,7 @@ cargo test -p yio_fence --test pipeline_integration    # 端到端流水线
 
 ### 8.3 消费者
 
-本文档（`fence.md`）的消费者有三处，都引用本文为源：
-
-| 消费者 | 位置 |
-|---|---|
-| 设计契约 | `docs/design/main-design.md` §3 |
-| 设计师工作区 AI 规则 | 打包器模板 `editor/references/`（yio-editor skill 的渐进披露参考表，scaffold 落各工作区会话根） |
-
-**同步规则**：改 schema 代码 → 检查两处消费者是否需同步。
+CLI 将本文件嵌入开发包。游戏工作区运行 `yio init` 或 `yio upgrade` 后，AI 可在会话根的 `.yio/fence.md` 读取围栏，宿主插件内的 `addons/yio/fence.md` 保存相同内容。这两个目录也各自收到一份 `使用说明.md`。更新围栏时同步维护本文件与 CLI 的使用说明模板，五入口验收会核对两处安装副本。
 
 ## Control CSS (the required minimum)
 

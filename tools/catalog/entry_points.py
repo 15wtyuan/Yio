@@ -667,6 +667,22 @@ def outcome(kind, run):
     return "ruling-accepted" if code == 0 else "ruling-rejected"
 
 
+def installed_doc_problems(report):
+    if "installed_docs" not in report and report.get("schema", 1) < 2:
+        return []  # #36 predates installed document hashes.
+    documents = report.get("installed_docs", {})
+    problems = []
+    for name in (Path(FENCE).name, Path(MANUAL).name):
+        hashes = documents.get(name, {})
+        if not hashes.get("source"):
+            problems.append(f"{name} 缺少源码摘要")
+            continue
+        for directory in (".yio", "addons/yio"):
+            if hashes.get(directory) != hashes["source"]:
+                problems.append(f"{directory}/{name} 的 SHA-256 与源码不一致")
+    return problems
+
+
 def process_exit(report):
     """The exit code of the whole check. 0: everything that was asked for agreed with the promise. 1: some entry did
     not, or a stage that was asked for measured a problem. 2: the check could not finish, because a stage that was
@@ -674,7 +690,7 @@ def process_exit(report):
     stages = report.get("requested", [])
     if any(report.get(stage, {}).get("status") != "measured" for stage in stages):
         return 2
-    if any(report[stage].get("problems") for stage in stages):
+    if installed_doc_problems(report) or any(report[stage].get("problems") for stage in stages):
         return 1
     return int(any(record.get("findings") for record in report["cases"]))
 
@@ -1145,6 +1161,8 @@ def summary(report):
         lines.append(f"| {FINDING_NAMES.get(kind, kind)} | `{cause}` | {len(ids)} | {entries} | {ids[0]} | `{first['declaration']}` |")
     if not groups:
         lines.append("| — | — | 0 | — | — | 没有发现偏差 |")
+    if docs := installed_doc_problems(report):
+        lines += ["", "### 安装文档核对失败", "", *(f"- {problem}" for problem in docs)]
     reviewed = [item for item in report["cases"] if item.get("reviewed")]
     lines += ["", "## #36 登记的待裁决写法" if reviewed else "## 待裁决的写法", "",
               "逐项复核后的预期列在结论栏。已定的合法和越界写法同时计入上方回归。" if reviewed else
@@ -1305,6 +1323,8 @@ def run(args, game, work):
     print(f"{deviating} of {len(report['cases'])} cases differ from the promise; legal rejected {counts['legal-rejected']}, "
           f"illegal passed {counts['illegal-passed']}, environment {counts['environment']}, crashed {counts['crashed']}; "
           f"requested stages {report['requested']}; exit {code}")
+    for problem in installed_doc_problems(report):
+        print(problem)
     for stage in report["requested"]:
         for problem in report.get(stage, {}).get("problems", []):
             print(f"{stage}: {problem}")

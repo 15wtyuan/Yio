@@ -88,7 +88,9 @@ fn inline_variable_images_bind_before_and_after_component_expansion() {
         stage.node_set_var(card, "--art", "var(--missing)").unwrap();
         stage.tick_and_render();
         let warnings = &stage.scene.as_ref().unwrap().warnings;
-        assert!(warnings.iter().any(|w| w.contains("background-image: var(--art)")));
+        assert!(warnings
+            .iter()
+            .any(|w| w.contains("background-image: var(--art)")));
         assert!(warnings.iter().all(|w| !w.contains('\0')));
     }
 }

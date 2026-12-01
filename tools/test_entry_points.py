@@ -162,6 +162,23 @@ class TheExitCodeOfTheCheck(unittest.TestCase):
         self.assertEqual(entry_points.process_exit(a_report()), 0)
         self.assertEqual(entry_points.process_exit(a_report(requested=["godot"], godot={"status": "measured", "problems": []})), 0)
 
+    def test_install_checks_every_document_and_both_destinations(self):
+        docs = {name: dict.fromkeys(("source", ".yio", "addons/yio"), name + "-digest")
+                for name in ("fence.md", "使用说明.md")}
+        self.assertEqual(entry_points.process_exit(a_report(schema=2, installed_docs=docs)), 0)
+        for name in docs:
+            for directory in (".yio", "addons/yio"):
+                with self.subTest(name=name, directory=directory):
+                    stale = {**docs, name: {**docs[name], directory: "stale"}}
+                    report = a_report(schema=2, installed_docs=stale)
+                    self.assertEqual(entry_points.process_exit(report), 1)
+                    self.assertIn(f"{directory}/{name}", entry_points.installed_doc_problems(report)[0])
+
+    def test_new_reports_require_the_installed_docs_and_old_reports_still_replay(self):
+        self.assertEqual(entry_points.process_exit(a_report(schema=1)), 0)
+        self.assertEqual(entry_points.process_exit(a_report(schema=2)), 1)
+        self.assertEqual(entry_points.process_exit(a_report(schema=2, installed_docs={})), 1)
+
     def test_only_misplaced_diagnostics_exit_1(self):
         self.assertEqual(entry_points.process_exit(a_report([every("misplaced")])), 1)
 
