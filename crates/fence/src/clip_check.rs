@@ -1,7 +1,7 @@
 mod variable_values;
 
 use self::variable_values::{uses_variable, variable_errors};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap, SourceLocation};
 use crate::ir::{IrElement, IrNodeId, IrTree};
 use crate::selector::MUTABLE_ATTRIBUTES;
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +26,7 @@ type Guard = Vec<Test>;
 struct Rule<'a> {
     alternatives: Vec<Guard>,
     declarations: &'a [Declaration],
+    locations: &'a [Option<SourceLocation>],
 }
 
 fn attr<'a>(el: &'a IrElement, name: &str) -> Option<&'a str> {
@@ -62,12 +63,7 @@ fn guard(
             .filter(|id| tree.element(**id).is_some())
             .position(|id| id.0 == idx)? as i32
             + 1;
-        let d = i - nth.b;
-        if !(if nth.a == 0 {
-            d == 0
-        } else {
-            d % nth.a == 0 && d / nth.a >= 0
-        }) {
+        if !nth.matches(i) {
             return None;
         }
     }
@@ -318,15 +314,6 @@ fn inspect(
     found
 }
 
-pub(crate) fn check(
-    tree: &IrTree,
-    rules: &[DynamicRule],
-    file: &str,
-    lines: &LineMap,
-) -> Vec<Diagnostic> {
-    check_scoped(tree, rules, &[], file, lines)
-}
-
 /// 组件展开之后，父子仍共享裁剪链，规则只匹配其所属作用域与显式导出的部件。
 pub fn check_scoped(
     tree: &IrTree,
@@ -334,6 +321,7 @@ pub fn check_scoped(
     scopes: &[(usize, DynamicRuleTable)],
     file: &str,
     lines: &LineMap,
+    variable_images: &mut Vec<(String, SourceLocation)>,
 ) -> Vec<Diagnostic> {
     let mut diagnostics = with_relevant_rules(
         tree,
@@ -347,7 +335,7 @@ pub fn check_scoped(
         rules,
         scopes,
         uses_variable,
-        |matched, domains| variable_errors(tree, matched, domains, file, lines),
+        |matched, domains| variable_errors(tree, matched, domains, file, lines, variable_images),
     ));
     diagnostics
 }
@@ -405,23 +393,35 @@ fn with_relevant_rules(
             break;
         }
     }
-    let relevant = |d: &Declaration| interested(d) || needed.contains(d.prop.as_str());
+    let select = |declarations: &[Declaration], locations: Option<&Vec<SourceLocation>>| {
+        declarations
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| interested(d) || needed.contains(d.prop.as_str()))
+            .map(|(i, d)| (d.clone(), locations.and_then(|l| l.get(i)).cloned()))
+            .unzip::<_, _, Vec<_>, Vec<_>>()
+    };
     let mut ranked: Vec<_> = sheets
-        .flat_map(|(owner, rules)| rules.iter().map(move |rule| (owner, rule)))
-        .filter_map(|(owner, r)| {
-            let decls: Vec<_> = r
-                .declarations
+        .flat_map(|(owner, rules)| {
+            rules
                 .iter()
-                .filter(|d| relevant(d))
-                .cloned()
-                .collect();
-            (!decls.is_empty()).then_some((owner, &r.selector, decls))
+                .enumerate()
+                .map(move |(index, rule)| (owner, index, rule))
+        })
+        .filter_map(|(owner, index, r)| {
+            let sheet = match owner {
+                Some(host) => tree.scoped_rule_locations.get(&host),
+                None => Some(&tree.rule_locations),
+            };
+            let (decls, locations) = select(&r.declarations, sheet.and_then(|s| s.get(index)));
+            (!decls.is_empty()).then_some((owner, &r.selector, decls, locations))
         })
         .collect();
-    ranked.sort_by_key(|(_, selector, _)| selector.specificity);
-    let local: Vec<Vec<_>> = inline
+    ranked.sort_by_key(|(_, selector, _, _)| selector.specificity);
+    let local: Vec<_> = inline
         .iter()
-        .map(|v| v.iter().filter(|d| relevant(d)).cloned().collect())
+        .enumerate()
+        .map(|(node, v)| select(v, tree.inline_locations.get(&node)))
         .collect();
     let classes = (0..tree.nodes.len())
         .filter_map(|i| tree.element(IrNodeId(i)).and_then(|el| attr(el, "class")))
@@ -436,7 +436,7 @@ fn with_relevant_rules(
         .collect();
     let mut owners = vec![None; tree.nodes.len()];
     let mut matched = Vec::new();
-    for (idx, declarations) in local.iter().enumerate() {
+    for (idx, (declarations, locations)) in local.iter().enumerate() {
         let mut list = Vec::new();
         let owner = tree.nodes[idx].parent.and_then(|p| {
             if hosts.contains(&p.0) {
@@ -451,7 +451,7 @@ fn with_relevant_rules(
             matched.push(list);
             continue;
         }
-        for (scope, selector, declarations) in &ranked {
+        for (scope, selector, declarations, locations) in &ranked {
             let (target, applicable_scope) =
                 match selector.compound.last().and_then(|p| p.part.as_deref()) {
                     Some(part) => {
@@ -480,12 +480,14 @@ fn with_relevant_rules(
             list.push(Rule {
                 alternatives,
                 declarations,
+                locations,
             });
         }
         if !declarations.is_empty() {
             list.push(Rule {
                 alternatives: vec![Vec::new()],
                 declarations,
+                locations,
             });
         }
         matched.push(list);

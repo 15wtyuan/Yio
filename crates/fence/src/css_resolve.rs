@@ -8,6 +8,9 @@ use yio_core::style::syntax::DeclarationList;
 
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
     Some(match prop {
+        "border-top-width" | "border-top-style" | "border-top-color" =>
+            "use the border-top shorthand, e.g. border-top:2px solid #fff.",
+        _ if find_css_prop(&prop.to_ascii_lowercase()).is_some() => "use the lowercase property name listed in fence.md.",
         "visibility" => "Yio has no visibility:hidden. To hide an element use `display:none` (removes layout space) or `opacity:0` (keeps space).",
         "cursor" | "outline" | "user-select" => {
             "not supported by fence — remove this declaration."
@@ -111,6 +114,20 @@ pub fn resolve_inline_styles_with_diags(
             for decl in DeclarationList::new(&style_attr.value).iter() {
                 let Some(value) = decl.value else { continue };
                 let prop = decl.name;
+                let location = || {
+                    line_map.source_location(
+                        line_map.inline_offset(style_attr, decl.offset),
+                        file.to_owned(),
+                    )
+                };
+                if let Some(message) = crate::value_check::priority_error(value) {
+                    diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::FenceBadCssValue,
+                        message,
+                        location(),
+                    ));
+                    continue;
+                }
 
                 // 自定义属性由运行时按继承关系求值，打包时保留原声明。
                 if crate::var_check::is_custom_prop(prop) {
@@ -118,7 +135,7 @@ pub fn resolve_inline_styles_with_diags(
                         diagnostics.push(Diagnostic::error(
                             DiagnosticCode::FenceBadCssValue,
                             msg,
-                            line_map.source_location(node.span.start, file.to_string()),
+                            location(),
                         ));
                     } else {
                         styles[idx]
@@ -140,7 +157,7 @@ pub fn resolve_inline_styles_with_diags(
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::FenceUnknownCssProp,
                         format!("CSS property \"{}\": {}", prop, hint),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                     continue;
                 }
@@ -150,7 +167,7 @@ pub fn resolve_inline_styles_with_diags(
                         diagnostics.push(Diagnostic::error(
                             DiagnosticCode::FenceBadCssValue,
                             msg,
-                            line_map.source_location(node.span.start, file.to_string()),
+                            location(),
                         ));
                         continue;
                     }
@@ -167,7 +184,7 @@ pub fn resolve_inline_styles_with_diags(
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::FenceBadCssValue,
                         msg,
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                     continue;
                 }
@@ -175,7 +192,7 @@ pub fn resolve_inline_styles_with_diags(
                     diagnostics.push(Diagnostic::warning(
                         DiagnosticCode::FenceDisplayInline,
                         format!("CSS property \"display\": {note}"),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                 }
 
@@ -186,7 +203,7 @@ pub fn resolve_inline_styles_with_diags(
                                 diagnostics.push(Diagnostic::error(
                                     DiagnosticCode::FenceBadCssValue,
                                     message,
-                                    line_map.source_location(node.span.start, file.to_string()),
+                                    location(),
                                 ));
                                 continue;
                             }
@@ -195,11 +212,7 @@ pub fn resolve_inline_styles_with_diags(
                             if let Some((code, message)) =
                                 crate::value_check::transition_error(value)
                             {
-                                diagnostics.push(Diagnostic::error(
-                                    code,
-                                    message,
-                                    line_map.source_location(node.span.start, file.to_string()),
-                                ));
+                                diagnostics.push(Diagnostic::error(code, message, location()));
                                 continue;
                             }
                         }
@@ -215,7 +228,7 @@ pub fn resolve_inline_styles_with_diags(
                             "value \"{}\" is not valid for CSS property \"{}\" (integer required)",
                             value, prop
                         ),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                     continue;
                 }
@@ -227,7 +240,7 @@ pub fn resolve_inline_styles_with_diags(
                             "value \"{}\" is not valid for CSS property \"{}\"",
                             value, prop
                         ),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                 } else {
                     styles[idx]

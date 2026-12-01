@@ -339,10 +339,10 @@ fn parse_nth_arg(arg: &str) -> Option<(i32, i32)> {
     let lower = t.to_ascii_lowercase();
     let n_pos = lower.find('n')?;
     let a_part = lower[..n_pos].trim();
-    let a: i32 = if a_part.is_empty() {
-        1
-    } else {
-        a_part.parse().ok()?
+    let a: i32 = match a_part {
+        "" | "+" => 1,
+        "-" => -1,
+        digits => digits.parse().ok()?,
     };
     let b_rest = lower[n_pos + 1..].trim();
     let b: i32 = if b_rest.is_empty() {
@@ -353,8 +353,17 @@ fn parse_nth_arg(arg: &str) -> Option<(i32, i32)> {
             .strip_prefix('+')
             .or_else(|| b_rest.strip_prefix('-'))
             .filter(|d| !d.trim().is_empty())?;
-        let sign = if b_rest.starts_with('-') { -1 } else { 1 };
-        sign * signed.trim().parse::<i32>().ok()?
+        let digits = signed.trim();
+        if !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let magnitude = digits.parse::<i64>().ok()?;
+        let signed = if b_rest.starts_with('-') {
+            -magnitude
+        } else {
+            magnitude
+        };
+        signed.try_into().ok()?
     };
     Some((a, b))
 }
@@ -382,8 +391,13 @@ pub fn parse_style_block_named(
     source_file: &str,
 ) -> (Vec<DynamicRule>, Vec<KeyframesRule>, Vec<Diagnostic>) {
     let mut uses = Vec::new();
-    let (rules, frames, mut diagnostics) =
-        parse_block(css, source_file, ParseMode::Pack, &mut uses);
+    let (rules, frames, mut diagnostics) = parse_block(
+        css,
+        source_file,
+        ParseMode::Pack,
+        &mut uses,
+        &mut Vec::new(),
+    );
     crate::transition_vars::check(
         uses,
         rules.iter().flat_map(|r| &r.declarations),
@@ -396,14 +410,20 @@ pub(crate) fn parse_template_sheet(
     css: &str,
     file: &str,
     uses: &mut crate::transition_vars::VariableUses,
+    rule_locations: &mut Vec<Vec<SourceLocation>>,
 ) -> (Vec<DynamicRule>, Vec<KeyframesRule>, Vec<Diagnostic>) {
-    parse_block(css, file, ParseMode::Pack, uses)
+    parse_block(css, file, ParseMode::Pack, uses, rule_locations)
 }
 
 /// 运行时注入只接受样式规则，失败时返回第一条错误诊断。
 pub fn parse_runtime_css(css: &str) -> Result<Vec<DynamicRule>, Diagnostic> {
-    let (rules, _keyframes, diags) =
-        parse_block(css, "<runtime-css>", ParseMode::Runtime, &mut Vec::new());
+    let (rules, _keyframes, diags) = parse_block(
+        css,
+        "<runtime-css>",
+        ParseMode::Runtime,
+        &mut Vec::new(),
+        &mut Vec::new(),
+    );
     if let Some(err) = diags
         .iter()
         .find(|d| d.severity == crate::diagnostic::Severity::Error)
@@ -418,6 +438,7 @@ fn parse_block(
     source_file: &str,
     mode: ParseMode,
     uses: &mut crate::transition_vars::VariableUses,
+    rule_locations: &mut Vec<Vec<SourceLocation>>,
 ) -> (Vec<DynamicRule>, Vec<KeyframesRule>, Vec<Diagnostic>) {
     let stripped = strip_comments(css);
     let line_map = LineMap::new(css);
@@ -513,11 +534,13 @@ fn parse_block(
             continue;
         }
         let loc = line_map.source_location(sel_start, source_file.to_string());
+        let mut locations = Vec::new();
         let declarations = parse_declarations(
             &body,
             &|offset| line_map.source_location(after_open + offset, source_file.to_owned()),
             &mut diagnostics,
             uses,
+            &mut locations,
         );
         if declarations.is_empty() {
             continue;
@@ -533,10 +556,13 @@ fn parse_block(
                 continue;
             }
             match parse_selector_with_reason(sel_raw) {
-                Ok(selector) => rules.push(DynamicRule {
-                    selector,
-                    declarations: declarations.clone(),
-                }),
+                Ok(selector) => {
+                    rule_locations.push(locations.clone());
+                    rules.push(DynamicRule {
+                        selector,
+                        declarations: declarations.clone(),
+                    });
+                }
                 Err(reason) => diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceBadCssValue,
                     format!("unsupported selector \"{sel_raw}\" in <style>: {reason}"),
@@ -665,6 +691,7 @@ fn parse_keyframes_rule(
             &inner_clean,
             &|offset| locate(after_open + offset),
             &mut stop_diagnostics,
+            &mut Vec::new(),
             &mut Vec::new(),
         );
         if let Some(error) = stop_diagnostics
@@ -800,6 +827,7 @@ fn parse_declarations(
     locate: &dyn Fn(usize) -> SourceLocation,
     diagnostics: &mut Vec<Diagnostic>,
     uses: &mut crate::transition_vars::VariableUses,
+    locations: &mut Vec<SourceLocation>,
 ) -> Vec<Declaration> {
     let mut decls = Vec::new();
     for decl in DeclarationList::new(body).iter() {
@@ -814,6 +842,14 @@ fn parse_declarations(
             continue;
         };
         let prop = decl.name;
+        if let Some(message) = crate::value_check::priority_error(value) {
+            diagnostics.push(Diagnostic::error(
+                DiagnosticCode::FenceBadCssValue,
+                message,
+                loc,
+            ));
+            continue;
+        }
         if prop.is_empty() || value.is_empty() {
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceBadCssValue,
@@ -830,6 +866,7 @@ fn parse_declarations(
                     loc.clone(),
                 ));
             } else {
+                locations.push(loc);
                 decls.push(Declaration {
                     prop: prop.to_string(),
                     value: value.to_string(),
@@ -859,6 +896,7 @@ fn parse_declarations(
                 if prop == "transition" {
                     uses.push((value.to_owned(), loc.clone()));
                 }
+                locations.push(loc);
                 decls.push(Declaration {
                     prop: prop.to_string(),
                     value: value.to_string(),
@@ -933,6 +971,7 @@ fn parse_declarations(
             ));
             continue;
         }
+        locations.push(loc);
         decls.push(Declaration {
             prop: prop.to_string(),
             value: value.to_string(),
@@ -1095,6 +1134,15 @@ mod tests {
     fn hover_alone_parses() {
         let s = spec(".btn:hover");
         assert!(s.compound[0].pseudo_hover);
+    }
+
+    #[test]
+    fn negative_nth_coefficient_selects_a_prefix() {
+        let expr = spec(".child:nth-child(-n+2)").compound[0]
+            .pseudo_nth_child
+            .unwrap();
+        assert!(expr.matches(1) && expr.matches(2) && !expr.matches(3));
+        assert!(parse_selector(":nth-child(n+-2)").is_none());
     }
 
     #[test]

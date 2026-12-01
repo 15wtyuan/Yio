@@ -64,6 +64,12 @@ func run() -> void:
 			return
 		result.image = [image.get_width(), image.get_height()]
 		result.pixels = _sample(image, stage.size, result.elements, _request.get("samples", {}))
+		if _request.has("second_capture"):
+			await tree.create_timer(_request.repeat_ms / 1000.0).timeout
+			await RenderingServer.frame_post_draw
+			if root.get_texture().get_image().save_png(_request.second_capture) != OK:
+				_finish({"error": "could not save " + str(_request.second_capture)}, 3)
+				return
 	_finish(result)
 
 func _sample(image: Image, stage: Vector2, elements: Dictionary, samples: Dictionary) -> Dictionary:

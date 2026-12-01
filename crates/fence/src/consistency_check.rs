@@ -1,6 +1,6 @@
 //! 检查会引起预览差异的默认样式，以及宿主能表示的裁剪范围。
 
-use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap, SourceLocation};
 use crate::ir::{IrNodeKind, IrTree};
 use yio_core::style::resolved::{BorderStyle, ResolvedStyle};
 
@@ -27,6 +27,7 @@ pub fn check_consistency(
     rules: &[yio_core::style::dynamic::DynamicRule],
     file: &str,
     line_map: &LineMap,
+    variable_images: &mut Vec<(String, SourceLocation)>,
 ) -> Vec<Diagnostic> {
     let mut diags = Vec::new();
     for (idx, node) in tree.nodes.iter().enumerate() {
@@ -46,7 +47,14 @@ pub fn check_consistency(
             ));
         }
     }
-    diags.extend(crate::clip_check::check(tree, rules, file, line_map));
+    diags.extend(crate::clip_check::check_scoped(
+        tree,
+        rules,
+        &[],
+        file,
+        line_map,
+        variable_images,
+    ));
     diags
 }
 

@@ -9,7 +9,7 @@ yio_core = { package = "yio-runtime", path = "../runtime" }
 yio-fence = { path = "../fence" }
 serde.workspace = true
 
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 taffy = "0.14"
 image = { version = "0.25", default-features = false, features = ["png"] }
 etagere = "0.3"

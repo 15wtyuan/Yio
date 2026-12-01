@@ -117,6 +117,19 @@ class WhatCountsAsADeviation(unittest.TestCase):
         fence = {"build main": "fence", "build": "fence", "preview main": "fence"}
         self.assertEqual(findings(LEGAL, paths=fence), [])
         self.assertEqual(findings(LEGAL, paths={**fence, "preview main": "legacy"}), ["path-change"])
+        self.assertEqual(findings(LEGAL, paths=dict.fromkeys(fence, "legacy")), ["path-change"])
+
+    def test_a_component_warning_must_appear_even_if_all_five_entries_drop_it(self):
+        case = dict(LEGAL, warning="w:PreviewDataFillWithoutSim:components/bad-panel.html:1:98")
+        self.assertEqual(findings(case), every("missing-warning"))
+
+    def test_every_corner_and_the_fill_must_be_sampled(self):
+        pixels = dict.fromkeys(("top_left", "top_right", "bottom_left", "bottom_right"), "182822")
+        pixels.update(edge="e5ad60", center="e5ad60")
+        self.assertEqual(entry_points.pixel_problems("rounded", pixels, True), [])
+        for key in pixels:
+            changed = {**pixels, key: "ffffff"}
+            self.assertEqual(len(entry_points.pixel_problems("rounded", changed, True)), 1)
 
     def test_the_verdict_sorts_by_promise_then_exit_code(self):
         warning = {"exit": 0, "diagnostics": ["w:FenceDisplayInline:main.html:2:12"]}

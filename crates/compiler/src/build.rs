@@ -1,10 +1,12 @@
 use crate::bridge::translate_keyframes;
 use crate::diag::{code, BuildFailure, PackDiagnostic, Severity};
 use crate::expand::{bridge_with_components, ComponentRegistry};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use yio_core::asset::{try_write_package, ComponentScopeInput, PackageInput, TemplateNode};
 use yio_core::scene::KeyframesRule;
-use yio_core::style::dynamic::DynamicRuleTable;
+use yio_core::style::dynamic::{Declaration, DynamicRuleTable};
+use yio_fence::diagnostic::SourceLocation;
 
 pub struct Component {
     pub name: String,
@@ -16,7 +18,7 @@ pub struct Component {
 pub struct PackResult {
     pub bytes: Vec<u8>,
     /// 相对工作区根目录的图片键，统一使用正斜杠。
-    pub referenced_sprites: Vec<String>,
+    pub referenced_sprites: Vec<SpriteReference>,
     pub warnings: Vec<PackDiagnostic>,
 }
 
@@ -55,7 +57,7 @@ fn pack_components_inner(
     load_css: &dyn Fn(&str) -> Option<String>,
 ) -> Result<PackResult, BuildFailure> {
     let mut built: Vec<BuiltComponent> = Vec::new();
-    let mut refs: Vec<String> = Vec::new();
+    let mut refs = Vec::new();
     // 遍历完所有组件再返回错误，这样一次构建能显示各个文件的诊断。
     let mut diagnostics: Vec<PackDiagnostic> = Vec::new();
     let mut scope_buckets = yio_fence::component_scope_check::ScopeClassBuckets::new();
@@ -82,6 +84,13 @@ fn pack_components_inner(
         );
         if has_error {
             continue;
+        }
+        let mut variable_images = std::mem::take(&mut parsed.variable_images);
+        if !variable_images.is_empty() {
+            let bindings = SpriteBindings::new(&variable_images);
+            for (node, locations) in &parsed.tree.inline_locations {
+                bindings.bind(&mut parsed.styles[*node].deferred_inline, locations);
+            }
         }
         let mut out = match bridge_with_components(&parsed, html_rel, registry) {
             Ok(out) => out,
@@ -114,6 +123,7 @@ fn pack_components_inner(
                 &out.scopes,
                 html_rel,
                 &lines,
+                &mut variable_images,
             ));
             if !errors.is_empty() {
                 diagnostics.extend(
@@ -148,11 +158,24 @@ fn pack_components_inner(
                 )),
             }
         }
+        refs.extend(variable_sprite_references(name, &variable_images));
         let mut dynamic_rules = DynamicRuleTable {
             rules: parsed.dynamic_rules,
         };
-        normalize_bg_rules(&mut dynamic_rules, html_rel, &mut refs);
-        refs.extend(out.bg_refs);
+        normalize_bg_rules(&mut dynamic_rules, html_rel);
+        if !variable_images.is_empty() {
+            let bindings = SpriteBindings::new(&variable_images);
+            bindings.bind_rules(&mut dynamic_rules, &parsed.tree.rule_locations);
+            if let Some(tree) = &out.expanded_tree {
+                for (node, locations) in &tree.inline_locations {
+                    bindings.bind(&mut out.nodes[*node].style.deferred_inline, locations);
+                }
+                for (anchor, rules) in &mut out.scopes {
+                    bindings.bind_rules(rules, &tree.scoped_rule_locations[anchor]);
+                }
+            }
+        }
+        refs.extend(out.references);
         built.push(BuiltComponent {
             name: name.clone(),
             html_rel: html_rel.clone(),
@@ -161,9 +184,11 @@ fn pack_components_inner(
             keyframes,
             scopes: out.scopes,
         });
-        for img_src in &parsed.referenced_sprites {
-            refs.push(normalize_sprite_key(html_rel, img_src));
-        }
+        refs.extend(sprite_references(
+            html_rel,
+            name,
+            &parsed.referenced_sprites,
+        ));
     }
     // 在写包前报告重名，避免把错误推迟到游戏加载时。
     let mut seen = std::collections::HashSet::new();
@@ -241,34 +266,101 @@ fn pack_components_inner(
     })
 }
 
-pub(crate) fn normalize_bg_ref(html_rel: &str, path: &str, refs: &mut Vec<String>) -> String {
-    let norm = normalize_sprite_key(html_rel, path);
-    refs.push(norm.clone());
-    norm
+#[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
+pub struct SpriteReference {
+    pub key: String,
+    pub component: String,
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
 }
 
-pub(crate) fn normalize_bg_rules(
-    table: &mut DynamicRuleTable,
+pub(crate) fn sprite_references(
     html_rel: &str,
-    refs: &mut Vec<String>,
-) {
+    component: &str,
+    sprites: &[(String, yio_fence::diagnostic::SourceLocation)],
+) -> Vec<SpriteReference> {
+    sprites
+        .iter()
+        .map(|(url, loc)| SpriteReference {
+            key: normalize_sprite_key(html_rel, url),
+            component: component.to_owned(),
+            file: loc.file.clone(),
+            line: loc.line,
+            column: loc.column,
+        })
+        .collect()
+}
+
+pub(crate) fn variable_sprite_references(
+    name: &str,
+    images: &[(String, yio_fence::diagnostic::SourceLocation)],
+) -> Vec<SpriteReference> {
+    images
+        .iter()
+        .map(|(url, loc)| SpriteReference {
+            key: normalize_sprite_key(&loc.file, url),
+            component: name.to_owned(),
+            file: loc.file.clone(),
+            line: loc.line,
+            column: loc.column,
+        })
+        .collect()
+}
+
+pub(crate) fn normalize_bg_rules(table: &mut DynamicRuleTable, html_rel: &str) {
     for r in table.rules.iter_mut() {
-        normalize_bg_declarations(&mut r.declarations, html_rel, refs);
+        normalize_bg_declarations(&mut r.declarations, html_rel);
+    }
+}
+
+struct SpriteBindings<'a> {
+    by_declaration: BTreeMap<(&'a str, usize), BTreeSet<&'a str>>,
+}
+
+impl<'a> SpriteBindings<'a> {
+    fn new(images: &'a [(String, SourceLocation)]) -> Self {
+        let mut by_declaration = BTreeMap::<_, BTreeSet<_>>::new();
+        for (url, loc) in images {
+            by_declaration
+                .entry((loc.file.as_str(), loc.offset))
+                .or_default()
+                .insert(url.as_str());
+        }
+        Self { by_declaration }
+    }
+
+    fn bind(&self, declarations: &mut [Declaration], locations: &[SourceLocation]) {
+        for (decl, loc) in declarations.iter_mut().zip(locations) {
+            if let Some(urls) = self.by_declaration.get(&(loc.file.as_str(), loc.offset)) {
+                for url in urls {
+                    decl.bind_sprite(url, &normalize_sprite_key(&loc.file, url));
+                }
+            }
+        }
+    }
+
+    fn bind_rules(&self, rules: &mut DynamicRuleTable, locations: &[Vec<SourceLocation>]) {
+        for (rule, locations) in rules.rules.iter_mut().zip(locations) {
+            self.bind(&mut rule.declarations, locations);
+        }
     }
 }
 
 pub(crate) fn normalize_bg_declarations(
     declarations: &mut [yio_core::style::dynamic::Declaration],
     html_rel: &str,
-    refs: &mut Vec<String>,
 ) {
     for d in declarations {
         if matches!(
             d.prop.as_str(),
             "background-image" | "background" | "border-image-source"
         ) {
+            if yio_core::style::vars::value_has_var(&d.value) {
+                continue;
+            }
             if let Some(path) = yio_core::style::mapping::parse_url(&d.value) {
-                let norm = normalize_bg_ref(html_rel, &path, refs);
+                let norm = normalize_sprite_key(html_rel, &path);
                 d.value = format!("url(\"{norm}\")");
             }
         }

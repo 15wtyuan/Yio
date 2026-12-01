@@ -68,16 +68,29 @@ impl Computed {
         if decl.prop.starts_with("--") {
             return;
         }
-        let value = if vars::value_has_var(&decl.value) {
-            let Some(value) = vars::substitute_value(&decl.value, variables) else {
-                self.warnings.push(format!("declaration \"{}: {}\" skipped — var() did not resolve (missing custom property or cycle without fallback)", decl.prop, decl.value));
+        let (authored, sprites) = decl.sprite_value();
+        let value = if vars::value_has_var(authored) {
+            let Some(value) = vars::substitute_value(authored, variables) else {
+                self.warnings.push(format!("declaration \"{}: {}\" skipped — var() did not resolve (missing custom property or cycle without fallback)", decl.prop, authored));
                 return;
             };
             Cow::Owned(value)
         } else {
-            Cow::Borrowed(decl.value.as_str())
+            Cow::Borrowed(authored)
         };
         if apply_decl(&mut self.style, &decl.prop, &value) {
+            if let Some(mut pairs) = sprites {
+                let image = if decl.prop == "border-image-source" {
+                    &mut self.style.border_image_source
+                } else {
+                    &mut self.style.background_image
+                };
+                if let Some(url) = image {
+                    if let Some((_, resolved)) = pairs.find(|(raw, _)| *raw == url.as_str()) {
+                        *url = resolved.to_owned();
+                    }
+                }
+            }
             self.inherited.0 |= inherited_bit(&decl.prop).unwrap_or(0);
             if let Some(index) = GLYPH_PROPERTIES.iter().position(|p| *p == decl.prop) {
                 self.glyph_declared[index] = true;
@@ -92,12 +105,12 @@ impl Computed {
         } else if decl.prop == "transition" {
             self.warnings.push(format!(
                 "transition: {} resolved to an unsupported transition: {value}",
-                decl.value
+                authored
             ));
-        } else if vars::value_has_var(&decl.value) {
+        } else if vars::value_has_var(authored) {
             self.warnings.push(format!(
                 "{}: {} resolved to an unsupported value: {value}",
-                decl.prop, decl.value
+                decl.prop, authored
             ));
         }
     }
@@ -305,6 +318,18 @@ pub fn rematch_pseudo_classes(scene: &mut Scene, viewport: (f32, f32), insets: [
 #[cfg(test)]
 mod tests {
     use crate::stage::Stage;
+
+    #[test]
+    fn unbound_v67_declaration_keeps_its_original_image_value() {
+        use crate::style::dynamic::Declaration;
+        let legacy =
+            bincode::serialize(&("background-image", "var(--art, url(icon.png))")).unwrap();
+        let decl: Declaration = bincode::deserialize(&legacy).unwrap();
+        let (authored, bindings) = decl.sprite_value();
+        assert_eq!(authored, "var(--art, url(icon.png))");
+        assert!(bindings.is_none());
+        assert_eq!(bincode::serialize(&decl).unwrap(), legacy);
+    }
 
     #[test]
     fn steady_inheritance_does_not_dirty_the_child_each_frame() {

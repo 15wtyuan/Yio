@@ -82,6 +82,12 @@ python tools/catalog/entry_points.py target/debug/yio.exe target/entry-points
 
 `--browser` 另需 Playwright，用无头 Chromium 量同一首屏在 `yio preview` 写出的文件和 `yio preview --serve` 工作台里的差别，并记下每条待裁决的声明在 Chromium 里的结果；两个入口都必须量到首屏的根节点、标题和色块，量不到就算这个阶段测出了问题。`--godot` 另需与 `.godot-version` 同版本的标准版 Godot，构建产物由真实的 Godot 进程无窗口加载；每次启动都放在独立桌面上，不出现在当前屏幕。三个首屏在两种构建之后都应当加载成功，每一步构建之后立即加载它写出的产物；另有一张对照页，在两次构建之间把色块改窄，两行各自量到的宽度必须是自己的那个。缺图的页面是负例，两种构建都应当以退出码 1 拒绝它：任何一方放行都算偏差，退出码 2 或异常退出记为执行问题，都不是拦截；两边都拒绝时不再启动 Godot。[提交前的实测记录](docs/evidence/entry-points/README.md)
 
+圆角与排版验收使用以下命令。准备 Pillow，Windows 另需 pywin32。真实窗口通过共享启动器在私有桌面运行。驱动在浏览器文件预览及两份刚构建的游戏画面中分别取色块四角、上边和中心，并比较文件预览、工作台和游戏的根节点、标题与色块矩形。另在只有单页构建的游戏里替换图集源图，核对两次加载的实际像素。
+
+```sh
+python tools/catalog/entry_points.py target/debug/yio.exe target/fence-parity --browser --godot --capture
+```
+
 改动了判定逻辑后运行 `python tools/test_entry_points.py`。它把入库的报告重放过一遍汇总，并检查判定规则，不需要启动 Godot，CI 也会运行。
 
 ## 桌面打包器

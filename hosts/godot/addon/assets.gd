@@ -18,6 +18,9 @@ func open() -> String:
 	if not active is Dictionary or active.get("version") != 1:
 		return "missing or invalid " + ACTIVE
 	var generation: String = active.get("root", "")
+	return open_generation(generation)
+
+func open_generation(generation: String) -> String:
 	if not generation.begins_with("generations/build-") or generation.contains(".."):
 		return "invalid generation in " + ACTIVE
 	var next := ACTIVE.get_base_dir().path_join(generation)

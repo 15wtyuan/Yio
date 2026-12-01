@@ -22,6 +22,12 @@ const TRANSFORM_FNS: &[&str] = &[
     "scaleY",
 ];
 
+pub(crate) fn priority_error(value: &str) -> Option<&'static str> {
+    yio_core::style::syntax::has_important(value).then_some(
+        "The fence does not support !important. Remove the priority and use selector specificity or source order."
+    )
+}
+
 /// 返回可显示给作者的值域错误，成功时返回 None。
 pub fn value_error(prop: &str, value: &str) -> Option<String> {
     if matches!(
@@ -118,7 +124,7 @@ pub fn value_error(prop: &str, value: &str) -> Option<String> {
             }
             let mut msg = format!(
                 "value \"{value}\" is not a valid color for \"{prop}\" — \
-                 use #rgb / #rrggbb / #rrggbbaa or rgb() / rgba()"
+                 use #rgb / #rgba / #rrggbb / #rrggbbaa or rgb() / rgba()"
             );
             msg.push_str(if prop == "color" {
                 "; named colors are outside the fence color subset"
@@ -239,11 +245,7 @@ fn length_form_hint(units: &[&str], allow_auto: bool) -> String {
     if allow_auto {
         s.push_str(", auto allowed");
     }
-    s.push_str(
-        "; env(safe-area-inset-top/right/bottom/left) allowed; browsers drop unitless \
-         declarations while the runtime reads bare numbers as px, so preview and runtime \
-         diverge",
-    );
+    s.push_str("; env(safe-area-inset-top/right/bottom/left) allowed");
     s
 }
 

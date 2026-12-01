@@ -47,7 +47,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `link` | 外部 CSS 引用（`rel=stylesheet`） |
 | `script` | 脚本（围栏外，打包期报错或跳过） |
 
-`<html>` 和 `<body>` 可保留 `lang`、`xmlns` 文档元数据。页面的 `id`、类名、样式和交互属性写在最外层 UI 元素上。选择器直接引用 `html`、`body` 或在文档壳上设置 UI 属性时，构建会指出对应位置。
+页面和组件模板各有一个 UI 元素根。纯文字页面可写成 `<div>文字</div>`。`<html>` 和 `<body>` 可保留 `lang`、`xmlns` 文档元数据。页面的 `id`、类名、样式和交互属性写在最外层 UI 元素上。选择器直接引用 `html`、`body` 或在文档壳上设置 UI 属性时，构建会指出对应位置。
 
 这些标签在 `tree_builder` 阶段被消费，不产生运行时对象。其中两个承载 CSS 来源语义：
 
@@ -61,6 +61,7 @@ AI 对标准 HTML/CSS 有海量训练数据先验。因此围栏只用标准 HTM
 | `<img src>` | 相对所在 HTML 文件（页面文件或组件文件；组件在 `components/` 子目录，引用外层资源要多爬层级） |
 | `<link rel="stylesheet">` 的 href | 相对所在 HTML 文件 |
 | CSS 内 `url()`（如 background-image） | 内联 `<style>` 相对所在 HTML 文件；外部 CSS 相对**该 CSS 文件**（打包期改写成等价的 HTML 相对路径后统一归一） |
+| 图片属性中的 `var()` | 对源码可求得的各个值（含可达状态与回退）校验图集。相对 URL 按使用 `var()` 的背景或九宫格声明所在文件解析，诊断也落在该声明。仅由 SDK 提供的值留到运行时解析。 |
 
 ### 2.2 运行时标签
 
@@ -268,9 +269,11 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 - `top`, `right`, `bottom`, `left`
 - **absolute 包含块 = 最近 positioned 祖先**（声明了 `relative`/`absolute` 的最近祖先，浏览器语义）；无 positioned 祖先时 = 初始包含块（视口）。已知限制：inset 全 `auto` 的 absolute 保持直接父的静态位置（浏览器 hypothetical-box 语义不做）；overflow 裁剪链仍随 DOM 祖先（含块在 overflow 祖先之上的逃逸裁剪不实现）——游戏 UI 罕见形态
 
+写属性名和单位时使用登记的拼写，例如 `border-radius:8px`、`font-size:2vmin`、`rotate(45deg)`。选择器优先级和源码顺序决定层叠，声明优先级 `!important` 越界。
+
 **盒模型**
 
-`box-sizing` 支持 `content-box`（默认）和 `border-box`。前者把内边距和边框加到声明宽高上，后者将它们计入声明宽高。舞台根的外框始终等于视口。
+`box-sizing` 支持 `content-box`（默认）和 `border-box`。前者把内边距和边框加到声明宽高上，后者将它们计入声明宽高。舞台根的外框等于视口。标准 Godot 加载页面时，和两种浏览器预览一样，页面的 `div` 根默认取 `width:100%; height:100%; box-sizing:border-box`。作者可以在样式表或行内覆盖这些值。嵌套组件保留自己的尺寸。
 
 `padding-top/right/bottom/left`（px/视口单位/env()）, `margin-top/right/bottom/left`
 
@@ -282,9 +285,11 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 九宫格用 `border-image-source` 指定皮肤位图，用 `border-width` 设置布局中的显示边宽。`border-image-slice` 接受一至四个非负数或百分比，按上、右、下、左展开。无单位数表示源像素，百分比相对源图在该轴的尺寸。加 `fill` 会绘制中心，省略则露出底图。独立背景和子控件可以保留。完整写法和两种尺寸的操作见 [P04 标本](../../examples/museum/ui/museum/P04.html) 与 [CSS 边框图规范](https://www.w3.org/TR/css-backgrounds-3/#border-image-slice)。
 
-各边可以分别声明宽度、线型与颜色。边框覆盖在纯色、渐变或位图背景上。
+单边用 `border-top`、`border-right`、`border-bottom` 或 `border-left` 同时设宽度、线型和可选颜色，例如 `border-top:2px dashed #80b6a0`。逐边的 `border-top-width`、`border-top-style`、`border-top-color` 等长写在白名单外。`border-width` 接受一至四个值，`border-style` 和 `border-color` 各接受一个值。边框覆盖在纯色、渐变或位图背景上。
 
 **背景**
+
+`background` 简写每次接受一种填充：单个颜色、`transparent`、`none`、`url(...)` 或一个下述渐变。组合填充写成独立声明，例如 `background-color:#fff; background-image:url(icons/badge.png); background-size:cover; background-repeat:no-repeat`。围栏未提供 `background-position`。
 
 `background-color`, `background-image`, `background-size`（`auto` 原图尺寸、`cover` 等比铺满、`contain` 等比完整显示、`100%` 等比按宽、`100% 100%` 双轴拉伸）, `background-repeat`（`repeat` / `no-repeat` / `repeat-x` / `repeat-y`，默认 `repeat`）, `background-clip`, `-webkit-background-clip`（`border-box` / `text`）。裁到文字可以使用纯色或渐变。位图背景与文字裁切须放在不同元素。
 
@@ -298,6 +303,8 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 - 渲染：program=6/7 per-fragment shader（premultiplied alpha 插值；`background-color` 垫底合成）；`background-clip:text` 文本渐变共享同一套采样数学。
 
 **视觉**
+
+省略阴影颜色时，浏览器预览取当前文字色。共享运行时把盒阴影解析为 30% 不透明黑色，把文字阴影解析为不透明黑色。要固定盒阴影颜色可写 `box-shadow:2px 3px #80b6a0`。在标准 Godot 的本次对照中，`text-shadow:0 0 2px` 未画出可见阴影；绘制结果由 [#39](https://github.com/15wtyuan/Yio/issues/39) 跟进。
 
 `opacity`, `box-shadow`, `pointer-events`, `transform`, `transform-origin`, `filter`, `clip-path`
 
@@ -313,7 +320,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `color`（继承）, `font-size`（继承；px/视口单位——响应式字号 `font-size:2vmin`，`%`/`em`/`rem` 拒）, `font-family`（继承）, `font-weight`（继承）, `text-align`（继承）, `line-height`（继承）, `letter-spacing`（继承）, `white-space`（继承）, `text-shadow`（继承）, `-webkit-text-stroke`（继承）, `font-effect`（继承，Yio 私有扩展）
 
-`line-height` 默认为 `normal`，按字体度量确定行高。可写非负倍数或 px 长度。显式写 `0` 或 `0px` 时，相邻纯文字行的基线重合。
+`line-height` 默认为 `normal`，按字体度量确定行高。可写非负倍数或 px 长度。显式写 `0` 或 `0px` 时，相邻纯文字行的基线重合。初始首屏在页面根声明 `line-height:1`，使 32px 标题占 32px 高。没有登记默认字体时，预览使用 `sans-serif`，标准 Godot 使用宿主默认字体。跨平台需要固定字体度量时，使用 `yio font set` 登记同一字体为默认字体。
 
 文字描边写作 `-webkit-text-stroke: 2px #20342f`。宽度使用非负 px，零可省略单位。写 `0 transparent` 会清除描边，同时保留字形的阴影和其他效果。
 
@@ -340,11 +347,13 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 `animation`——名称、时长、缓动、重复次数、填充、方向和播放状态可换序。第一个时间是非负持续时长，第二个时间是延迟，可以为负。对齐 public-api.md「动画定义全在 CSS」终态契约：fence 校验拼写错误并解析存值（逗号多声明 → 多个 `AnimationSpec` bake 进 `base_style.animation`，委托 core `parse_animation` 共用同一解析器防双源语义漂移）。8 个长划子属性（`animation-name`/`animation-duration`/`animation-timing-function`/`animation-delay`/`animation-iteration-count`/`animation-direction`/`animation-fill-mode`/`animation-play-state`）已加入——**单值**子集（逗号列表不收，多动画用简写）：写入既有简写 spec 的对应字段，无简写时创建惰性 spec（`animation-name` 到位才启播，CSS「无 name 不播」）；`animation-name: none` 清空；长划在简写后出现则改字段、简写在长划后出现则整体替换；runtime 驱动（@keyframes 表查询 + KeyframePlayer 时间轴）**M2 已交付**（见 main-design §13）。`transition`——显式属性的简写，时间、属性与缓动可以换序，两个时间依次为持续时长和延迟，逗号多 spec 解析存值（bake 进 `base_style.transition`，core transition 引擎消费）；ease 关键字按 §5.2 对齐表映射。**transition 可动通道全集（#10 起）**：`background-color` / `color` / `opacity` / `transform` / `width` / `height` / `flex-grow` / `box-shadow` / `filter`。layout 通道（width/height）端点要求**同域显式值**——`px↔px` / `%↔%` / `vw↔vw`（vw/vh/vmin/vmax 同族各自动）；`auto` 与异域混合（如 `px↔%`）不可动画：`@keyframes` 停靠点端点 parse 期硬拒，元素静态可见端点（inline + 结构匹配 class 规则含伪类变体）打包期扫描硬拒（`FenceLayoutTransitionEndpoint` error），运行时 `add_class` 组合出的动态端点由 core 兜底——不建 tween 直接跳到新值 + `EVT_TRANSITION_SNAP` 警告事件。box-shadow 过渡按 css-backgrounds-3 语义：列表长度不匹配时短列表补「透明色零长空阴影」逐对平滑插值（新增层透明淡入），配对 inset 标志不匹配 → 整表离散跳变（同浏览器）。
 
+找不到同名 `@keyframes` 时，`animation:missing 500ms linear` 可通过检查，游戏和预览都不播放该动画。
+
 `@keyframes <name> { <stop> { decls } ... }` at-rule——`<style>` 内定义命名关键帧。stop 选择器子集：`from` / `to` / `<N>%`（0..=100 整数）；逗号多 stop（`0%,100%{...}`）按 CSS 语义展开为多条 stop（共享同声明块）。stop 声明块内可写 `animation-timing-function`（**per-stop timing**，CSS 标准语义：作用于本 stop 到下一 stop 的区段；未写回落 spec 级 timing）。transform 的 translate 分量收**百分比形**（`translateX(-50%)` / `translate(50%, 10px)`——相对自身布局尺寸，在本帧布局后换算；scale/rotate 无百分比概念照旧数值）。**停靠点可动属性全集（#10 起）**：`opacity` / `transform` / `background-color` / `color` / `width` / `height` / `flex-grow` / `box-shadow`——width/height 值须显式长度域（px/%/vw/vh/vmin/vmax，auto 拒）且同一 rule 内同域（`FenceLayoutTransitionEndpoint` error），box-shadow 收多层列表（插值语义同 transition 侧）。关键帧中声明其他属性会阻断构建。例如整组逐渐变灰用 `transition: filter 300ms linear`。关键帧停点内暂不接收 `var()`，诊断指出出错的属性和位置。相同百分比的声明按属性合并，缺少的视觉端点取节点基础样式。back、elastic、bounce 的预览使用共享运行时曲线转换成浏览器 `linear()` 采样。其他 at-rule（`@media` / `@font-face` 等）不在围栏子集，整块丢弃 + 诊断。
 
 `/* @yio-hook <name> */` 注释锦点——写在 keyframes 的 stop 声明块内或块间（如 `from{...}/* @yio-hook start */ to{...}` 或 `from{/* @yio-hook start */ ...} to{...}`），挂在该 stop 上。合法锦点注释保留为内部 marker 供 stop 解析，普通注释照常移除；纯文本 `@yio-hook`（非注释上下文）不识别。运行时 player 跨越该 stop 百分比时 emit `AnimationHookEvent`，C# 经 `Animation.OnHook(name)` 或 `On<AnimationHookEvent>` 路由（见 public-api §9.4）。
 
-**:nth-child(An+B|odd|even|N) 选择器**——参数化伪类，`<style>` 规则选择器接受。括号内 An+B 语法（`2n+1`/`2n`/`odd`/`even`/`<N>`）解析为 `NthChildExpr{a,b}`，命中条件 = 子序号 i 满足 `i = a*k + b`（1-based）。常配合 `animation` 简写实现错峰入场（delay 作简写第 2 个 time token，如 `.nav-card:nth-child(N){animation:fadeIn .4s .05s both}`——错峰单值也可用 `animation-delay` 长划单独声明）。语法越界（无括号/缺 `)`/坏参数）→ 选择器不匹配；组合子 `>` `+` `~` 仍越界（注意 `+`/`-` 在 `:nth-child(...)` 括号内是 An+B 合法语法，不判为组合子）。
+**:nth-child(An+B|odd|even|N) 选择器**——参数化伪类，`<style>` 规则选择器接受。括号内 An+B 语法（`2n+1`/`2n`/`odd`/`even`/`<N>`）解析为 `NthChildExpr{a,b}`，命中条件 = 子序号 i 满足 `i = a*k + b`（1-based）。常配合 `animation` 简写实现错峰入场（delay 作简写第 2 个 time token，如 `.nav-card:nth-child(N){animation:fadeIn .4s .05s both}`——错峰单值也可用 `animation-delay` 长划单独声明）。`-n+2` 命中前两个元素子项。缺括号或参数无效时报告 `FenceBadCssValue` 并阻止构建。支持后代和子组合子 `>`。兄弟组合子 `+`、`~` 越界。
 
 > **⚠️ 虚拟化列表禁止 `:nth-child`**：虚拟化 `<ul>`（`role=list`）的 parked slot 留挂 ul 子树（`display:none`），按 CSS 仍计入 child count。`:nth-child` 的序数包含 parked slot → item 序号不可控。用 item-index / `data-*` 属性 + 属性选择器替代（如 `[data-index="0"]`）。
 
@@ -400,7 +409,7 @@ CSS 在围栏中以三个正交维度建模。每个 CSS 属性声明的结局�
 
 关键字值校验在 `css_resolve` 阶段进行。非关键字值由 `apply_decl` 的值解析逻辑处理，解析失败也产生 `FenceBadCssValue` diagnostic。
 
-**长度形态门（单位强制）**：长度族声明（`Length`/`LengthPercent`/`LengthPercentAuto`/`BorderRadius` 属性 + `padding`/`margin` Box 简写）打包期逐 token 校验单位——**非零长度必须带单位，仅 `0` 可裸写**（`FenceBadCssValue`）。理由：core 的 `parse_four`/`parse_lp` 对裸数字一律当 px（运行时生效），浏览器则整条丢弃——`padding: 14px 6 16px 6` 这类声明预览与运行时静默分叉（#95 skill-slot 实证）。单位集按域开放（与 core 通道一致，见上表 Viewport/Env 行）：px-only 族（padding/gap/font-size/letter-spacing）收 `px`/视口单位；尺寸族/inset/margin 收 `px`/`%`/视口单位/`auto`；border-radius 收 `px`/`%`/视口单位。`env(safe-area-inset-*)` 四值作为长度 token 域无关全收（见上表 Env 行）。longhand 只收单值（多 token 浏览器无效、core 只取首值）。**注意**：`em` 全域不在围栏（core `parse_px` 不收）——浏览器生效、运行时丢弃的反向分歧同样拦（showcase 曾用 `letter-spacing:-0.02em` 实证，已换算 px）。
+**长度形态门（单位强制）**：长度族声明（`Length`/`LengthPercent`/`LengthPercentAuto`/`BorderRadius` 属性 + `padding`/`margin` Box 简写）打包期逐 token 校验单位——**非零长度必须带单位，仅 `0` 可裸写**（`FenceBadCssValue`）。例如标准模式的浏览器会丢弃 `padding:14px 6 16px 6`。请写 `padding:14px 6px 16px 6px`。单位集按域开放（与 core 通道一致，见上表 Viewport/Env 行）：px-only 族（padding/gap/font-size/letter-spacing）收 `px`/视口单位；尺寸族/inset/margin 收 `px`/`%`/视口单位/`auto`；border-radius 收 `px`/`%`/视口单位。`env(safe-area-inset-*)` 四值作为长度 token 域无关全收（见上表 Env 行）。`gap` 与各长度长写只收单值。行列间距不同可写 `row-gap:4px; column-gap:8px`。**注意**：`em` 全域不在围栏（core `parse_px` 不收）——浏览器生效、运行时丢弃的反向分歧同样拦（showcase 曾用 `letter-spacing:-0.02em` 实证，已换算 px）。
 
 **缓动函数全集**（真相源 = core 的 `parse_ease`/`css_ease_keyword`，fence/core 共用同一解析器防漂移）。
 
@@ -432,9 +441,7 @@ CSS 自定义属性 `--x` 与 `var()` 引用按 web 语义收窄进围栏。**�
 
 - **声明**：`--` 前缀 + 名字（字母/数字/`-`/`_`），值近乎自由（CSS 规范行为：custom
   prop 值不做关键字校验），仅做 `var()` 形状校验（括号配平、引用名合法 `--` 前缀）。
-- **消费**：`var(--x)` / `var(--x, fallback)` 可出现在**任意属性的值位**——含 var()
-  的值打包期跳过字面值校验（终值运行时才定），仅做形状校验；fallback 可嵌 var()
-  （递归解析）。继承沿祖先链、跨组件边界（main-design「`--*` 跨边界传递」）。
+- **消费**：普通声明接受 `var(--x)` / `var(--x, fallback)`，回退值可再引用变量。打包时检查语法，并在选择器可命中的节点上验证从页面、组件或回退值解析出的具体值。比如 `color:var(--x, red)` 在 `--x` 缺失时指到 `color` 声明并报告非法颜色。只有运行时才提供的变量留给运行时解析。变量沿祖先链继承，可以跨越组件边界。关键帧停止点的限制见 §5.1。
 - **解析语义**（core `style::vars`，CSS computed-value 收窄）：同节点先按级联选出每
   名胜出声明、再对胜出集递归解析引用（声明顺序不影响引用可见性）；声明点解析
   （`--a: var(--b)` 在声明 `--a` 的节点环境里解析，结果随继承传播）。优先级：规则
@@ -649,10 +656,12 @@ TabList 从首帧起隐藏未选中的面板。选中面板按作者指定的布
 
 - **颜色**：命名色（`red`/`blue`/...）在所有颜色属性上无效；`transparent` 仅 `color`
   接受（core 拦截），其余颜色属性显式清色用 `rgba(0,0,0,0)` / `#00000000`。合法格式：
-  `#rgb` / `#rrggbb` / `#rrggbbaa` / `rgb()` / `rgba()`。
+  `#rgb` / `#rgba` / `#rrggbb` / `#rrggbbaa` / `rgb()` / `rgba()`。
 - **overflow** 支持 `visible`、`hidden`、`scroll`、`auto`。`overflow: hidden auto` 横向裁剪、纵向按需滚动。`overflow-x` 和 `overflow-y` 各接受一个值。未知关键字、空值及多余的值均会阻止构建。
-- **filter** 支持 `grayscale`、`brightness`、`contrast`、`saturate`、`hue-rotate`、`invert` 和 `sepia`。函数按书写顺序作用于整组像素，每一步限制在可显示的颜色范围。`transition: filter 240ms linear` 按对应函数的参数插值，`none` 或较短的一端用对应函数的初始插值补足。两端函数种类顺序不匹配时按 CSS 直接切换。未知函数和无效参数都会拦包。
-- **opacity** 接受数字或百分数。`opacity:50%` 与 `.5` 都先合成元素及其所有子层，再应用透明度，嵌套透明组逐组处理。
+- **filter** 支持 `grayscale`、`brightness`、`contrast`、`saturate`、`hue-rotate`、`invert` 和 `sepia`。`brightness()` 等非角度函数的空参数为 1，`hue-rotate()` 的空参数为 0 度。函数按书写顺序作用于整组像素，每一步限制在可显示的颜色范围。`transition: filter 240ms linear` 按对应函数的参数插值，`none` 或较短的一端用对应函数的初始插值补足。两端函数种类顺序不匹配时按 CSS 直接切换。未知函数和无效参数都会拦包。
+
+  标准 Godot 原生宿主的整组滤镜绘制由 #39 跟进。`grayscale(1) brightness()` 的写法合法，浏览器将实色块变灰，当前标准宿主的实测帧保留了原色。
+- **opacity** 接受有限数字或百分数，限幅到 0 至 1。`50` 和 `1.5` 都得到 1，`-0.5` 得到 0。`opacity:50%` 与 `.5` 都先合成元素及其所有子层，再应用透明度，嵌套透明组逐组处理。
 - **transform** 支持 `translate`、`translateX`、`translateY`、`rotate`、`scale`、`scaleX` 和 `scaleY`。平移接受 px、百分比和零。横向百分比按元素本帧边框盒的宽度换算，纵向按高度换算，适用于静态声明、状态、过渡和关键帧。复合函数保留 CSS 书写顺序。未知函数、非法单位和错误的参数个数会阻止构建。
 - `<style>` 规则的 Keyword 值域（此前不校验）与行内路径同门。
 

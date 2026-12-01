@@ -97,21 +97,31 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 	# Keep the displayed page and its textures together if the new generation fails to open.
 	var library := Assets.new()
 	var bundled: bool = descriptor.get("format") == 3
-	if bundled or FileAccess.file_exists(Assets.ACTIVE):
-		var error := library.open()
-		if not error.is_empty():
-			return _fail(path, error)
+	var resource_error := ""
+	if not bundled and descriptor.has("resource_generation"):
+		var generation = descriptor.resource_generation
+		if not generation is String or generation != generation.get_file():
+			return _fail(path, "invalid resource generation")
+		resource_error = library.open_generation("generations/" + generation)
+	elif bundled or FileAccess.file_exists(Assets.ACTIVE):
+		resource_error = library.open()
+	if not resource_error.is_empty():
+		return _fail(path, resource_error)
 	var package = descriptor.get("package", "main")
 	var template = descriptor.get("template")
 	if not package is String or not template is String or template.is_empty():
 		return _fail(path, "invalid package or template in page descriptor")
 	var location: String
 	var viewport_root := descriptor.has("elements")
+	var page_defaults: bool = descriptor.get("layout") == "viewport"
 	if bundled:
 		if not template in library.manifest.get("pages", {}).get(package, []):
 			return _fail(path, "template missing from active generation")
 		location = library.root.path_join("ui").path_join(package + ".pkg.bin")
-		viewport_root = library.fits_viewport(package, template)
+		page_defaults = library.manifest.get("page_layout") == "viewport"
+		viewport_root = not page_defaults and library.fits_viewport(package, template)
+	elif descriptor.has("resource_generation"):
+		location = library.root.path_join("page.pkg.bin")
 	else:
 		if not descriptor.binary is String or descriptor.binary != descriptor.binary.get_file():
 			return _fail(path, "expected a sibling .pkg.bin in page descriptor")
@@ -121,7 +131,7 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 		return _fail(location, error_string(FileAccess.get_open_error()))
 	var reason := library.configure_runtime(runtime, get_theme_default_font())
 	if reason.is_empty():
-		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root)
+		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root, page_defaults)
 	if not reason.is_empty():
 		return _fail(location, reason)
 	library.prepare_subtree(runtime, runtime.page_handle())
