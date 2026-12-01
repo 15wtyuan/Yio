@@ -74,7 +74,9 @@ func save_reply(data: Dictionary) -> void:
 	var stream := FileAccess.open(target + ".tmp", FileAccess.WRITE)
 	stream.store_string(JSON.stringify(data))
 	stream.close()
-	DirAccess.rename_absolute(target + ".tmp", target)
+	var error := DirAccess.rename_absolute(target + ".tmp", target)
+	if error != OK:
+		push_error("Writing %s: %s" % [target, error_string(error)])
 
 func _process(_delta: float) -> void:
 	var path := folder.path_join("cmd%d.json" % (serial + 1))

@@ -31,7 +31,7 @@ class Replay:
         self.serial = 0
         self.recorded_events = 0
         self.state = {}
-        self.hwnd = self.reply()["hwnd"]
+        self.hwnd = self.reply("startup")["hwnd"]
         assert self.hwnd in desktop.EnumDesktopWindows() and win32gui.IsWindowVisible(self.hwnd)
         self.thread, owner = win32process.GetWindowThreadProcessId(self.hwnd)
         assert owner == pid
@@ -44,12 +44,15 @@ class Replay:
         finally:
             win32process.AttachThreadInput(caller, self.thread, False)
 
-    def reply(self):
+    def reply(self, operation):
         path = self.folder / f"reply{self.serial}.json"
         deadline = time.monotonic() + 18
         while not path.is_file():
-            if time.monotonic() > deadline or win32event.WaitForSingleObject(self.process, 30) != win32event.WAIT_TIMEOUT:
-                raise RuntimeError(f"Game failed to acknowledge command {self.serial}")
+            if win32event.WaitForSingleObject(self.process, 30) != win32event.WAIT_TIMEOUT:
+                code = win32process.GetExitCodeProcess(self.process)
+                raise RuntimeError(f"Game exited with code {code} before replying to {operation} ({self.serial})")
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"Timed out waiting for {operation} ({self.serial})")
         return json.loads(path.read_text(encoding="utf-8"))
 
     def command(self, op="snapshot", **fields):
@@ -58,7 +61,7 @@ class Replay:
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(dict(op=op, **fields)), encoding="utf-8")
         tmp.replace(path)
-        self.state = self.reply()
+        self.state = self.reply(op)
         if op == "load":
             self.recorded_events = 0
         return self.state
@@ -355,12 +358,17 @@ def main():
                 replay.modal()
             replay.command("quit")
 
+        game_log = args.output / "godot.log"
         try:
             log = run_godot([args.godot, "--path", game, "--audio-driver", "Dummy",
-                             "--log-file", args.output / "godot.log", "--", root], root, interact=interact)
+                             "--log-file", game_log, "--", root], root, interact=interact)
             assert "ERROR:" not in log, log
             if args.require_system_ime:
                 assert all(report[f + "-system-ime"]["status"] == "passed" for f in ("limited", "sample"))
+        except (RuntimeError, TimeoutError) as error:
+            if game_log.is_file():
+                error.add_note(game_log.read_text(encoding="utf-8", errors="replace"))
+            raise
         finally:
             (args.output / "desktop-input.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print("Passed desktop input replay.", args.output / "desktop-input.json")
