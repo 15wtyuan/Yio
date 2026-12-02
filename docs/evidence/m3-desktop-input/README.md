@@ -31,7 +31,11 @@ Windows 完整回放通过。Chromium 158.0.8127.89 的 19 个对照点与游戏
 
 Windows 注入回放通过与 `NOTIFICATION_OS_IME_UPDATE` 共用的入口设置预编辑。候选确认键和普通 Enter 分开投递。系统拼音回放只发送 N、I，再检查 `DisplayServer.ime_get_text()` 与控件中的预编辑，二者都非空才继续检查 Escape 和空格选词。私有桌面实测收到 ASCII，系统候选仍待 Windows 桌面验证。Chromium 的 `Input.imeSetComposition` 和 `Input.insertText` 同样属于注入操作。
 
-Linux 的独立 X11 图形会话使用 Fcitx 5.1.19 拼音。XTEST 向当前窗口发送 n、i，两种框都从 DisplayServer 和 Rust 读到 `ni`。Escape 清除预编辑并保留选区。重新拼写并按空格后，单行由 `A旧` 变为 `A你`，多行由 `A中\né\nB` 变为 `A你\nB`。这两次选词的光标都落在字节 4，焦点仍在原输入框，各增加一次 `value_changed`，均未触发 `submitted`。完整复跑的依赖、Xvfb 会话和命令见工作流。[系统拼音读数](system-ime.json) · [实际运行](https://github.com/15wtyuan/Yio/actions/runs/46609222969) · [Linux 复跑命令](../../../.github/workflows/desktop-ime.yml)
+Linux X11 的日常验收使用 Fcitx 5.1.19 的候选浮窗。在独立 Xvfb 会话中，XTEST 在单行框拼写 `ni`，在多行框拼写 `hao`。每次读到可见的 Fcitx 候选窗时，游戏的值、选区与回调保持原样。Escape 收起浮窗并保留选区。重新拼写并按一次空格后，单行由 `A旧` 变为 `A你`，多行由 `A中\né\nB` 变为 `A好\nB`。两次选词的光标都落在字节 4，焦点仍在原输入框，各增加一次 `value_changed`，均未触发 `submitted`。八个独立浮窗会话都通过了这些断言。[浮窗运行](https://github.com/15wtyuan/Yio/actions/runs/46935382977) · [Linux 复跑命令](../../../.github/workflows/desktop-ime.yml)
+
+**X11 内联预编辑的已知限制。** Godot 4.7.2 的 X11 后端会在预编辑进行中丢弃按键。若 Fcitx 先交付候选文字、稍后才通知预编辑结束，候选文字就可能在到达游戏窗口前丢失。一次正常运行中，Fcitx 在两个输入框各提交一次「你」，Godot 窗口只收到第一个。第二个输入框在五秒后仍保留原值与原选区。给两条真实 XIM 消息间留出 80 毫秒后，同一问题在三个独立会话均出现，Godot 自带的 LineEdit 也丢了六次选词。[失败读数](x11-inline-loss.json) · [Godot 按键处理](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/linuxbsd/x11/display_server_x11.cpp#L3935-L3950) · [原生控件对照](https://github.com/15wtyuan/Yio/actions/runs/46935080613)
+
+遇到此问题时，在 Fcitx 设置中关闭「在应用程序中显示预编辑文本」。默认快捷键 `Ctrl+Alt+P` 可为当前输入上下文切换此设置。CI 只在自身的临时配置目录设置 `[Behavior] PreeditEnabledByDefault=False`。要诊断内联预编辑，手动运行 **Desktop system IME** 并将 `x11_preedit` 设为 `inline`。该模式保留对游戏内 `ni`、取消、候选值、光标以及事件次数的断言，丢字会使作业失败。[Fcitx 快捷键与设置](https://github.com/fcitx/fcitx5/blob/5.1.19/src/lib/fcitx/globalconfig.cpp#L159-L193) · [内联通过时的原始读数](system-ime.json)
 
 输入框取得焦点时激活系统输入法，移动光标时更新候选位置。X11 还需在位置改变时恢复 XIM 子窗口的原生焦点。只更新位置的回放里，单行框在预编辑出现前就将选区替换成了 ASCII `n`。Godot 的 X11 后端分别执行焦点和位置操作，内置 LineEdit 在放置候选时也会恢复焦点。[失败运行](https://github.com/15wtyuan/Yio/actions/runs/46830266021/job/143285293884) · [Godot X11 实现](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/linuxbsd/x11/display_server_x11.cpp#L3268-L3327) · [Godot LineEdit](https://github.com/godotengine/godot/blob/4.7.2-stable/scene/gui/line_edit.cpp#L124-L134)
 

@@ -1,0 +1,27 @@
+{
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "template": "android_debug.apk",
+  "templateSha256": "59e0073f0fa59f552684a861d8f4266b0b34b488a140d6657eac7dd70d1a0a0d",
+  "abi": "x86_64",
+  "librarySha256": "2837d3fb08a2e3f2d75c287e8ccebd6ffa2e4d6c57427a0729f3f8d32bda5518",
+  "apkSha256": "9b1bf8644429e7c9a1d7627bb2433b4ddf85f984da5ac87af9bff2ca31832327",
+  "addon": {
+    "dotnet": false,
+    "godot": "4.7.2",
+    "name": "yio-godot",
+    "page_format": 2,
+    "version": "0.2.1"
+  },
+  "fixtureRevision": "f06cc4614dd9d27328f56999b75cf1a6ebcb3b73",
+  "command": [
+    "export",
+    "$kit",
+    "$engine",
+    "target/ime-templates/4.7.2.stable",
+    "target/ime-f06cc46",
+    "--abi",
+    "x86_64",
+    "--library",
+    "target/ime-local-libraries/x86_64/libyio_godot.so"
+  ]
+}

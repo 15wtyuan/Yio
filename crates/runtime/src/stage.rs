@@ -241,6 +241,12 @@ impl Stage {
         }
     }
 
+    pub fn accepts_pointer_click(&self, node: NodeId) -> bool {
+        self.scene
+            .as_ref()
+            .is_some_and(|scene| crate::input::accepts_pointer(scene, node))
+    }
+
     /// 只切换此节点是否参与命中，子节点可独立接收输入。
     pub fn set_node_touchable(&mut self, node_id: NodeId, touchable: bool) {
         if let Some(scene) = self.scene.as_mut() {
@@ -340,6 +346,11 @@ impl Stage {
         self.pointer_state.cancel_click(touch_id);
     }
 
+    pub fn cancel_click_for_press(&mut self, touch_id: i32, press_id: u32) {
+        self.pointer_state
+            .cancel_click_for_press(touch_id, Some(press_id));
+    }
+
     /// 替换下一次 tick 要处理的键盘事件。
     pub fn set_key_input(&mut self, keys: &[crate::input::KeyEvent]) {
         self.input.keys.clear();
@@ -378,6 +389,17 @@ impl Stage {
     }
 
     pub fn set_composition(&mut self, node: NodeId, text: &str, preedit_byte: usize) {
+        self.set_composition_replacing(node, text, preedit_byte, None);
+    }
+
+    /// An IME can reconvert a committed word while its insertion caret stays collapsed.
+    pub fn set_composition_replacing(
+        &mut self,
+        node: NodeId,
+        text: &str,
+        preedit_byte: usize,
+        replacement: Option<std::ops::Range<usize>>,
+    ) {
         if let Some((_, edit)) = self
             .scene
             .as_mut()
@@ -387,8 +409,75 @@ impl Stage {
             crate::scene::control::set_composition(edit, text, edit.cursor);
             if let Some(preedit) = &mut edit.composition {
                 preedit.caret = text.floor_char_boundary(preedit_byte);
+                if let Some(range) = replacement {
+                    let start = edit.value.floor_char_boundary(range.start);
+                    preedit.replace = start..edit.value.floor_char_boundary(range.end).max(start);
+                }
             }
         }
+    }
+
+    /// Finish an editing session on its original field even if focus has already moved.
+    pub fn finish_editor(
+        &mut self,
+        node: NodeId,
+        replacement: Option<(std::ops::Range<usize>, &str)>,
+        submit: bool,
+    ) -> bool {
+        use crate::scene::node::ControlState;
+        let Some(scene) = &mut self.scene else {
+            return false;
+        };
+        if crate::input::activation_disabled(scene, node) {
+            return false;
+        }
+        let Some((kind, edit)) = scene
+            .controls
+            .get_mut(node)
+            .and_then(ControlState::editor_mut)
+        else {
+            return false;
+        };
+        if edit.readonly || (submit && kind == NodeKind::TextArea) {
+            return false;
+        }
+        edit.composition = None;
+        let change = replacement.and_then(|(range, text)| {
+            edit.anchor = edit.value.ceil_char_boundary(range.start);
+            edit.cursor = edit.value.ceil_char_boundary(range.end);
+            crate::scene::control::replace_editor_selection(node, edit, kind, text)
+        });
+        let submitted = submit.then(|| {
+            let value = change
+                .as_ref()
+                .and_then(|event| event.text_value.clone())
+                .unwrap_or_else(|| edit.value.as_str().into());
+            UiEvent::submitted(node, value)
+        });
+        self.input.events.extend(change);
+        self.input.events.extend(submitted);
+        true
+    }
+
+    /// Replace the focused editor's selection in one native input transaction.
+    pub fn replace_selection(&mut self, node: NodeId, text: &str) {
+        use crate::scene::node::ControlState;
+        let Some(scene) = &mut self.scene else { return };
+        if scene.focused_node != Some(node) || crate::input::activation_disabled(scene, node) {
+            return;
+        }
+        let Some((kind, edit)) = scene
+            .controls
+            .get_mut(node)
+            .and_then(ControlState::editor_mut)
+        else {
+            return;
+        };
+        self.input
+            .events
+            .extend(crate::scene::control::replace_editor_selection(
+                node, edit, kind, text,
+            ));
     }
 
     pub fn commit_composition(&mut self, node: NodeId) -> bool {
@@ -698,6 +787,34 @@ impl Stage {
     /// 解除父子关系，保留节点及其子树。
     pub fn remove_child(&mut self, parent: NodeId, child: NodeId) -> Result<(), String> {
         crate::scene::dynamic::remove_child(self.scene.as_mut().ok_or("no scene")?, parent, child)
+    }
+
+    pub fn set_child_index(
+        &mut self,
+        parent: NodeId,
+        child: NodeId,
+        index: usize,
+    ) -> Result<(), String> {
+        crate::scene::tree::set_child_index(
+            self.scene.as_mut().ok_or("no scene")?,
+            parent,
+            child,
+            index,
+        )
+    }
+
+    pub fn swap_children(
+        &mut self,
+        parent: NodeId,
+        first: NodeId,
+        second: NodeId,
+    ) -> Result<(), String> {
+        crate::scene::tree::swap_children(
+            self.scene.as_mut().ok_or("no scene")?,
+            parent,
+            first,
+            second,
+        )
     }
 
     pub fn set_text(&mut self, node: NodeId, text: &str) -> Result<(), String> {

@@ -93,6 +93,27 @@ pub fn tree_item_selected(scene: &Scene, item: NodeId) -> Option<bool> {
     }
 }
 
+/// Apply a programmatic selection without emitting an input event.
+pub fn set_tree_selection(scene: &mut Scene, tree: NodeId, item: Option<NodeId>) -> bool {
+    if item.is_some_and(|item| {
+        !matches!(
+            scene.controls.get(item),
+            Some(ControlState::TreeItem { .. })
+        ) || tree_owner(scene, item) != Some(tree)
+    }) {
+        return false;
+    }
+    let Some(ControlState::Tree { selected }) = scene.controls.get_mut(tree) else {
+        return false;
+    };
+    *selected = item;
+    true
+}
+
+pub fn select_tree_item(scene: &mut Scene, item: NodeId) -> bool {
+    tree_owner(scene, item).is_some_and(|tree| set_tree_selection(scene, tree, Some(item)))
+}
+
 /// 顶层项的 aria-level 为 1。
 pub fn tree_item_level(scene: &Scene, item: NodeId) -> Option<u32> {
     if scene.get(item)?.kind != NodeKind::TreeItem {

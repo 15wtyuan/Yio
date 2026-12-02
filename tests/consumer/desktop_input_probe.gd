@@ -11,11 +11,14 @@ var busy := false
 
 func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
+	open_stage()
+	save_reply({ "hwnd": DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) })
+
+func open_stage() -> void:
 	stage = Stage.instantiate()
 	stage.page_path = ""
 	add_child(stage)
 	load_specimen("I02")
-	save_reply({ "hwnd": DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) })
 
 func load_specimen(name_: String) -> void:
 	page = name_
@@ -70,7 +73,8 @@ func snapshot() -> Dictionary:
 		elif page == "L05":
 			readout.merge({"scroll": vec(node.scroll_position), "page": node.page_index})
 		result[id] = readout
-	var report := {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": DisplayServer.ime_get_text()}
+	var preedit := DisplayServer.ime_get_text() if DisplayServer.has_feature(DisplayServer.FEATURE_IME) else ""
+	var report := {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": preedit}
 	if page == "L05":
 		report["hoverTip"] = stage.page_root().find("snap-offset").text
 	return report

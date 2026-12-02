@@ -18,6 +18,10 @@ const RETIRED_HOST_FILES: &[&str] = &[
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
+        "android_editor.gd",
+        include_bytes!("../../../hosts/godot/addon/android_editor.gd"),
+    ),
+    (
         "canvas_transform.gd",
         include_bytes!("../../../hosts/godot/addon/canvas_transform.gd"),
     ),
@@ -44,6 +48,18 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
     (
         "nodes.gd",
         include_bytes!("../../../hosts/godot/addon/nodes.gd"),
+    ),
+    (
+        "events.gd",
+        include_bytes!("../../../hosts/godot/addon/events.gd"),
+    ),
+    (
+        "styles.gd",
+        include_bytes!("../../../hosts/godot/addon/styles.gd"),
+    ),
+    (
+        "tween.gd",
+        include_bytes!("../../../hosts/godot/addon/tween.gd"),
     ),
     (
         "stage.gd",

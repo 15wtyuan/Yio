@@ -8,7 +8,7 @@ pub mod stacking;
 mod subtree;
 pub mod text_cursor;
 pub mod transform;
-mod tree;
+pub(crate) mod tree;
 
 pub use animation::{
     AnimLen, AnimatableProps, ChannelMask, KeyframePlayer, KeyframeStop, KeyframeStopSelector,
