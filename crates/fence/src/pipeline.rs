@@ -2,7 +2,7 @@ use crate::annotate::annotate;
 use crate::consistency_check::check_consistency;
 use crate::css_resolve::resolve_inline_styles_with_diags;
 use crate::css_rules::{parse_template_sheet, KeyframesRule};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap, SourceLocation};
 use crate::fence_gate::run_fence_gate;
 use crate::ir::{IrNodeKind, IrTree};
 use crate::rich_text_classify;
@@ -20,7 +20,9 @@ pub struct ParsedTemplate {
     /// 可以折叠为富文本的容器在 IR 中的索引。
     pub rich_text_blocks: Vec<usize>,
     pub diagnostics: Vec<Diagnostic>,
-    pub referenced_sprites: Vec<String>,
+    pub referenced_sprites: Vec<(String, SourceLocation)>,
+    /// URLs after variable substitution, relative to the declaration that consumes them.
+    pub variable_images: Vec<(String, SourceLocation)>,
 }
 
 pub fn parse_template(html: &str, file: &str) -> ParsedTemplate {
@@ -66,8 +68,16 @@ pub fn parse_template_with_css(
         let (mut rules, frames, errors) = match sheet {
             crate::tree_builder::StyleSource::Embedded(span) => {
                 let start = vars.len();
-                let (rules, frames, mut errors) =
-                    parse_template_sheet(&html[span.start..span.end], file, &mut vars);
+                let rule_start = tree.rule_locations.len();
+                let (rules, frames, mut errors) = parse_template_sheet(
+                    &html[span.start..span.end],
+                    file,
+                    &mut vars,
+                    &mut tree.rule_locations,
+                );
+                for loc in tree.rule_locations[rule_start..].iter_mut().flatten() {
+                    *loc = line_map.source_location(span.start + loc.offset, file.to_owned());
+                }
                 for (_, loc) in &mut vars[start..] {
                     *loc = line_map.source_location(span.start + loc.offset, file.to_owned());
                 }
@@ -85,7 +95,8 @@ pub fn parse_template_with_css(
                         line_map.source_location(span.start, file.to_owned())));
                     continue;
                 };
-                let (mut rules, frames, errors) = parse_template_sheet(&css, &css_rel, &mut vars);
+                let (mut rules, frames, errors) =
+                    parse_template_sheet(&css, &css_rel, &mut vars, &mut tree.rule_locations);
                 rewrite_bg_urls_to_html_base(&mut rules, &css_rel, file);
                 (rules, frames, errors)
             }
@@ -95,6 +106,23 @@ pub fn parse_template_with_css(
         diagnostics.extend(errors);
     }
 
+    for (idx, node) in tree.nodes.iter().enumerate() {
+        let IrNodeKind::Element(el) = &node.kind else {
+            continue;
+        };
+        if let Some(style) = el.attributes.iter().find(|a| a.name == "style") {
+            let decls = yio_core::style::syntax::DeclarationList::new(&style.value);
+            let locations = decls
+                .iter()
+                .filter(|d| d.value.is_some())
+                .map(|d| {
+                    line_map
+                        .source_location(line_map.inline_offset(style, d.offset), file.to_owned())
+                })
+                .collect();
+            tree.inline_locations.insert(idx, locations);
+        }
+    }
     let expansions = crate::transition_vars::check(
         vars,
         dynamic_rules
@@ -137,12 +165,14 @@ pub fn parse_template_with_css(
         file,
         &line_map,
     ));
+    let mut variable_images = Vec::new();
     diagnostics.extend(check_consistency(
         &tree,
         &styles,
         &dynamic_rules,
         file,
         &line_map,
+        &mut variable_images,
     ));
 
     diagnostics.extend(crate::paint_order_check::check_with_display(
@@ -204,8 +234,7 @@ pub fn parse_template_with_css(
         ),
     );
 
-    let referenced_sprites = extract_sprites(&tree);
-
+    let referenced_sprites = extract_sprites(&tree, &dynamic_rules, file, &line_map);
     ParsedTemplate {
         tree,
         styles,
@@ -214,6 +243,7 @@ pub fn parse_template_with_css(
         rich_text_blocks,
         diagnostics,
         referenced_sprites,
+        variable_images,
     }
 }
 
@@ -268,7 +298,7 @@ fn rewrite_bg_urls_to_html_base(rules: &mut [DynamicRule], css_rel: &str, html_r
             if matches!(
                 d.prop.as_str(),
                 "background-image" | "background" | "border-image-source"
-            ) && !d.value.trim().starts_with("linear-gradient(")
+            ) && !crate::var_check::value_has_var(&d.value)
             {
                 if let Some(path) = parse_url(&d.value) {
                     let ws = lexical_join(css_dir, &path);
@@ -279,23 +309,53 @@ fn rewrite_bg_urls_to_html_base(rules: &mut [DynamicRule], css_rel: &str, html_r
     }
 }
 
-fn extract_sprites(tree: &IrTree) -> Vec<String> {
+pub(crate) fn image_url(prop: &str, value: &str) -> Option<String> {
+    if crate::var_check::value_has_var(value) {
+        return None;
+    }
+    match prop {
+        "background" | "background-image" | "border-image-source" => parse_url(value),
+        _ => None,
+    }
+}
+
+fn extract_sprites(
+    tree: &IrTree,
+    rules: &[DynamicRule],
+    file: &str,
+    lines: &LineMap,
+) -> Vec<(String, SourceLocation)> {
     let mut sprites = Vec::new();
     for node in &tree.nodes {
-        if let IrNodeKind::Element(el) = &node.kind {
-            if el.tag == "img" {
-                if let Some(src) = el.attributes.iter().find(|a| a.name == "src") {
-                    sprites.push(src.value.clone());
-                }
+        let IrNodeKind::Element(el) = &node.kind else {
+            continue;
+        };
+        for attr in &el.attributes {
+            if el.tag == "img" && attr.name == "src" {
+                sprites.push((
+                    attr.value.clone(),
+                    lines.source_location(attr.span.start, file.to_owned()),
+                ));
             }
-            if let Some(style) = el.attributes.iter().find(|a| a.name == "style") {
-                for decl in yio_core::style::syntax::DeclarationList::new(&style.value).iter() {
-                    if decl.name == "background-image" {
-                        if let Some(url) = decl.value.and_then(parse_url) {
-                            sprites.push(url);
-                        }
+            if attr.name == "style" {
+                for d in yio_core::style::syntax::DeclarationList::new(&attr.value).iter() {
+                    if let Some(url) = d.value.and_then(|v| image_url(d.name, v)) {
+                        sprites.push((
+                            url,
+                            lines.source_location(
+                                lines.inline_offset(attr, d.offset),
+                                file.to_owned(),
+                            ),
+                        ));
                     }
                 }
+            }
+        }
+    }
+    for (rule, locations) in rules.iter().zip(&tree.rule_locations) {
+        for (decl, location) in rule.declarations.iter().zip(locations) {
+            if let Some(url) = image_url(&decl.prop, &decl.value) {
+                sprites.push((url, location.clone()));
             }
         }
     }
@@ -361,7 +421,7 @@ mod tests {
         assert!(result
             .referenced_sprites
             .iter()
-            .any(|path| path == "icons/药;草.png"));
+            .any(|(path, _)| path == "icons/药;草.png"));
         assert!(result
             .styles
             .iter()
@@ -383,7 +443,8 @@ mod tests {
         let result = parse_template(r#"<img src="icons/home.png">"#, "view.html");
         assert!(result
             .referenced_sprites
-            .contains(&"icons/home.png".to_string()));
+            .iter()
+            .any(|(path, _)| path == "icons/home.png"));
     }
 
     #[test]

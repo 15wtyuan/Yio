@@ -259,6 +259,29 @@ pub extern "C" fn yio_stage_instantiate(
     comp: *const u8,
     comp_len: usize,
 ) -> u64 {
+    instantiate(h, pkg, pkg_len, comp, comp_len, false)
+}
+
+/// 实例化带视口默认尺寸的页面；嵌入的组件继续使用自身布局。
+#[no_mangle]
+pub extern "C" fn yio_stage_instantiate_page(
+    h: *mut StageHandle,
+    pkg: *const u8,
+    pkg_len: usize,
+    comp: *const u8,
+    comp_len: usize,
+) -> u64 {
+    instantiate(h, pkg, pkg_len, comp, comp_len, true)
+}
+
+fn instantiate(
+    h: *mut StageHandle,
+    pkg: *const u8,
+    pkg_len: usize,
+    comp: *const u8,
+    comp_len: usize,
+    page: bool,
+) -> u64 {
     ffi_guard(u64::MAX, || {
         const INVALID: u64 = u64::MAX;
         if h.is_null() || pkg.is_null() || comp.is_null() {
@@ -274,10 +297,12 @@ pub extern "C" fn yio_stage_instantiate(
             Ok(s) => s,
             Err(_) => return INVALID,
         };
-        match sh.stage.instantiate(pkg, comp) {
-            Ok(id) => id.0,
-            Err(_) => INVALID,
-        }
+        let instance = if page {
+            sh.stage.instantiate_page(pkg, comp)
+        } else {
+            sh.stage.instantiate(pkg, comp)
+        };
+        instance.map_or(INVALID, |id| id.0)
     })
 }
 

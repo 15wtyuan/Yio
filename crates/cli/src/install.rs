@@ -18,6 +18,10 @@ const RETIRED_HOST_FILES: &[&str] = &[
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
+        "canvas_shader.gd",
+        include_bytes!("../../../hosts/godot/addon/canvas_shader.gd"),
+    ),
+    (
         "editor_plugin.gd",
         include_bytes!("../../../hosts/godot/addon/editor_plugin.gd"),
     ),
@@ -50,6 +54,14 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/runtime_canvas.gdshader"),
     ),
     (
+        "runtime_groups.gd",
+        include_bytes!("../../../hosts/godot/addon/runtime_groups.gd"),
+    ),
+    (
+        "runtime_group.gdshader",
+        include_bytes!("../../../hosts/godot/addon/runtime_group.gdshader"),
+    ),
+    (
         "stage.tscn",
         include_bytes!("../../../hosts/godot/addon/stage.tscn"),
     ),
@@ -69,6 +81,7 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
 pub struct HostVersion {
     pub version: String,
     revision: Option<String>,
+    page_format: Option<u32>,
 }
 
 pub fn version(project: &Project) -> Result<Option<HostVersion>, String> {
@@ -114,6 +127,16 @@ fn check_host(project: &Project, kit: &Kit) -> Result<(), String> {
     {
         return Err(format!(
             "Yio {VERSION} revision mismatch: host {host_revision}, CLI {cli_revision}; run yio upgrade --root \"{}\"",
+            project.game.display()
+        ));
+    }
+    if installed.page_format != Some(crate::PAGE_DESCRIPTOR_FORMAT) {
+        let host = installed
+            .page_format
+            .map_or_else(|| "unreported".into(), |format| format.to_string());
+        return Err(format!(
+            "Yio page_format mismatch: host {host}, CLI {}; close Godot and run yio upgrade --root \"{}\"",
+            crate::PAGE_DESCRIPTOR_FORMAT,
             project.game.display()
         ));
     }
@@ -242,7 +265,7 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         let binary = kit.read(&libname)?;
         let had_managed = installed.join("dotnet/Yio.props").is_file();
         let managed = enable_managed || had_managed;
-        let mut metadata = json!({"name":"yio-godot","version":VERSION,"page_format":yio_core::PAGE_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed});
+        let mut metadata = json!({"name":"yio-godot","version":VERSION,"page_format":crate::PAGE_DESCRIPTOR_FORMAT,"godot":include_str!("../../../.godot-version").trim(),"dotnet":managed});
         if let Some(release) = &kit.release {
             metadata["revision"] = release["revision"].clone();
         }

@@ -8,6 +8,7 @@ signal load_failed(resource_path: String, reason: String)
 const EXTENSION := "res://addons/yio/yio.gdextension"
 const Assets := preload("res://addons/yio/assets.gd")
 const RuntimeCanvas := preload("res://addons/yio/runtime_canvas.gd")
+const CanvasShader := preload("res://addons/yio/canvas_shader.gd")
 const Nodes := preload("res://addons/yio/nodes.gd")
 const TextInput := preload("res://addons/yio/text_input.gd")
 const PointerInput := preload("res://addons/yio/pointer_input.gd")
@@ -20,6 +21,7 @@ var _accepted_keys: Dictionary = {}
 var _api: Nodes
 var assets := Assets.new()
 var _canvas: RuntimeCanvas
+var _shader_bindings: Dictionary[Nodes.Element, CanvasShader] = {}
 var _document: RefCounted
 var _elements: Array[Dictionary] = []
 var _boxes := PackedVector4Array()
@@ -47,10 +49,11 @@ func load_page(path: String) -> bool:
 		return _fail(path, error_string(FileAccess.get_open_error()))
 	var content := file.get_as_text()
 	var descriptor = JSON.parse_string(content)
-	if descriptor is Dictionary and descriptor.get("format") == 3 and descriptor.has("previous") and not FileAccess.file_exists(Assets.ACTIVE):
-		descriptor = descriptor.previous
+	if descriptor is Dictionary and descriptor.has("previous"):
+		var active = assets._read_json(Assets.ACTIVE)
+		descriptor = Assets.published_entry(descriptor, active.get("root") if active is Dictionary else null)
 		content = JSON.stringify(descriptor)
-	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 3 or descriptor.has("binary"))
+	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 2 or descriptor.get("format") == 3 or descriptor.has("resource_generation") or descriptor.has("binary"))
 	var type := &"YioRuntime" if binary else &"YioDocument"
 	if not ClassDB.class_exists(type):
 		# A fresh game can launch directly, before the editor has scanned extensions.
@@ -63,76 +66,112 @@ func load_page(path: String) -> bool:
 		var installed = JSON.parse_string(FileAccess.get_file_as_string(metadata))
 		if not installed is Dictionary or not document.has_method("runtime_version") or installed.get("version") != document.runtime_version():
 			return _fail(metadata, "Yio runtime version mismatch; close the game and run yio upgrade")
+	var library := Assets.new()
 	if binary:
-		if not _load_binary(document, path, descriptor):
+		if not _load_binary(document, path, descriptor, library):
 			return false
 	else:
 		var reason: String = document.open_package(content)
 		if not reason.is_empty():
 			return _fail(path, reason)
-		_canvas = null
-		assets = Assets.new()
-	_release_input()
-	_pointer.reset()
-	_document = document
-	focus_mode = Control.FOCUS_ALL if binary else Control.FOCUS_NONE
-	var previous := _api
-	_api = Nodes.new(document, assets, self) if binary else null
-	set_process(_canvas != null)
 	page_path = path
-	_pressed_id = ""
-	_invalidate()
-	if _canvas != null and is_inside_tree():
+	_replace_page(document, library, binary)
+	if _document == document and _canvas != null and is_inside_tree():
 		_advance(0.0)
-	if previous:
-		previous.close()
 	return true
 
 func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
 
+func bind_canvas_shader(slot: Nodes.Element, shader: Shader, texture: Texture2D = null) -> CanvasShader:
+	if slot == null or not slot.is_live() or slot._api() != _api or _document.node_type(slot._handle) != "Image":
+		return null
+	if shader == null or shader.get_mode() != Shader.MODE_CANVAS_ITEM:
+		return null
+	if texture != null and (texture.get_width() <= 0 or texture.get_height() <= 0):
+		return null
+	var previous: CanvasShader = _shader_bindings.get(slot)
+	var binding := CanvasShader.new()
+	if not binding.attach(slot, shader, texture):
+		return null
+	_shader_bindings[slot] = binding
+	binding.released.connect(_forget_shader.bind(slot, binding.get_instance_id()), CONNECT_ONE_SHOT)
+	add_child(binding._view)
+	if previous:
+		previous._release(false)
+	return binding if _shader_bindings.get(slot) == binding else null
+
+func _forget_shader(slot: Nodes.Element, id: int) -> void:
+	if _shader_bindings.has(slot) and _shader_bindings[slot].get_instance_id() == id:
+		_shader_bindings.erase(slot)
+
+func resource_counts() -> Dictionary:
+	var counts := _canvas.resource_counts() if _canvas else {
+		"items": 0, "groups": 0, "materials": 0, "glyph_pages": 0, "mesh_uploads": 0}
+	counts.merge({"atlas_pages": assets.resident_pages(), "atlas_loads": assets.loads,
+		"atlas_evictions": assets.evictions, "shader_bindings": _shader_bindings.size()})
+	return counts
+
 func close_page() -> void:
+	_replace_page(null, Assets.new(), false)
+
+func _replace_page(document: RefCounted, library: Assets, binary: bool) -> void:
 	_release_input()
 	_pointer.reset()
 	var previous := _api
-	_api = null
-	_document = null
-	_canvas = null
-	focus_mode = Control.FOCUS_NONE
+	var previous_canvas := _canvas
+	var previous_bindings := _shader_bindings
+	_shader_bindings = {}
+	_document = document
+	assets = library
+	_api = Nodes.new(document, library, self) if binary else null
+	_canvas = RuntimeCanvas.new() if binary else null
+	focus_mode = Control.FOCUS_ALL if binary else Control.FOCUS_NONE
 	_elements.clear()
 	_boxes.clear()
-	assets = Assets.new()
 	_pressed_id = ""
-	set_process(false)
-	queue_redraw()
+	set_process(binary)
+	_invalidate()
+	# Released callbacks may open another page. Retire only resources from this snapshot.
 	if previous:
 		previous.close()
+	previous_bindings.clear()
+	if previous_canvas:
+		previous_canvas.clear()
 
 func _exit_tree() -> void:
 	close_page()
 	request_ready()
 
-func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> bool:
-	# Keep the displayed page and its textures together if the new generation fails to open.
-	var library := Assets.new()
+func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary, library: Assets) -> bool:
 	var bundled: bool = descriptor.get("format") == 3
-	if bundled or FileAccess.file_exists(Assets.ACTIVE):
-		var error := library.open()
-		if not error.is_empty():
-			return _fail(path, error)
+	var resource_error := ""
+	if not bundled and descriptor.has("resource_generation"):
+		var generation = descriptor.resource_generation
+		if not generation is String or generation != generation.get_file():
+			return _fail(path, "invalid generation in " + path)
+		resource_error = library.open_generation("generations/" + generation, path)
+	elif bundled or FileAccess.file_exists(Assets.ACTIVE):
+		resource_error = library.open()
+	if not resource_error.is_empty():
+		return _fail(path, resource_error)
 	var package = descriptor.get("package", "main")
 	var template = descriptor.get("template")
 	if not package is String or not template is String or template.is_empty():
 		return _fail(path, "invalid package or template in page descriptor")
 	var location: String
 	var viewport_root := descriptor.has("elements")
+	var page_defaults: bool = descriptor.get("layout") == "viewport"
 	if bundled:
 		if not template in library.manifest.get("pages", {}).get(package, []):
 			return _fail(path, "template missing from active generation")
 		location = library.root.path_join("ui").path_join(package + ".pkg.bin")
-		viewport_root = library.fits_viewport(package, template)
+		page_defaults = library.manifest.get("page_layout") == "viewport"
+		viewport_root = not page_defaults and library.fits_viewport(package, template)
+	elif descriptor.has("resource_generation"):
+		location = library.root.path_join("page.pkg.bin")
 	else:
-		if not descriptor.binary is String or descriptor.binary != descriptor.binary.get_file():
+		if not descriptor.get("binary") is String or descriptor.binary.is_empty() or descriptor.binary != descriptor.binary.get_file():
 			return _fail(path, "expected a sibling .pkg.bin in page descriptor")
 		location = path.get_base_dir().path_join(descriptor.binary)
 	var file := FileAccess.open(location, FileAccess.READ)
@@ -140,14 +179,12 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 		return _fail(location, error_string(FileAccess.get_open_error()))
 	var reason := library.configure_runtime(runtime, get_theme_default_font())
 	if reason.is_empty():
-		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root)
+		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root, page_defaults)
 	if not reason.is_empty():
 		return _fail(location, reason)
 	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
 		runtime.set_clipboard(DisplayServer)
 	library.prepare_subtree(runtime, runtime.page_handle())
-	assets = library
-	_canvas = RuntimeCanvas.new()
 	return true
 
 func _process(delta: float) -> void:
@@ -158,7 +195,9 @@ func _advance(delta: float) -> void:
 	_dirty = false
 	var layout := _pointer.layout(self, document, assets.manifest)
 	var frame: Dictionary = document.advance(layout, delta)
-	_canvas.apply(get_canvas_item(), assets, frame, _pointer.transform)
+	for binding: CanvasShader in _shader_bindings.values():
+		binding.fit_slot()
+	_canvas.apply(self, assets, frame, _pointer.transform)
 	_text_input.sync(self, document, _pointer.transform)
 	var api := _api
 	api.retire_removed()

@@ -5,6 +5,15 @@ use std::collections::HashSet;
 
 pub fn run_structural(tree: &IrTree, file: &str, line_map: &LineMap) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
+    for &root in &tree.roots {
+        if matches!(&tree.nodes[root.0].kind, IrNodeKind::Text(text) if !text.trim().is_empty()) {
+            diagnostics.push(Diagnostic::error(
+                DiagnosticCode::InvalidContentModel,
+                "Top-level text requires a root element. Wrap the text in <div>...</div>.",
+                loc(file, tree.nodes[root.0].span.start, line_map),
+            ));
+        }
+    }
     validate_content_model(tree, file, line_map, &mut diagnostics);
     validate_id_uniqueness(tree, file, line_map, &mut diagnostics);
 

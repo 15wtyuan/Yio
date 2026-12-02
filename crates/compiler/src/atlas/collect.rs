@@ -52,7 +52,7 @@ fn collect_dir(workspace_root: &Path, dir: &Path, out: &mut Vec<String>) -> Resu
             let rel = path
                 .strip_prefix(workspace_root)
                 .map_err(|_| format!("png {} 不在工作区根下", path.display()))?;
-            out.push(rel.to_string_lossy().replace('\\', "/"));
+            out.push(crate::source_path(rel));
         }
     }
     Ok(())
@@ -75,7 +75,7 @@ mod tests {
         let cfg = AtlasCfg {
             name: "ui".into(),
             standalone: false,
-            dirs: vec!["assets".into()],
+            dirs: vec!["./assets".into()],
             max_size: 2048,
             padding: 4,
         };

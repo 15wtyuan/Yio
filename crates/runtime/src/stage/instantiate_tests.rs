@@ -469,6 +469,55 @@ fn class_rule(class: &str, prop: &str, val: &str) -> DynamicRule {
     }
 }
 
+#[test]
+fn page_root_fits_viewport_until_author_styles_override_it() {
+    let nodes = [TemplateNode {
+        kind: NodeKind::Container,
+        ..Default::default()
+    }];
+    let rules = crate::style::dynamic::DynamicRuleTable {
+        rules: vec![
+            class_rule("panel", "width", "120px"),
+            class_rule("panel", "box-sizing", "content-box"),
+        ],
+    };
+    let bytes = crate::asset::write_package(&PackageInput {
+        components: vec![("page", &nodes, &rules, &[])],
+    });
+    let mut stage = Stage::new_for_test();
+    let root = stage.create_root("div", "").unwrap();
+    stage.load_package("ui", &bytes).unwrap();
+    let page = stage.instantiate_page("ui", "page").unwrap();
+    stage.append_child(root, page).unwrap();
+    stage.tick_and_render();
+    let style = &stage
+        .scene
+        .as_ref()
+        .unwrap()
+        .get(page)
+        .unwrap()
+        .style
+        .taffy_style;
+    assert_eq!(style.size.width, taffy::Dimension::percent(1.0));
+    assert_eq!(style.size.height, taffy::Dimension::percent(1.0));
+    assert_eq!(style.box_sizing, taffy::BoxSizing::BorderBox);
+
+    stage.add_class(page, "panel").unwrap();
+    stage.set_inline_override(page, "height:37px").unwrap();
+    stage.tick_and_render();
+    let style = &stage
+        .scene
+        .as_ref()
+        .unwrap()
+        .get(page)
+        .unwrap()
+        .style
+        .taffy_style;
+    assert_eq!(style.size.width, taffy::Dimension::length(120.0));
+    assert_eq!(style.size.height, taffy::Dimension::length(37.0));
+    assert_eq!(style.box_sizing, taffy::BoxSizing::ContentBox);
+}
+
 fn pkg_with_root_rule(pkg_name: &str, flex_dir_val: &str) -> (String, Vec<u8>) {
     let mut root_style = ResolvedStyle::default();
     crate::scene::dynamic::apply_css(&mut root_style, "display:flex");

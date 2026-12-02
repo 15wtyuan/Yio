@@ -69,3 +69,14 @@ if (-not (Test-Path -LiteralPath $page.path)) { throw 'Missing package page' }
 [IO.File]::WriteAllText($source, $edit.Replace('160px','banana'))
 $bad = Run-Yio @('check','--root',$ui) 1
 if ($bad.error -notmatch 'main.html') { throw 'Missing validation source' }
+$manifestPath = Join-Path $ui 'yio.workspace.json'
+$manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json -AsHashtable
+$manifest.fonts = @(@{family='Missing'; file='absent.ttf'})
+[IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 10))
+[IO.File]::WriteAllBytes($source, [byte[]](255))
+foreach ($verb in 'check','preview','build') {
+    $broken = Run-Yio @($verb,'main','--root',$ui) 2
+    if ($broken.error -notmatch 'main.html' -or 'FontFileMissing' -notin $broken.diagnostics.code) {
+        throw "Page read failure lost the source or prior font diagnostic: $($broken | ConvertTo-Json -Depth 5)"
+    }
+}

@@ -43,7 +43,7 @@ fn marks(css: &str) -> impl Iterator<Item = Mark> + '_ {
                             .map_or(bytes.len(), |end| pos + end + 2);
                         return Some(Mark::Comment(start..pos));
                     }
-                    b'(' | b'[' | b'{' | b')' | b']' | b'}' | b':' | b';' => {
+                    b'(' | b'[' | b'{' | b')' | b']' | b'}' | b':' | b';' | b'!' => {
                         return Some(Mark::Delimiter(start, byte));
                     }
                     _ => {}
@@ -106,6 +106,12 @@ fn top_level(css: &str) -> impl Iterator<Item = (usize, u8)> + '_ {
 /// 在选择器前导或块内容中找第一处未被字符串、转义或内层块包住的分隔符。
 pub fn delimiter_offset(css: &str, delimiter: u8) -> Option<usize> {
     top_level(css).find_map(|(at, byte)| (byte == delimiter).then_some(at))
+}
+
+pub fn has_important(value: &str) -> bool {
+    top_level(value).any(|(offset, byte)| {
+        byte == b'!' && value[offset + 1..].trim().eq_ignore_ascii_case("important")
+    })
 }
 
 pub fn block_end(css: &str) -> Option<usize> {

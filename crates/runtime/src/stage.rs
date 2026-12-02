@@ -874,6 +874,26 @@ impl Stage {
         scene.instantiate(template)
     }
 
+    /// Apply the browser page-root defaults before author rules and inline declarations cascade.
+    pub fn instantiate_page(&mut self, pkg: &str, template: &str) -> Result<NodeId, String> {
+        let id = self.instantiate(pkg, template)?;
+        let node = self.scene.as_mut().unwrap().get_mut(id).unwrap();
+        let tag = node
+            .custom_tag
+            .as_deref()
+            .unwrap_or_else(|| crate::scene::node::kind_to_html_tag(node.kind));
+        if tag == "div" {
+            for (property, value) in [
+                ("box-sizing", "border-box"),
+                ("width", "100%"),
+                ("height", "100%"),
+            ] {
+                crate::style::mapping::apply_decl(&mut node.base_style, property, value);
+            }
+        }
+        Ok(id)
+    }
+
     pub fn clone_subtree(&mut self, source: NodeId) -> Result<NodeId, String> {
         self.scene
             .as_mut()

@@ -1,0 +1,16 @@
+<style>
+.board {display:flex; width:480px; height:70px}
+.row {display:flex; flex-direction:row; width:480px; height:70px}
+.filtered, .filtered .row {filter:brightness(1)}
+.ink {width:90px; height:64px; font-size:40px; line-height:60px; text-align:center; color:#f3de76}
+.gradient {background-image:linear-gradient(90deg,#ec4848,#6372ef); background-clip:text; color:transparent}
+.outline {-webkit-text-stroke:2px #da3859}
+.shadow {text-shadow:-4px 0 0 #098ad6, 5px 3px 0 #d44575, 0 5px 1px #54b978}
+.glow {font-effect:glow(5px #109ada)}
+.edge {width:7px; height:43px; background-color:#ffffff}
+</style>
+<div class="board" id="board"><div class="row">
+  <div class="ink gradient" id="gradient">M</div><div class="ink outline" id="outline">M</div>
+  <div class="ink shadow" id="shadow">M</div><div class="ink glow" id="glow">M</div>
+  <div class="edge"></div>
+</div></div>

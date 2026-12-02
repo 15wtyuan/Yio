@@ -1,0 +1,61 @@
+{
+  "cli_sha256": "48d31a56981c7369107a4cfd1b804c81c918ea164e90958580bdc5240712014c",
+  "pages": {
+    "main": [
+      "main",
+      "other",
+      "renamed"
+    ]
+  },
+  "atlases": [],
+  "loose_after_whole": {
+    "promo.json": true,
+    "promo.pkg.bin": true
+  },
+  "mixed": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 91.0,
+    "files": {
+      "res://yio_resources/generations/build-5NuJ8L/atlas/promo-only.png": true
+    },
+    "errors": []
+  },
+  "renamed": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 73.0,
+    "files": {
+      "res://ui/promo-art/badge.png": false,
+      "res://yio/promo.json": true,
+      "res://yio/promo.pkg.bin": true,
+      "res://yio_resources/generations/build-5NuJ8L/atlas/promo-only.png": true,
+      "res://yio_resources/generations/build-piQdp6/atlas/promo-only.png": false
+    },
+    "errors": []
+  },
+  "withdrawn": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 91.0,
+    "files": {},
+    "errors": []
+  },
+  "added_after_whole": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 115.0,
+    "files": {
+      "res://ui/promo-art/badge.png": false,
+      "res://yio/promo.json": true,
+      "res://yio/promo.pkg.bin": true,
+      "res://yio_resources/generations/build-5NuJ8L/atlas/promo-only.png": false,
+      "res://yio_resources/generations/build-piQdp6/atlas/promo-only.png": false
+    },
+    "errors": []
+  }
+}

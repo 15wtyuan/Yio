@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fence value controls</title><style>
+#page { display:flex; flex-direction:column; gap:4px; padding:4px; background-color:#142431; }
+.row { display:flex; gap:4px; }
+.chip { width:32px; height:28px; background-color:#de6742; }
+#over50 { opacity:50; }
+#over1 { opacity:1.5; }
+#negative { opacity:-0.5; }
+#zero { opacity:0; }
+#empty { filter:grayscale(1) brightness(); }
+#unit { filter:grayscale(1) brightness(1); }
+#dark { filter:grayscale(1) brightness(0); }
+.child:nth-child(-n+2) { background-color:#4b9a77; }
+#missing { animation:missing 500ms linear; }
+@keyframes pulse { from {background-color:#ff0000} to {background-color:#0000ff} }
+#moving { animation:pulse 1000ms linear infinite; }
+</style></head><body><div id="page">
+<div class="row"><div class="chip" id="plain"></div><div class="chip" id="over50"></div><div class="chip" id="over1"></div><div class="chip" id="negative"></div><div class="chip" id="zero"></div></div>
+<div class="row"><div class="chip" id="empty"></div><div class="chip" id="unit"></div><div class="chip" id="dark"></div></div>
+<div class="row"><div class="chip child" id="first"></div><div class="chip child" id="second"></div><div class="chip child" id="third"></div></div>
+<div class="row"><div class="chip" id="missing"></div><div class="chip" id="moving"></div></div>
+</div></body></html>

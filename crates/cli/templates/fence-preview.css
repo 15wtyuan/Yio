@@ -1,4 +1,5 @@
-body { margin: 0; }
+body { margin: 0; font-family: sans-serif; }
+:where(body > div) { box-sizing: border-box; width: 100%; height: 100%; }
 @layer yio-cursors {
   body, input, textarea { cursor: default; }
   :where(button, a[href], [role="tab"], [role="treeitem"], [role="switch"], [role="radio"],

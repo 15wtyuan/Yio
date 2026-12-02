@@ -113,6 +113,23 @@ impl PackDiagnostic {
         }
     }
 
+    pub(crate) fn at_manifest(
+        mut self,
+        root: &std::path::Path,
+        pointer: &str,
+        help: String,
+    ) -> Self {
+        self.help = Some(help);
+        self.file = yio_project::MANIFEST.to_owned();
+        if let Ok(text) = std::fs::read_to_string(root.join(yio_project::MANIFEST)) {
+            if let Some(offset) = manifest_offset(&text, pointer) {
+                (self.line, self.column) =
+                    yio_fence::diagnostic::LineMap::new(&text).locate(offset);
+            }
+        }
+        self
+    }
+
     pub fn render(&self) -> String {
         match self.severity {
             Severity::Error => {
@@ -145,6 +162,26 @@ impl PackDiagnostic {
     }
 }
 
+/// Borrow the original JSON tokens so identical strings in other registrations do not match.
+fn manifest_offset(text: &str, pointer: &str) -> Option<usize> {
+    use serde_json::value::RawValue;
+    use std::collections::BTreeMap;
+
+    let mut token: &RawValue = serde_json::from_str(text).ok()?;
+    for field in pointer.split('/') {
+        token = if let Ok(i) = field.parse::<usize>() {
+            *serde_json::from_str::<Vec<&RawValue>>(token.get())
+                .ok()?
+                .get(i)?
+        } else {
+            *serde_json::from_str::<BTreeMap<String, &RawValue>>(token.get())
+                .ok()?
+                .get(field)?
+        };
+    }
+    Some(token.get().as_ptr() as usize - text.as_ptr() as usize)
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct BuildFailure {
     pub exit_code: u8,
@@ -154,6 +191,12 @@ pub struct BuildFailure {
 }
 
 impl BuildFailure {
+    pub fn with_prior_diagnostics(mut self, earlier: &mut Vec<PackDiagnostic>) -> Self {
+        earlier.append(&mut self.diagnostics);
+        self.diagnostics = std::mem::take(earlier);
+        self
+    }
+
     pub fn config(message: impl Into<String>) -> Self {
         Self {
             exit_code: 2,

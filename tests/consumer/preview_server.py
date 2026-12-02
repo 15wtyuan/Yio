@@ -18,10 +18,18 @@ def run(cli, game, browser_path, output):
 
     ui = game / "ui"
     (ui / "waiting.html").write_text('<style>[role=listitem]{height:20px}</style><div role="list" data-fill="2"><div role="listitem">Sample</div></div>', encoding="utf-8")
-    assert any(d["code"] == "PreviewDataFillWithoutSim" for d in command("check")["diagnostics"])
+    badge = ui / "components/small-badge.html"
+    badge.write_text('<style>[role=listitem]{height:12px}</style><div class="badge" role="list" data-fill="items"><div role="listitem">Sample</div></div>', encoding="utf-8")
+    # cards -> item-card -> small-badge. Only scripts beside the consuming page can run.
+    (badge.parent / "small-badge.preview.js").write_text("throw Error('component-side mock ran')", encoding="utf-8")
+    def warnings(*args):
+        return [d for d in command(*args)["diagnostics"] if d["code"] == "PreviewDataFillWithoutSim"]
+
+    for args in [("check",), ("build",), ("check", "cards"), ("build", "cards"), ("preview", "cards")]:
+        assert any(d["file"] == "components/small-badge.html" and "cards.preview.js" in d["message"]
+                   for d in warnings(*args)), args
     scripts = ui / "preview"
     (scripts / "pages").mkdir(parents=True)
-    (scripts / "main.js").write_text("document.body.dataset.packageMock = 'ready';", encoding="utf-8")
     (scripts / "pages/cards.js").write_text("""
         document.querySelector('#first').addEventListener('click', e => {
             e.currentTarget.classList.toggle('hot');
@@ -29,7 +37,11 @@ def run(cli, game, browser_path, output):
         });
         document.body.dataset.pageMock = 'ready';
     """, encoding="utf-8")
-    assert not any(d["code"] == "PreviewDataFillWithoutSim" for d in command("check")["diagnostics"])
+    assert not warnings("check", "cards") and warnings("check", "waiting")
+    (scripts / "main.js").write_text("document.body.dataset.packageMock = 'ready';", encoding="utf-8")
+    (ui / "cards.preview.js").write_text("document.body.dataset.order = document.body.dataset.packageMock + '/' + document.body.dataset.pageMock;", encoding="utf-8")
+    assert not warnings("check")
+    file = Path(command("preview", "cards")["path"]).as_uri()
     first = command("preview", "--serve", "--port", "0", "--idle-timeout", "60")
     try:
         second = command("preview", "--serve")
@@ -39,10 +51,13 @@ def run(cli, game, browser_path, output):
             page = browser.new_page(viewport={"width": 1136, "height": 720})
             failures = []
             page.on("pageerror", lambda exc: failures.append(str(exc)))
+            page.goto(file)
+            page.locator('body[data-order="ready/ready"]').wait_for()
+            assert page.locator("item-card small-badge").count() == 3
             page.goto(first["url"] + "/#/main/main")
             page.locator('[data-key="main/cards"]').click()
             frame = page.frame_locator("#frame")
-            frame.locator('body[data-page-mock="ready"][data-package-mock="ready"]').wait_for()
+            frame.locator('body[data-order="ready/ready"]').wait_for()
             assert frame.locator("item-card small-badge").count() == 3
             assert frame.locator("img").evaluate_all("imgs => imgs.every(i=>i.naturalWidth>0)")
             assert frame.locator("body").evaluate("async e => (await document.fonts.load('14px Interface')).length > 0")
@@ -96,5 +111,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="yio-preview-") as directory:
         game = Path(directory)
         shutil.copytree(args.game, game, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
-            ".godot", "bin", "obj", "*.log"))
+            ".godot", "obj", "*.log"))
         run(args.cli.resolve(), game, args.browser, args.image)

@@ -450,7 +450,7 @@ fn api_workspace(shared: &Shared) -> Response {
                     "name": stem,
                     "path": rel,
                     "url": format!("/ws/{rel}"),
-                    "has_sim": shared.ui.join(page_dir).join("preview/main.js").is_file() || shared.ui.join(page_dir).join(format!("preview/pages/{stem}.js")).is_file() || shared.ui.join(page_dir).join(format!("{stem}.preview.js")).is_file(),
+                    "has_sim": yio_compiler::simulation_scripts(&shared.ui.join(page_dir), &stem).next().is_some(),
                 })
             })
             .collect::<Vec<_>>();
@@ -933,17 +933,11 @@ pub fn inject_preview_scripts(html: &str, page_dir: &Path, stem: &str, fonts_css
     let mut tags = String::from(
         r#"<script type="module">import {ready} from "/yio-preview/lib/boot.js"; await ready;"#,
     );
-    for rel in [
-        "preview/main.js".to_owned(),
-        format!("preview/pages/{stem}.js"),
-        format!("{stem}.preview.js"),
-    ] {
-        if page_dir.join(&rel).is_file() {
-            tags.push_str(&format!(
-                "await import({});",
-                serde_json::to_string(&format!("./{rel}")).unwrap()
-            ));
-        }
+    for rel in yio_compiler::simulation_scripts(page_dir, stem) {
+        tags.push_str(&format!(
+            "await import({});",
+            serde_json::to_string(&format!("./{rel}")).unwrap()
+        ));
     }
     tags.push_str("</script>");
     if let Some(pos) = html.to_ascii_lowercase().rfind("</head>") {

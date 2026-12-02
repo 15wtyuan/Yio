@@ -8,21 +8,36 @@ var loads := 0
 var evictions := 0
 var _sprites: Dictionary = {}
 var _pages: Dictionary = {}
+var shader_views: Dictionary[String, SubViewport] = {}
 var _fonts: Dictionary = {}
 var _system_faces: Array[FontFile] = []
 var _checked_chars: Dictionary = {}
 var _fallbacks := PackedStringArray()
+var _generation_lease: RefCounted
+
+static func published_entry(entry: Dictionary, active_root: Variant) -> Dictionary:
+	while entry.get("format") == 3 and entry.get("previous") is Dictionary and entry.get("previous_active") == active_root:
+		entry = entry.previous
+	return entry
 
 func open() -> String:
 	var active = _read_json(ACTIVE)
 	if not active is Dictionary or active.get("version") != 1:
 		return "missing or invalid " + ACTIVE
-	var generation: String = active.get("root", "")
-	if not generation.begins_with("generations/build-") or generation.contains(".."):
-		return "invalid generation in " + ACTIVE
-	var next := ACTIVE.get_base_dir().path_join(generation)
+	return open_generation(active.get("root"), ACTIVE)
+
+func open_generation(generation: Variant, source: String = ACTIVE) -> String:
+	if not generation is String or generation.get_base_dir() != "generations" or not generation.begins_with("generations/build-") or generation.contains(".."):
+		return "invalid generation in " + source
+	var next: String = ACTIVE.get_base_dir().path_join(generation)
 	if root == next:
 		return ""
+	var lease: RefCounted
+	var marker := next.path_join(".yio-page.lock")
+	if FileAccess.file_exists(marker):
+		lease = ClassDB.instantiate(&"YioPageLease")
+		if lease == null or not lease.acquire(ProjectSettings.globalize_path(marker)):
+			return "cannot retain resource generation " + next + " referenced by " + source
 	var catalog = _read_json(next.path_join("yio.runtime.json"))
 	if not catalog is Dictionary or catalog.get("version") != 1:
 		return "invalid runtime manifest in " + next
@@ -37,6 +52,7 @@ func open() -> String:
 			sprite.file = map.pages[int(sprite.page)]
 			sprites[key] = sprite
 	root = next
+	_generation_lease = lease
 	manifest = catalog
 	_sprites = sprites
 	_pages.clear()
@@ -68,13 +84,28 @@ func retain_sprites(keys: PackedStringArray) -> void:
 	for key in keys:
 		if _sprites.has(key):
 			keep[_sprites[key].file] = true
+		elif shader_views.has(key):
+			keep[key] = true
+	for key: String in shader_views:
+		# WHEN_VISIBLE starts updating a frame after the slot first appears.
+		if keep.has(key):
+			shader_views[key].render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		else:
+			suspend_view(shader_views[key])
 	for file in _pages.keys():
 		if not keep.has(file):
 			_pages.erase(file)
 			evictions += 1
 
+static func suspend_view(view: SubViewport) -> void:
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	RenderingServer.viewport_set_parent_viewport(view.get_viewport_rid(), RID())
+
 func resident_pages() -> int:
 	return _pages.size()
+
+func external_texture(key: String) -> Texture2D:
+	return shader_views[key].get_texture() if shader_views.has(key) else null
 
 func fits_viewport(package: String, template: String) -> bool:
 	if manifest.has("viewport_pages"):

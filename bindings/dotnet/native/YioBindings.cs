@@ -112,6 +112,12 @@ namespace Yio.Bindings
         internal static extern ulong yio_stage_instantiate(StageHandle* h, byte* pkg, nuint pkg_len, byte* comp, nuint comp_len);
 
         /// <summary>
+        ///  实例化带视口默认尺寸的页面；嵌入的组件继续使用自身布局。
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "yio_stage_instantiate_page", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        internal static extern ulong yio_stage_instantiate_page(StageHandle* h, byte* pkg, nuint pkg_len, byte* comp, nuint comp_len);
+
+        /// <summary>
         ///  保留的 ABI 入口。舞台与共享资源宿主各自管理生命周期。
         /// </summary>
         [DllImport(__DllName, EntryPoint = "yio_shutdown", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]

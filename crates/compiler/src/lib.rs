@@ -5,10 +5,18 @@ pub mod bundle;
 pub mod diag;
 pub mod expand;
 
-use build::{pack_components_with_css, Component};
+use build::{pack_workspace_pages, Component};
 use diag::{BuildFailure, PackDiagnostic};
 use expand::ComponentRegistry;
 use std::{fs, path::Path};
+
+pub fn source_path(path: &Path) -> String {
+    path.components()
+        .filter(|c| !matches!(c, std::path::Component::CurDir))
+        .collect::<std::path::PathBuf>()
+        .to_string_lossy()
+        .replace('\\', "/")
+}
 
 pub(crate) fn read_css(root: &Path, relative: &str) -> Option<String> {
     let root = root.canonicalize().ok()?;
@@ -19,31 +27,37 @@ pub(crate) fn read_css(root: &Path, relative: &str) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
-pub fn missing_simulation(
-    root: &Path,
-    file: &str,
-    source: &str,
-    name: &str,
-) -> Option<PackDiagnostic> {
-    if !source.contains("data-fill") {
-        return None;
-    }
-    let dir = root.join(file).parent()?.to_owned();
-    if [
-        format!("{name}.preview.js"),
-        format!("preview/pages/{name}.js"),
+pub fn simulation_scripts<'a>(dir: &'a Path, name: &str) -> impl Iterator<Item = String> + 'a {
+    [
         "preview/main.js".to_owned(),
+        format!("preview/pages/{name}.js"),
+        format!("{name}.preview.js"),
     ]
-    .iter()
-    .any(|s| dir.join(s).is_file())
-    {
-        return None;
-    }
-    Some(PackDiagnostic::synthetic_warning(diag::code::PREVIEW_DATA_FILL_WITHOUT_SIM,name,file,format!("This page declares data-fill. Add {name}.preview.js or preview/pages/{name}.js to show sample rows in the browser.")))
+    .into_iter()
+    .filter(|s| dir.join(s).is_file())
+}
+
+fn data_fill_location(
+    tree: &yio_fence::IrTree,
+    source: &str,
+    file: &str,
+) -> Option<yio_fence::diagnostic::SourceLocation> {
+    let attr = tree
+        .nodes
+        .iter()
+        .filter_map(|n| match &n.kind {
+            yio_fence::IrNodeKind::Element(el) => {
+                el.attributes.iter().find(|a| a.name == "data-fill")
+            }
+            _ => None,
+        })
+        .next()?;
+    Some(yio_fence::diagnostic::LineMap::new(source).source_location(attr.span.start, file.into()))
 }
 
 pub struct CompiledPage {
     pub bytes: Vec<u8>,
+    pub referenced_sprites: Vec<build::SpriteReference>,
     pub diagnostics: Vec<PackDiagnostic>,
 }
 
@@ -68,18 +82,70 @@ pub fn compile_page(
         html_rel: file.to_owned(),
         name: name.to_owned(),
     };
-    let output = pack_components_with_css(&[page], registry, &|css| read_css(root, css))?;
-    let mut diagnostics = output.warnings;
-    diagnostics.extend(missing_simulation(root, file, source, name));
+    let output = pack_workspace_pages(root, &[page], registry)?;
     Ok(CompiledPage {
         bytes: output.bytes,
-        diagnostics,
+        referenced_sprites: output.referenced_sprites,
+        diagnostics: output.warnings,
     })
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::build::pack_components_with_css;
     use yio_core::asset::read_package;
+
+    #[test]
+    fn variable_images_follow_reachable_values_and_the_consuming_stylesheet() {
+        use crate::atlas::{AtlasManifest, SpriteEntry};
+        let page = Component {
+            name: "main".into(),
+            html_rel: "screens/main.html".into(),
+            src: "<link rel='stylesheet' href='../defs/tokens.css'><link rel='stylesheet' href='../skins/card.css'><div class='root'><div id='card'></div></div>".into(),
+        };
+        let packed = pack_components_with_css(&[page], &ComponentRegistry::empty(), &|file| match file {
+            "defs/tokens.css" => Some(".root { --art:url(normal.png); --unused:url(other.png) } .root:hover { --art:url(hover.png) }".into()),
+            "skins/card.css" => Some("#card {\n  background-image:var(--art,url(unreachable.png));\n  border-image-source:var(--optional,url(fallback.png));\n  background:var(--sdk)\n}".into()),
+            _ => None,
+        }).unwrap();
+        let mut atlas = AtlasManifest {
+            pages: vec![],
+            sprites: Default::default(),
+        };
+        for key in ["skins/normal.png", "skins/hover.png"] {
+            atlas.sprites.insert(
+                key.into(),
+                SpriteEntry {
+                    page: 0,
+                    uv: [0.; 4],
+                    orig: [1, 1],
+                },
+            );
+        }
+        let validate = |atlas: &AtlasManifest| {
+            crate::atlas::validate::assign_and_validate(
+                &packed.referenced_sprites,
+                &[("ui".into(), atlas)],
+            )
+        };
+        let missing = validate(&atlas);
+        assert_eq!(missing.len(), 1, "{missing:?}");
+        assert_eq!(
+            (&*missing[0].file, missing[0].line, missing[0].column),
+            ("skins/card.css", 3, 3)
+        );
+        assert!(missing[0].message.contains("skins/fallback.png"));
+        atlas.sprites.insert(
+            "skins/fallback.png".into(),
+            SpriteEntry {
+                page: 0,
+                uv: [0.; 4],
+                orig: [1, 1],
+            },
+        );
+        assert!(validate(&atlas).is_empty());
+        assert_eq!(packed.referenced_sprites.len(), 3);
+    }
 
     #[test]
     fn inline_and_embedded_diagnostics_refer_to_the_html_and_role_survives_reskinning() {

@@ -12,6 +12,11 @@ pub struct IrNodeId(pub usize);
 pub struct IrTree {
     pub nodes: Vec<IrNode>,
     pub roots: Vec<IrNodeId>,
+    /// Compile-time locations are kept outside the serialized runtime rules.
+    pub rule_locations: Vec<Vec<crate::diagnostic::SourceLocation>>,
+    pub scoped_rule_locations:
+        std::collections::BTreeMap<usize, Vec<Vec<crate::diagnostic::SourceLocation>>>,
+    pub inline_locations: std::collections::BTreeMap<usize, Vec<crate::diagnostic::SourceLocation>>,
 }
 
 #[derive(Debug, Clone)]

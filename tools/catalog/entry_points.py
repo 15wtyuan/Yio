@@ -37,6 +37,11 @@ from pathlib import Path
 from accepted import cases as accepted_declarations, fixture as accepted_fixture
 from check import ROOT
 from diagnostics import fixtures as rejected_fixtures
+from first_screen import geometry_problems, pixel_problems, swatch_pixels
+
+sys.path.insert(0, str(ROOT / "tests/consumer"))
+from godot_capture import run_godot
+from page_export import export_pack, mounted_page, prepare_runner
 
 ENTRIES = (("check", ("check",)), ("check main", ("check", "main")), ("build main", ("build", "main")),
            ("build", ("build",)), ("preview main", ("preview", "main")))
@@ -52,7 +57,8 @@ OUTCOME_NAMES = {"legal-passed": "合法·通过", "legal-rejected": "合法·�
                  "environment": "环境异常", "crashed": "执行异常"}
 FINDING_NAMES = {"legal-rejected": "合法写法被拒绝", "illegal-passed": "越界写法被放行", "misplaced": "诊断没有指到源声明",
                  "single-whole": "单页与整包结论不同", "environment": "环境异常", "crashed": "命令行异常退出",
-                 "output-changed": "非法页仍写出了产物", "path-change": "同一页在不同入口换了构建路径"}
+                 "output-changed": "非法页仍写出了产物", "path-change": "出现旧路径或无法识别新构建产物",
+                 "missing-warning": "缺少指定位置的提醒"}
 FENCE, MANUAL, M2 = "docs/design/fence.md", "crates/cli/templates/使用说明.md", "docs/design/m2-fence.md"
 VALUE_CHECK, REGISTRY = "crates/fence/src/value_check.rs", "crates/fence/src/schema/css.rs"
 PAGE_COMMAND, BUNDLE = "crates/cli/src/main.rs page_command", "crates/compiler/src/bundle.rs analyze"
@@ -429,52 +435,50 @@ def cases(base):
     ]
     for kind, source, codes, declarations in groups:
         for declaration in declarations:
-            # The var() fallback check reports at the element the rule matches, see the recorded deviations.
             add(**valued("values", kind, declaration, source, codes, **({"cause": "var-fallback-location"} if source is VARIABLE else {})))
     media = sheet("@media (min-width: 100px) { #subject { width: 10px } }")
     add("values", "illegal", "@media", (f"{FENCE} §5.1 at-rule", "crates/fence/src/css_rules.rs"), codes=["FenceBadCssValue"], where=locate(media, "@media"), files={"main.html": media})
-    for form in ("border-radius: 8PX", "width: 10PX", "font-size: 2Vmin", "transition: opacity 200MS", "transform: rotate(45DEG)", "BORDER-RADIUS: 8px"):
-        add(**valued("values", "ruling", form, (f"{FENCE} §1.1 标准 HTML 语义", REGISTRY), cause="case-sensitive",
-                     note="属性名、单位、关键字是否按 CSS 规范不区分大小写"))
-    for declaration, note in [
-        ("background: url(icons/badge.png) no-repeat", "background 简写是否收位图与其他层的组合"),
-        ("background: #fff url(icons/badge.png)", "background 简写是否收位图与其他层的组合"),
-        ("background: #354e45 linear-gradient(90deg,#354e45,#8bbda1)", "background 简写是否收底色加渐变"),
-        ("background: url(icons/badge.png) center / cover no-repeat", "background 简写是否收位图、位置与尺寸"),
-        ("border-top-width: 2px", "逐边的长写是否在围栏内（fence.md 写各边可以分别声明宽度、线型与颜色）"),
-        ("border-top-style: dashed", "逐边的长写是否在围栏内"),
-        ("border-top-color: #80b6a0", "逐边的长写是否在围栏内"),
-        ("border-style: none solid dashed none", "border-style 与 border-color 是否像 border-width 一样收 1 到 4 个值"),
-        ("border-color: #80b6a0 #354e45 #8bbda1 #172b22", "border-style 与 border-color 是否像 border-width 一样收 1 到 4 个值"),
-        ("gap: 4px 8px", "长写只收单值这一条是否包括 gap 的行列双值"),
-        ("width: 10px !important", "!important 是否在围栏内；被拒时诊断是否点明原因"),
-        ("animation: missing 500ms linear", "动画名没有对应的 @keyframes 时是否应当告警"),
-        ("opacity: 50", "超出 0 到 1 的数字是否拦截；浏览器按 1 处理，运行时如何取值待核对"),
-        ("opacity: 1.5", "超出 0 到 1 的数字是否拦截；浏览器按 1 处理，运行时如何取值待核对"),
-        ("opacity: -0.5", "超出 0 到 1 的数字是否拦截；浏览器按 0 处理，运行时如何取值待核对"),
-        ("box-shadow: 2px 3px", "省略颜色时按什么颜色画（CSS 取当前文字色）"),
-        ("text-shadow: 0 0 2px", "省略颜色时按什么颜色画（CSS 取当前文字色）"),
-        ("filter: grayscale(1) brightness()", "参数留空时按什么值算（Chromium 按 1 处理，运行时是否一致待核对）"),
+    review_start = len(made)
+    for form, code in [("border-radius: 8PX", "FenceBadCssValue"), ("width: 10PX", "FenceBadCssValue"),
+                       ("font-size: 2Vmin", "FenceBadCssValue"), ("transition: opacity 200MS", "FenceTransitionUnsupportedProp"),
+                       ("transform: rotate(45DEG)", "FenceBadCssValue"), ("BORDER-RADIUS: 8px", "FenceUnknownCssProp")]:
+        add(**valued("values", "illegal", form, PROPS, [code], note="当前越界，使用登记的小写属性名和单位"))
+    for code, declarations in [
+        ("FenceBadCssValue", ["background: url(icons/badge.png) no-repeat", "background: #fff url(icons/badge.png)",
+                             "background: #354e45 linear-gradient(90deg,#354e45,#8bbda1)",
+                             "background: url(icons/badge.png) center / cover no-repeat"]),
+        ("FenceUnknownCssProp", ["border-top-width: 2px", "border-top-style: dashed", "border-top-color: #80b6a0"]),
+        ("FenceBadCssValue", ["border-style: none solid dashed none", "border-color: #80b6a0 #354e45 #8bbda1 #172b22",
+                             "gap: 4px 8px", "width: 10px !important"]),
     ]:
-        add(**valued("values", "ruling", declaration, PROPS, note=note))
-    add("values", "ruling", ".child:nth-child(-n+2)", SELECTOR, cause="nth-child-leading-minus",
-        note="An+B 以负号开头是标准写法；fence.md 写语法越界时选择器不匹配，实现是报错阻断", files={"main.html": sheet(".child:nth-child(-n+2) { color: #fff }")})
-    add("values", "ruling", "正文只有一段文字，没有根节点", (f"{MANUAL} 在 body 中放一个 div 根节点", "crates/fence/src/tree_builder.rs"),
-        note="使用说明要求一个 div 根节点；五个入口放行，游戏也能加载", files={"main.html": "text"})
-    # 工作区级校验：只有整包入口做
-    for name, markup, files, setup, teardown in [
-        ("img 引用不存在的图片", '<div style="display:flex"><img src="icons/missing.png" alt="a"></div>', {}, None, None),
-        ("背景引用不存在的图片", '<div style="width:20px;height:20px;background-image:url(icons/missing.png)"></div>', {}, None, None),
-        ("九宫格皮肤引用不存在的图片", '<div style="width:20px;height:20px;border-style:solid;border-width:4px;border-image-source:url(icons/missing.png)"></div>', {}, None, None),
-        ("登记了不存在的字体文件", '<div style="width:20px;height:20px"></div>', {}, ("font", "set", "Ghost", "fonts/ghost.ttf"), ("font", "remove", "Ghost")),
-        ("登记了损坏的字体文件", '<div style="width:20px;height:20px"></div>', {"fonts/broken.ttf": "not a font"}, ("font", "set", "Ghost", "fonts/broken.ttf"), ("font", "remove", "Ghost")),
-        ("图集目录不存在", '<div style="width:20px;height:20px"></div>', {}, ("atlas", "set", "gone", "--dir", "gone", "--size", "1024", "--padding", "2"), ("atlas", "remove", "gone")),
+        for declaration in declarations:
+            add(**valued("values", "illegal", declaration, PROPS, [code]))
+    for declaration in ("animation: missing 500ms linear", "opacity: 50", "opacity: 1.5", "opacity: -0.5"):
+        add(**valued("values", "legal", declaration, PROPS))
+    for declaration in ("box-shadow: 2px 3px", "text-shadow: 0 0 2px"):
+        add(**valued("values", "ruling", declaration, PROPS, note="省略阴影色时的绘制行为，见 #39"))
+    add(**valued("values", "legal", "filter: grayscale(1) brightness()", PROPS))
+    add("values", "legal", ".child:nth-child(-n+2)", SELECTOR,
+        files={"main.html": sheet(".child:nth-child(-n+2) { color: #fff }")})
+    add("values", "illegal", "正文只有一段文字，没有根元素", (f"{MANUAL} 页面根元素", "crates/fence/src/tree_builder.rs"),
+        codes=["InvalidContentModel"], where=("main.html", 1, 1), files={"main.html": "text"})
+    for case in made[review_start:]:
+        case["reviewed"] = True
+    # 同一声明在每个入口都应得到同一位置的诊断。
+    for name, markup, code, files, setup, teardown in [
+        ("img 引用不存在的图片", '<div style="display:flex"><img src="icons/missing.png" alt="a"></div>', "SpriteMissingFromAtlas", {}, None, None),
+        ("背景引用不存在的图片", '<div style="width:20px;height:20px;background-image:url(icons/missing.png)"></div>', "SpriteMissingFromAtlas", {}, None, None),
+        ("九宫格皮肤引用不存在的图片", '<div style="width:20px;height:20px;border-style:solid;border-width:4px;border-image-source:url(icons/missing.png)"></div>', "SpriteMissingFromAtlas", {}, None, None),
+        ("登记了不存在的字体文件", '<div style="width:20px;height:20px"></div>', "FontFileMissing", {}, ("font", "set", "Ghost", "fonts/ghost.ttf"), ("font", "remove", "Ghost")),
+        ("登记了损坏的字体文件", '<div style="width:20px;height:20px"></div>', "FontInvalid", {"fonts/broken.ttf": "not a font"}, ("font", "set", "Ghost", "fonts/broken.ttf"), ("font", "remove", "Ghost")),
+        ("图集目录不存在", '<div style="width:20px;height:20px"></div>', "ConfigInvalid", {}, ("atlas", "set", "gone", "--dir", "gone", "--size", "1024", "--padding", "2"), ("atlas", "remove", "gone")),
     ]:
         text = "\n" + markup
-        sprite = "icons/missing.png" in markup
-        add("workspace", "illegal", name, WORKSPACE, codes=["SpriteMissingFromAtlas"] if sprite else [], cause="workspace-checks",
-            where=locate(text, "icons/missing.png") if sprite else None, files={"main.html": text, **files}, setup=setup, teardown=teardown)
-    add("workspace", "legal", "组件里有 data-fill，没有模拟脚本", (f"{MANUAL} 浏览器预览工作台", BUNDLE), cause="component-data-fill", files={
+        sprite = next((decl for decl in ("src=", "background-image:", "border-image-source:") if decl in markup), None)
+        add("workspace", "illegal", name, WORKSPACE, codes=[code], cause="workspace-checks",
+            where=locate(text, sprite) if sprite else None, files={"main.html": text, **files}, setup=setup, teardown=teardown)
+    add("workspace", "legal", "组件里有 data-fill，没有模拟脚本", (f"{MANUAL} 浏览器预览工作台", BUNDLE), cause="component-data-fill",
+        warning="w:PreviewDataFillWithoutSim:components/bad-panel.html:1:98", files={
         "main.html": "<bad-panel></bad-panel>",
         "components/bad-panel.html": '<style>[role="list"] { display:flex } [role="listitem"] { height: 10px }</style>'
                                      '<div role="list" data-fill="items"><div role="listitem"></div></div>'})
@@ -529,15 +533,27 @@ def yio(cli, game, *command):
 
 
 def build_path(game, entry):
-    """legacy: the first compiler reads the page (format 1, preview.css). fence: the binary package."""
+    """Identify the published descriptor and its actual binary, or the injected preview stylesheet."""
     try:
         if entry == "build main":
-            return "legacy" if "elements" in json.loads((game / "yio/main.json").read_text(encoding="utf-8")) else "fence"
+            path = game / "yio/main.json"
+            page = json.loads(path.read_bytes())
+            if "elements" in page:
+                return "legacy"
+            binary = (game / "yio_resources/generations" / page["resource_generation"] / "page.pkg.bin"
+                      if "resource_generation" in page else path.parent / page["binary"])
+            return "fence" if page["format"] == 2 and binary.is_file() else None
         if entry == "build":
             active = json.loads((game / "yio_resources/active.json").read_text(encoding="utf-8"))
-            page = json.loads((game / "yio_resources" / active["root"] / "pages/main.json").read_text(encoding="utf-8"))
-            return "legacy" if "elements" in page else "fence"
-        return "legacy" if LEGACY_STYLE in (game / ".yio-preview/main.html").read_text(encoding="utf-8") else "fence"
+            generation = game / "yio_resources" / active["root"]
+            page = json.loads((generation / "pages/main.json").read_bytes())
+            if "elements" in page:
+                return "legacy"
+            return "fence" if page["format"] == 2 and (generation / "ui/main.pkg.bin").is_file() else None
+        html = (game / ".yio-preview/main.html").read_text(encoding="utf-8")
+        if LEGACY_STYLE in html:
+            return "legacy"
+        return "fence" if "@layer yio-cursors" in html else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -578,7 +594,18 @@ def exercise(cli, game, base, case):
     runs, paths = {}, {}
     try:
         if case.get("setup"):
-            yio(cli, game, *case["setup"])
+            command = case["setup"]
+            if yio(cli, game, *command)[0]["exit"]:
+                raise CouldNotFinish(f"fixture setup failed: {command}")
+            manifest = game / "ui/yio.workspace.json"
+            if command[0] == "font":
+                case["where"] = locate(manifest.read_text(encoding="utf-8"), json.dumps(command[3]), manifest.name)
+            elif command[0] == "atlas":
+                # The fixture gives its atlas and directory the same name. Select the directory array entry.
+                lines = manifest.read_text(encoding="utf-8").splitlines()
+                token = json.dumps(command[command.index("--dir") + 1])
+                line = next(i for i, value in enumerate(lines, 1) if value.strip() == token)
+                case["where"] = (manifest.name, line, lines[line - 1].index(token) + 1)
         for name, command in ENTRIES:
             record, diagnostics, _ = yio(cli, game, *command)
             runs[name] = (record, diagnostics)
@@ -641,6 +668,22 @@ def outcome(kind, run):
     return "ruling-accepted" if code == 0 else "ruling-rejected"
 
 
+def installed_doc_problems(report):
+    if "installed_docs" not in report and report.get("schema", 1) < 2:
+        return []  # #36 predates installed document hashes.
+    documents = report.get("installed_docs", {})
+    problems = []
+    for name in (Path(FENCE).name, Path(MANUAL).name):
+        hashes = documents.get(name, {})
+        if not hashes.get("source"):
+            problems.append(f"{name} 缺少源码摘要")
+            continue
+        for directory in (".yio", "addons/yio"):
+            if hashes.get(directory) != hashes["source"]:
+                problems.append(f"{directory}/{name} 的 SHA-256 与源码不一致")
+    return problems
+
+
 def process_exit(report):
     """The exit code of the whole check. 0: everything that was asked for agreed with the promise. 1: some entry did
     not, or a stage that was asked for measured a problem. 2: the check could not finish, because a stage that was
@@ -648,7 +691,7 @@ def process_exit(report):
     stages = report.get("requested", [])
     if any(report.get(stage, {}).get("status") != "measured" for stage in stages):
         return 2
-    if any(report[stage].get("problems") for stage in stages):
+    if installed_doc_problems(report) or any(report[stage].get("problems") for stage in stages):
         return 1
     return int(any(record.get("findings") for record in report["cases"]))
 
@@ -667,13 +710,15 @@ def findings(case, runs, paths, kept):
             found.append(f"{verdict}:{name}")
         elif verdict == "illegal-blocked" and not located(case, diagnostics):
             found.append(f"misplaced:{name}")
+        if case.get("warning") and case["warning"] not in record.get("diagnostics", []):
+            found.append(f"missing-warning:{name}")
     for whole, single in (("check", "check main"), ("build", "build main")):
         if signature(runs[whole][1]) != signature(runs[single][1]):
             found.append(f"single-whole:{single}")
     # Output written for a page some entry rejected: the build that should have been stopped was not.
     if not kept and any(record["exit"] == 1 for record, _ in runs.values()):
         found.append("output-changed")
-    if len(set(paths.values())) > 1:
+    if paths and set(paths.values()) != {"fence"}:
         found.append("path-change")
     return found
 
@@ -692,7 +737,7 @@ def run_matrix(cli, game, base, selected):
             print(f"{case['id']} could not run: {error}", file=sys.stderr, flush=True)
             runs, paths, kept = {name: ({"exit": 2, "error": str(error)[:300]}, []) for name in NAMES}, {}, False
         record = {key: case[key] for key in ("id", "family", "kind", "declaration")}
-        for key in ("form", "where", "codes", "note"):
+        for key in ("form", "where", "codes", "note", "reviewed"):
             if case.get(key):
                 record[key] = list(case[key]) if isinstance(case[key], tuple) else case[key]
         if case["family"] not in REUSED:
@@ -822,7 +867,7 @@ def preview_problems(rows):
     return problems
 
 
-def browser_stage(cli, game, work, variants, declarations):
+def browser_stage(cli, game, work, variants, declarations, capture):
     """The same first screen in the two previews: the file `yio preview` writes and the served workbench.
     Then what Chromium keeps of each declaration whose place in the fence is open, in a standards-mode page."""
     try:
@@ -830,7 +875,7 @@ def browser_stage(cli, game, work, variants, declarations):
     except ImportError:
         return {"status": "skipped", "reason": "playwright is not installed"}
     yio(cli, game, "design", str(SIZE[0]), str(SIZE[1]))
-    rows = []
+    rows, problems = [], []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         browser_version = browser.version
@@ -849,14 +894,27 @@ def browser_stage(cli, game, work, variants, declarations):
                 try:
                     tab = browser.new_page(viewport={"width": 1400, "height": 900}, device_scale_factor=1)
                     tab.goto(served["url"])
-                    tab.wait_for_timeout(1200)
-                    frames = [frame for frame in tab.frames if frame != tab.main_frame]
-                    serve = frames[0].evaluate(MEASURE) if frames else {"error": "the workbench shows no page"}
+                    tab.frame_locator("iframe").first.locator("#swatch").wait_for(state="visible")
+                    frame = next(frame for frame in tab.frames if frame != tab.main_frame and frame.locator("#swatch").count())
+                    frame.wait_for_function("!!document.querySelector('link[data-yio-preview=base]')?.sheet")
+                    frame.evaluate("document.fonts.ready")
+                    serve = frame.evaluate(MEASURE)
                     tab.screenshot(path=str(work / f"{name}-serve.png"))
                     tab.close()
                 finally:
                     yio(cli, game, "preview", "--stop")
-            rows.append({"page": name, "file": file, "serve": serve})
+            row = {"page": name, "file": file, "serve": serve}
+            for entry, label in PREVIEWS:
+                data = row[entry]
+                if not missing_measurements(data):
+                    problems += geometry_problems(f"{name} {label}", {key: data[key]["rect"] for key in REQUIRED})
+            if not missing_measurements(file) and not missing_measurements(serve):
+                if any(file[key] != serve[key] for key in (*REQUIRED, "body")):
+                    problems.append(f"{name}：两个预览入口的矩形、字体或行高不同")
+            if capture and name in ("default", "rounded") and file.get("swatch"):
+                row["pixels"] = swatch_pixels(work / f"{name}-file.png", file["swatch"]["rect"])
+                problems += pixel_problems(f"{name} Chromium", row["pixels"], name == "rounded")
+            rows.append(row)
         tab = browser.new_page()
         tab.set_content('<!doctype html><style>#subject { color: #80b6a0; font-size: 16px; width: 80px; height: 40px; display: flex }</style>'
                         '<div style="display:flex"><div id="subject">x</div></div>')
@@ -865,7 +923,7 @@ def browser_stage(cli, game, work, variants, declarations):
         tab.close()
         browser.close()
     return {"status": "measured", "viewport": list(SIZE), "pages": rows, "chromium": browser_version,
-            "reference_mode": compat, "reference": reference, "problems": preview_problems(rows)}
+            "reference_mode": compat, "reference": reference, "problems": preview_problems(rows) + problems}
 
 
 _LOAD_CHECK = None
@@ -881,7 +939,7 @@ def load_check():
     return _LOAD_CHECK
 
 
-def godot_stage(cli, game, work, variants, base, explicit):
+def godot_stage(cli, game, work, variants, base, explicit, capture):
     """Load built pages in a real engine. Every launch, headless included, stays on a private desktop."""
     engine = load_check()
     try:
@@ -898,22 +956,27 @@ def godot_stage(cli, game, work, variants, base, explicit):
     project.write_text(text.replace("config_version=5\n", 'config_version=5\n\n[application]\n\nconfig/name="Yio Entry Points"\nrun/main_scene="res://main.tscn"\n', 1)
                          + "\n[autoload]\n\nYioLoadProbe=\"*res://load_probe.gd\"\n", encoding="utf-8", newline="\n")
 
-    def launch(name, ids=("page", "title", "swatch")):
+    def launch(name, render=False):
         out, log, request = (work / f"{name}.{suffix}" for suffix in ("json", "log", "request.json"))
-        request.write_text(json.dumps({"scene": "fresh", "path": "res://yio/main.json", "size": list(SIZE), "ids": list(ids), "out": out.as_posix()}), encoding="utf-8")
-        command = [str(engine.windowed_executable(godot)), "--headless", "--audio-driver", "Dummy", "--resolution", f"{SIZE[0]}x{SIZE[1]}",
+        probe = {"scene": "fresh", "path": "res://yio/main.json", "size": list(SIZE), "ids": REQUIRED, "out": out.as_posix()}
+        screenshot = work / f"{name}.png"
+        if render:
+            probe["capture"] = screenshot.as_posix()
+        request.write_text(json.dumps(probe), encoding="utf-8")
+        flags = ["--rendering-method", "gl_compatibility"] if render else ["--headless"]
+        command = [godot, *flags, "--audio-driver", "Dummy", "--resolution", f"{SIZE[0]}x{SIZE[1]}",
                    "--log-file", str(log), "--path", str(game), "--quit-after", "600", "--", request.as_posix()]
-        code = engine.PrivateDesktop().run(command, work, 180)
-        try:
-            result = json.loads(out.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            result = {}
-        log_text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
-        return {"exit": code, "loaded": result.get("loaded"), "reason": result.get("reason", ""),
-                "elements": {key: [round(v, 1) for v in value["rect"]] for key, value in (result.get("elements") or {}).items()},
-                "errors": [line[:200] for line in log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]}
+        log_text = run_godot(command, work, 180)
+        result = json.loads(out.read_text(encoding="utf-8"))
+        reading = {"exit": 0, "loaded": result["loaded"], "reason": result.get("reason", ""),
+                   "design": result.get("design"), "match_mode": result.get("match_mode"),
+                   "elements": {key: [round(v, 1) for v in value["rect"]] for key, value in result["elements"].items()},
+                   "errors": [line[:200] for line in log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]}
+        if render and result["loaded"] and "swatch" in reading["elements"]:
+            reading["pixels"] = swatch_pixels(screenshot, reading["elements"]["swatch"])
+        return reading
 
-    rows = []
+    rows, problems = [], []
     control = base.replace("width: 160px", f"width: {CONTROL_WIDTHS['single']}px")
     if control == base:
         raise CouldNotFinish("the first screen has no 160px swatch any more; the control page needs another difference")
@@ -935,7 +998,15 @@ def godot_stage(cli, game, work, variants, base, explicit):
                 # after both builds. The missing sprite is the negative, a page both builds must refuse: only a
                 # build that produced it anyway leaves something to load in the game.
                 if record["exit"] == 0:
-                    row[entry] = launch(f"{name}-{entry}")
+                    render = capture and name in ("default", "rounded")
+                    reading = row[entry] = launch(f"{name}-{entry}", render)
+                    if name in variants:
+                        label = f"{name} {BUILD_LABELS[entry]}"
+                        problems += geometry_problems(label, reading["elements"])
+                        if reading["errors"]:
+                            problems.append(f"{label}：{'，'.join(reading['errors'])}")
+                        if render:
+                            problems += pixel_problems(label, reading.get("pixels", {}), name == "rounded")
             rows.append(row)
         finally:
             (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
@@ -943,19 +1014,144 @@ def godot_stage(cli, game, work, variants, base, explicit):
     for index, order in enumerate(("whole then single", "whole only")):
         clear_output(game)
         (game / "ui/main.html").write_text(variants["rounded"], encoding="utf-8", newline="\n")
-        yio(cli, game, "build")
+        if yio(cli, game, "build")[0]["exit"]:
+            raise CouldNotFinish("the last-good workspace build failed")
         if order == "whole then single":
-            yio(cli, game, "build", "main")
+            if yio(cli, game, "build", "main")[0]["exit"]:
+                raise CouldNotFinish("the last-good single-page build failed")
         good = launch(f"good-{index}")
         digest = output_digest(game)
         (game / "ui/main.html").write_text(ILLEGAL, encoding="utf-8", newline="\n")
         exits = {name: yio(cli, game, *command)[0]["exit"] for name, command in ENTRIES}
+        after = launch(f"still-{index}")
+        if not good["loaded"] or good["elements"] != after["elements"] or good["errors"] or after["errors"]:
+            problems.append(f"{order}：错误构建前后的加载结果或布局异常")
         rows.append({"page": f"上一次成功资源（{'先整包后单页' if order == 'whole then single' else '只整包'}构建）", "good": good, "illegal_exits": exits,
-                     "illegal_kept_output": output_digest(game) == digest,
-                     "still_loads": launch(f"still-{index}")})
+                     "illegal_kept_output": output_digest(game) == digest, "previous_sha256": digest, "still_loads": after})
         (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
+    resources = []
+    if capture:
+        from PIL import Image
+
+        clear_output(game)
+        sprite = game / "ui/icons/badge.png"
+        (game / "ui/main.html").write_text('<div id="page" style="display:flex"><img id="swatch" src="icons/badge.png" alt="badge" '
+                                           'style="width:48px;height:48px"></div>', encoding="utf-8")
+        for revision, color in enumerate(("338855", "7755aa")):
+            if revision:
+                # The inherited relative URL resolves where the image declaration consumes it.
+                (game / "ui/main.html").write_text('<link rel="stylesheet" href="icons/panel.css">'
+                                                   '<div id="page" style="display:flex;--art:url(badge.png)"><div id="swatch"></div></div>',
+                                                   encoding="utf-8")
+                (game / "ui/icons/panel.css").write_text("#swatch { width:48px; height:48px; "
+                                                         "background-image:var(--art); background-size:cover }",
+                                                         encoding="utf-8")
+            Image.new("RGB", (12, 12), "#" + color).save(sprite)
+            if yio(cli, game, "build", "main")[0]["exit"]:
+                raise CouldNotFinish("single-page atlas build failed")
+            reading = launch(f"single-resource-{revision}", render=True)
+            resources.append({"source": "background-image:var(--art)" if revision else "img src",
+                              "expected": color, **reading})
+            if reading["elements"].get("swatch") != [0, 0, 48, 48]:
+                problems.append(f"单页资源第 {revision + 1} 次构建：预期色块矩形 [0,0,48,48]，实测 {reading['elements'].get('swatch')}")
+            expected_pixels = dict.fromkeys(("top_left", "top_right", "bottom_left", "bottom_right", "edge", "center"), color)
+            if reading.get("pixels") != expected_pixels or reading["errors"]:
+                problems.append(f"单页资源第 {revision + 1} 次构建：预期四角、上边及中心均为 {color}，实测 {reading.get('pixels')}，错误 {reading['errors']}")
+    # Verify single-page design metadata, failed whole-build rollback, and PCK export of single-page generations.
+    publish_checks = {}
+    clear_output(game)
+    (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
+    if yio(cli, game, "design", "320", "200", "fit-width")[0]["exit"]:
+        raise CouldNotFinish("setting non-default design failed")
+    try:
+        design_readings = {}
+        for entry, command in BUILDS:
+            if yio(cli, game, *command)[0]["exit"]:
+                raise CouldNotFinish(f"design parity {entry} build failed")
+            reading = design_readings[entry] = launch(f"design-{entry}")
+            if reading.get("design") != {"w": 320, "h": 200} or reading.get("match_mode") != "fit-width":
+                problems.append(f"非默认设计尺寸 {BUILD_LABELS[entry]}：读到 {reading.get('design')} / {reading.get('match_mode')}")
+        publish_checks["design_parity"] = design_readings
+    finally:
+        yio(cli, game, "design", str(SIZE[0]), str(SIZE[1]), "letterbox")
+
+    clear_output(game)
+    (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
+    if yio(cli, game, "build")[0]["exit"]:
+        raise CouldNotFinish("rollback baseline whole build failed")
+    (game / "ui/main.html").write_text(control, encoding="utf-8", newline="\n")
+    if yio(cli, game, "build", "main")[0]["exit"]:
+        raise CouldNotFinish("rollback single-page build failed")
+    before_fail = launch("rollback-before")
+    zzz_src = game / "ui/zzz.html"
+    zzz_out = game / "yio/zzz.json"
+    zzz_src.write_text('<div id="page" style="display:flex"></div>', encoding="utf-8", newline="\n")
+    zzz_out.mkdir()
+    try:
+        failed_whole = yio(cli, game, "build")[0]["exit"]
+        after_fail = launch("rollback-after")
+    finally:
+        if zzz_out.is_dir():
+            zzz_out.rmdir()
+        else:
+            zzz_out.unlink(missing_ok=True)
+        zzz_src.unlink(missing_ok=True)
+    before_w = (before_fail["elements"].get("swatch") or [None] * 4)[2]
+    after_w = (after_fail["elements"].get("swatch") or [None] * 4)[2]
+    if failed_whole != 2 or before_w != CONTROL_WIDTHS["single"] or after_w != CONTROL_WIDTHS["single"] or after_fail["errors"]:
+        problems.append(f"整包中途写入失败回滚：退出码 {failed_whole}，失败前后宽 {before_w}/{after_w}，预期均为 {CONTROL_WIDTHS['single']}")
+    publish_checks["failed_publish_rollback"] = {"exit": failed_whole, "before": before_fail, "after": after_fail}
+
+    descriptor_path = game / "yio/main.json"
+    pinned_bytes = descriptor_path.read_bytes()
+    pinned = json.loads(pinned_bytes)
+    try:
+        del pinned["binary"]
+        descriptor_path.write_text(json.dumps(pinned), encoding="utf-8")
+        formal = launch("pinned-no-compat")
+        pinned["resource_generation"] = "invalid-generation"
+        descriptor_path.write_text(json.dumps(pinned), encoding="utf-8")
+        invalid = launch("pinned-bad-name")
+    finally:
+        descriptor_path.write_bytes(pinned_bytes)
+    publish_checks["descriptor"] = {"without_binary": formal["loaded"], "invalid_reason": invalid["reason"]}
+    if not formal["loaded"] or invalid["loaded"] or invalid["reason"] != "invalid generation in res://yio/main.json":
+        problems.append(f"单页描述符加载或诊断错误：{publish_checks['descriptor']}")
+
+    generations = game / "yio_resources/generations"
+    active = game / "yio_resources/active.json"
+    whole_root = game / "yio_resources" / json.loads(active.read_bytes())["root"]
+    old = generations / json.loads(pinned_bytes)["resource_generation"]
+    (game / "ui/keeper.html").write_text(base, encoding="utf-8")
+    if yio(cli, game, "build", "keeper")[0]["exit"] or yio(cli, game, "build", "main")[0]["exit"]:
+        raise CouldNotFinish("building two pinned pages failed")
+    keeper = generations / json.loads((game / "yio/keeper.json").read_bytes())["resource_generation"]
+    current = generations / json.loads(descriptor_path.read_bytes())["resource_generation"]
+    retained = {"retired_removed": not old.exists(), "other_page": keeper.is_dir(),
+                "current_page": current.is_dir(), "active": whole_root.is_dir()}
+    publish_checks["collection"] = retained
+    if not all(retained.values()):
+        problems.append(f"单页快照回收结果异常：{retained}")
+
+    # Export a PCK right after whole + single-page build and load it from an isolated runner directory.
+    pck = work / "single-page.pck"
+    export_pack(godot, game, pck)
+    runner = work / "pck-runner"
+    prepare_runner(game, runner)
+    packed = mounted_page(godot, runner, pck, "main")
+    if not packed["pck_loaded"] or not packed["loaded"] or packed["swatch_width"] != CONTROL_WIDTHS["single"] or packed["errors"]:
+        problems.append(f"Mixed whole and single PCK failed to load its pinned page: {packed}")
+    publish_checks["single_page_pck"] = packed
+    if yio(cli, game, "build")[0]["exit"]:
+        raise CouldNotFinish("switching pinned pages back to a whole build failed")
+    compact = all("previous" not in json.loads(path.read_bytes()) for path in (game / "yio").rglob("*.json"))
+    publish_checks["removed_fallbacks"] = compact
+    if not compact:
+        problems.append("整包成功发布后仍含过渡页面描述符")
+    (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
     return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display",
-            "problems": [problem for row in rows for problem in launch_problems(row)]}
+            "captured": capture, "single_resources": resources, "publish_checks": publish_checks,
+            "problems": [problem for row in rows for problem in launch_problems(row)] + problems}
 
 
 # 汇总
@@ -994,7 +1190,7 @@ def godot_lines(godot):
     if godot.get("status") != "measured":
         return ["", "## Godot 实测", "", f"未测（{godot.get('reason')}）。"]
     lines = ["", "## Godot 实测", "",
-             f"Godot `{godot['version']}`，无窗口加载，进程运行在{'独立桌面' if godot.get('desktop') == 'private' else '当前显示环境'}上。"
+             f"Godot `{godot['version']}`，{'首屏和圆角页使用真实渲染窗口，其余无窗口加载' if godot.get('captured') else '无窗口加载'}，进程运行在{'独立桌面' if godot.get('desktop') == 'private' else '当前显示环境'}上。"
              "矩形依次是 x、y、宽、高。每一步构建之后立即加载它写出的产物。三个首屏在两种构建之后都应当加载成功；"
              f"缺图的页面是负例，两种构建都应当拒绝它；对照页在两次构建之间被改过，整包产物的色块宽 {CONTROL_WIDTHS['whole']}，"
              f"单页产物的宽 {CONTROL_WIDTHS['single']}，两行各自量到的必须是自己的那个。", "",
@@ -1016,6 +1212,14 @@ def godot_lines(godot):
             elements = data["elements"]
             lines.append(f"| {name} | {label} | {'成功' if data['loaded'] else '失败：' + data['reason']} | {rect(elements.get('page'))} | "
                          f"{rect(elements.get('title'))} | {rect(elements.get('swatch'))} | {'；'.join(data['errors']) or '—'} |")
+    checks = godot.get("publish_checks")
+    if checks:
+        rollback = checks["failed_publish_rollback"]
+        widths = [rollback[when]["elements"]["swatch"][2] for when in ("before", "after")]
+        exported = checks["single_page_pck"]
+        lines += ["", f"整包发布失败退出 {rollback['exit']}，失败前后色块宽分别为 {widths[0]} / {widths[1]} px。"
+                  f"独立游戏挂载 PCK 后加载为 {exported['loaded']}，色块宽 {exported['swatch_width']} px。",
+                  f"省略兼容字段的加载结果为 {checks['descriptor']['without_binary']}。无效快照的诊断为 `{checks['descriptor']['invalid_reason']}`。"]
     return lines + stage_problems(godot)
 
 
@@ -1031,7 +1235,8 @@ def summary(report):
               1: "退出码 1：有与预期不符的地方，见下面“与预期不符的地方”和各阶段测出的问题。",
               2: "退出码 2：明确要求的阶段没能运行，见该阶段的说明。"}[code], "",
              "```sh",
-             "python tools/catalog/entry_points.py <开发包>/yio.exe <报告目录> --browser --godot",
+             "python tools/catalog/entry_points.py <开发包>/yio.exe <报告目录> --browser --godot"
+             + (" --capture" if report.get("capture") else ""),
              "```", "",
              "## 各入口的结论", "",
              "合法用例应当在每个入口通过，非法用例应当在每个入口被拦住并指到源声明。待裁决的写法只记录现状。"
@@ -1061,18 +1266,24 @@ def summary(report):
         lines.append(f"| {FINDING_NAMES.get(kind, kind)} | `{cause}` | {len(ids)} | {entries} | {ids[0]} | `{first['declaration']}` |")
     if not groups:
         lines.append("| — | — | 0 | — | — | 没有发现偏差 |")
-    lines += ["", "## 待裁决的写法", "",
+    if docs := installed_doc_problems(report):
+        lines += ["", "### 安装文档核对失败", "", *(f"- {problem}" for problem in docs)]
+    reviewed = [item for item in report["cases"] if item.get("reviewed")]
+    lines += ["", "## #36 登记的待裁决写法" if reviewed else "## 待裁决的写法", "",
+              "逐项复核后的预期列在结论栏。已定的合法和越界写法同时计入上方回归。" if reviewed else
               "标准 CSS 里成立、围栏说明没有讲清收不收的写法。这里只记录现状，不计入偏差。", "",
               "Chromium 一列是同一句声明写在标准模式页面里的结果：接受还是整条丢弃，以及该属性的计算值。", "",
-              "| 用例 | 写法 | 围栏现状 | Chromium | 要裁决的事 |", "| --- | --- | --- | --- | --- |"]
+              "| 用例 | 写法 | 围栏现状 | Chromium | 结论 |" if reviewed else "| 用例 | 写法 | 围栏现状 | Chromium | 要裁决的事 |",
+              "| --- | --- | --- | --- | --- |"]
     reference = report.get("browser", {}).get("reference") or {}
-    for record in (item for item in report["cases"] if item["kind"] == "ruling"):
+    for record in reviewed or [item for item in report["cases"] if item["kind"] == "ruling"]:
         exits = {name: exit_code(record["runs"][name]) for name in NAMES}
         state = ("全部接受" if set(exits.values()) == {0} else "全部拒绝" if all(value != 0 for value in exits.values())
                  else "各入口不同：" + "，".join(f"{name} {value}" for name, value in exits.items()))
         measured = reference.get(record["declaration"])
         chromium = "未测" if measured is None else ("丢弃" if not measured["kept"] else "接受，" + (measured["computed"][:70] or "—"))
-        lines.append(f"| {record['id']} | `{record['declaration']}` | {state} | {chromium} | {record.get('note', '')} |")
+        conclusion = record.get("note") or {"legal": "合法", "illegal": "越界", "ruling": "待裁决"}[record["kind"]]
+        lines.append(f"| {record['id']} | `{record['declaration']}` | {state} | {chromium} | {conclusion} |")
     lines += ["", "## 合法用例走的是哪条构建路径", "",
               "路径按三个入口记：单页构建、整包构建、预览。L 是旧编译器能读的页面（旧版 JSON，预览用 preview.css），"
               "F 是二进制页面包（预览用 fence-preview.css）。", "",
@@ -1089,6 +1300,18 @@ def summary(report):
         lines += browser_lines(report["browser"])
     if "godot" in report:
         lines += godot_lines(report["godot"])
+    if report.get("capture"):
+        lines += ["", "## 实际帧采样", "", "| 页面 | 入口 | 左上 | 右上 | 左下 | 右下 | 上边 | 中心 |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for row in report.get("browser", {}).get("pages", []) + report.get("godot", {}).get("launches", []):
+            readings = {"Chromium": row} if "file" in row else {label: row.get(key) or {} for key, label in BUILD_LABELS.items()}
+            for label, data in readings.items():
+                if pixels := data.get("pixels"):
+                    values = [pixels[key] for key in ("top_left", "top_right", "bottom_left", "bottom_right", "edge", "center")]
+                    lines.append(f"| {row['page']} | {label} | " + " | ".join(values) + " |")
+        for reading in report.get("godot", {}).get("single_resources", []):
+            lines += ["", f"仅单页构建，`{reading['source']}`：精灵中心像素 `{reading.get('pixels', {}).get('center')}`，"
+                      f"预期 `{reading['expected']}`。"]
     lines += ["", "## 怎么读", "",
               "- report.json 的 `cases` 里，每条用例有预期出处 `source`（先文档、后代码）、声明位置 `where`、各入口的退出码与诊断 `runs`、"
               "构建路径 `paths`，以及与预期不符的地方 `findings`。",
@@ -1105,9 +1328,12 @@ def main():
     parser.add_argument("--only", help="comma-separated case ids or id prefixes, for example R02,V010")
     parser.add_argument("--list", action="store_true", help="print the selected cases without running anything")
     parser.add_argument("--browser", action="store_true", help="measure the first screen in both previews (needs Playwright)")
+    parser.add_argument("--capture", action="store_true", help="sample four swatch corners, the edge and the center (needs --browser --godot and Pillow)")
     parser.add_argument("--godot", nargs="?", const="auto", default=None,
                         help="load built pages in the standard Godot: a path, or no value for GODOT_BIN, .tools/godot, then PATH")
     args = parser.parse_args()
+    if args.capture and not (args.browser and args.godot):
+        parser.error("--capture requires --browser and --godot")
     args.evidence.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="yio-entries-")).resolve()
     game = work / "game"
@@ -1133,6 +1359,11 @@ def run(args, game, work):
     (game / "project.godot").write_text(PROJECT, encoding="utf-8", newline="\n")
     if yio(cli, game, "init")[0]["exit"]:
         raise CouldNotFinish("yio init failed; keep the development package together")
+    installed_docs = {}
+    for source in (ROOT / "docs/design/fence.md", ROOT / "crates/cli/templates/使用说明.md"):
+        copies = {directory: hashlib.sha256((game / directory / source.name).read_bytes()).hexdigest()
+                  for directory in (".yio", "addons/yio")}
+        installed_docs[source.name] = {"source": hashlib.sha256(source.read_bytes()).hexdigest(), **copies}
     # The atlas and font accepted.py registers, so that its fixtures resolve what they reference.
     (game / "ui/icons").mkdir()
     shutil.copyfile(ROOT / "tests/consumer/assets/moss.png", game / "ui/icons/badge.png")
@@ -1158,9 +1389,9 @@ def run(args, game, work):
         for item, key in zip(case["source"], ("documents", "code")):
             if item not in buckets[key]:
                 buckets[key].append(item)
-    report = {"schema": 1, "source": load_check().describe_source(ROOT), "cli": {"version": yio(cli, game, "version")[2].get("cli"),
+    report = {"schema": 2, "capture": args.capture, "source": load_check().describe_source(ROOT), "cli": {"version": yio(cli, game, "version")[2].get("cli"),
                                                                                 "sha256": hashlib.sha256(cli.read_bytes()).hexdigest()},
-              "entries": NAMES, "families": FAMILIES, "family_sources": sources,
+              "entries": NAMES, "families": FAMILIES, "family_sources": sources, "installed_docs": installed_docs,
               "requested": [stage for stage, asked in (("browser", args.browser), ("godot", args.godot is not None)) if asked],
               "cases": run_matrix(cli, game, base, made)}
     screens = first_screens(base)
@@ -1176,14 +1407,17 @@ def run(args, game, work):
         try:
             if stage == "browser":
                 # Only a declaration can be handed to the browser as one; a selector is not a declaration.
-                rulings = [record["declaration"] for record in report["cases"] if record["kind"] == "ruling"
+                rulings = [record["declaration"] for record in report["cases"] if record.get("reviewed")
                            and re.match(r"^[-a-z]+\s*:\s*\S", record["declaration"], re.IGNORECASE)]
-                report["browser"] = browser_stage(cli, game, work, screens, rulings)
+                report["browser"] = browser_stage(cli, game, work, screens, rulings, args.capture)
                 for name in ("file", "serve"):
                     if (work / f"default-{name}.png").is_file():
                         shutil.copy2(work / f"default-{name}.png", args.evidence / f"preview-{name}-default.png")
             else:
-                report["godot"] = godot_stage(cli, game, work, screens, base, args.godot)
+                report["godot"] = godot_stage(cli, game, work, screens, base, args.godot, args.capture)
+            if args.capture:
+                for path in work.glob("rounded-*.png"):
+                    shutil.copy2(path, args.evidence / path.name)
         except Exception as error:  # a stage that was asked for and failed is recorded, and fails the check
             report[stage] = {"status": "failed", "reason": f"{type(error).__name__}: {error}"[:300]}
     write()
@@ -1194,6 +1428,8 @@ def run(args, game, work):
     print(f"{deviating} of {len(report['cases'])} cases differ from the promise; legal rejected {counts['legal-rejected']}, "
           f"illegal passed {counts['illegal-passed']}, environment {counts['environment']}, crashed {counts['crashed']}; "
           f"requested stages {report['requested']}; exit {code}")
+    for problem in installed_doc_problems(report):
+        print(problem)
     for stage in report["requested"]:
         for problem in report.get(stage, {}).get("problems", []):
             print(f"{stage}: {problem}")

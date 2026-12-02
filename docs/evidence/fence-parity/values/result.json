@@ -1,0 +1,73 @@
+{
+  "sourceSha256": "3207324fde169cf39e8ebe6dfdf54f49574e7123351dd2ffdfc0fc057fd01510",
+  "cliVersion": "0.2.1",
+  "godotVersion": "4.7.2.stable.official.ed1daf0bf",
+  "chromiumVersion": "145.0.7632.6",
+  "viewport": [
+    200,
+    136
+  ],
+  "godot": {
+    "plain": "de6742",
+    "over50": "de6742",
+    "over1": "de6742",
+    "negative": "142431",
+    "zero": "142431",
+    "empty": "de6742",
+    "unit": "de6742",
+    "dark": "de6742",
+    "first": "4b9a77",
+    "second": "4b9a77",
+    "third": "de6742",
+    "missing": "de6742",
+    "moving": "d4002b",
+    "later": {
+      "plain": "de6742",
+      "over50": "de6742",
+      "over1": "de6742",
+      "negative": "142431",
+      "zero": "142431",
+      "empty": "de6742",
+      "unit": "de6742",
+      "dark": "de6742",
+      "first": "4b9a77",
+      "second": "4b9a77",
+      "third": "de6742",
+      "missing": "de6742",
+      "moving": "94006b"
+    }
+  },
+  "chromium": {
+    "plain": "de6742",
+    "over50": "de6742",
+    "over1": "de6742",
+    "negative": "142431",
+    "zero": "142431",
+    "empty": "7e7e7e",
+    "unit": "7e7e7e",
+    "dark": "000000",
+    "first": "4b9a77",
+    "second": "4b9a77",
+    "third": "de6742",
+    "missing": "de6742",
+    "moving": "f2000d",
+    "animationCount": 0,
+    "later": {
+      "plain": "de6742",
+      "over50": "de6742",
+      "over1": "de6742",
+      "negative": "142431",
+      "zero": "142431",
+      "empty": "7e7e7e",
+      "unit": "7e7e7e",
+      "dark": "000000",
+      "first": "4b9a77",
+      "second": "4b9a77",
+      "third": "de6742",
+      "missing": "de6742",
+      "moving": "62009d"
+    }
+  },
+  "repeatMs": 250,
+  "cliSha256": "f468981eb4486b88ed98018b2e7d7eb4db0dd6da738500144d6e6e219411ba41"
+}

@@ -86,7 +86,7 @@ fn validate_element(
         }
         if is_global_attr(&attr.name) {
             if attr.name == "style" {
-                validate_inline_style(&attr.value, attr.span, file, line_map, diagnostics);
+                validate_inline_style(attr, file, line_map, diagnostics);
             } else if attr.name == "role" && !is_known_role(&attr.value) {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::FenceUnknownRole,
@@ -199,13 +199,12 @@ fn validate_attr_value(
 }
 
 fn validate_inline_style(
-    style: &str,
-    span: Span,
+    attr: &crate::ir::IrAttribute,
     file: &str,
     line_map: &LineMap,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    for decl in yio_core::style::syntax::DeclarationList::new(style).iter() {
+    for decl in yio_core::style::syntax::DeclarationList::new(&attr.value).iter() {
         let prop = decl.name;
         if prop.is_empty() {
             continue;
@@ -219,7 +218,7 @@ fn validate_inline_style(
             diagnostics.push(Diagnostic::error(
                 DiagnosticCode::FenceUnknownCssProp,
                 format!("CSS property \"{}\": {}", prop, hint),
-                loc(file, span.start, line_map),
+                loc(file, line_map.inline_offset(attr, decl.offset), line_map),
             ));
         }
     }

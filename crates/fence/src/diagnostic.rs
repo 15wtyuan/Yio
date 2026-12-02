@@ -61,7 +61,7 @@ pub struct SourceLocation {
     pub offset: usize,
     pub line: u32,
     pub column: u32,
-    pub source_text: String,
+    pub source_text: std::sync::Arc<str>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +129,7 @@ impl Diagnostic {
 #[derive(Debug, Clone)]
 pub struct LineMap {
     line_starts: Vec<usize>,
+    line_text: Vec<std::sync::OnceLock<std::sync::Arc<str>>>,
     source: String,
 }
 
@@ -142,6 +143,7 @@ impl LineMap {
             }
         }
         Self {
+            line_text: vec![Default::default(); line_starts.len()],
             line_starts,
             source: source.to_string(),
         }
@@ -174,18 +176,70 @@ impl LineMap {
         }
     }
 
-    fn source_line(&self, line: u32) -> String {
+    /// Translate a declaration offset in the decoded style attribute back into its HTML source.
+    pub fn inline_offset(&self, attr: &crate::ir::IrAttribute, offset: usize) -> usize {
+        let Some(raw) = self.source.get(attr.span.start..attr.span.end) else {
+            return attr.span.start;
+        };
+        let Some((_, value)) = raw.split_once('=') else {
+            return attr.span.start;
+        };
+        let value = value.trim_start();
+        let (start, raw_value) = if let Some(quote @ ('"' | '\'')) = value.chars().next() {
+            let content = &value[1..];
+            (
+                raw.len() - content.len(),
+                content.split(quote).next().unwrap_or(""),
+            )
+        } else {
+            (
+                raw.len() - value.len(),
+                value
+                    .split([' ', '\t', '\r', '\n', '>'])
+                    .next()
+                    .unwrap_or(""),
+            )
+        };
+        let base = attr.span.start + start;
+        if attr.value.get(..offset) == raw_value.get(..offset) {
+            return base + offset;
+        }
+        // HTML entities and CRLF can change the byte count before the declaration.
+        let decoded = yio_core::style::syntax::DeclarationList::new(&attr.value);
+        if let Some(decl) = decoded.iter().find(|decl| decl.offset == offset) {
+            let preceding = decoded
+                .iter()
+                .take_while(|d| d.offset < offset)
+                .filter(|d| d.name == decl.name)
+                .count();
+            let raw_decls = yio_core::style::syntax::DeclarationList::new(raw_value);
+            if let Some(found) = raw_decls
+                .iter()
+                .filter(|d| d.name == decl.name)
+                .nth(preceding)
+            {
+                return base + found.offset;
+            };
+        }
+        attr.span.start
+    }
+
+    fn source_line(&self, line: u32) -> std::sync::Arc<str> {
         let idx = (line as usize).saturating_sub(1);
-        let start = *self.line_starts.get(idx).unwrap_or(&0);
-        let end = self
-            .line_starts
-            .get(idx + 1)
-            .copied()
-            .unwrap_or(self.source.len());
-        self.source[start..end]
-            .trim_end_matches('\n')
-            .trim_end_matches('\r')
-            .to_string()
+        self.line_text[idx]
+            .get_or_init(|| {
+                let start = self.line_starts[idx];
+                let end = self
+                    .line_starts
+                    .get(idx + 1)
+                    .copied()
+                    .unwrap_or(self.source.len());
+                self.source[start..end]
+                    .trim_end_matches('\n')
+                    .trim_end_matches('\r')
+                    .into()
+            })
+            .clone()
     }
 }
 
@@ -214,6 +268,6 @@ mod tests {
         let loc = map.source_location(3, "test.html".into());
         assert_eq!(loc.line, 2);
         assert_eq!(loc.column, 1);
-        assert_eq!(loc.source_text, "cd");
+        assert_eq!(&*loc.source_text, "cd");
     }
 }

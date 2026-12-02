@@ -3,37 +3,58 @@
 use super::AtlasManifest;
 use crate::diag::{code, PackDiagnostic};
 
-pub fn assign_and_validate(
-    referenced: &[String],
+use crate::build::SpriteReference;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub fn assign_and_validate<'a>(
+    referenced: impl IntoIterator<Item = &'a SpriteReference>,
     atlases: &[(String, &AtlasManifest)],
 ) -> Vec<PackDiagnostic> {
+    let mut owners = BTreeMap::<&str, Vec<&str>>::new();
+    for (atlas, manifest) in atlases {
+        for key in manifest.sprites.keys() {
+            owners.entry(key).or_default().push(atlas);
+        }
+    }
     let mut diags = Vec::new();
-    for key in referenced {
-        let owners: Vec<&str> = atlases
-            .iter()
-            .filter(|(_, m)| m.sprites.contains_key(key))
-            .map(|(n, _)| n.as_str())
-            .collect();
-        match owners.len() {
-            0 => diags.push(PackDiagnostic::synthetic_error(
+    let mut used = BTreeSet::new();
+    for reference in referenced.into_iter().collect::<BTreeSet<_>>() {
+        let key = reference.key.as_str();
+        used.insert(key);
+        let names = owners.get(key).map_or(&[][..], Vec::as_slice);
+        let (code, message) = match names {
+            [] => (
                 code::SPRITE_MISSING_FROM_ATLAS,
-                "",
-                key,
                 format!("图 `{key}` 被引用但不在任何 atlas；把它所在目录加进某 atlas.dirs"),
-            )),
-            1 => {}
-            _ => diags.push(PackDiagnostic::synthetic_error(
+            ),
+            [_] => continue,
+            _ => (code::SPRITE_ATLAS_CONFLICT, conflict(key, names)),
+        };
+        let mut d =
+            PackDiagnostic::synthetic_error(code, &reference.component, &reference.file, message);
+        d.line = reference.line;
+        d.column = reference.column;
+        diags.push(d);
+    }
+    // Games can request atlas entries by key even when no template mentions them.
+    for (key, names) in owners {
+        if names.len() > 1 && !used.contains(key) {
+            diags.push(PackDiagnostic::synthetic_error(
                 code::SPRITE_ATLAS_CONFLICT,
                 "",
-                key,
-                format!(
-                    "图 `{key}` 同时进了多个 atlas：{}；调整 atlas.dirs 使不重叠",
-                    owners.join(", ")
-                ),
-            )),
+                yio_project::MANIFEST,
+                conflict(key, &names),
+            ));
         }
     }
     diags
+}
+
+fn conflict(key: &str, names: &[&str]) -> String {
+    format!(
+        "图 `{key}` 同时进了多个 atlas：{}；调整 atlas.dirs 使不重叠",
+        names.join(", ")
+    )
 }
 
 #[cfg(test)]
@@ -61,26 +82,39 @@ mod tests {
         }
     }
 
+    fn reference(key: &str) -> SpriteReference {
+        SpriteReference {
+            key: key.into(),
+            component: "main".into(),
+            file: "ui.html".into(),
+            line: 2,
+            column: 12,
+        }
+    }
+
     #[test]
     fn referenced_found_in_single_atlas_ok() {
         let ui = manifest(&["a.png", "b.png"]);
-        assert!(assign_and_validate(&["a.png".into()], &[("ui".into(), &ui)]).is_empty());
+        assert!(assign_and_validate(&[reference("a.png")], &[("ui".into(), &ui)]).is_empty());
     }
 
     #[test]
     fn unreferenced_atlas_image_is_fine() {
         let ui = manifest(&["a.png", "b.png"]);
-        assert!(assign_and_validate(&["a.png".into()], &[("ui".into(), &ui)]).is_empty());
+        assert!(assign_and_validate(&[reference("a.png")], &[("ui".into(), &ui)]).is_empty());
     }
 
     #[test]
     fn missing_reference_errors() {
         let ui = manifest(&["a.png"]);
-        let diags = assign_and_validate(&["z.png".into()], &[("ui".into(), &ui)]);
+        let diags = assign_and_validate(&[reference("z.png")], &[("ui".into(), &ui)]);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].code, "SpriteMissingFromAtlas");
         assert_eq!(diags[0].severity, Severity::Error);
-        assert_eq!(diags[0].file, "z.png");
+        assert_eq!(
+            (&*diags[0].file, diags[0].line, diags[0].column),
+            ("ui.html", 2, 12)
+        );
     }
 
     #[test]
@@ -88,7 +122,7 @@ mod tests {
         let ui = manifest(&["a.png"]);
         let ch = manifest(&["a.png"]);
         let diags = assign_and_validate(
-            &["a.png".into()],
+            &[reference("a.png")],
             &[("ui".into(), &ui), ("char".into(), &ch)],
         );
         assert_eq!(diags.len(), 1);
@@ -100,7 +134,7 @@ mod tests {
         let ui = manifest(&["a.png", "shared.png"]);
         let ch = manifest(&["shared.png"]);
         let diags = assign_and_validate(
-            &["z.png".into(), "shared.png".into()],
+            &[reference("z.png"), reference("shared.png")],
             &[("ui".into(), &ui), ("char".into(), &ch)],
         );
         assert_eq!(diags.len(), 2, "缺失和冲突都要报: {diags:?}");

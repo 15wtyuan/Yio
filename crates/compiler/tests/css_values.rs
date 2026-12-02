@@ -10,6 +10,91 @@ fn page(src: String) -> Component {
     }
 }
 
+#[test]
+fn variable_images_keep_the_use_site_directory_through_package_reload() {
+    use yio_compiler::{build::pack_components_with_css, expand::ComponentRegistry};
+    let component = (
+        "icon-card".into(),
+        r#"<div id="inside" style="border-image-source:var(--art)"></div>"#.into(),
+        "ui/components/icon-card.html".into(),
+    );
+    let (registry, _) = ComponentRegistry::from_sources(&[component]).unwrap();
+    let load_css = |path: &str| match path {
+        "ui/a/skin.css" => Some("#one { background-image:var(--art) }".into()),
+        "ui/b/skin.css" => Some("#two { background:var(--art) }".into()),
+        _ => None,
+    };
+    let source = r#"<link rel="stylesheet" href="a/skin.css"><link rel="stylesheet" href="b/skin.css">
+        <div style="--art:url(icon.png)"><div id="one"></div><div id="two"></div><icon-card></icon-card></div>"#;
+    let page = page(source.into());
+    let packed = pack_components_with_css(&[page], &registry, &load_css).unwrap();
+    let mut stage = Stage::new((100., 100.)).unwrap();
+    let root = stage.create_root("div", "").unwrap();
+    stage.load_package("test", &packed.bytes).unwrap();
+    let card = stage.instantiate("test", "card").unwrap();
+    stage.append_child(root, card).unwrap();
+    for (identity, expected) in [
+        (
+            None,
+            ["ui/a/icon.png", "ui/b/icon.png", "ui/components/icon.png"],
+        ),
+        (Some("url(data/new.png)"), ["data/new.png"; 3]),
+    ] {
+        if let Some(value) = identity {
+            stage.node_set_var(card, "--art", value).unwrap();
+        }
+        stage.tick_and_render();
+        for (id, key) in ["one", "two", "inside"].into_iter().zip(expected) {
+            let node = stage.find_node_by_id(id).unwrap();
+            let style = &stage.scene.as_ref().unwrap().get(node).unwrap().style;
+            assert_eq!(
+                style
+                    .background_image
+                    .as_ref()
+                    .or(style.border_image_source.as_ref())
+                    .map(String::as_str),
+                Some(key),
+                "{id}"
+            );
+        }
+    }
+}
+
+#[test]
+fn inline_variable_images_bind_before_and_after_component_expansion() {
+    use yio_compiler::{build::pack_components_with_registry, expand::ComponentRegistry};
+    let component = (
+        "tiny-card".into(),
+        "<div></div>".into(),
+        "ui/components/tiny-card.html".into(),
+    );
+    let (registry, _) = ComponentRegistry::from_sources(&[component]).unwrap();
+    for extra in ["", "<tiny-card></tiny-card>"] {
+        let page = page(format!(
+            r#"<div style="--art:url(icon.png);background-image:var(--art)">{extra}</div>"#
+        ));
+        let packed = pack_components_with_registry(&[page], &registry).unwrap();
+        let mut stage = Stage::new((100., 100.)).unwrap();
+        let root = stage.create_root("div", "").unwrap();
+        stage.load_package("ui", &packed.bytes).unwrap();
+        let card = stage.instantiate("ui", "card").unwrap();
+        stage.append_child(root, card).unwrap();
+        stage.tick_and_render();
+        let scene = stage.scene.as_ref().unwrap();
+        assert_eq!(
+            scene.get(card).unwrap().style.background_image.as_deref(),
+            Some("ui/icon.png")
+        );
+        stage.node_set_var(card, "--art", "var(--missing)").unwrap();
+        stage.tick_and_render();
+        let warnings = &stage.scene.as_ref().unwrap().warnings;
+        assert!(warnings
+            .iter()
+            .any(|w| w.contains("background-image: var(--art)")));
+        assert!(warnings.iter().all(|w| !w.contains('\0')));
+    }
+}
+
 fn assert_rejected(prop: &str, value: &str) {
     for src in [
         format!("\n<div style=\"{prop}:{value}\"></div>"),
@@ -209,7 +294,8 @@ fn concrete_variable_values_are_checked_on_matching_nodes_and_states() {
         ] {
             let checked = yio_fence::parse_template(&src, "ui/card.html");
             assert!(checked.diagnostics.iter().any(|d| d.code == DiagnosticCode::FenceBadCssValue
-                && d.message.contains(prop) && d.message.contains(value)), "{src}: {:?}", checked.diagnostics);
+                && d.message.contains(prop) && d.message.contains(value)
+                && src[d.location.offset..].starts_with(&format!("{prop}:var("))), "{src}: {:?}", checked.diagnostics);
             assert!(pack_components(&[page(src)]).is_err());
         }
     }
@@ -220,6 +306,33 @@ fn concrete_variable_values_are_checked_on_matching_nodes_and_states() {
     </style><div style="--token:outside"><div class="color"></div><div class="size"></div>
       <div style="color:var(--sdk-color)"></div></div>"#;
     pack_components(&[page(src.into())]).unwrap();
+}
+
+#[test]
+fn inherited_variable_error_keeps_the_component_declaration_location() {
+    use yio_compiler::{build::pack_components_with_registry, expand::ComponentRegistry};
+    let css = ".unused, .label {\n  width:20px; color:var(--ink)\n}";
+    let load_css = |path: &str| (path == "ui/components/label.css").then(|| css.to_owned());
+    let source = r#"<link rel="stylesheet" href="label.css"><div class="label"></div>"#;
+    let component = (
+        "shop-label".into(),
+        source.into(),
+        "ui/components/shop-label.html".into(),
+    );
+    let (registry, _) = ComponentRegistry::from_sources_with_css(&[component], &load_css).unwrap();
+    let host = page(r#"<div style="--ink:red"><shop-label></shop-label></div>"#.into());
+    let failure = pack_components_with_registry(&[host], &registry).unwrap_err();
+    assert!(
+        failure
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "FenceBadCssValue"
+                && d.file == "ui/components/label.css"
+                && d.line == 2
+                && d.column == 15),
+        "{:?}",
+        failure.diagnostics
+    );
 }
 
 #[test]

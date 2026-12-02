@@ -1,5 +1,4 @@
 mod components;
-mod css;
 mod html;
 mod install;
 mod managed;
@@ -12,10 +11,11 @@ mod verify;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use std::{
-    env, fs,
+    env,
     path::{Path, PathBuf},
     process::ExitCode,
 };
+use yio_compiler::bundle::PAGE_DESCRIPTOR_FORMAT;
 use yio_compiler::diag::{BuildFailure, PackDiagnostic};
 use yio_project::{Design, Package, Project, relative, valid_name, write_file};
 
@@ -32,7 +32,7 @@ enum PackageEdit {
 }
 
 const MANUAL: &str = include_str!("../templates/使用说明.md");
-const PREVIEW_STYLE: &str = include_str!("../templates/preview.css");
+const PREVIEW_STYLE: &str = include_str!("../templates/fence-preview.css");
 const SEED: &[u8] = include_bytes!("../templates/main.html");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -168,12 +168,11 @@ fn main() -> ExitCode {
                     json!({"ok":false, "error":error.message,"exit":error.code,"diagnostics":error.diagnostics})
                 );
             }
-            if error.diagnostics.is_empty() {
+            if error.diagnostics.is_empty() || error.code == 2 {
                 eprintln!("yio: {}", error.message);
-            } else {
-                for d in error.diagnostics {
-                    eprintln!("{}", d.render());
-                }
+            }
+            for d in error.diagnostics {
+                eprintln!("{}", d.render());
             }
             ExitCode::from(error.code)
         }
@@ -192,7 +191,7 @@ fn run(cli: Cli) -> Result<Value, Failure> {
                 None => None,
             };
             Ok(
-                json!({"cli":VERSION, "host":host, "page_format":yio_core::PAGE_FORMAT, "message":format!("yio {VERSION}")}),
+                json!({"cli":VERSION, "host":host, "page_format":PAGE_DESCRIPTOR_FORMAT, "message":format!("yio {VERSION}")}),
             )
         }
         Command::Init {
@@ -383,10 +382,7 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
             eprintln!("{}", diagnostic.render());
         }
         let path = if action == "build" {
-            bundle.publish(&project, |page| match html::compile(&page.src) {
-                Ok(legacy) => serde_json::to_value(legacy).map_err(|e| e.to_string()),
-                Err(_) => Ok(json!({"format":2,"template":page.name})),
-            })?
+            bundle.publish(&project)?
         } else {
             project.ui.join(yio_project::MANIFEST)
         };
@@ -404,69 +400,45 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
     }
     let manifest = project.manifest()?;
     let pages = manifest.package(pkg)?.pages(&project.ui)?;
-    let source_path = project.ui.join(
-        pages
-            .get(name)
-            .ok_or_else(|| format!("unknown page '{page}' in {}", project.ui.display()))?,
-    );
-    let source =
-        fs::read_to_string(&source_path).map_err(|e| format!("{}: {e}", source_path.display()))?;
-    let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
-    let source_rel = relative(&source_path, &project.ui)
-        .to_string_lossy()
-        .replace('\\', "/");
-    let (registry, mut registry_diagnostics) =
+    let page_path = pages
+        .get(name)
+        .ok_or_else(|| format!("unknown page '{page}' in {}", project.ui.display()))?;
+    let source_path = project.ui.join(page_path);
+    let source_rel = yio_compiler::source_path(page_path);
+    let (registry, mut diagnostics) =
         yio_compiler::expand::scan_component_registry(&project.ui, &manifest.packages)?;
-    let mut compiled =
-        yio_compiler::compile_page(&project.ui, source, &source_rel, name, &registry)?;
-    compiled.diagnostics.append(&mut registry_diagnostics);
-    for diagnostic in &compiled.diagnostics {
+    let resources = yio_compiler::bundle::Resources::collect(
+        &project.ui.canonicalize().map_err(|e| e.to_string())?,
+        &manifest,
+        &mut diagnostics,
+    )
+    .map_err(|failure| failure.with_prior_diagnostics(&mut diagnostics))?;
+    let source = yio_compiler::bundle::read_source(&project.ui, page_path)
+        .map_err(|error| BuildFailure::config(error).with_prior_diagnostics(&mut diagnostics))?;
+    let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
+    let compiled = yio_compiler::compile_page(&project.ui, source, &source_rel, name, &registry)
+        .map_err(|failure| failure.with_prior_diagnostics(&mut diagnostics))?;
+    diagnostics.extend(compiled.diagnostics);
+    let diagnostics = resources.validate(&compiled.referenced_sprites, diagnostics)?;
+    for diagnostic in &diagnostics {
         eprintln!("{}", diagnostic.render());
     }
     let subdir = if pkg == "main" { "" } else { pkg };
     let path = match action {
         "check" => source_path,
-        "build" => {
-            let path = project
-                .game
-                .join("yio")
-                .join(subdir)
-                .join(format!("{name}.json"));
-            let binary = format!("{name}.pkg.bin");
-            let mut descriptor = match html::compile(source) {
-                Ok(page) => serde_json::to_value(page).map_err(|e| e.to_string())?,
-                Err(_) => json!({"format":2}),
-            };
-            descriptor["binary"] = json!(binary);
-            descriptor["template"] = json!(name);
-            write_file(&path.with_file_name(binary), &compiled.bytes, true)?;
-            write_file(
-                &path,
-                &serde_json::to_vec(&descriptor).map_err(|e| e.to_string())?,
-                true,
-            )?;
-            path
-        }
+        "build" => resources.publish_page(&project, &manifest, pkg, name, &compiled.bytes)?,
         "preview" => {
             let dir = project.game.join(".yio-preview").join(subdir);
             let path = dir.join(format!("{name}.html"));
             let source_dir = source_path.parent().ok_or("page has no source directory")?;
             let base = file_reference(source_dir, &dir);
-            let style = if html::compile(source).is_ok() {
-                PREVIEW_STYLE
-            } else {
-                include_str!("../templates/fence-preview.css")
-            };
-            let mut head = format!("\n<base href=\"{base}/\">\n<style>{style}</style>\n");
+            let mut head = format!("\n<base href=\"{base}/\">\n<style>{PREVIEW_STYLE}</style>\n");
             let fonts = resources::browser_fonts(&project, source_dir, &manifest.fonts);
             if !fonts.is_empty() {
                 head.push_str(&format!("<style>{fonts}</style>"));
             }
-            let script = source_path.with_file_name(format!("{name}.preview.js"));
-            if script.is_file() {
-                head.push_str(&format!(
-                    "<script defer src=\"{name}.preview.js\"></script>\n"
-                ));
+            for script in yio_compiler::simulation_scripts(source_dir, name) {
+                head.push_str(&format!("<script defer src=\"{script}\"></script>\n"));
             }
             let (source, component_css, mut body) =
                 components::render(source, &source_rel, &project.ui, &registry)?;
@@ -489,7 +461,7 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
         }
         _ => unreachable!(),
     };
-    Ok(json!({"path":path,"page":name,"package":pkg,"diagnostics":compiled.diagnostics}))
+    Ok(json!({"path":path,"page":name,"package":pkg,"diagnostics":diagnostics}))
 }
 
 fn file_reference(target: &Path, base: &Path) -> String {

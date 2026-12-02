@@ -9,6 +9,39 @@ pub struct Declaration {
     pub value: String,
 }
 
+impl Declaration {
+    /// v67 stores two strings per declaration. NUL separates compiled URL/key pairs
+    /// from authored CSS, so packages without relative variable URLs stay byte-identical.
+    pub fn bind_sprite(&mut self, url: &str, key: &str) {
+        if url == key
+            || self
+                .sprite_value()
+                .1
+                .is_some_and(|mut pairs| pairs.any(|(known, _)| known == url))
+        {
+            return;
+        }
+        self.value.push('\0');
+        self.value.push_str(url);
+        self.value.push('\0');
+        self.value.push_str(key);
+    }
+
+    pub(crate) fn sprite_value(&self) -> (&str, Option<impl Iterator<Item = (&str, &str)>>) {
+        if matches!(
+            self.prop.as_str(),
+            "background" | "background-image" | "border-image-source"
+        ) {
+            if let Some((authored, table)) = self.value.split_once('\0') {
+                let mut fields = table.split('\0');
+                let pairs = std::iter::from_fn(move || Some((fields.next()?, fields.next()?)));
+                return (authored, Some(pairs));
+            }
+        }
+        (&self.value, None)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ParsedSelector {
     pub raw: String,
@@ -21,6 +54,18 @@ pub struct ParsedSelector {
 pub struct NthChildExpr {
     pub a: i32,
     pub b: i32,
+}
+
+impl NthChildExpr {
+    pub fn matches(self, index: i32) -> bool {
+        let delta = i64::from(index) - i64::from(self.b);
+        let step = i64::from(self.a);
+        if step == 0 {
+            delta == 0
+        } else {
+            delta % step == 0 && delta / step >= 0
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -336,14 +381,7 @@ fn nth_child_matches(scene: &Scene, node_id: NodeId, expr: &NthChildExpr) -> boo
         Some(pos) => pos as i32 + 1,
         None => return false,
     };
-    let a = expr.a;
-    let b = expr.b;
-    if a == 0 {
-        i == b
-    } else {
-        let d = i - b;
-        d % a == 0 && d / a >= 0
-    }
+    expr.matches(i)
 }
 
 fn attr_matches_node(scene: &Scene, id: NodeId, a: &AttrSelector) -> bool {

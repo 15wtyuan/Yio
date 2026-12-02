@@ -6,6 +6,29 @@ use yio_core::{Document, Page, Rgba, Tag};
 
 struct YioExtension;
 
+// A live page can ask for an atlas long after load_page. The compiler only retires
+// its on-disk generation after every reader has released this shared lock.
+#[derive(GodotClass)]
+#[class(init, base=RefCounted)]
+struct YioPageLease {
+    file: Option<std::fs::File>,
+}
+
+#[godot_api]
+impl YioPageLease {
+    #[func]
+    fn acquire(&mut self, path: GString) -> bool {
+        let Ok(file) = std::fs::File::open(path.to_string()) else {
+            return false;
+        };
+        if file.try_lock_shared().is_err() {
+            return false;
+        }
+        self.file = Some(file);
+        true
+    }
+}
+
 #[gdextension]
 unsafe impl ExtensionLibrary for YioExtension {}
 
