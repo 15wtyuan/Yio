@@ -134,7 +134,7 @@ func run() -> void:
 	await frames(8)
 	check(not first_page.is_live() and stage.page_root().find("issue") == null, "page and instance scopes")
 	var title := ridge.find("title") as UI.Text
-	var depot_index := ridge.get_child_index(title)
+	var depot_index: int = ridge.get_child_index(title)
 	check(title.parent == ridge and ridge.child_count == ridge.children.size(), "typed parent and child enumeration")
 	var classes := title.classes
 	check(classes.add("probe-state") and classes.contains("probe-state"), "class list adds and reads")
