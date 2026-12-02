@@ -41,6 +41,10 @@ func _to_android_selection() -> Vector2i:
 	return Vector2i(bytes.slice(0, _selection.x).get_string_from_utf8().to_utf16_buffer().size() >> 1,
 		bytes.slice(0, _selection.y).get_string_from_utf8().to_utf16_buffer().size() >> 1)
 
+func _from_android_selection(utf16: PackedByteArray, selection: Vector2i) -> Vector2i:
+	return Vector2i(utf16.slice(0, maxi(0, selection.x) * 2).get_string_from_utf16().to_utf8_buffer().size(),
+		utf16.slice(0, maxi(0, selection.y) * 2).get_string_from_utf16().to_utf8_buffer().size())
+
 func sync_model() -> void:
 	if _value != _document.editor_value(_handle) or _selection != _document.editor_selection(_handle):
 		_reset_from_model()
@@ -79,6 +83,12 @@ func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: in
 		return
 	var utf16 := text.to_utf16_buffer()
 	if composing.x >= 0 and composing.y > composing.x:
+		# LatinIME marks an already committed word for suggestions with setComposingRegion.
+		# A selected replacement or an ongoing composition still belongs to the IME.
+		if _without_preedit == null and text == _value and _selection.x == _selection.y:
+			_selection = _from_android_selection(utf16, selection)
+			_document.write_selection(_handle, _selection)
+			return
 		var left := utf16.slice(0, composing.x * 2).get_string_from_utf16()
 		var right := utf16.slice(composing.y * 2).get_string_from_utf16()
 		var preedit := utf16.slice(composing.x * 2, composing.y * 2).get_string_from_utf16()
@@ -88,14 +98,13 @@ func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: in
 			if _value != left + right:
 				_reset_from_model()
 				return
+			_selection = _document.editor_selection(_handle)
 		var start := left.to_utf8_buffer().size()
 		var end := _value.to_utf8_buffer().size() - right.to_utf8_buffer().size()
-		if mini(_selection.x, _selection.y) != start or maxi(_selection.x, _selection.y) != end:
-			_selection = Vector2i(start, end)
-		_document.write_selection(_handle, _selection)
 		var caret := clampi(selection.y, composing.x, composing.y)
+		var caret_byte := utf16.slice(composing.x * 2, caret * 2).get_string_from_utf16().to_utf8_buffer().size()
 		_stage.get_ref().assets.prepare_text(_document, preedit)
-		_document.write_composition(_handle, preedit, utf16.slice(composing.x * 2, caret * 2).get_string_from_utf16().length())
+		_document.write_ranged_composition(_handle, preedit, caret_byte, Vector2i(start, end))
 		_without_preedit = left + right
 		return
 	_document.write_composition(_handle, "", 0)
@@ -109,8 +118,7 @@ func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: in
 		# Keep the native editor in step with HTML maxlength and number filtering.
 		_reset_from_model()
 		return
-	_selection = Vector2i(utf16.slice(0, maxi(0, selection.x) * 2).get_string_from_utf16().to_utf8_buffer().size(),
-		utf16.slice(0, maxi(0, selection.y) * 2).get_string_from_utf16().to_utf8_buffer().size())
+	_selection = _from_android_selection(utf16, selection)
 	_document.write_selection(_handle, _selection)
 
 func _on_ui(callback: Callable) -> void:
@@ -148,7 +156,9 @@ func _set_text(text: String, selection: Vector2i, revision: int) -> void:
 	if not _field:
 		return
 	_revision = revision
-	_field.setText(text)
+	# EditText overrides the two-argument overload; JavaClassWrapper resolves it on that class.
+	var editable = JavaClassWrapper.wrap("android.widget.TextView$BufferType").valueOf("EDITABLE")
+	_field.setText(text, editable)
 	var buffer = _field.getEditableText()
 	_field.setSelection(selection.x, selection.y)
 	# SpanWatcher also wakes on finishComposingText with no character changes.
@@ -173,8 +183,12 @@ func _close() -> void:
 	_watcher = null
 
 func _editor_action(_view, action: int, key) -> bool:
-	if action != 6 and (action != 0 or not key or key.getAction() != 0):
+	if action != 6 and (action != 0 or not key):
 		return false
+	# TextView also offers the release to this listener. Letting it through
+	# advances focus to the template's other EditText and reopens the IME there.
+	if key and (key.getAction() != 0 or key.getRepeatCount() != 0):
+		return true
 	_snapshot()
 	submitted.emit.call_deferred()
 	return true

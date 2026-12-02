@@ -141,6 +141,8 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 120 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          # A new Android user otherwise intercepts the first game tap with its fullscreen tutorial.
+          adb shell settings put secure immersive_mode_confirmations confirmed
       - name: Launch the two-ABI standard export
         shell: pwsh
         run: |
@@ -183,8 +185,16 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/$apk" "https://github.com/fcitx5-android/fcitx5-android/releases/download/0.1.3/$apk"
           echo "aaeb569fc3e9e8ec532b0ea33be39ce77b143c8add824d172f17356ddc3b9ed2  $RUNNER_TEMP/$apk" | sha256sum -c -
           adb install "$RUNNER_TEMP/$apk"
-          config=/sdcard/Android/data/org.fcitx.fcitx5.android/files/config
-          adb shell mkdir -p "$config"
+          echo "ORIGINAL_IME=$(adb shell settings get secure default_input_method | tr -d '\r')" >> "$GITHUB_ENV"
+          # Provision only this workflow's fresh userdebug AVD. Fcitx must own its external profile.
+          adb root
+          adb wait-for-device
+          fcitx_uid=$(adb shell cmd package list packages -U org.fcitx.fcitx5.android | sed -n 's/^package:org\.fcitx\.fcitx5\.android uid:\([0-9]*\).*/\1/p')
+          [[ "$fcitx_uid" =~ ^[0-9]+$ ]]
+          echo "FCITX_UID=$fcitx_uid" >> "$GITHUB_ENV"
+          pkgdir=/data/media/0/Android/data/org.fcitx.fcitx5.android
+          config=$pkgdir/files/config
+          adb shell mkdir -p "$config/conf"
           cat > "$RUNNER_TEMP/pinyin-profile" <<'PROFILE'
           [Groups/0]
           Name=Default
@@ -196,6 +206,9 @@ jobs:
           0=Default
           PROFILE
           adb push "$RUNNER_TEMP/pinyin-profile" "$config/profile"
+          echo 'PreeditMode=Do not show' > "$RUNNER_TEMP/pinyin.conf"
+          adb push "$RUNNER_TEMP/pinyin.conf" "$config/conf/pinyin.conf"
+          adb shell chown -R "$fcitx_uid:ext_data_rw" "$pkgdir"
           ime=org.fcitx.fcitx5.android/.input.FcitxInputMethodService
           adb shell ime enable "$ime"
           adb shell ime set "$ime"
@@ -208,11 +221,12 @@ jobs:
         if: ${{ !cancelled() && steps.fcitx.outcome == 'success' }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          config=/sdcard/Android/data/org.fcitx.fcitx5.android/files/config
+          config=/data/media/0/Android/data/org.fcitx.fcitx5.android/files/config
+          adb shell ime set "$ORIGINAL_IME"
           adb shell am force-stop org.fcitx.fcitx5.android
-          adb shell mkdir -p "$config/conf"
           echo 'PreeditMode=Composing pinyin' > "$RUNNER_TEMP/pinyin.conf"
           adb push "$RUNNER_TEMP/pinyin.conf" "$config/conf/pinyin.conf"
+          adb shell chown "$FCITX_UID:ext_data_rw" "$config/conf/pinyin.conf"
           adb shell ime set org.fcitx.fcitx5.android/.input.FcitxInputMethodService
           python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/inline --serial emulator-5554 --mode pinyin --preedit inline
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

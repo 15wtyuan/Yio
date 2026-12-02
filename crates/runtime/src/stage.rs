@@ -378,6 +378,17 @@ impl Stage {
     }
 
     pub fn set_composition(&mut self, node: NodeId, text: &str, preedit_byte: usize) {
+        self.set_composition_replacing(node, text, preedit_byte, None);
+    }
+
+    /// An IME can reconvert a committed word while its insertion caret stays collapsed.
+    pub fn set_composition_replacing(
+        &mut self,
+        node: NodeId,
+        text: &str,
+        preedit_byte: usize,
+        replacement: Option<std::ops::Range<usize>>,
+    ) {
         if let Some((_, edit)) = self
             .scene
             .as_mut()
@@ -387,6 +398,10 @@ impl Stage {
             crate::scene::control::set_composition(edit, text, edit.cursor);
             if let Some(preedit) = &mut edit.composition {
                 preedit.caret = text.floor_char_boundary(preedit_byte);
+                if let Some(range) = replacement {
+                    let start = edit.value.floor_char_boundary(range.start);
+                    preedit.replace = start..edit.value.floor_char_boundary(range.end).max(start);
+                }
             }
         }
     }

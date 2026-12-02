@@ -58,10 +58,11 @@ $engine = ./tools/install-godot.ps1
 $templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
 python tests/consumer/android_input.py export $kit $engine $templates target/android-ime --abi x86_64
 python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/keys --serial $serial --mode keys
-python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/pinyin --serial $serial --mode pinyin
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/pinyin --serial $serial --mode pinyin --preedit candidate-bar
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/inline --serial $serial --mode pinyin --preedit inline
 ```
 
-`keys` 用 adb 发送触摸和按键，检查输入、退格、单行提交、多行换行以及切后台后的焦点和光标。`pinyin` 还需要 Pillow、960 × 540 横屏和 Fcitx 5 Android 0.1.3 拼音，驱动直接点系统键盘并截取候选条。其他中文输入法可用 `--mode manual`，按终端提示在设备上操作。导出目录中的 `build.json` 标识引擎、模板、APK 和原生库。每次回放单独写入 `result.json`、应用日志及截图。
+`keys` 用 adb 发送触摸和按键，检查输入、退格、单行提交、多行换行以及切后台后的焦点和光标。`pinyin` 还需要 Pillow、960 × 540 横屏和 Fcitx 5 Android 0.1.3 拼音，驱动直接点系统键盘并截取候选条。用 Fcitx 默认的预编辑模式跑 `candidate-bar`，再将拼音设置中的 Preedit Mode 改为 Composing pinyin，运行 `inline`。其他中文输入法可用 `--mode manual`，按终端提示在设备上操作。导出目录中的 `build.json` 标识引擎、模板、APK 和原生库。每次回放单独写入 `result.json`、应用日志及截图。
 
 ## 提交变更
 

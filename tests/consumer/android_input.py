@@ -54,22 +54,30 @@ class Replay:
         self.shell("am", "start", *flags, "-W", "-a", "android.intent.action.MAIN",
                    "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
 
-    def reply(self):
+    def reply(self, timeout=12):
         path = f"{self.folder}/reply{self.serial}.json"
         raw = until(lambda: self.command("exec-out", "run-as", PACKAGE, "cat", path, check=False).stdout,
-                    lambda data: data.startswith(b"{"), path)
+                    lambda data: data.startswith(b"{"), path, timeout=timeout)
         return json.loads(raw)
 
-    def game(self, op="snapshot", **values):
+    def game(self, op="snapshot", timeout=12, **values):
         self.serial += 1
         path = f"{self.folder}/cmd{self.serial}.json"
         payload = json.dumps(dict(op=op, **values)).encode()
         self.command("shell", "-T", "run-as", PACKAGE, "tee", path + ".tmp", data=payload)
         self.shell("run-as", PACKAGE, "mv", path + ".tmp", path)
-        return self.reply()
+        return self.reply(timeout)
 
     def key(self, code):
         self.shell("input", "keyevent", "KEYCODE_" + code)
+
+    def enter(self, field):
+        if self.args.mode == "pinyin":
+            self.tap(self.layout.point(888, 435))
+        elif self.args.mode == "manual":
+            input(f"Tap {'Done' if field == 'limited' else 'Return'} on the system keyboard. Press Return here. ")
+        else:
+            self.key("ENTER")
 
     def tap(self, point):
         self.shell("input", "tap", *map(round, point))
@@ -87,8 +95,15 @@ class Replay:
 
     def record(self, name, field, shown=None, screenshot=False):
         keyboard = self.keyboard(shown)
-        state = (until(self.game, lambda s: s["keyboardHeight"] > 0, "visible Godot keyboard height")
-                 if shown is True else self.game())
+        previous = None
+        def settled(state):
+            nonlocal previous
+            node = state["fields"][field]
+            geometry = (state["keyboardHeight"], node.get("caretTop"), node.get("caretBottom"))
+            ready = (geometry[0] > 0) == shown and geometry == previous
+            previous = geometry
+            return ready
+        state = until(self.game, settled, "settled keyboard height and caret") if shown is not None else self.game()
         node = state["fields"][field]
         events = [e for e in state["events"] if e[0] == field]
         row = dict(step=name, field=field, **node, values=[e[2] for e in events if e[1] == "value"],
@@ -131,8 +146,8 @@ class Replay:
         if self.args.mode == "manual":
             input(f"On the system Pinyin keyboard type ni and leave candidates visible ({field}). Press Return here. ")
         else:
-            self.tap((673, 371))
-            self.tap((720, 235))
+            self.tap(self.layout.point(673, 371))
+            self.tap(self.layout.point(720, 235))
         row = self.record(name, field, True, screenshot=True)
         if self.args.mode == "pinyin":
             from museum_android_ime import is_ni_candidate
@@ -140,11 +155,11 @@ class Replay:
         if self.args.mode == "manual":
             input(f"{action} the system candidate {'你' if action == 'Confirm' else 'without inserting text'}. Press Return here. ")
         elif action == "Confirm":
-            self.tap((57, 173))
+            self.tap(self.layout.point(57, 173))
         else:
             # Erase both composing letters on Fcitx's keyboard, without choosing a word.
-            self.tap((887, 368))
-            self.tap((887, 368))
+            self.tap(self.layout.point(887, 368))
+            self.tap(self.layout.point(887, 368))
         return row
 
     def edit(self, field, prefix, selected, point):
@@ -159,9 +174,18 @@ class Replay:
         base = self.record(field + "-selected", field, True)
         expect(base, value, selection)
         if self.args.mode == "keys":
-            self.shell("input", "text", "x")
-            char = "x"
+            # LatinIME may reopen alphabetic words for composition after backspace.
+            # Digits keep the injected key case independent of its suggestion dictionary.
+            self.shell("input", "text", "7")
+            char = "7"
         else:
+            if self.args.mode == "pinyin":
+                from PIL import Image
+                from museum_android_ime import FcitxKeyboard
+                with Image.open(self.args.out / (field + "-focused.png")) as frame:
+                    self.layout = FcitxKeyboard(frame)
+                    assert self.layout.glyph(frame, "pinyin-n.png", (447, 414, 607, 454)), (
+                        "Select Pinyin on the Fcitx keyboard; its space key must read Pinyin")
             for action in ("Cancel", "Confirm"):
                 before = self.candidate(field + "-ni-before-" + action.lower(), field, action)
                 composition = "ni" if self.args.preedit == "inline" else ""
@@ -181,12 +205,21 @@ class Replay:
         result = self.record(field + "-inserted", field, True, screenshot=True)
         expect(result, edited, len(edited.encode()), base["values"] + [edited], base["submitted"])
         if self.args.mode == "pinyin":
-            self.tap((887, 368))
+            self.tap(self.layout.point(887, 368))
         elif self.args.mode == "manual":
             input("Press Backspace on the system keyboard, then Return here. ")
         else:
             self.key("DEL")
-        back = self.record(field + "-backspace", field, True)
+        back = self.record(field + "-backspace", field, True, screenshot=self.args.mode == "pinyin")
+        if self.args.mode == "pinyin" and back["value"] == edited:
+            # Fcitx consumes the first backspace when its next-word suggestions are open.
+            from museum_android_ime import has_predictions
+            assert has_predictions(self.args.out / result["screenshot"]), back
+            assert not has_predictions(self.args.out / back["screenshot"]), back
+            expect(back, edited, len(edited.encode()), result["values"], result["submitted"])
+            back["step"] += "-dismissed-predictions"
+            self.tap(self.layout.point(887, 368))
+            back = self.record(field + "-delete-character", field, True, screenshot=True)
         expect(back, prefix, anchor, result["values"] + [prefix], base["submitted"])
         return back
 
@@ -199,11 +232,12 @@ class Replay:
             with Image.open(self.screen("initial")) as screenshot:
                 if screenshot.size != (960, 540):
                     raise ValueError(f"Fcitx fixture requires a 960×540 screenshot, saw {screenshot.size}")
-        state = self.game("seed", id="limited", value="A旧", selection=[0, 0])
-        one = self.edit("limited", "A", "旧", state["fields"]["limited"]["client"])
-        self.key("ENTER")
+        prefix = "1" if self.args.mode == "keys" else "A"
+        state = self.game("seed", id="limited", value=prefix + "旧", selection=[0, 0])
+        one = self.edit("limited", prefix, "旧", state["fields"]["limited"]["client"])
+        self.enter("limited")
         after = self.record("single-enter", "limited", False)
-        assert after["value"] == "A" and after["submitted"] == one["submitted"] + ["A"], after
+        expect(after, prefix, len(prefix.encode()), one["values"], one["submitted"] + [prefix])
 
         prefix = "首行\n尾"
         value = prefix + "😀旧"
@@ -212,7 +246,7 @@ class Replay:
         scrolled = self.record("touch-scroll", "sample", False)
         assert scrolled["rootScroll"][1] > state["rootScroll"][1], scrolled
         before = self.edit("sample", prefix, "😀旧", self.game()["secondLine"])
-        self.key("ENTER")
+        self.enter("sample")
         value = prefix + "\n"
         line = self.record("multi-enter", "sample", True)
         expect(line, value, len(value.encode()), before["values"] + [value], before["submitted"])
@@ -227,7 +261,6 @@ class Replay:
         self.tap(self.game()["secondLine"])
         reopened = self.record("multi-reopened", "sample", True)
         expect(reopened, value, len(value.encode()) - 1, line["values"], line["submitted"])
-        self.report["passed"] = True
 
 
 def expect(row, value, caret, values=None, submits=None, composition=""):
@@ -264,21 +297,30 @@ def main():
     args.out.mkdir(exist_ok=True, parents=True)
     run = Replay(args)
     try:
-        run.exercise()
+        try:
+            run.exercise()
+        finally:
+            if hasattr(run, "pid"):
+                log = run.output("logcat", "-d", "--pid", run.pid, "-s", "godot", "Godot", "AndroidRuntime")
+                (args.out / "godot.log").write_text(log, encoding="utf-8")
+        errors = [line for line in log.splitlines() if "SCRIPT ERROR:" in line or "FATAL EXCEPTION:" in line]
+        if errors:
+            raise RuntimeError("\n".join(errors))
+        run.report["passed"] = True
     except Exception as error:
         run.report["error"] = str(error)
         if hasattr(run, "pid"):
             try:
                 run.screen("failure")
-            except (OSError, subprocess.SubprocessError) as capture_error:
-                run.report["screenshotError"] = str(capture_error)
+                run.report["failureKeyboard"] = run.keyboard()
+                if hasattr(run, "folder"):
+                    run.report["failureSnapshot"] = run.game(timeout=2)
+            except (AssertionError, OSError, subprocess.SubprocessError) as capture_error:
+                run.report["captureError"] = str(capture_error)
         raise
     finally:
         (args.out / "result.json").write_text(json.dumps(run.report, ensure_ascii=False, indent=2) + "\n",
                                               encoding="utf-8")
-        if hasattr(run, "pid"):
-            log = run.output("logcat", "-d", "--pid", run.pid, "-s", "godot", "Godot", "AndroidRuntime")
-            (args.out / "godot.log").write_text(log, encoding="utf-8")
 
 
 if __name__ == "__main__":

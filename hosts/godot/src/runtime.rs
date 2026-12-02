@@ -488,6 +488,22 @@ impl YioRuntime {
     }
 
     #[func]
+    fn write_ranged_composition(
+        &mut self,
+        handle: i64,
+        text: GString,
+        caret_byte: i32,
+        range: Vector2i,
+    ) {
+        self.stage.set_composition_replacing(
+            NodeId(handle as u64),
+            &text.to_string(),
+            caret_byte.max(0) as usize,
+            Some(range.x.max(0) as usize..range.y.max(0) as usize),
+        );
+    }
+
+    #[func]
     fn number_value(&self, handle: i64) -> f32 {
         match self
             .stage
