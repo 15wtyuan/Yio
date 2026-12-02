@@ -3,8 +3,7 @@ render_mode unshaded;
 
 uniform int program;
 uniform bool source_premultiplied = false;
-vec4 image_color(sampler2D source, vec2 uv) {
-    vec4 pixel = texture(source, uv);
+vec4 image_color(vec4 pixel) {
     if (source_premultiplied) {
         pixel.rgb /= max(pixel.a, 1e-6);
     }
@@ -171,7 +170,7 @@ void fragment() {
         COLOR = vec4(rgb, a);
     } else if (program == 2 || program == 4) {
         vec4 bg = paint_color;
-        vec4 tex = image_color(TEXTURE, UV);
+        vec4 tex = image_color(texture(TEXTURE, UV));
         float bg_a = tex.a + bg.a * (1.0 - tex.a);
         vec3 bg_rgb = (tex.rgb * tex.a + bg.rgb * bg.a * (1.0 - tex.a)) / max(bg_a, 1e-6);
         COLOR = vec4(bg_rgb, bg_a);
@@ -193,7 +192,7 @@ void fragment() {
     } else if (program == 8) {
         COLOR = vec4(yio_vertex_color.rgb, yio_vertex_color.a * edge_coverage(length(UV) - 1.0));
     } else {
-        COLOR = (program == 3 ? paint_color : yio_vertex_color) * image_color(TEXTURE, UV);
+        COLOR = (program == 3 ? paint_color : yio_vertex_color) * image_color(texture(TEXTURE, UV));
     }
     if (program == 3 || program == 4 || program == 7) {
         COLOR.rgb = vec3(
