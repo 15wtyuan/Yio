@@ -31,11 +31,13 @@ func run(stage: Stage, stock: int) -> void:
 		var component := card.child_at(0) as UI.YioContainer
 		check(component != null and component.child_at(0) is UI.Text, "mounted slot fallback is accessible through its component")
 
+	check_queries(panel)
 	await check_container_scope(stage)
 	check_ranges(panel)
 	check_tree(panel)
 	await check_updates(stage, panel)
 	await check_click_cancellation(stage, panel)
+	await check_dialog_cancellation(stage, panel)
 	await check_focus(panel)
 	await check_scroll(panel)
 	await check_styles(stage, panel, stock)
@@ -140,6 +142,22 @@ func check_container_scope(stage: Stage) -> void:
 		readings.cross_stage = [label.text, other_label.text]
 	for other in stages:
 		other.queue_free()
+
+func check_queries(panel: UI.YioContainer) -> void:
+	var layout := panel.find("review-layout")
+	var number := panel.find("review-number")
+	var slider := panel.find("review-slider")
+	var progress := panel.find("review-progress")
+	var containers := panel.query("div.review-value")
+	var values := panel.query(".review-value")
+	check(containers == [layout] and layout is UI.YioContainer, "div selector matches the M2 Container kind")
+	check(values == [layout, number, slider, progress], "class selector keeps matching controls in document order")
+	check(panel.query("progress.review-value") == [progress], "progress selector matches its kind when authored as a div")
+	check(panel.query(UI.NumberField) == [number] and panel.query("spinbutton.review-value").is_empty(), "wrapper query selects role-derived controls")
+	check(panel.query("div.") == panel.query("div") and panel.query(".").is_empty(), "M2 selector handles an empty class suffix")
+	readings.query_div = []
+	for node in containers:
+		readings.query_div.append(node.id)
 
 func check_ranges(panel: UI.YioContainer) -> void:
 	var number := panel.find("review-number") as UI.NumberField
@@ -253,6 +271,61 @@ func check_click_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
 	check(log == ["down", "click", "clicked", "activated"], "cancelled press does not consume the next click on the same contact")
 	stage.activated.disconnect(activated)
 	readings.click = log.duplicate()
+
+func click_edges(element: UI.Element, split_frames: bool) -> void:
+	mouse_edge(element, true)
+	if split_frames:
+		await _probe.frames()
+	mouse_edge(element, false)
+	await _probe.frames()
+
+func check_dialog_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
+	var opener := panel.find("review-dialog-open") as UI.ActionButton
+	var closer := panel.find("review-dialog-close") as UI.ActionButton
+	var background := panel.find("review-replace") as UI.ActionButton
+	var runtime: RefCounted = panel._api().runtime
+	var clicked: Array[String] = []
+	var activated: Array[String] = []
+	var background_hits: Array[String] = []
+	opener.clicked.connect(func(): clicked.append("open"))
+	closer.clicked.connect(func(): clicked.append("close"))
+	background.clicked.connect(func(): background_hits.append("change watch"))
+	var activation := func(id: String):
+		if id.begins_with("review-dialog-"):
+			activated.append(id.trim_prefix("review-dialog-"))
+	stage.activated.connect(activation)
+	var modal_states: Array[bool] = []
+	for split: bool in [false, true]:
+		var timing := "split frames" if split else "same frame"
+		clicked.clear()
+		activated.clear()
+		opener.down.connect(func(_p: Vector2, contact: int, _button: int):
+			stage.set_adapt_mode("letterbox")
+			opener.cancel_click(contact), CONNECT_ONE_SHOT)
+		await click_edges(opener, split)
+		modal_states.append(runtime.has_modal())
+		check(not runtime.has_modal() and clicked.is_empty() and activated.is_empty(), "%s cancel suppresses dialog opening and both signals" % timing)
+		if not runtime.has_modal():
+			if split:
+				await click_edges(opener, true)
+			else:
+				_probe.click(opener)
+				_probe.click(background)
+				await _probe.frames()
+		modal_states.append(runtime.has_modal())
+		check(runtime.has_modal() and clicked == ["open"] and activated == ["open"], "%s normal click opens the dialog once" % timing)
+		closer.down.connect(func(_p: Vector2, contact: int, _button: int):
+			closer.cancel_click(contact), CONNECT_ONE_SHOT)
+		await click_edges(closer, split)
+		modal_states.append(runtime.has_modal())
+		check(runtime.has_modal() and clicked == ["open"] and activated == ["open"], "%s cancel suppresses dialog closing and both signals" % timing)
+		if runtime.has_modal():
+			await click_edges(closer, split)
+		modal_states.append(runtime.has_modal())
+		check(not runtime.has_modal() and clicked == ["open", "close"] and activated == ["open", "close"], "%s normal click closes the dialog once" % timing)
+	check(background_hits.is_empty(), "allowed modal opening takes effect before a queued background click")
+	stage.activated.disconnect(activation)
+	readings.dialog_modals = modal_states
 
 func check_focus(panel: UI.YioContainer) -> void:
 	var first := panel.find("review-issue") as UI.ActionButton
@@ -374,7 +447,7 @@ func check_animation(panel: UI.YioContainer) -> void:
 func check_layout_and_stage(stage: Stage, panel: UI.YioContainer) -> void:
 	var status := panel.require_node("supply-status", UI.YioContainer) as UI.YioContainer
 	check(panel.try_get("supply-status", UI.ActionButton) == null, "typed lookup rejects a different wrapper")
-	check(panel.query("div.supply-status") == [status] and panel.query(UI.ActionButton).size() == 2, "selector and typed query overloads")
+	check(panel.query("div.supply-status") == [status] and panel.query(UI.ActionButton) == panel.query("button"), "selector and typed query overloads")
 	check(panel.context == stage and stage.page_root().parent == stage.root, "page owns its root and stage context")
 	var original := status.geometry.layout_rect
 	status.transform.position = Vector2(12, 8)

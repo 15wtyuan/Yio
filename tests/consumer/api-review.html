@@ -3,6 +3,7 @@
 .supply-api { display:flex; flex-direction:column; width:280px; gap:4px; }
 .supply-status { width:var(--supply-width,64px); height:var(--supply-height,24px); background-color:var(--watch-ink,#334b3f); opacity:var(--supply-opacity,1); }
 .supply-api button { width:120px; height:22px; }
+.review-dialog { display:flex; position:absolute; left:132px; top:60px; width:136px; height:40px; padding:4px; background-color:#203428; }
 .review-value { width:140px; height:22px; background-color:#203428; }
 .review-thumb { width:12px; height:22px; background-color:#f4bd54; }
 .review-fill { height:22px; background-color:#80b6a0; }
@@ -17,6 +18,11 @@
   <supply-card id="sample-card"></supply-card>
   <div class="supply-status" id="supply-status">Status</div>
   <button id="review-issue">Issue</button><button id="review-replace">Change watch</button><button id="review-remove">Remove</button>
+  <button id="review-dialog-open" data-open-dialog="review-dialog">Confirm order</button>
+  <div id="review-dialog" class="review-dialog" role="dialog" aria-modal="true" hidden>
+    <button id="review-dialog-close" data-close-dialog>Back to orders</button>
+  </div>
+  <div id="review-layout" class="review-value"></div>
   <div id="review-number" class="review-value" role="spinbutton" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" data-step="1"></div>
   <div id="review-slider" class="review-value" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" data-step="1"><div class="review-thumb" data-slot="thumb"></div></div>
   <div id="review-progress" class="review-value" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><div class="review-fill" data-slot="fill"></div></div>

@@ -1,9 +1,9 @@
 use super::{pad_values, Stage, TRANSITION_TAG};
 use crate::event::UiEvent;
 use crate::host::ResourceHost;
-use crate::input::{self, KeyEvent, PointerEvent, PointerState};
+use crate::input::{self, KeyEvent, PendingDialogClick, PointerEvent, PointerState};
 use crate::render::{self, dirty::RenderBuildCache, FrameData};
-use crate::scene::{animation, control, NodeId, Scene};
+use crate::scene::{animation, control, dialog, NodeId, Scene};
 use crate::scroll::{self, WheelEvent};
 use crate::style::dynamic::{rematch_pseudo_classes, sync_animation_players};
 use crate::tween::{TweenManager, TweenSpec};
@@ -27,6 +27,7 @@ pub(super) struct FrameInput {
     pub focus: FocusChange,
     pub events: Vec<UiEvent>,
     pub elapsed: f32,
+    pending_dialog: Option<PendingDialogClick>,
 }
 
 impl FrameInput {
@@ -36,6 +37,7 @@ impl FrameInput {
         pointer: &mut PointerState,
         clipboard: &dyn control::Clipboard,
         dt: f32,
+        defer_dialogs: bool,
         out: &mut Vec<UiEvent>,
     ) {
         match mem::take(&mut self.focus) {
@@ -44,14 +46,28 @@ impl FrameInput {
             FocusChange::To(id) => input::focus_node(scene, Some(id), out),
         }
         // Picking uses the geometry the player saw in the last published frame.
-        pointer.dispatch(scene, &self.pointers, dt, out);
-        self.pointers.clear();
-        for wheel in self.wheels.drain(..) {
-            scroll::apply_wheel_to_hit(scene, wheel);
+        if self.pending_dialog.is_none() {
+            if let Some((consumed, click)) =
+                pointer.dispatch(scene, &self.pointers, dt, defer_dialogs, out)
+            {
+                self.pointers.drain(..consumed);
+                self.pending_dialog = Some(click);
+            } else {
+                self.pointers.clear();
+            }
+        }
+        let waiting_for_host = self.pending_dialog.is_some();
+        if !waiting_for_host {
+            for wheel in self.wheels.drain(..) {
+                scroll::apply_wheel_to_hit(scene, wheel);
+            }
         }
         scroll::advance_all(dt, scene);
         scroll::drain_scroll_events(scene, out);
         scroll::drain_page_events(scene, out);
+        if waiting_for_host {
+            return;
+        }
         input::process_keys_with_clipboard(scene, &self.keys, out, clipboard);
         self.keys.clear();
         input::process_text_input(scene, &self.text, out);
@@ -146,11 +162,59 @@ impl FrameHistory {
 }
 
 impl Stage {
+    /// Append input and report whether the host should snapshot pointer/key targets.
+    pub fn queue_input(
+        &mut self,
+        pointers: &[PointerEvent],
+        keys: &[KeyEvent],
+        text: &[u32],
+        wheels: &[WheelEvent],
+    ) -> bool {
+        self.input.pointers.extend_from_slice(pointers);
+        self.input.keys.extend_from_slice(keys);
+        self.input.text.extend_from_slice(text);
+        self.input.wheels.extend_from_slice(wheels);
+        !self.input.pointers.is_empty() || !self.input.keys.is_empty()
+    }
+
+    pub fn pending_dialog_click(&self) -> Option<PendingDialogClick> {
+        self.input.pending_dialog
+    }
+
+    /// Resolve this press and release any input queued behind it.
+    pub fn resolve_dialog_click(&mut self, press_id: u32, allow: bool) -> bool {
+        let Some(click) = self
+            .input
+            .pending_dialog
+            .filter(|click| click.press_id == press_id)
+        else {
+            return false;
+        };
+        self.input.pending_dialog = None;
+        if let Some(scene) = self
+            .scene
+            .as_mut()
+            .filter(|scene| allow && dialog::permits(scene, click.target))
+        {
+            dialog::activate(scene, click.target, &mut self.input.events);
+        }
+        true
+    }
+
     pub fn tick_and_render(&mut self) -> FrameData {
         self.tick_with_clipboard(&control::NoClipboard)
     }
 
     pub fn tick_with_clipboard(&mut self, clipboard: &dyn control::Clipboard) -> FrameData {
+        self.tick(clipboard, false)
+    }
+
+    /// Wait for the host's press callbacks before applying a pointer dialog action.
+    pub fn tick_with_deferred_dialogs(&mut self, clipboard: &dyn control::Clipboard) -> FrameData {
+        self.tick(clipboard, true)
+    }
+
+    fn tick(&mut self, clipboard: &dyn control::Clipboard, defer_dialogs: bool) -> FrameData {
         self.last_events.clear();
         let Some(scene) = self.scene.as_mut() else {
             self.input = FrameInput::default();
@@ -167,8 +231,14 @@ impl Stage {
         self.tweens.update(dt, scene, events);
         animation::update_all(scene, dt, events);
         control::advance_cursor_blink(scene, dt);
-        self.input
-            .dispatch(scene, &mut self.pointer_state, clipboard, dt, events);
+        self.input.dispatch(
+            scene,
+            &mut self.pointer_state,
+            clipboard,
+            dt,
+            defer_dialogs,
+            events,
+        );
         update_styles(
             scene,
             &mut self.tweens,
@@ -176,7 +246,7 @@ impl Stage {
             self.safe_insets,
             dt,
         );
-        crate::scene::dialog::sync(scene, events);
+        dialog::sync(scene, events);
         events.append(&mut scene.pending_anim_warnings);
 
         let mut host = self.host.borrow_mut();

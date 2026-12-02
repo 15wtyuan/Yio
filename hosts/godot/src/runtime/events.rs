@@ -152,6 +152,21 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                     events.push(&typed);
                 }
                 if is_click
+                    && stage.pending_dialog_click().is_some_and(|pending| {
+                        pending.target == event.target && pending.press_id == sample.press_id
+                    })
+                {
+                    let mut action = vdict! { "signal" => "dialog_default", "target" => target,
+                    "press" => sample.press_id, "is_click" => true };
+                    if let Some(live) =
+                        routed(scene, event.target, hit_rows, bubbles, true, action.clone())
+                    {
+                        action = live;
+                        action.set("eligible", true);
+                    }
+                    events.push(&action);
+                }
+                if is_click
                     && sample.button == 0
                     && let Some(click) = click(scene, event.target, sample, hit_rows)
                 {

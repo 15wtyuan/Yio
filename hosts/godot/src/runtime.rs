@@ -53,6 +53,26 @@ fn text_content(scene: &Scene, id: NodeId, output: &mut String) {
     }
 }
 
+// Matches the M2 SDK's Node.Query tags, independently of the source HTML tag.
+fn query_tag_kind(tag: &str) -> Option<NodeKind> {
+    Some(match tag {
+        "div" => NodeKind::Container,
+        "span" => NodeKind::TextElement,
+        "br" => NodeKind::LineBreak,
+        "button" => NodeKind::Button,
+        "img" => NodeKind::Image,
+        "input" => NodeKind::TextField,
+        "textarea" => NodeKind::TextArea,
+        "select" => NodeKind::Dropdown,
+        "option" => NodeKind::OptionItem,
+        "progress" => NodeKind::ProgressBar,
+        "ul" => NodeKind::ListView,
+        "li" => NodeKind::ListItem,
+        "slot" => NodeKind::Slot,
+        _ => return None,
+    })
+}
+
 #[godot_api]
 impl YioRuntime {
     #[func]
@@ -517,7 +537,17 @@ impl YioRuntime {
         let selector = selector.trim();
         let (tag, class) = selector
             .split_once('.')
-            .map_or((selector, None), |(tag, class)| (tag, Some(class)));
+            .map_or((selector, None), |(tag, class)| {
+                (tag, (!class.is_empty()).then_some(class))
+            });
+        let kind = if tag.is_empty() {
+            None
+        } else {
+            let Some(kind) = query_tag_kind(tag) else {
+                return PackedInt64Array::new();
+            };
+            Some(kind)
+        };
         let mut found = Vec::new();
         let mut stack = scene
             .get(NodeId(parent as u64))
@@ -527,11 +557,7 @@ impl YioRuntime {
             let Some(node) = scene.get(id) else {
                 continue;
             };
-            let html_tag = node
-                .custom_tag
-                .as_deref()
-                .unwrap_or_else(|| kind_to_html_tag(node.kind));
-            let tag_matches = tag.is_empty() || html_tag == tag;
+            let tag_matches = kind.is_none_or(|kind| kind == node.kind);
             let class_matches =
                 class.is_none_or(|name| node.classes.iter().any(|value| value == name));
             if tag_matches && class_matches {
@@ -908,6 +934,11 @@ impl YioRuntime {
         } else {
             self.stage.cancel_click_for_press(contact, press_id);
         }
+    }
+
+    #[func]
+    fn resolve_dialog_click(&mut self, press_id: u32, allow: bool) -> bool {
+        self.stage.resolve_dialog_click(press_id, allow)
     }
 
     #[func]
@@ -1777,11 +1808,10 @@ impl YioRuntime {
         if viewport.x > 0.0 && viewport.y > 0.0 {
             let _ = self.stage.set_root_size(viewport.x, viewport.y);
         }
-        self.stage.set_input(&self.pointers);
-        self.stage.set_key_input(&self.keys);
-        self.stage.set_text_input(&self.text);
-        self.stage.set_wheel_input(&self.wheels);
-        let hit_rows = if !self.keys.is_empty() || !self.pointers.is_empty() {
+        let has_routed_input =
+            self.stage
+                .queue_input(&self.pointers, &self.keys, &self.text, &self.wheels);
+        let hit_rows = if has_routed_input {
             events::active_rows(&self.stage)
         } else {
             Default::default()
@@ -1791,7 +1821,7 @@ impl YioRuntime {
         self.wheels.clear();
         self.pointers.clear();
         self.stage.advance_time(elapsed);
-        let data = self.stage.tick_with_clipboard(&self.clipboard);
+        let data = self.stage.tick_with_deferred_dialogs(&self.clipboard);
         if let Some(scene) = &mut self.stage.scene {
             for message in scene.warnings.drain(..) {
                 godot_warn!("Yio: {message}");

@@ -1179,9 +1179,14 @@ func _dispatch_batch(frame: Dictionary) -> void:
 		if not _can_dispatch():
 			return
 		bind_row(bind)
+	var resume_input := false
 	for event: Dictionary in frame.events:
 		if not _can_dispatch():
 			return
+		if event.signal == "dialog_default":
+			var allow: bool = event.get("eligible", false) and not _click_cancelled(event) and bindings_match(event)
+			resume_input = runtime.resolve_dialog_click(event.press, allow) or resume_input
+			continue
 		if _click_cancelled(event):
 			continue
 		_dispatch_contact = event.get("contact", -2)
@@ -1194,6 +1199,8 @@ func _dispatch_batch(frame: Dictionary) -> void:
 		if event.signal == "clicked" and not event.button.is_empty() and not _click_cancelled(event):
 			if runtime.node_type(event.target) != "" and bindings_match(event):
 				stage.emit_signal(&"activated", event.button)
+	if resume_input and _can_dispatch():
+		stage._advance(0.0)
 
 func dispatch(event: Dictionary) -> void:
 	var name := StringName(event.signal)

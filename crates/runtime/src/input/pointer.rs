@@ -11,6 +11,12 @@ use crate::style::resolved::CursorStyle;
 
 type Point = (f32, f32);
 
+#[derive(Clone, Copy)]
+pub struct PendingDialogClick {
+    pub target: NodeId,
+    pub press_id: u32,
+}
+
 fn distance(a: Point, b: Point) -> f32 {
     (a.0 - b.0).abs().max((a.1 - b.1).abs())
 }
@@ -303,8 +309,10 @@ impl Contact {
         scene: &mut Scene,
         event: &PointerEvent,
         now: f32,
+        defer_dialogs: bool,
         out: &mut Vec<UiEvent>,
-    ) {
+    ) -> Option<PendingDialogClick> {
+        let mut pending = None;
         let sample = PointerSample {
             button: event.button,
             ..self.sample()
@@ -358,7 +366,16 @@ impl Contact {
                     },
                 );
                 if event.button == 0 {
-                    crate::scene::dialog::activate(scene, id, out);
+                    if defer_dialogs {
+                        if crate::scene::dialog::button_action(scene, id).is_some() {
+                            pending = Some(PendingDialogClick {
+                                target: id,
+                                press_id: sample.press_id,
+                            });
+                        }
+                    } else {
+                        crate::scene::dialog::activate(scene, id, out);
+                    }
                 }
             } else {
                 self.click = None;
@@ -382,6 +399,7 @@ impl Contact {
         if event.touch_id >= 0 {
             self.finger = None;
         }
+        pending
     }
 
     fn record_click(&mut self, event: &PointerEvent, now: f32) -> u8 {
@@ -675,7 +693,7 @@ impl PointerState {
 
     pub fn process(&mut self, scene: &mut Scene, events: &[PointerEvent]) -> Vec<UiEvent> {
         let mut output = Vec::new();
-        self.dispatch(scene, events, 1.0 / 60.0, &mut output);
+        self.dispatch(scene, events, 1.0 / 60.0, false, &mut output);
         output
     }
 
@@ -684,8 +702,9 @@ impl PointerState {
         scene: &mut Scene,
         events: &[PointerEvent],
         dt: f32,
+        defer_dialogs: bool,
         out: &mut Vec<UiEvent>,
-    ) {
+    ) -> Option<(usize, PendingDialogClick)> {
         let now = self.time_s;
         for slot in &mut self.slots {
             let Some(finger) = slot.finger else { continue };
@@ -696,7 +715,8 @@ impl PointerState {
             }
             slot.hold(scene, now, out);
         }
-        for event in events {
+        let mut deferred = None;
+        for (index, event) in events.iter().enumerate() {
             if event.kind == PointerKind::Leave && event.touch_id != -1 {
                 continue;
             }
@@ -723,7 +743,13 @@ impl PointerState {
                     slot.down(scene, event, press_id, now, out);
                     slot.update_hover(scene, out);
                 }
-                PointerKind::Up | PointerKind::Canceled => slot.release(scene, event, now, out),
+                PointerKind::Up | PointerKind::Canceled => {
+                    if let Some(click) = slot.release(scene, event, now, defer_dialogs, out) {
+                        // Later input must see the modal state after the host accepts or vetoes it.
+                        deferred = Some((index + 1, click));
+                        break;
+                    }
+                }
                 PointerKind::Leave => slot.update_hover(scene, out),
             }
         }
@@ -752,6 +778,7 @@ impl PointerState {
                 }
             }
         }
+        deferred
     }
 }
 
