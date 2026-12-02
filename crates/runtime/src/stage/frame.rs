@@ -194,7 +194,7 @@ impl Stage {
         if let Some(scene) = self
             .scene
             .as_mut()
-            .filter(|scene| allow && dialog::permits(scene, click.target))
+            .filter(|scene| allow && input::accepts_pointer(scene, click.target))
         {
             dialog::activate(scene, click.target, &mut self.input.events);
         }

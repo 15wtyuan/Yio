@@ -43,7 +43,7 @@ fn click(
         ""
     };
     let mut event = vdict! { "signal" => "clicked", "target" => target.id.0 as i64, "button" => legacy_id,
-    "contact" => sample.contact, "press" => sample.press_id, "is_click" => true };
+    "contact" => sample.contact, "press" => sample.press_id, "is_click" => true, "click_hit" => hit.0 as i64 };
     let mut bindings = VarDictionary::new();
     for node in ancestors {
         if let Some(&index) = hit_rows.get(&node.id) {

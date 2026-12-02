@@ -67,7 +67,7 @@ FORMS = {
     "Slot": "Maps a serialized Slot. HTML compilation expands <slot> into its projected or fallback children.",
     "Node.Get": "require_node(id[, wrapper: Script]); logs an error and returns null on failure.",
     "Node.TryGet": "try_get(id[, wrapper: Script]); returns null for absence or a different type.",
-    "Node.Query": "query(wrapper: Script) / query(selector: String); tag, .class or tag.class. Tag names match M2 node kinds (div: Container, input: TextField, progress: ProgressBar).",
+    "Node.Query": "query(wrapper: Script) / query(selector: String). M2 tag, .class or tag.class with Container traversal. A descendant lookup scope is matched at its root.",
     "Node.On": "on(event_name, callback[, use_capture, once]) -> EventSubscription; callback receives UI.RoutedEvent.",
     "Node.Play": "play(name) / play(name, duration_seconds); default 1 second.",
     "Node.Tween": "tween(channel: UI.TweenChannel); CSS filter is outside the numeric and shadow builder.",

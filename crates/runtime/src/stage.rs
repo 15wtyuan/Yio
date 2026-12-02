@@ -241,6 +241,12 @@ impl Stage {
         }
     }
 
+    pub fn is_activation_enabled(&self, node: NodeId) -> bool {
+        self.scene.as_ref().is_some_and(|scene| {
+            scene.get(node).is_some() && !crate::input::activation_disabled(scene, node)
+        })
+    }
+
     /// 只切换此节点是否参与命中，子节点可独立接收输入。
     pub fn set_node_touchable(&mut self, node_id: NodeId, touchable: bool) {
         if let Some(scene) = self.scene.as_mut() {

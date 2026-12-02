@@ -73,6 +73,27 @@ fn query_tag_kind(tag: &str) -> Option<NodeKind> {
     })
 }
 
+// M2 dispatches Query through Container, including the base class of ListView.
+fn query_can_descend(kind: NodeKind) -> bool {
+    matches!(
+        kind,
+        NodeKind::Container
+            | NodeKind::TextElement
+            | NodeKind::Button
+            | NodeKind::OptionItem
+            | NodeKind::ListView
+            | NodeKind::ListItem
+            | NodeKind::Slot
+            | NodeKind::CustomElement
+            | NodeKind::Template
+            | NodeKind::TabList
+            | NodeKind::Tab
+            | NodeKind::Link
+            | NodeKind::Tree
+            | NodeKind::TreeItem
+    )
+}
+
 #[godot_api]
 impl YioRuntime {
     #[func]
@@ -533,6 +554,12 @@ impl YioRuntime {
         let Some(scene) = self.stage.scene.as_ref() else {
             return PackedInt64Array::new();
         };
+        let Some(root) = scene
+            .get(NodeId(parent as u64))
+            .filter(|node| query_can_descend(node.kind))
+        else {
+            return PackedInt64Array::new();
+        };
         let selector = selector.to_string();
         let selector = selector.trim();
         let (tag, class) = selector
@@ -549,10 +576,7 @@ impl YioRuntime {
             Some(kind)
         };
         let mut found = Vec::new();
-        let mut stack = scene
-            .get(NodeId(parent as u64))
-            .map(|node| node.children.iter().rev().copied().collect::<Vec<_>>())
-            .unwrap_or_default();
+        let mut stack: Vec<_> = root.children.iter().rev().copied().collect();
         while let Some(id) = stack.pop() {
             let Some(node) = scene.get(id) else {
                 continue;
@@ -563,10 +587,11 @@ impl YioRuntime {
             if tag_matches && class_matches {
                 found.push(id.0 as i64);
             }
-            if !node
-                .interaction
-                .flags
-                .contains(yio_runtime::scene::node::NodeFlags::LOOKUP_SCOPE)
+            if query_can_descend(node.kind)
+                && !node
+                    .interaction
+                    .flags
+                    .contains(yio_runtime::scene::node::NodeFlags::LOOKUP_SCOPE)
             {
                 stack.extend(node.children.iter().rev().copied());
             }
@@ -939,6 +964,11 @@ impl YioRuntime {
     #[func]
     fn resolve_dialog_click(&mut self, press_id: u32, allow: bool) -> bool {
         self.stage.resolve_dialog_click(press_id, allow)
+    }
+
+    #[func]
+    fn is_activation_enabled(&self, handle: i64) -> bool {
+        self.stage.is_activation_enabled(NodeId(handle as u64))
     }
 
     #[func]

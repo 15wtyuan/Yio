@@ -158,6 +158,16 @@ func check_queries(panel: UI.YioContainer) -> void:
 	readings.query_div = []
 	for node in containers:
 		readings.query_div.append(node.id)
+	var thumbs := panel.query("div.review-thumb")
+	var fills := panel.query(".review-fill")
+	var slider_children := slider.query("div.review-thumb")
+	var progress_children := progress.query(UI.YioContainer)
+	check(thumbs == [layout.find("layout-thumb")] and fills == [layout.find("layout-fill")], "selector reaches public container children and skips internal control parts")
+	check(slider_children.is_empty() and progress_children.is_empty(), "query starting on a non-container has no descendants")
+	var typed := panel.query(UI.YioContainer)
+	check(not typed.has(slider.find("slider-thumb")) and not typed.has(progress.find("progress-fill")), "typed traversal stops at the same leaf controls")
+	check(layout.find("layout-label").query(UI.Text).size() == 1, "M2 TextElement can query its text child")
+	readings.query_children = [thumbs.size(), fills.size(), slider_children.size(), progress_children.size()]
 
 func check_ranges(panel: UI.YioContainer) -> void:
 	var number := panel.find("review-number") as UI.NumberField
@@ -324,8 +334,27 @@ func check_dialog_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
 		modal_states.append(runtime.has_modal())
 		check(not runtime.has_modal() and clicked == ["open", "close"] and activated == ["open", "close"], "%s normal click closes the dialog once" % timing)
 	check(background_hits.is_empty(), "allowed modal opening takes effect before a queued background click")
+	var disabled_open: Array[Array] = []
+	for split: bool in [false, true]:
+		clicked.clear()
+		activated.clear()
+		opener.down.connect(func(_p: Vector2, _contact: int, _button: int):
+			opener.disabled = true, CONNECT_ONE_SHOT)
+		await click_edges(opener, split)
+		var observed := [opener.disabled, runtime.has_modal(), clicked.size(), activated.size()]
+		disabled_open.append(observed)
+		check(observed == [true, false, 0, 0], "disabling the opener in down vetoes the dialog and signals (split frames: %s)" % split)
+		opener.disabled = false
+		if runtime.has_modal():
+			await click_edges(closer, split)
+		clicked.clear()
+		activated.clear()
+		await click_edges(opener, split)
+		check(runtime.has_modal() and clicked == ["open"] and activated == ["open"], "re-enabled opener works on the next press")
+		await click_edges(closer, split)
 	stage.activated.disconnect(activation)
 	readings.dialog_modals = modal_states
+	readings.disabled_dialog_open = disabled_open
 
 func check_focus(panel: UI.YioContainer) -> void:
 	var first := panel.find("review-issue") as UI.ActionButton
@@ -543,6 +572,13 @@ func check_templates(panel: UI.YioContainer) -> void:
 	check(list.set_item_count(orders.size()), "enter a list with a template selector")
 	await _probe.frames(4)
 	check(observed.get(0) == [false, "Rations"] and observed.get(1) == [true, "Lamp oil"], "bound two data records with the selected row templates")
+	var queried_indices: Array[int] = []
+	for row: UI.ListItem in list.query(UI.ListItem):
+		if row.index >= 0:
+			queried_indices.append(row.index)
+	queried_indices.sort()
+	check(queried_indices == [0, 1], "M2 base Container query sees the bound list rows")
+	readings.query_bound_rows = queried_indices
 	orders.reverse()
 	check(list.notify_moved(1, 0) and list.refresh_items(), "move selected templates and refresh using the no-argument form")
 	await _probe.frames(4)

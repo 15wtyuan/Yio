@@ -166,7 +166,7 @@ pub(crate) fn activation_disabled(scene: &Scene, id: NodeId) -> bool {
     })
 }
 
-fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
+pub(crate) fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
     crate::scene::dialog::permits(scene, id)
         && crate::scene::stacking::on_screen(scene, id)
         && !activation_disabled(scene, id)
