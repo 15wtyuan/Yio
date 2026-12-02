@@ -7,6 +7,7 @@ var _ime_active := false
 var _window_focused := true
 var _anchor: Variant
 var _android: AndroidEditor
+var _submit_action: Callable
 var _keyboard_visible := false
 
 func sync(stage: Control, document: RefCounted, layout := Transform2D.IDENTITY) -> void:
@@ -41,19 +42,25 @@ func touch_editor(stage: Control, event: Dictionary) -> void:
 		return
 	if _android and _keyboard_visible:
 		return
+	_open_keyboard(stage, AndroidEditor.new())
+
+func _open_keyboard(stage: Control, editor: AndroidEditor) -> void:
 	_close_keyboard()
-	_android = AndroidEditor.new()
-	_android.submitted.connect(_submit)
+	_android = editor
+	_submit_action = _submit.bind(_document, _editing, editor.get_instance_id())
+	_android.submitted.connect(_submit_action, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	_android.open(stage, _document, _editing)
 
-func _submit() -> void:
-	_document.key_input(13, 0, true, 0)
-	_document.key_input(13, 0, false, 0)
-	_close_keyboard()
+func _submit(document: RefCounted, handle: int, session: int) -> void:
+	document.submit_editor(handle)
+	if _android and _android.get_instance_id() == session:
+		_close_keyboard()
 
 func _close_keyboard() -> void:
 	if _android:
-		_android.submitted.disconnect(_submit)
+		if _android.submitted.is_connected(_submit_action):
+			_android.submitted.disconnect(_submit_action)
+		_submit_action = Callable()
 		_android.close()
 		_android = null
 		_document.write_composition(_editing, "", 0)

@@ -448,6 +448,11 @@ impl YioRuntime {
     }
 
     #[func]
+    fn submit_editor(&mut self, handle: i64) {
+        self.stage.submit_editor(NodeId(handle as u64));
+    }
+
+    #[func]
     fn editor_composition(&self, handle: i64) -> GString {
         self.stage
             .scene

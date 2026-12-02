@@ -406,6 +406,22 @@ impl Stage {
         }
     }
 
+    /// A platform action belongs to the single-line editor that accepted it, even after focus moves.
+    pub fn submit_editor(&mut self, node: NodeId) {
+        use crate::scene::node::ControlState;
+        let Some(scene) = &self.scene else { return };
+        let Some(ControlState::TextField(edit) | ControlState::NumberField { edit, .. }) =
+            scene.controls.get(node)
+        else {
+            return;
+        };
+        if !edit.readonly && !crate::input::activation_disabled(scene, node) {
+            self.input
+                .events
+                .push(UiEvent::new(node, crate::event::Signal::Submitted));
+        }
+    }
+
     /// Replace the focused editor's selection in one native input transaction.
     pub fn replace_selection(&mut self, node: NodeId, text: &str) {
         use crate::scene::control::{delete_selection, emit_edit_changed, insert_text};

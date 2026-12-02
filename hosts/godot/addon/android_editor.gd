@@ -10,7 +10,8 @@ var _document: RefCounted
 var _handle: int
 var _value: String
 var _selection: Vector2i
-var _without_preedit: Variant
+# Committed text on either side of the last native composing span.
+var _preedit_context := PackedStringArray()
 var _model_revision := 0
 
 # Only the Android UI thread accesses the View, watcher and Editable.
@@ -53,21 +54,34 @@ func _reset_from_model() -> void:
 	_value = _document.editor_value(_handle)
 	_selection = _document.editor_selection(_handle)
 	_document.write_composition(_handle, "", 0)
-	_without_preedit = null
+	_preedit_context.clear()
 	_model_revision += 1
 	_on_ui(_set_text.bind(_value, _to_android_selection(), _model_revision))
 
-func _replace(text: String) -> void:
+func _replacement_context() -> PackedStringArray:
+	if not _preedit_context.is_empty():
+		return _preedit_context
+	var bytes := _value.to_utf8_buffer()
+	return PackedStringArray([bytes.slice(0, mini(_selection.x, _selection.y)).get_string_from_utf8(),
+		bytes.slice(maxi(_selection.x, _selection.y)).get_string_from_utf8()])
+
+func _replace(text: String, context: PackedStringArray) -> void:
 	if text == _value:
 		return
-	var start := 0
-	var old_end := _value.length()
-	var end := text.length()
-	while start < mini(end, old_end) and text[start] == _value[start]:
-		start += 1
-	while old_end > start and end > start and _value[old_end - 1] == text[end - 1]:
-		old_end -= 1
-		end -= 1
+	var start := context[0].length()
+	var old_end := _value.length() - context[1].length()
+	var end := text.length() - context[1].length()
+	# A paste may repeat selected characters. maxlength must see the whole selected
+	# range. Fall back to a text diff for edits outside it (e.g. surrounding deletion).
+	if end < start or not text.begins_with(context[0]) or not text.ends_with(context[1]):
+		start = 0
+		old_end = _value.length()
+		end = text.length()
+		while start < mini(end, old_end) and text[start] == _value[start]:
+			start += 1
+		while old_end > start and end > start and _value[old_end - 1] == text[end - 1]:
+			old_end -= 1
+			end -= 1
 	_document.write_selection(_handle, Vector2i(_value.left(start).to_utf8_buffer().size(),
 		_value.left(old_end).to_utf8_buffer().size()))
 	var inserted := text.substr(start, end - start)
@@ -82,38 +96,45 @@ func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: in
 	if revision != _model_revision:
 		return
 	var utf16 := text.to_utf16_buffer()
+	var context := _replacement_context()
 	if composing.x >= 0 and composing.y > composing.x:
+		var continuing := not _preedit_context.is_empty()
 		# LatinIME marks an already committed word for suggestions with setComposingRegion.
 		# A selected replacement or an ongoing composition still belongs to the IME.
-		if _without_preedit == null and text == _value and _selection.x == _selection.y:
+		if not continuing and text == _value and _selection.x == _selection.y:
 			_selection = _from_android_selection(utf16, selection)
 			_document.write_selection(_handle, _selection)
 			return
 		var left := utf16.slice(0, composing.x * 2).get_string_from_utf16()
 		var right := utf16.slice(composing.y * 2).get_string_from_utf16()
 		var preedit := utf16.slice(composing.x * 2, composing.y * 2).get_string_from_utf16()
-		if not (_value.begins_with(left) and _value.ends_with(right) and _value.length() >= left.length() + right.length()):
-			# Some IMEs commit one word and start composing the next in a single batch.
-			_replace(left + right)
+		# Text newly outside the previous span is committed, even if it matches part
+		# of the original selection. Only the remaining span is still provisional.
+		var grew := (left != context[0] or right != context[1]) and left.begins_with(context[0]) and right.ends_with(context[1])
+		var partial_commit := grew and (continuing or text != _value)
+		var covers_original := _value.length() >= left.length() + right.length() and _value.begins_with(left) and _value.ends_with(right)
+		var start := left.to_utf8_buffer().size()
+		if partial_commit or not covers_original:
+			_replace(left + right, context)
 			if _value != left + right:
 				_reset_from_model()
 				return
-			_selection = _document.editor_selection(_handle)
-		var start := left.to_utf8_buffer().size()
+			_selection = Vector2i(start, start)
+			_document.write_selection(_handle, _selection)
 		var end := _value.to_utf8_buffer().size() - right.to_utf8_buffer().size()
 		var caret := clampi(selection.y, composing.x, composing.y)
 		var caret_byte := utf16.slice(composing.x * 2, caret * 2).get_string_from_utf16().to_utf8_buffer().size()
 		_stage.get_ref().assets.prepare_text(_document, preedit)
 		_document.write_ranged_composition(_handle, preedit, caret_byte, Vector2i(start, end))
-		_without_preedit = left + right
+		_preedit_context = PackedStringArray([left, right])
 		return
 	_document.write_composition(_handle, "", 0)
-	if _without_preedit != null and text == _without_preedit:
+	if not _preedit_context.is_empty() and text == context[0] + context[1]:
 		# The IME removed its composing span. Restore the originally selected text as well.
 		_reset_from_model()
 		return
-	_without_preedit = null
-	_replace(text)
+	_replace(text, context)
+	_preedit_context.clear()
 	if text != _value:
 		# Keep the native editor in step with HTML maxlength and number filtering.
 		_reset_from_model()
@@ -192,7 +213,7 @@ func _single_line_key(_view, code: int, key) -> bool:
 	if key.getAction() != 0 or key.getRepeatCount() != 0:
 		return true
 	_snapshot()
-	submitted.emit.call_deferred()
+	submitted.emit()
 	return true
 
 func _schedule_read() -> void:
