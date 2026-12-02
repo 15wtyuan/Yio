@@ -95,7 +95,8 @@ def replay(args, game, rows):
                         else:
                             page = browser.new_page(viewport={"width": 960, "height": 640})
                             try:
-                                states = browser_cases(page, home, cases, directory)[id_]
+                                states = browser_cases(page, home, cases, directory,
+                                                       freeze_measurements=id_.startswith("A"))[id_]
                                 page.locator("#open-home").click()
                                 page.wait_for_url(home)
                             finally:

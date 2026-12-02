@@ -19,7 +19,7 @@ def wait_for_controls(page, modules):
         page.evaluate("src => import(new URL(src, location.href).href).then(() => undefined)", path)
 
 
-def browser_cases(page, home, cases, evidence):
+def browser_cases(page, home, cases, evidence, *, freeze_measurements=False):
     results = {}
     museum = Path(__file__).resolve().parents[2] / "examples/museum/ui/museum"
     for specimen, steps in cases.items():
@@ -30,9 +30,14 @@ def browser_cases(page, home, cases, evidence):
             page.locator("#open-" + specimen).click()
         modules = [path for path in (f"preview/pages/{specimen}.js", f"{specimen}.preview.js") if (museum / path).is_file()]
         wait_for_controls(page, modules)
+        timeline = page.context.new_cdp_session(page) if freeze_measurements else None
+        if timeline:
+            timeline.send("Animation.enable")
         touch = None
         states = []
         for step in steps:
+            if timeline:
+                timeline.send("Animation.setPlaybackRate", {"playbackRate": 1})
             if "reveal" in step:
                 page.locator("#" + step["reveal"]).scroll_into_view_if_needed()
             if "mouse" in step:
@@ -76,6 +81,9 @@ def browser_cases(page, home, cases, evidence):
                 page.mouse.click(box["x"] + x, box["y"] + y)
             if "wait_ms" in step:
                 page.wait_for_timeout(step["wait_ms"])
+            if timeline:
+                # Screenshot encoding and per-node reads must not advance the next relative wait.
+                timeline.send("Animation.setPlaybackRate", {"playbackRate": 0})
             for probe in step["checks"]:
                 probe_node(page, probe).wait_for(state="attached")
             page.wait_for_function("""() => Array.from(document.querySelectorAll('link[rel=stylesheet]'),
@@ -119,6 +127,9 @@ def browser_cases(page, home, cases, evidence):
                     reading["text"] = node.inner_text()
                 observations.append(reading)
             states.append(observations)
+        if timeline:
+            timeline.send("Animation.setPlaybackRate", {"playbackRate": 1})
+            timeline.detach()
         results[specimen] = states
         if touch is not None:
             touch.send("Emulation.setTouchEmulationEnabled", {"enabled":False})
