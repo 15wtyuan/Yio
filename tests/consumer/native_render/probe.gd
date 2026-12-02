@@ -298,6 +298,32 @@ func shaders() -> void:
 	model.queue_free()
 	await capture("native-content-freed", {"a": left})
 	stage.close_page()
+	await retry_native_scene(section, "old-released")
+	await retry_native_scene(section, "scene-ready")
+
+func retry_native_scene(section: PackedScene, close_on: String) -> void:
+	open("boards")
+	var slot = stage.page_root().find("left").mount("foil").find("foil")
+	var candidate := section.instantiate() as Node3D
+	if close_on == "old-released":
+		var previous: RefCounted = stage.bind_native_scene(slot, section.instantiate())
+		previous.released.connect(stage.close_page, CONNECT_ONE_SHOT)
+	else:
+		candidate.ready.connect(stage.close_page, CONNECT_ONE_SHOT)
+	var result: RefCounted = stage.bind_native_scene(slot, candidate)
+	var detached := is_instance_valid(candidate) and candidate.get_parent() == null and not candidate.is_queued_for_deletion()
+	for i in 3:
+		await get_tree().process_frame
+	var survived := is_instance_valid(candidate) and candidate.get_parent() == null and not candidate.is_queued_for_deletion()
+	open("boards")
+	var left: UI.Element = stage.page_root().find("left")
+	var retried: RefCounted
+	if survived:
+		retried = stage.bind_native_scene(left.mount("foil").find("foil"), candidate)
+	var label := "native-retry-" + close_on
+	await capture(label, {"a": left})
+	readings[label].ownership = [result == null, detached, survived, retried != null]
+	stage.close_page()
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()

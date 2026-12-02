@@ -184,7 +184,83 @@ func stage_stack() -> Dictionary:
 	base.queue_free()
 	secondary.queue_free()
 	await wait_frames()
-	return {"cycles": rows, "transitions": await stack_transitions()}
+	return {"cycles": rows, "transitions": await stack_transitions(), "drawOrder": await draw_order()}
+
+func colored_stage(parent: Node, label: String):
+	var stage = open_stage(parent, "H01")
+	stage.page_root().find("stage-hit").clicked.connect(func(): hits.append(label))
+	if label == "overlay":
+		stage.modulate = Color(1, 0, 1)
+	return stage
+
+func observe_owner(viewport: Viewport, point: Vector2, state: String) -> Dictionary:
+	var frame := await capture(viewport, "H01-" + state)
+	hits.clear()
+	await click(viewport, point)
+	return {"rgb": frame.get_pixelv(Vector2i(point)).to_html(false), "clicks": hits.duplicate(), "point": pair(point)}
+
+func draw_order() -> Dictionary:
+	var viewport := view(SIZES.wide)
+	var base = colored_stage(viewport, "base")
+	var parent := Control.new()
+	parent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	viewport.add_child(parent)
+	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var overlay = colored_stage(parent, "overlay")
+	var point := hitpoint(base, "stage-hit")
+	overlay.visibility_layer = 2
+	viewport.canvas_cull_mask = 1
+	var rows := {"stage-culled": await observe_owner(viewport, point, "stage-culled")}
+	viewport.canvas_cull_mask = 3
+	rows["stage-included"] = await observe_owner(viewport, point, "stage-included")
+	parent.visibility_layer = 3
+	viewport.canvas_cull_mask = 2
+	rows["only-layer-two"] = await observe_owner(viewport, point, "only-layer-two")
+	parent.visibility_layer = 2
+	overlay.visibility_layer = 1
+	viewport.canvas_cull_mask = 1
+	rows["ancestor-culled"] = await observe_owner(viewport, point, "ancestor-culled")
+	viewport.canvas_cull_mask = 0
+	rows["all-culled"] = await observe_owner(viewport, point, "all-culled")
+
+	viewport.queue_free()
+	await wait_frames()
+	viewport = view(SIZES.wide)
+	var siblings := Control.new()
+	siblings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	viewport.add_child(siblings)
+	siblings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	base = colored_stage(siblings, "base")
+	overlay = colored_stage(base, "overlay")
+	overlay.show_behind_parent = true
+	rows["behind-parent"] = await observe_owner(viewport, point, "behind-parent")
+	overlay.show_behind_parent = false
+	rows["in-front-of-parent"] = await observe_owner(viewport, point, "in-front-of-parent")
+	overlay.queue_free()
+	await wait_frames()
+	overlay = colored_stage(siblings, "overlay")
+	overlay.show_behind_parent = true
+	rows["sibling-behind-parent"] = await observe_owner(viewport, point, "sibling-behind-parent")
+
+	viewport.queue_free()
+	await wait_frames()
+	viewport = view(SIZES.wide)
+	var layer_a := CanvasLayer.new()
+	var layer_b := CanvasLayer.new()
+	viewport.add_child(layer_a)
+	viewport.add_child(layer_b)
+	base = colored_stage(layer_a, "base")
+	overlay = colored_stage(layer_b, "overlay")
+	rows["equal-canvases"] = await observe_owner(viewport, point, "equal-canvases")
+	# A CanvasItem's z index orders items on its own canvas.
+	var lower = base if rows["equal-canvases"].rgb == "4d0067" else overlay
+	lower.z_index = 32
+	rows["raise-lower-item"] = await observe_owner(viewport, point, "raise-lower-item")
+	viewport.move_child(layer_a, layer_b.get_index())
+	rows["reorder-canvases"] = await observe_owner(viewport, point, "reorder-canvases")
+	viewport.queue_free()
+	await wait_frames()
+	return rows
 
 func stack_transitions() -> Dictionary:
 	var viewport := view(SIZES.wide)

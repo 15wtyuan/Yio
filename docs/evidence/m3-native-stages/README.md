@@ -25,6 +25,10 @@ python tests/consumer/native_stages.py $kit $godot target/native-stages --browse
 
 三轮从项目 PackedScene 实例化、解除绑定和重新挂载，均读到槽位中心像素 `#37976f → #828889 → #37976f`。关闭时，持有的旧按钮订阅、残留 SubViewport 及舞台的资源读数均归零。
 
+回放还在同一像素切换视口的 `canvas_cull_mask`、祖先的可见层和子舞台的 `show_behind_parent`。画面为底层色时仅底层收到点击，为上层色时仅上层收到点击，全部层被剔除时两层都没有收到点击。对于两个同层号的独立 CanvasLayer，将下方舞台的 z_index 提到 32 后，画面和接收者均保持原样；交换两个画布的兄弟顺序后，两者同时切换。各状态的颜色和接收者见记录中的 `H01.drawOrder`。
+
+原生场景的所有权回归使用 `python tests/consumer/native_render.py $kit $godot target/native-render --case shaders --browser $chrome`。旧场景的 `released` 回调和新场景的 `ready` 回调分别触发关页，两次绑定均返回 `null`。新场景返回时都没有父节点，三帧后用同一实例重试，槽位像素 (76, 48) 都是 `#37976f`，绑定数均为 1。
+
 游戏暂停时，在相同位置点击两次。第一次命中仍可交互的叠层，提高底层父控件的 `z_index` 后，第二次命中底层。将叠层移回顶部并调用 `queue_free()`，底层按钮在同一帧取得焦点。普通关页回调可以重开，脱树后也能预加载。销毁舞台时，在 `released` 回调中调用 `load_page()` 返回 `false`，三帧后目标上的 Sprite3D 数量为 0。
 
 ### H02 世界投影

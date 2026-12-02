@@ -4,19 +4,33 @@ const SlotTexture := preload("res://addons/yio/slot_texture.gd")
 
 class NativeScene extends SlotTexture:
 	var content: Node3D
+	var _installed := false
 
-	func attach(slot: RefCounted, scene: Node3D) -> bool:
+	func prepare(slot: RefCounted) -> bool:
 		if not _attach_view(slot):
 			return false
 		_view.own_world_3d = true
 		_view.gui_disable_input = true
 		fit_slot()
+		return true
+
+	func adopt(scene: Node3D) -> bool:
+		if scene.is_queued_for_deletion() or scene.get_parent() != null:
+			return false
+		var view := _view
+		view.add_child(scene)
+		# The project's tree-entry callbacks may retire this viewport before add_child returns.
+		if not is_instance_valid(scene) or scene.get_parent() != view:
+			return false
+		if _view != view or view.is_queued_for_deletion():
+			view.remove_child(scene)
+			return false
 		content = scene
-		_view.add_child(content)
+		_installed = true
 		return true
 
 	func check_content() -> void:
-		if _view and (not is_instance_valid(content) or content.is_queued_for_deletion() or content.get_parent() != _view):
+		if _installed and _view and (not is_instance_valid(content) or content.is_queued_for_deletion() or content.get_parent() != _view):
 			release()
 
 	func _release(clear_slot: bool) -> void:

@@ -139,9 +139,12 @@ func bind_native_scene(slot: Nodes.Element, content: Node3D) -> World.NativeScen
 	if not is_instance_valid(content) or content.is_queued_for_deletion() or content.get_parent() != null:
 		return null
 	var binding := World.NativeScene.new()
-	if not binding.attach(slot, content):
+	if not binding.prepare(slot):
 		return null
-	return binding if _install_texture(slot, binding) else null
+	if _install_texture(slot, binding) and is_instance_valid(content) and binding.adopt(content):
+		return binding
+	binding.release()
+	return null
 
 func follow_world(slot: Nodes.Element, target: Node3D, camera: Camera3D, viewport_offset := Vector2.ZERO) -> World.Follow:
 	if not _owns(slot) or _world.has(slot) or not is_inside_tree():

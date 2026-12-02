@@ -136,6 +136,116 @@
           "topRgb": "4d0067"
         }
       ],
+      "drawOrder": {
+        "all-culled": {
+          "clicks": [],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4c4c4c"
+        },
+        "ancestor-culled": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "behind-parent": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "equal-canvases": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "in-front-of-parent": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "only-layer-two": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "raise-lower-item": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "reorder-canvases": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "sibling-behind-parent": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "stage-culled": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "stage-included": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        }
+      },
       "transitions": {
         "detachedLoad": true,
         "focusAfterQueueFree": true,

@@ -67,6 +67,19 @@ def check_game(data, directory):
         "reopenDuringClose": True, "detachedLoad": True, "reopenDuringExit": False,
         "stageDestroyed": True, "remainingWorldChildren": 0,
     }, transitions
+    order = data["H01"]["drawOrder"]
+    colors = {"base": "4d7667", "overlay": "4d0067"}
+    for state, owner in (("stage-culled", "base"), ("stage-included", "overlay"), ("only-layer-two", "overlay"),
+                         ("ancestor-culled", "base"),
+                         ("behind-parent", "base"), ("in-front-of-parent", "overlay"),
+                         ("sibling-behind-parent", "base")):
+        assert order[state]["rgb"] == colors[owner] and order[state]["clicks"] == [owner], (state, order[state])
+    assert order["all-culled"]["clicks"] == [] and order["all-culled"]["rgb"] not in colors.values(), order
+    assert order["equal-canvases"]["rgb"] == order["raise-lower-item"]["rgb"], order
+    assert order["equal-canvases"]["rgb"] != order["reorder-canvases"]["rgb"], order
+    for state in ("equal-canvases", "raise-lower-item", "reorder-canvases"):
+        row = order[state]
+        assert len(row["clicks"]) == 1 and row["rgb"] == colors[row["clicks"][0]], (state, row)
     legacy = {r["id"]: r for r in json.loads((BASELINE / "H02.json").read_bytes())}
     assert data["H02"].keys() == legacy.keys() | {"move-target", "adapted"}
     for state, row in data["H02"].items():

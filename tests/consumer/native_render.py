@@ -221,6 +221,10 @@ def verify(case, frames, records):
         check("shader-over-native", "a", (60, 40), "e3836e")
         assert records["shader-over-native"]["freed"]
         check("native-content-freed", "a", (60, 40), "38734d")
+        for state in ("native-retry-old-released", "native-retry-scene-ready"):
+            assert records[state]["ownership"] == [True, True, True, True], (state, records[state])
+            assert counts(state)["world_bindings"] == 1
+            check(state, "a", (76, 48), "37976f")
         assert counts("initial")["mesh_uploads"] == counts("tinted")["mesh_uploads"]
         assert counts("atlas-b")["atlas_evictions"] > counts("atlas-a")["atlas_evictions"]
         assert counts("shown")["atlas_loads"] > counts("hidden")["atlas_loads"]

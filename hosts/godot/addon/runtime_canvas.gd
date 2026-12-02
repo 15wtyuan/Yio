@@ -17,6 +17,8 @@ func apply(stage: Control, assets: RefCounted, frame: Dictionary, layout := Tran
 	if not _root.is_valid():
 		_root = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(_root, stage.get_canvas_item())
+		# Paint the page before the stage's normal child nodes, including a child at index zero.
+		RenderingServer.canvas_item_set_draw_index(_root, -1)
 	if _layout != layout:
 		_layout = layout
 		RenderingServer.canvas_item_set_transform(_root, layout)
