@@ -47,10 +47,21 @@ func pointer(pos: Vector2, button: MouseButton, pressed: bool) -> void:
 	get_viewport().push_input(event, true)
 
 func action(step: Dictionary) -> void:
+	if step.has("mouse"):
+		var m: Array = step.mouse
+		var location := point(m[1], m.slice(2))
+		var motion := InputEventMouseMotion.new()
+		motion.position = location
+		get_viewport().push_input(motion, true)
+		if m[0] == "down" or m[0] == "up":
+			pointer(location, MOUSE_BUTTON_LEFT, m[0] == "down")
 	if step.has("click") or step.has("tap"):
 		var pos := point(step.click) if step.has("click") else point(step.tap[0], step.tap.slice(1))
-		pointer(pos, MOUSE_BUTTON_LEFT, true)
-		pointer(pos, MOUSE_BUTTON_LEFT, false)
+		if step.has("click") and not get_viewport().get_visible_rect().has_point(pos):
+			await activate(step.click)
+		else:
+			pointer(pos, MOUSE_BUTTON_LEFT, true)
+			pointer(pos, MOUSE_BUTTON_LEFT, false)
 	if step.has("key"):
 		var name_: String = step.key[0]
 		var codes := {"Enter": KEY_ENTER, "Tab": KEY_TAB, "Space": KEY_SPACE, "Backspace": KEY_BACKSPACE,
@@ -132,10 +143,27 @@ func run() -> void:
 		if not row.entered:
 			break
 		var states := []
+		if id == "E07":
+			row.cache = []
+		if id == "H02":
+			row.projection = []
 		for step: Dictionary in plan[id]:
 			await action(step)
 			states.append(await observe(step.checks, states.size()))
+			if id == "H02":
+				var xy: Vector2 = stage.page_root().find("world-pin").rect.position
+				row.projection.append({"x": xy.x, "y": xy.y, "bindings": stage.resource_counts().world_bindings})
+			if id == "E07":
+				var immediate: Dictionary = stage.resource_counts()
+				for frame in 54:
+					await get_tree().process_frame
+				row.cache.append({"after_input": immediate, "after_900ms": stage.resource_counts()})
 		row.states = states
+		row.resources_before_return = stage.resource_counts()
+		if id == "E04":
+			row.device = {}
+			for field in ["platform", "host", "window", "package", "life"]:
+				row.device[field] = stage.element("device-" + field).text
 		var page = stage.page_root()
 		var returned := await activate("open-home")
 		row.returned = returned and game.current == "home"

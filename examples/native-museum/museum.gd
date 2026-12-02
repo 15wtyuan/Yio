@@ -16,6 +16,9 @@ var mask_mode := 0
 var submits := 0
 var paused := 0
 var resumed := 0
+var world
+var rows := []
+var next_serial := 0
 const MASKS := ["none", "disc", "circle", "square"]
 
 func _ready() -> void:
@@ -24,13 +27,22 @@ func _ready() -> void:
 
 func open(page: String) -> void:
 	if stage.load_page("res://yio/museum/%s.json" % page):
+		if is_instance_valid(world):
+			world.queue_free()
+			world = null
 		current = page
+		rows.clear()
+		next_serial = 0
 		count = 0
 		changes = 0
 		bind_page()
 
 func bind_page() -> void:
 	var root: UI.Element = stage.page_root()
+	if current in ["H02", "H04"]:
+		world = preload("res://world.gd").new()
+		add_child(world)
+		world.setup(stage, current)
 	if current == "E04":
 		refresh_device()
 	if current == "I09":
@@ -82,6 +94,26 @@ func _activated(id: String) -> void:
 		open(id.trim_prefix("open-"))
 	elif id == "reset":
 		open(current)
+	elif is_instance_valid(world):
+		world.action(id)
+	elif current == "C02" and id in ["clone-row", "remove-row"]:
+		if id == "clone-row":
+			var row := root.find("rack").mount("blueprint")
+			if row:
+				next_serial += 1
+				var number := str(next_serial)
+				(row.find("serial") as UI.Text).text = number
+				(row.find("pick") as UI.ActionButton).clicked.connect(func():
+					row.set_class("selected", not row.has_class("selected"))
+					count += 1
+					stage.set_text("readout", "点击 %d · %s" % [count, number]))
+				rows.append(row)
+		elif not rows.is_empty():
+			rows.pop_front().unmount()
+		var numbers := PackedStringArray()
+		for row in rows:
+			numbers.append(row.find("serial").text)
+		stage.set_text("order", " · ".join(numbers) if not rows.is_empty() else "无实例")
 	elif id == "variant" or id.begins_with("toggle-"):
 		var name_to_toggle := id.trim_prefix("toggle-")
 		var sample := root.find("sample")
@@ -188,7 +220,8 @@ func refresh_device() -> void:
 
 func filter_codes(query: String) -> void:
 	var all_codes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic-codes.json"))
-	codes = all_codes.filter(func(code: String): return code.containsn(query.strip_edges()))
+	var pattern := query.strip_edges()
+	codes = all_codes.filter(func(code: String): return pattern.is_empty() or code.containsn(pattern))
 	card_index = 0
 	show_card()
 
