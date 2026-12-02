@@ -12,6 +12,9 @@ var busy := false
 func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
 	stage = Stage.instantiate()
+	get_window().window_input.connect(func(e):
+		if e is InputEventKey:
+			stage._test_trace.append([Time.get_ticks_usec(),"window",e.pressed,e.keycode,e.physical_keycode,e.unicode]))
 	stage.page_path = ""
 	add_child(stage)
 	load_specimen("I02")
@@ -144,6 +147,9 @@ func _process(_delta: float) -> void:
 			event.position = pos
 			get_viewport().push_input(event, true)
 		"quit":
+			var trace := FileAccess.open(OS.get_environment("YIO_IME_TRACE"), FileAccess.WRITE)
+			trace.store_string(JSON.stringify(stage._test_trace))
+			trace.close()
 			save_reply({})
 			get_tree().quit()
 			return
