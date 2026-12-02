@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Supply orders API review</title>
+<style>
+.supply-api { display:flex; flex-direction:column; width:280px; gap:4px; }
+.supply-status { width:var(--supply-width,64px); height:var(--supply-height,24px); background-color:var(--watch-ink,#334b3f); opacity:var(--supply-opacity,1); }
+.supply-api button { width:120px; height:22px; }
+.review-value { width:140px; height:22px; background-color:#203428; }
+.review-thumb { width:12px; height:22px; background-color:#f4bd54; }
+.review-fill { height:22px; background-color:#80b6a0; }
+.review-tree { display:flex; flex-direction:column; }
+.review-tree div { height:20px; }
+.review-scroll { width:140px; height:48px; overflow-y:scroll; }
+.review-tall { width:128px; height:200px; flex-shrink:0; background-color:#203428; }
+.review-rows { display:flex; flex-direction:column; }
+.review-row { display:flex; height:22px; flex-shrink:0; }
+@keyframes pulse { from { opacity:1; } 50% { opacity:.8; /* @yio-hook half */ } to { opacity:.6; } }
+</style></head><body><div class="supply-api">
+  <supply-card id="sample-card"></supply-card>
+  <div class="supply-status" id="supply-status">Status</div>
+  <button id="review-issue">Issue</button><button id="review-replace">Change watch</button><button id="review-remove">Remove</button>
+  <div id="review-number" class="review-value" role="spinbutton" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" data-step="1"></div>
+  <div id="review-slider" class="review-value" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" data-step="1"><div class="review-thumb" data-slot="thumb"></div></div>
+  <div id="review-progress" class="review-value" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><div class="review-fill" data-slot="fill"></div></div>
+  <div id="review-tree" class="review-tree" role="tree">
+    <div id="first-supply" role="treeitem">Rations</div><div id="second-supply" role="treeitem">Lamp oil</div>
+  </div>
+  <div id="other-tree" class="review-tree" role="tree"><div id="other-supply" role="treeitem">Bandages</div></div>
+  <div id="review-scroll" class="review-scroll"><div class="review-tall">Order ledger</div></div>
+  <div class="review-scroll"><div id="review-template-list" role="list" class="review-rows">
+    <template id="regular-order"><div class="review-row regular" role="listitem"><span id="regular-label">Regular order</span></div></template>
+    <template id="priority-order"><div class="review-row priority" role="listitem"><span id="priority-label">Priority order</span></div></template>
+  </div></div>
+</div></body></html>

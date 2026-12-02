@@ -1,234 +1,168 @@
 #!/usr/bin/env python3
-"""Query the M2 SDK-to-GDScript member map for standard Godot."""
+"""Generate, verify, or query the M2 SDK map for standard Godot."""
 
 import argparse
 import csv
+import io
 import re
 import shlex
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COVERAGE = ROOT / "tools/catalog/coverage.tsv"
 OUT = ROOT / "docs/evidence/m3-gdscript-api/mapping.tsv"
+HEADER = ("specimen", "family", "sdk", "gdscript", "status", "calling_forms")
+COUNTS = {"api-type": 40, "api-member": 245, "event": 30}
 
-TYPE_MAP = {
-    "Button": "ActionButton", "TextNode": "Text", "TextElement": "Text",
-    "Node": "Element", "UIContext": "Stage", "Container": "YioContainer",
-    "Image": "YioImage", "Slider": "YioSlider", "ProgressBar": "YioProgressBar",
-    "Tree": "YioTree", "TreeItem": "YioTreeItem",
+TYPE_PATHS = {
+    "AnimationHandle": "UI.AnimationHandle",
+    "Button": "UI.ActionButton",
+    "Container": "UI.YioContainer",
+    "GodotCanvasShader": "Stage.CanvasShader",
+    "Image": "UI.YioImage",
+    "Node": "UI.Element",
+    "ProgressBar": "UI.YioProgressBar",
+    "Slider": "UI.YioSlider",
+    "TextElement": "UI.Text",
+    "TextNode": "UI.Text",
+    "Tree": "UI.YioTree",
+    "TreeItem": "UI.YioTreeItem",
+    "UIContext": "Stage",
 }
-TYPE_PATH = {"GodotCanvasShader": "Stage.CanvasShader"}
-EVENT_MAP = {
-    "Click": "clicked", "FocusIn": "focus_in", "FocusOut": "focus_out",
-    "KeyDown": "key_down", "KeyUp": "key_up", "RollOver": "roll_over",
-    "RollOut": "roll_out", "ScrollChanged": "scroll_changed",
-    "PageChanged": "page_changed", "Submitted": "submitted",
-    "ChangeCommitted": "change_committed", "ValueChanged": "value_changed",
-    "CheckedChanged": "checked_changed", "ExpandChanged": "expanded_changed",
-    "SelectionChanged": "selection_changed", "Down": "down", "Up": "up",
-    "Move": "move", "DragStart": "drag_start", "DragMove": "drag_move",
-    "DragEnd": "drag_end", "LongPress": "long_press",
-    "TransitionEnd": "transition_end", "TransitionSnap": "transition_snap",
-    "TweenComplete": "tween_complete", "AnimationStart": "animation_start",
-    "AnimationIteration": "animation_iteration", "AnimationEnd": "animation_end",
-    "AnimationKey": "animation_key", "AnimationHook": "animation_hook",
+EVENT_TARGETS = {
+    "Submitted": "UI.TextField.submitted",
+    "ChangeCommitted": "UI.YioSlider.change_committed",
+    "ValueChanged": "UI.TextField.value_changed / UI.NumberField.value_changed / UI.YioSlider.value_changed",
+    "CheckedChanged": "UI.Toggle.checked_changed / UI.RadioButton.checked_changed",
+    "ExpandChanged": "UI.YioTreeItem.expanded_changed",
+    "SelectionChanged": "UI.Dropdown.selection_changed / UI.TabList.selection_changed / UI.YioTree.selection_changed",
 }
-KNOWN_MEMBERS = {
-    "Element.find", "Element.id", "Element.parent", "Element.is_disposed",
-    "Element.focus", "Element.is_live", "Element.mount", "Element.unmount",
-    "Element.dispose", "Element.remove_from_parent", "Element.rect", "Element.scroll_position",
-    "Element.page_index", "Element.scroll_to_page", "Element.has_class",
-    "Element.set_class", "Element.disabled", "Element.focusable",
-    "Element.touchable", "Element.draggable", "Container.child_count",
-    "Element.play", "Container.children", "Container.child_at", "Container.add_child",
-    "Container.insert_child", "Container.remove_child", "Container.get_child_index",
-    "Container.set_child_index", "Container.swap_children", "Container.swap_children_at",
-    "Text.text", "ActionButton.clicked", "Link.clicked",
-    "NumberField.value", "NumberField.value_changed", "TextField.value",
-    "TextField.selection", "TextField.submitted", "ListItem.index", "ListItem.clicked", "ListView.bind_item",
-    "ListView.item_count", "ListView.set_item_count", "ListView.notify_inserted",
-    "ListView.notify_removed", "ListView.notify_moved", "ListView.refresh_item",
-    "ListView.refresh_items", "ListView.scroll_to_item", "AnimationHandle.name",
-    "AnimationHandle.time", "AnimationHandle.is_playing", "AnimationHandle.pause",
-    "AnimationHandle.resume", "AnimationHandle.stop",
-    "AnimationHandle.on_start", "AnimationHandle.on_end", "AnimationHandle.on_key",
-    "AnimationHandle.on_hook", "Element.classes",
-    "ClassList.add", "ClassList.remove", "ClassList.contains", "ClassList.replace",
-    "ClassList.set", "ClassList.toggle", "Node.Classes", "Node.Id", "Node.Parent",
-    "Node.RemoveFromParent", "Node.Dispose", "Node.IsDisposed", "Container.AddChild",
-    "Container.InsertChild", "Container.RemoveChild", "Container.GetChildAt",
-    "Container.GetChildIndex", "Container.SetChildIndex", "Container.SwapChildren",
-    "Container.SwapChildrenAt", "Container.Children", "Container.ChildCount",
-    "ListView.NotifyInserted", "ListView.NotifyRemoved", "ListView.NotifyMoved",
-    "ListView.RefreshItem", "ListView.RefreshItems", "ListView.ScrollToItem",
-    "ListView.BindItem", "ListView.ItemCount", "Slider.Value", "Slider.Min",
-    "Slider.Max", "Slider.Step", "Slider.Disabled", "NumberField.Min",
-    "NumberField.Max", "NumberField.Step", "NumberField.Disabled",
-    "NumberField.ReadOnly", "NumberField.ValueChanged", "NumberField.Value",
-    "TextField.Disabled", "TextField.ReadOnly", "TextField.Placeholder",
-    "TextField.MaxLength", "TextField.Selection", "TextField.Value", "TextField.Submitted",
-    "TextArea.Disabled", "TextArea.ReadOnly", "TextArea.Placeholder", "TextArea.MaxLength",
-    "TextArea.Selection", "TextArea.Value", "Dropdown.Disabled", "Dropdown.IsOpen",
-    "Dropdown.SelectedIndex", "Dropdown.SelectedValue", "Toggle.Disabled", "Toggle.IsChecked",
-    "RadioButton.Disabled", "RadioButton.IsChecked", "RadioButton.Name", "ProgressBar.Min",
-    "ProgressBar.Max", "ProgressBar.Value", "ProgressBar.IsIndeterminate", "OptionItem.Value",
-    "OptionItem.Selected", "OptionItem.Index", "TabList.Activation", "TabList.SelectedIndex",
-    "TabList.Disabled", "Tab.Selected", "Tab.Disabled", "Tree.SelectedItem", "Tree.ExpandAll",
-    "Tree.CollapseAll", "TreeItem.Expanded", "TreeItem.Selected", "TreeItem.IsBranch",
-    "TreeItem.Level", "TreeItem.Select", "TreeItem.ExpandedChanged",
-    "Node.Focus", "Node.Focusable", "Node.Touchable", "Node.Draggable",
+SIGNAL_TYPES = {
+    "ExpandChangedEvent": ("UI.YioTreeItem.expanded_changed", "expanded_changed(expanded: bool), item from signal receiver"),
+    "TreeSelectionChangedEvent": ("UI.YioTree.selection_changed", "selection_changed(item: UI.YioTreeItem), tree from signal receiver"),
 }
-
-MEMBER_MAP = {
-    "Node.Get": "UI.Element.find(id) as UI.Type",
-    "Node.TryGet": "UI.Element.find(id) as UI.Type (null when missing or mismatched)",
-    "Node.Query": "UI.Element.query(selector) / cast each result to UI.Type",
-    "Node.IsDisposed": "UI.Element.is_disposed",
-    "Node.Play": "UI.Element.play(name) / UI.Element.play(name, duration_seconds)",
-    "Node.On": "signal.connect(callable) (capture/once options pending)",
-    "Node.OnUpdate": "UI.Element.on_update(callback) -> UpdateSubscription",
-    "Node.Context": "Stage._api (internal registry)",
-    "NodeStyle.SetVar": "UI.NodeStyle.set_var(name, value) (four typed overloads pending)",
-    "TweenBuilder.From": "UI.TweenBuilder.from_values(values) (pending)",
-    "TweenBuilder.To": "UI.TweenBuilder.to_values(values) (pending)",
-    "Container.ScrollTo": "UI.Element.scroll_to(position, behavior) (pending)",
-    "Container.ScrollToPage": "UI.Element.scroll_to_page(index, animated)",
-    "Container.PageChanged": "UI.Element.page_changed.connect(callable)",
-    "Container.Scrolled": "UI.Element.scrolled / scroll_changed.connect(callable)",
-    "Container.ScrollPos": "UI.Element.scroll_position",
-    "Image.Src": "UI.YioImage.set_src(value)",
-    "Link.Href": "UI.Link.href",
-    "Node.Focus": "UI.Element.focus()",
-    "Node.Blur": "UI.Element.focus() / clear focus (pending)",
-    "Node.Classes": "UI.Element.classes",
-    "NumberField.Min": "UI.NumberField.min_value",
-    "NumberField.Max": "UI.NumberField.max_value",
-    "Slider.Min": "UI.YioSlider.min_value",
-    "Slider.Max": "UI.YioSlider.max_value",
-    "ProgressBar.Min": "UI.YioProgressBar.min_value",
-    "ProgressBar.Max": "UI.YioProgressBar.max_value",
-    "TextField.ReadOnly": "UI.TextField.read_only",
-    "TextArea.ReadOnly": "UI.TextArea.read_only",
-    "RadioButton.IsChecked": "UI.RadioButton.is_checked",
-    "Toggle.IsChecked": "UI.Toggle.is_checked",
-    "Node.Dispose": "UI.Element.dispose()",
-    "Node.RemoveFromParent": "UI.Element.remove_from_parent()",
-    "Node.SetPointerCapture": "UI.Element.set_pointer_capture(contact)",
-    "Node.CancelClick": "UI.Element.cancel_click(contact)",
-    "ClassList.Set": "UI.ClassList.set_enabled(css_class, enabled)",
+MEMBER_PATHS = {
+    "ClassList.Set": "UI.ClassList.set_enabled",
+    "Container.GetChildAt": "UI.YioContainer.child_at",
+    "Container.ScrollPos": "UI.YioContainer.scroll_position",
+    "GodotCanvasShader.Dispose": "Stage.CanvasShader.release",
+    "Image.Src": "UI.YioImage.set_src",
+    "Node.Get": "UI.Element.require_node",
+    "TabList.Activation": "UI.TabList.manual_activation",
+    "TweenBuilder.From": "UI.TweenBuilder.from_values",
+    "TweenBuilder.To": "UI.TweenBuilder.to_values",
 }
-WIRED_SPECIAL = {
-    "Node.Get", "Node.TryGet", "Node.IsDisposed", "Node.Play", "Node.Query",
-    "Container.ScrollToPage", "Container.PageChanged", "Container.Scrolled",
-    "Container.ScrollPos", "Image.Src", "Link.Href", "Node.Focus",
-    "Node.SetPointerCapture", "Node.CancelClick", "Node.OnUpdate",
+for control in ("NumberField", "Slider", "ProgressBar"):
+    owner = TYPE_PATHS.get(control, "UI." + control)
+    MEMBER_PATHS[f"{control}.Min"] = f"{owner}.min_value"
+    MEMBER_PATHS[f"{control}.Max"] = f"{owner}.max_value"
+SIGNAL_MEMBERS = {
+    "ExpandChangedEvent.Expanded": ("UI.YioTreeItem.expanded_changed", "first argument (bool)"),
+    "ExpandChangedEvent.Item": ("UI.YioTreeItem.expanded_changed", "item from signal receiver"),
+    "TreeSelectionChangedEvent.SelectedItem": ("UI.YioTree.selection_changed", "first argument (UI.YioTreeItem)"),
+    "TreeSelectionChangedEvent.Tree": ("UI.YioTree.selection_changed", "tree from signal receiver"),
 }
-# These API names are inherited or exposed as signals/properties on their typed
-# wrapper, so the SDK owner does not match the GDScript owner spelling above.
-WIRED_SPECIAL.update({
-    "Container.GetChildAt", "Container.PageIndex", "Container.AddChild",
-    "Container.ChildCount", "Container.Children", "Container.GetChildIndex",
-    "Container.InsertChild", "Container.RemoveChild", "Container.SetChildIndex",
-    "Container.SwapChildren", "Container.SwapChildrenAt",
-    "Button.Disabled",
-    "TextField.Value", "TextField.ValueChanged", "TextField.Submitted",
-    "TextField.Disabled", "TextField.ReadOnly", "TextField.Placeholder",
-    "TextField.MaxLength", "TextField.Selection",
-    "TextArea.Value", "TextArea.ValueChanged", "TextArea.Disabled",
-    "TextArea.ReadOnly", "TextArea.Placeholder", "TextArea.MaxLength",
-    "TextArea.Selection",
-    "NumberField.Value", "NumberField.ValueChanged", "NumberField.Disabled",
-    "NumberField.Min", "NumberField.Max", "NumberField.Step", "NumberField.ReadOnly",
-    "Slider.Value", "Slider.ValueChanged", "Slider.ChangeCommitted", "Slider.Disabled",
-    "Slider.Min", "Slider.Max", "Slider.Step",
-    "ProgressBar.Value", "ProgressBar.Min", "ProgressBar.Max", "ProgressBar.IsIndeterminate",
-    "Toggle.IsChecked", "Toggle.CheckedChanged", "Toggle.Disabled",
-    "RadioButton.IsChecked", "RadioButton.CheckedChanged", "RadioButton.Disabled", "RadioButton.Name",
-    "Dropdown.SelectedIndex", "Dropdown.SelectedValue", "Dropdown.SelectionChanged",
-    "Dropdown.IsOpen", "Dropdown.Disabled",
-    "OptionItem.Value", "OptionItem.Selected", "OptionItem.Index", "OptionItem.Disabled",
-    "TabList.Activation", "TabList.SelectedIndex", "TabList.SelectionChanged", "TabList.Disabled",
-    "Tab.Selected", "Tab.Disabled",
-    "Tree.SelectedItem", "Tree.SelectionChanged", "Tree.ExpandAll", "Tree.CollapseAll",
-    "TreeItem.Expanded", "TreeItem.ExpandedChanged", "TreeItem.IsBranch", "TreeItem.Level",
-    "TreeItem.Select", "TreeItem.Selected",
-    "ListView.ChildCount", "ListView.Children", "ListView.ItemCount", "ListView.BindItem",
-    "ListView.NotifyInserted", "ListView.NotifyRemoved", "ListView.NotifyMoved",
-    "ListView.RefreshItem", "ListView.RefreshItems", "ListView.ScrollToItem",
-    "ListItem.Index", "ListItem.Clicked",
-    "Node.Id", "Node.Parent", "Node.IsDisposed", "Node.Dispose", "Node.RemoveFromParent",
-    "Node.Focus", "Node.Focusable", "Node.Touchable", "Node.Draggable",
-    "Node.Play", "Node.OnUpdate",
-    "AnimationHandle.Name", "AnimationHandle.Time", "AnimationHandle.IsPlaying",
-    "AnimationHandle.Pause", "AnimationHandle.Resume", "AnimationHandle.Stop",
-    "AnimationHandle.OnStart", "AnimationHandle.OnEnd", "AnimationHandle.OnKey", "AnimationHandle.OnHook",
-    "Link.Href", "Link.Clicked", "Image.Src", "TextNode.Text", "TextElement.Text",
-    "Node.Classes",
-})
+FORMS = {
+    "Slot": "Maps a serialized Slot. HTML compilation expands <slot> into its projected or fallback children.",
+    "Node.Get": "require_node(id[, wrapper: Script]); logs an error and returns null on failure.",
+    "Node.TryGet": "try_get(id[, wrapper: Script]); returns null for absence or a different type.",
+    "Node.Query": "query(wrapper: Script) / query(selector: String); tag, .class or tag.class.",
+    "Node.On": "on(event_name, callback[, use_capture, once]) -> EventSubscription; callback receives UI.RoutedEvent.",
+    "Node.Play": "play(name) / play(name, duration_seconds); default 1 second.",
+    "Node.Tween": "tween(channel: UI.TweenChannel); CSS filter is outside the numeric and shadow builder.",
+    "TweenBuilder.From": "from_values(number / Array / PackedFloat32Array / Vector2 / Color); omitted components are 0.",
+    "TweenBuilder.To": "to_values(number / Array / PackedFloat32Array / Vector2 / Color); omitted components are 0.",
+    "TweenBuilder.FromShadow": "from_shadow(Array[UI.TweenShadow]); 1 to 12 layers.",
+    "TweenBuilder.ToShadow": "to_shadow(Array[UI.TweenShadow]); 1 to 12 layers.",
+    "NodeGeometry.LocalToGlobal": "local_to_global(Vector2) / local_to_global(Rect2); Rect2 returns an AABB.",
+    "NodeGeometry.GlobalToLocal": "global_to_local(Vector2) / global_to_local(Rect2); Rect2 returns an AABB.",
+    "Container.ScrollTo": "scroll_to(position) / scroll_to(position, UI.ScrollBehavior.INSTANT or SMOOTH); default smooth.",
+    "Container.ScrollToPage": "scroll_to_page(index[, behavior]); accepts UI.ScrollBehavior or legacy animated bool; default smooth.",
+    "ListView.BindItem": "bind_item.connect(callback); callback receives (row, index).",
+    "ListView.RefreshItems": "refresh_items() / refresh_items(start, count).",
+    "ListView.ScrollToItem": "scroll_to_item(index[, behavior]); accepts UI.ScrollBehavior or legacy animated bool.",
+    "Tree.SelectedItem": "Assign an item owned by this tree or null to clear. Programmatic writes emit no selection signal.",
+    "TabList.Activation": "manual_activation is true for Manual, false for Automatic.",
+    "NodeStyle.SetVar": "set_var(name, UI.Length.px(value) or UI.Length.pct(value)) / set_var(name, Color) / set_var(name, number) / set_var(name, String).",
+    "StyleSheet.Add": "add(css) -> disposable registration; returns null and sets last_error on invalid CSS.",
+    "StyleSheet.Clear": "clear() removes injected rules and preserves the rules shipped in the package.",
+    "UIContext.Create": "create(UI.YioContainer / UI.AbsolutePanel / UI.Text / UI.YioImage); detached draft.",
+    "UIContext.LoadPackage": "load_package(name, PackedByteArray) for the current binary page registry and its asset library.",
+    "UIContext.RegisterComponent": "register_component(tag, GDScript subclass of UI.CustomElement); no-argument constructor.",
+    "UIContext.MeasureText": "measure_text(text, font_family, size_pixels[, max_width]) -> UI.TextMetrics.",
+}
 
 
-def snake(value: str) -> str:
-    return re.sub(r"(?<!^)(?=[A-Z])", "_", value).lower()
+def snake(value):
+    value = re.sub(r"(.)([A-Z][a-z]+)", r"\1_\2", value)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", value).lower()
+
+
+def type_path(name):
+    return TYPE_PATHS.get(name, f"UI.{name}")
+
+
+def binding(family, item):
+    if family == "api-type":
+        if item in SIGNAL_TYPES:
+            target, forms = SIGNAL_TYPES[item]
+            return target, "signal-adapted", forms
+        return type_path(item), "typed", FORMS.get(item, "")
+    if family == "event":
+        return EVENT_TARGETS.get(item, f"UI.Element.{snake(item)}"), "wired", ""
+    if item == "ListView.Children":
+        return "", "sdk-rejected", "The SDK disallows enumeration. Use bind_item(row, index)."
+    if item in SIGNAL_MEMBERS:
+        target, forms = SIGNAL_MEMBERS[item]
+        return target, "signal-adapted", forms
+    owner, member = item.split(".", 1)
+    return MEMBER_PATHS.get(item, f"{type_path(owner)}.{snake(member)}"), "wired", FORMS.get(item, "")
 
 
 def entries():
     with COVERAGE.open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream, delimiter="\t"))
-    result = []
-    for row in rows:
-        if row["state"] != "keep":
-            continue
-        family = row["family"]
-        if family not in {"api-type", "api-member", "event"}:
-            continue
-        for item in shlex.split(row["members"]):
-            if family == "api-type":
-                target = TYPE_PATH.get(item, f"UI.{TYPE_MAP.get(item, item)}")
-                result.append((row["id"], family, item, target, "typed" if item in TYPE_MAP or item in TYPE_PATH or item in {
-                    "Element", "Text", "ActionButton", "ListItem", "ListView", "Image", "Link",
-                    "Slider", "Toggle", "RadioButton", "ProgressBar", "Dropdown", "OptionItem",
-                    "TabList", "Tab", "Tree", "TreeItem", "Container", "Slot", "CustomElement",
-                    "ClassList", "AnimationHandle", "AbsolutePanel",
-                } else "pending"))
-            elif family == "api-member":
-                owner, member = item.split(".", 1)
-                target_owner = TYPE_MAP.get(owner, owner)
-                target = MEMBER_MAP.get(item, f"UI.{target_owner}.{snake(member)}")
-                status = "wired" if item in WIRED_SPECIAL or f"{target_owner}.{snake(member)}" in KNOWN_MEMBERS else "pending"
-                result.append((row["id"], family, item, target, status))
-            else:
-                target = f"UI.Element.{EVENT_MAP.get(item, snake(item))}"
-                result.append((row["id"], family, item, target, "wired"))
-    return result
+        rows = [
+            (row["id"], row["family"], item, *binding(row["family"], item))
+            for row in csv.DictReader(stream, delimiter="\t")
+            if row["state"] == "keep" and row["family"] in COUNTS
+            for item in shlex.split(row["members"])
+        ]
+    counts = Counter(row[1] for row in rows)
+    if counts != COUNTS or len({(row[1], row[2]) for row in rows}) != len(rows):
+        raise SystemExit(f"M2 coverage changed or contains duplicate entries: {dict(counts)}")
+    return rows
+
+
+def tsv(rows):
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter="\t", lineterminator="\n")
+    writer.writerow(HEADER)
+    writer.writerows((*row[:-1], row[-1] or "-") for row in rows)
+    return out.getvalue()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--query", help="exact SDK type, member (for example Node.Play), or event")
-    parser.add_argument("--write", action="store_true", help=f"write the full map to {OUT.relative_to(ROOT)}")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--query", help="exact SDK type, member or event name")
+    mode.add_argument("--write", action="store_true", help=f"regenerate {OUT.relative_to(ROOT)}")
+    mode.add_argument("--check", action="store_true", help="check the committed map against the registry and calling forms")
     args = parser.parse_args()
     rows = entries()
-    counts = {family: sum(row[1] == family for row in rows) for family in ("api-type", "api-member", "event")}
-    expected = {"api-type": 40, "api-member": 245, "event": 30}
-    if counts != expected:
-        raise SystemExit(f"M2 coverage changed: expected {expected}, got {counts}")
     if args.query:
-        rows = [row for row in rows if row[2] == args.query]
-        if not rows:
+        matched = [row for row in rows if row[2] == args.query]
+        if not matched:
             raise SystemExit(f"No mapped M2 API entry: {args.query}")
-    if args.write:
-        OUT.parent.mkdir(parents=True, exist_ok=True)
-        with OUT.open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-            writer.writerow(("specimen", "family", "sdk", "gdscript", "status"))
-            writer.writerows(rows)
-        print(f"wrote {OUT} ({counts})")
+        print(tsv(matched), end="")
+    elif args.write:
+        OUT.write_text(tsv(rows), encoding="utf-8", newline="\n")
+    elif args.check:
+        if OUT.read_text(encoding="utf-8") != tsv(rows):
+            raise SystemExit("GDScript map differs from the M2 registry. Run python tools/catalog/godot_api.py --write.")
+        print(f"Matched {COUNTS}. Status: {dict(Counter(row[4] for row in rows))}")
     else:
-        print("specimen\tfamily\tsdk\tgdscript\tstatus")
-        for row in rows:
-            print("\t".join(row))
-        if not args.query:
-            print(f"# counts: {counts}")
+        print(tsv(rows), end="")
 
 
 if __name__ == "__main__":

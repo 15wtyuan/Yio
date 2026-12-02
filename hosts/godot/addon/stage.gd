@@ -27,6 +27,15 @@ var _elements: Array[Dictionary] = []
 var _boxes := PackedVector4Array()
 var _dirty := false
 var _pressed_id := ""
+var _component_wrappers: Dictionary[String, GDScript] = {}
+var style_sheet: Nodes.StyleSheet:
+	get: return _api.style_sheet if _api else null
+var focused_node: Nodes.Element:
+	get: return _api.wrap_node(_document.focused_handle()) if _api else null
+var is_pointer_on_ui: bool:
+	get: return _api != null and _document.pointer_on_ui()
+var root: Nodes.YioContainer:
+	get: return _api.wrap_node(_document.root_handle()) as Nodes.YioContainer if _api else null
 
 func _ready() -> void:
 	if not resized.is_connected(_invalidate):
@@ -82,6 +91,69 @@ func load_page(path: String) -> bool:
 
 func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
+
+func pick(point: Vector2) -> Nodes.Element:
+	return _api.wrap_node(_document.pick(point)) if _api else null
+
+func measure_text(text: String, font_family: String, size_pixels: float, max_width := 0.0) -> Nodes.TextMetrics:
+	if not _api:
+		return null
+	var result: Dictionary = _document.measure_text(text, font_family, size_pixels, max_width)
+	return Nodes.TextMetrics.new(result) if not result.is_empty() else null
+
+func pump_removed_nodes() -> void:
+	if _api:
+		_api.retire_removed()
+
+func create(wrapper: Script = Nodes.YioContainer) -> Nodes.Element:
+	if not _api:
+		return null
+	var tag: String
+	match wrapper:
+		Nodes.YioContainer, Nodes.AbsolutePanel: tag = "div"
+		Nodes.Text: tag = "span"
+		Nodes.YioImage: tag = "img"
+		_: return null
+	return _api.wrap_node(_document.create_node(tag), wrapper)
+
+func load_package(name: String, bytes: PackedByteArray) -> Nodes.UIPackage:
+	if not _api or not _document.register_package(name, bytes).is_empty():
+		return null
+	return Nodes.UIPackage.new(_api, name)
+
+func unload_package(name: String) -> bool:
+	return _api != null and _document.unregister_package(name)
+
+func register_component(tag: String, wrapper: GDScript) -> bool:
+	if not tag.contains("-") or _component_wrappers.has(tag):
+		return false
+	var base: Script = wrapper
+	while base and base != Nodes.CustomElement:
+		base = base.get_base_script()
+	if base == null:
+		return false
+	_component_wrappers[tag] = wrapper
+	return true
+
+func _create_custom_element(tag: String) -> Nodes.CustomElement:
+	var wrapper: GDScript = _component_wrappers.get(tag)
+	return wrapper.new() as Nodes.CustomElement if wrapper else Nodes.CustomElement.new()
+
+func call_next_frame(callback: Callable) -> void:
+	if _api and callback.is_valid():
+		_api._next_frame.append(callback)
+
+func call_after_layout(callback: Callable) -> void:
+	if _api and callback.is_valid():
+		_api._after_layout.append(callback)
+
+func call_later(seconds: float, callback: Callable) -> void:
+	if not _api or not callback.is_valid() or not is_finite(seconds):
+		return
+	if seconds <= 0.0:
+		call_next_frame(callback)
+	else:
+		_api._timers.append({"remaining": seconds, "callback": callback})
 
 func bind_canvas_shader(slot: Nodes.Element, shader: Shader, texture: Texture2D = null) -> CanvasShader:
 	if slot == null or not slot.is_live() or slot._api() != _api or _document.node_type(slot._handle) != "Image":
@@ -188,7 +260,17 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary, lib
 	return true
 
 func _process(delta: float) -> void:
+	var api := _api
+	if not api:
+		return
+	api.run_before_layout(delta)
+	if api != _api or is_queued_for_deletion():
+		return
 	_advance(delta)
+	if api == _api and not is_queued_for_deletion():
+		api.run_after_layout()
+	if api and api == _api and not is_queued_for_deletion():
+		api.update(delta)
 
 func _advance(delta: float) -> void:
 	var document := _document
@@ -199,21 +281,7 @@ func _advance(delta: float) -> void:
 		binding.fit_slot()
 	_canvas.apply(self, assets, frame, _pointer.transform)
 	_text_input.sync(self, document, _pointer.transform)
-	var api := _api
-	api.retire_removed()
-	for bind: Dictionary in frame.binds:
-		if api != _api or is_queued_for_deletion():
-			return
-		api.bind_row(bind)
-	for event: Dictionary in frame.events:
-		if api != _api or is_queued_for_deletion():
-			return
-		api.dispatch(event)
-		if api != _api or is_queued_for_deletion():
-			return
-		if event.signal == "clicked" and not event.button.is_empty() and document.node_type(event.target) != "" and api.bindings_match(event):
-			activated.emit(event.button)
-	api.update(delta)
+	_api.dispatch_frame(frame)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])

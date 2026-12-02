@@ -1,7 +1,7 @@
 use godot::prelude::*;
 use std::collections::HashMap;
 use yio_runtime::Stage;
-use yio_runtime::event::{AnimationPhase, Gesture, Signal};
+use yio_runtime::event::{AnimationPhase, Gesture, PointerSample, Signal};
 use yio_runtime::scene::{NodeId, NodeKind, Scene};
 
 pub(super) fn row_index(scene: &Scene, row: NodeId) -> Option<i32> {
@@ -22,7 +22,12 @@ pub(super) fn active_rows(stage: &Stage) -> HashMap<NodeId, i32> {
         .collect()
 }
 
-fn click(scene: &Scene, hit: NodeId, hit_rows: &HashMap<NodeId, i32>) -> Option<VarDictionary> {
+fn click(
+    scene: &Scene,
+    hit: NodeId,
+    sample: PointerSample,
+    hit_rows: &HashMap<NodeId, i32>,
+) -> Option<VarDictionary> {
     let ancestors = std::iter::successors(scene.get(hit), |node| {
         node.parent.and_then(|p| scene.get(p))
     });
@@ -37,8 +42,8 @@ fn click(scene: &Scene, hit: NodeId, hit_rows: &HashMap<NodeId, i32>) -> Option<
     } else {
         ""
     };
-    let mut event =
-        vdict! { "signal" => "clicked", "target" => target.id.0 as i64, "button" => legacy_id };
+    let mut event = vdict! { "signal" => "clicked", "target" => target.id.0 as i64, "button" => legacy_id,
+    "contact" => sample.contact, "press" => sample.press_id, "is_click" => true };
     let mut bindings = VarDictionary::new();
     for node in ancestors {
         if let Some(&index) = hit_rows.get(&node.id) {
@@ -62,9 +67,12 @@ fn routed(
     hit: NodeId,
     hit_rows: &HashMap<NodeId, i32>,
     bubbles: bool,
+    modal_scope: bool,
     mut event: VarDictionary,
 ) -> Option<VarDictionary> {
-    let modal = yio_runtime::scene::dialog::modal_ancestor(scene, hit);
+    let modal = modal_scope
+        .then(|| yio_runtime::scene::dialog::modal_ancestor(scene, hit))
+        .flatten();
     let mut route = PackedInt64Array::new();
     let mut bindings = VarDictionary::new();
     for node in std::iter::successors(scene.get(hit), |node| {
@@ -126,40 +134,47 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                     Gesture::LongPress => "long_press",
                     Gesture::Click => "click",
                 };
+                let is_click = gesture == Gesture::Click;
                 let pointer = vdict! { "signal" => "pointer_event", "target" => target,
                 "gesture" => gesture_name(gesture), "position" => Vector2::from_array(sample.position),
-                    "contact" => sample.contact, "button" => sample.button };
+                    "contact" => sample.contact, "button" => sample.button, "press" => sample.press_id,
+                    "is_click" => is_click };
                 let typed = vdict! { "signal" => signal, "target" => target, "position" => Vector2::from_array(sample.position),
-                "contact" => sample.contact, "button" => sample.button };
+                "contact" => sample.contact, "button" => sample.button, "press" => sample.press_id,
+                "is_click" => is_click };
                 // The stage emits enter/leave separately for each crossed boundary.
                 let bubbles = !matches!(gesture, Gesture::Enter | Gesture::Leave);
-                if let Some(pointer) = routed(scene, event.target, hit_rows, bubbles, pointer) {
+                if let Some(pointer) = routed(scene, event.target, hit_rows, bubbles, true, pointer)
+                {
                     events.push(&pointer);
                 }
-                if let Some(typed) = routed(scene, event.target, hit_rows, bubbles, typed) {
+                if let Some(typed) = routed(scene, event.target, hit_rows, bubbles, true, typed) {
                     events.push(&typed);
                 }
-                if gesture == Gesture::Click
+                if is_click
                     && sample.button == 0
-                    && let Some(click) = click(scene, event.target, hit_rows)
+                    && let Some(click) = click(scene, event.target, sample, hit_rows)
                 {
                     events.push(&click);
                 }
             }
-            Signal::Focus(focused) => events.push(
-                &vdict! { "signal" => "focus_changed", "target" => target, "focused" => focused },
-            ),
+            Signal::Focus(focused) => {
+                let focus = vdict! { "signal" => "focus_changed", "target" => target, "focused" => focused };
+                if let Some(focus) = routed(scene, event.target, hit_rows, true, false, focus) {
+                    events.push(&focus);
+                }
+            }
             Signal::Key {
                 down,
                 code,
                 modifiers,
             } => {
                 let key = vdict! { "signal" => "key_event", "target" => target, "pressed" => down, "code" => code, "modifiers" => modifiers };
-                if let Some(key) = routed(scene, event.target, hit_rows, true, key) {
+                if let Some(key) = routed(scene, event.target, hit_rows, true, true, key) {
                     events.push(&key);
                 }
                 let key = vdict! { "signal" => if down { "key_down" } else { "key_up" }, "target" => target, "pressed" => down, "code" => code, "modifiers" => modifiers };
-                if let Some(key) = routed(scene, event.target, hit_rows, true, key) {
+                if let Some(key) = routed(scene, event.target, hit_rows, true, true, key) {
                     events.push(&key);
                 }
             }
@@ -195,7 +210,7 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
             }),
             Signal::TweenComplete { property, tag } => events.push(&vdict! {
                 "signal" => "tween_complete", "target" => target,
-                "property" => format!("{property:?}"), "tag" => tag,
+                "property" => format!("{property:?}"), "channel" => property as u8, "tag" => tag,
             }),
             Signal::TransitionSnap(property) => events.push(&vdict! {
                 "signal" => "transition_snap", "target" => target,

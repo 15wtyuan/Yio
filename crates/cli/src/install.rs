@@ -34,6 +34,18 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/nodes.gd"),
     ),
     (
+        "events.gd",
+        include_bytes!("../../../hosts/godot/addon/events.gd"),
+    ),
+    (
+        "styles.gd",
+        include_bytes!("../../../hosts/godot/addon/styles.gd"),
+    ),
+    (
+        "tween.gd",
+        include_bytes!("../../../hosts/godot/addon/tween.gd"),
+    ),
+    (
         "stage.gd",
         include_bytes!("../../../hosts/godot/addon/stage.gd"),
     ),

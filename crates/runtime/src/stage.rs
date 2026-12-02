@@ -340,6 +340,11 @@ impl Stage {
         self.pointer_state.cancel_click(touch_id);
     }
 
+    pub fn cancel_click_for_press(&mut self, touch_id: i32, press_id: u32) {
+        self.pointer_state
+            .cancel_click_for_press(touch_id, Some(press_id));
+    }
+
     /// 替换下一次 tick 要处理的键盘事件。
     pub fn set_key_input(&mut self, keys: &[crate::input::KeyEvent]) {
         self.input.keys.clear();
@@ -698,6 +703,34 @@ impl Stage {
     /// 解除父子关系，保留节点及其子树。
     pub fn remove_child(&mut self, parent: NodeId, child: NodeId) -> Result<(), String> {
         crate::scene::dynamic::remove_child(self.scene.as_mut().ok_or("no scene")?, parent, child)
+    }
+
+    pub fn set_child_index(
+        &mut self,
+        parent: NodeId,
+        child: NodeId,
+        index: usize,
+    ) -> Result<(), String> {
+        crate::scene::tree::set_child_index(
+            self.scene.as_mut().ok_or("no scene")?,
+            parent,
+            child,
+            index,
+        )
+    }
+
+    pub fn swap_children(
+        &mut self,
+        parent: NodeId,
+        first: NodeId,
+        second: NodeId,
+    ) -> Result<(), String> {
+        crate::scene::tree::swap_children(
+            self.scene.as_mut().ok_or("no scene")?,
+            parent,
+            first,
+            second,
+        )
     }
 
     pub fn set_text(&mut self, node: NodeId, text: &str) -> Result<(), String> {

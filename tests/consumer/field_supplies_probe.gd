@@ -1,6 +1,7 @@
 extends Node
 
 const UI := preload("res://addons/yio/nodes.gd")
+const ApiProbe := preload("res://gdscript_api_probe.gd")
 var slots: Dictionary[UI.ListItem, int] = {}
 var reuse := 0
 var releases := 0
@@ -54,6 +55,12 @@ func bound(row: UI.ListItem, index: int) -> void:
 func read(panel: UI.Element, id: String) -> String:
 	return (panel.find(id) as UI.Text).text
 
+func manifest_row(rows: Array[UI.ListItem]) -> UI.ListItem:
+	for row in rows:
+		if row.index == 0:
+			return row
+	return null
+
 func check_manifest(stage: Control) -> void:
 	var manifest: UI.Element = stage.page_root().find("ridge").mount("dispatch")
 	var stamp := manifest.find("stamp") as UI.Text
@@ -76,13 +83,10 @@ func check_manifest(stage: Control) -> void:
 		(row.find("label") as UI.Text).text = records[index])
 	list.set_item_count(1)
 	await frames()
-	var row := rows[0]
-	var label := row.find("label")
-	var details := row.find("details") as UI.ActionButton
-	row.clicked.connect(func(): hits.append("row %d" % row.index))
-	details.clicked.connect(func(): hits.append("details %d" % row.index))
-	stage.activated.connect(func(id: String):
-		if id == "details": hits.append("activated"))
+	var row := manifest_row(rows)
+	check(row != null, "bound first manifest order")
+	if not row:
+		return
 	records[0] = "Updated / Rations"
 	check(list.refresh_item(0), "refresh visible list item")
 	await frames()
@@ -96,10 +100,21 @@ func check_manifest(stage: Control) -> void:
 	records.remove_at(1)
 	check(list.notify_removed(1) and list.item_count == 1, "notify removed updates virtual count")
 	await frames()
+	row = manifest_row(rows)
+	check(row != null and read(row, "label") == records[0], "click the slot currently bound to the moved order")
+	if not row:
+		return
+	var label := row.find("label")
+	var details := row.find("details") as UI.ActionButton
+	row.clicked.connect(func(): hits.append("row %d" % row.index))
+	details.clicked.connect(func(): hits.append("details %d" % row.index))
+	var activated := func(id: String):
+		if id == "details": hits.append("activated")
+	stage.activated.connect(activated)
 	click(label)
 	click(details)
 	await frames()
-	check(hits == ["row 0", "details 0", "activated"], "live row and inner button each receive their hit")
+	check(hits == ["row 0", "details 0", "activated"], "live row and inner button each receive their hit: %s" % [hits])
 	hits.clear()
 	var clear := manifest.find("clear") as UI.ActionButton
 	clear.clicked.connect(func(): list.set_item_count(0))
@@ -111,10 +126,16 @@ func check_manifest(stage: Control) -> void:
 	hits.clear()
 	list.set_item_count(1)
 	await frames()
-	details.clicked.connect(func(): list.set_item_count(0), CONNECT_ONE_SHOT)
-	click(details)
+	var rebound := manifest_row(rows)
+	if rebound:
+		var rebound_details := rebound.find("details") as UI.ActionButton
+		if rebound_details != details:
+			rebound_details.clicked.connect(func(): hits.append("details %d" % rebound.index))
+		rebound_details.clicked.connect(func(): list.set_item_count(0), CONNECT_ONE_SHOT)
+		click(rebound_details)
 	await frames()
 	check(hits == ["details 0"], "recheck binding between clicked and activated: %s" % [hits])
+	stage.activated.disconnect(activated)
 	manifest.unmount()
 
 func save_stamp(stamp: UI.Text, path: String) -> void:
@@ -127,14 +148,14 @@ func run() -> void:
 	var stage = game.get_node("Stage")
 	var first_page: UI.Element = stage.page_root()
 	game.reopen()
-	var ridge: UI.Element = game.panels.ridge
-	var marsh: UI.Element = game.panels.marsh
+	var ridge := game.panels.ridge as UI.YioContainer
+	var marsh := game.panels.marsh as UI.YioContainer
 	var list := ridge.find("orders") as UI.ListView
 	list.bind_item.connect(bound)
 	await frames(8)
 	check(not first_page.is_live() and stage.page_root().find("issue") == null, "page and instance scopes")
 	var title := ridge.find("title") as UI.Text
-	var depot_index: int = ridge.get_child_index(title)
+	var depot_index := ridge.get_child_index(title)
 	check(title.parent == ridge and ridge.child_count == ridge.children.size(), "typed parent and child enumeration")
 	var classes := title.classes
 	check(classes.add("probe-state") and classes.contains("probe-state"), "class list adds and reads")
@@ -223,11 +244,13 @@ func run() -> void:
 	game.reopen()
 	game.panels.ridge.unmount()
 	await check_manifest(stage)
+	var api_probe := ApiProbe.new(self)
+	await api_probe.run(stage, game.depots.ridge.stock)
 	var last: UI.Element = stage.page_root()
 	stage.queue_free()
 	await frames()
 	check(not last.is_live() and last.find("ridge") == null, "stage destruction")
 	print("YIO_SUPPLIES ", JSON.stringify({"stocks": [game.depots.ridge.stock, game.depots.marsh.stock],
 		"edits": changes, "selection": picked, "scroll": scrolled, "reused_binds": reuse,
-		"retired_issue": releases, "binds_before_reopen": retired_binds, "errors": errors}))
+		"retired_issue": releases, "binds_before_reopen": retired_binds, "api": api_probe.readings, "errors": errors}))
 	get_tree().quit(0 if errors.is_empty() else 1)

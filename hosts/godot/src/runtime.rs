@@ -3,6 +3,7 @@ use godot::classes::IRefCounted;
 use godot::prelude::*;
 use yio_runtime::Stage;
 use yio_runtime::input::{KeyEvent, PointerEvent, PointerKind};
+use yio_runtime::scene::control::{NumericBound, set_numeric_bound, set_range_value};
 use yio_runtime::scene::node::{ControlState, NodeId, NodeKind, Scene, kind_to_html_tag};
 use yio_runtime::{list, scroll::WheelEvent};
 
@@ -184,10 +185,159 @@ impl YioRuntime {
     }
 
     #[func]
+    fn layout_rect(&self, handle: i64) -> Rect2 {
+        self.stage
+            .get_node_layout_rect(NodeId(handle as u64))
+            .map_or_else(Rect2::default, |r| {
+                Rect2::from_components(r.x, r.y, r.w, r.h)
+            })
+    }
+
+    #[func]
+    fn world_transform(&self, handle: i64) -> Transform2D {
+        self.stage
+            .get_node_world_matrix(NodeId(handle as u64))
+            .map_or(Transform2D::IDENTITY, canvas_transform)
+    }
+
+    #[func]
+    fn read_transform(&self, handle: i64) -> VarDictionary {
+        let transform = self
+            .stage
+            .scene
+            .as_ref()
+            .and_then(|scene| scene.get(NodeId(handle as u64)))
+            .map_or_else(yio_runtime::transform::NodeTransform::default, |node| {
+                node.user_transform
+            });
+        vdict! {
+            "position" => Vector2::from_array(transform.translate),
+            "scale" => Vector2::from_array(transform.scale),
+            "rotation" => transform.rotation,
+            "origin" => Vector2::from_array(transform.origin),
+        }
+    }
+
+    #[func]
+    fn write_transform(
+        &mut self,
+        handle: i64,
+        position: Vector2,
+        scale: Vector2,
+        rotation: f32,
+        origin: Vector2,
+    ) -> bool {
+        if !position.is_finite()
+            || !scale.is_finite()
+            || !rotation.is_finite()
+            || !origin.is_finite()
+        {
+            return false;
+        }
+        self.stage.scene.as_mut().is_some_and(|scene| {
+            yio_runtime::scene::dynamic::set_user_transform(
+                scene,
+                NodeId(handle as u64),
+                yio_runtime::transform::NodeTransform {
+                    translate: [position.x, position.y],
+                    scale: [scale.x, scale.y],
+                    rotation,
+                    origin: [origin.x, origin.y],
+                },
+            )
+            .is_ok()
+        })
+    }
+
+    #[func]
     fn has_node_class(&self, handle: i64, class: GString) -> bool {
         self.stage
             .has_class(NodeId(handle as u64), &class.to_string())
             .unwrap_or(false)
+    }
+
+    #[func]
+    fn style_sheet_add(&mut self, css: GString) -> VarDictionary {
+        match yio_fence::css_rules::parse_runtime_css(&css.to_string()) {
+            Ok(rules) => match self.stage.style_sheet_add_rules(rules) {
+                Ok(id) => vdict! { "id" => id as i64 },
+                Err(message) => vdict! { "message" => message, "line" => 0, "column" => 0 },
+            },
+            Err(diagnostic) => vdict! {
+                "message" => diagnostic.message,
+                "line" => diagnostic.location.line as i64,
+                "column" => diagnostic.location.column as i64,
+            },
+        }
+    }
+
+    #[func]
+    fn style_sheet_remove(&mut self, id: i64) -> bool {
+        self.stage.style_sheet_remove(id as u64).is_ok()
+    }
+
+    #[func]
+    fn style_sheet_clear(&mut self) -> bool {
+        self.stage.style_sheet_clear().is_ok()
+    }
+
+    #[func]
+    fn style_set_var(&mut self, node: i64, name: GString, value: GString) -> bool {
+        self.stage
+            .node_set_var(NodeId(node as u64), &name.to_string(), &value.to_string())
+            .is_ok()
+    }
+
+    #[func]
+    fn style_remove_var(&mut self, node: i64, name: GString) -> bool {
+        self.stage
+            .node_remove_var(NodeId(node as u64), &name.to_string())
+            .is_ok()
+    }
+
+    #[func]
+    fn style_set_property(&mut self, node: i64, property: GString, value: GString) -> bool {
+        let property = property.to_string();
+        let value = value.to_string();
+        if value.contains([';', '\0']) {
+            return false;
+        }
+        let node = NodeId(node as u64);
+        if value.is_empty() {
+            self.stage.unset_inline_override(node, &property).is_ok()
+        } else {
+            self.stage
+                .set_inline_override(node, &format!("{property}:{value}"))
+                .is_ok()
+        }
+    }
+
+    #[func]
+    fn computed_style(&self, handle: i64) -> VarDictionary {
+        let Some(style) = self.stage.get_node_computed_style(NodeId(handle as u64)) else {
+            return VarDictionary::new();
+        };
+        let direction = match format!("{:?}", style.flex_direction).as_str() {
+            "RowReverse" => "row-reverse",
+            "Column" => "column",
+            "ColumnReverse" => "column-reverse",
+            _ => "row",
+        };
+        vdict! {
+            "display" => format!("{:?}", style.display_mode).to_ascii_lowercase(),
+            "flex_direction" => direction,
+            "overflow_x" => format!("{:?}", style.overflow_x).to_ascii_lowercase(),
+            "overflow_y" => format!("{:?}", style.overflow_y).to_ascii_lowercase(),
+            "color" => color(style.color),
+            "background" => &style.background_color.map_or(Variant::nil(), |value| color(value).to_variant()),
+            "border" => &style.border_color.map_or(Variant::nil(), |value| color(value).to_variant()),
+            "opacity" => style.opacity,
+            "font_size" => style.font_size,
+            "font_weight" => style.font_weight,
+            "text_align" => format!("{:?}", style.text_align).to_ascii_lowercase(),
+            "line_height" => style.line_height,
+            "letter_spacing" => style.letter_spacing,
+        }
     }
 
     #[func]
@@ -203,7 +353,20 @@ impl YioRuntime {
         let id = NodeId(handle as u64);
         let text = match self.stage.get_node_kind(id) {
             Some(NodeKind::TextNode) => id,
-            Some(NodeKind::TextElement | NodeKind::Button) => {
+            Some(
+                NodeKind::TextElement
+                | NodeKind::Button
+                | NodeKind::Container
+                | NodeKind::Slot
+                | NodeKind::CustomElement
+                | NodeKind::ListItem
+                | NodeKind::Tree
+                | NodeKind::TreeItem
+                | NodeKind::Link
+                | NodeKind::OptionItem
+                | NodeKind::TabList
+                | NodeKind::Tab,
+            ) => {
                 let children = self.stage.get_children(id).unwrap_or_default();
                 if let [only] = children.as_slice()
                     && self.stage.get_node_kind(*only) == Some(NodeKind::TextNode)
@@ -267,6 +430,15 @@ impl YioRuntime {
     }
 
     #[func]
+    fn root_handle(&self) -> i64 {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| scene.roots.first())
+            .map_or(-1, |root| root.0 as i64)
+    }
+
+    #[func]
     fn focused_handle(&self) -> i64 {
         self.stage
             .scene
@@ -294,6 +466,35 @@ impl YioRuntime {
     }
 
     #[func]
+    fn pointer_on_ui(&self) -> bool {
+        self.stage.is_pointer_on_ui()
+    }
+
+    #[func]
+    fn pick(&self, point: Vector2) -> i64 {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| yio_runtime::hit::hit_test(scene, (point.x, point.y)))
+            .filter(|&node| self.stage.get_node_kind(node).is_some())
+            .map_or(-1, |node| node.0 as i64)
+    }
+
+    #[func]
+    fn measure_text(
+        &self,
+        text: GString,
+        family: GString,
+        size: f32,
+        max_width: f32,
+    ) -> VarDictionary {
+        self.stage.measure_text(&text.to_string(), &family.to_string(), size, max_width).map_or_else(
+            |_| VarDictionary::new(),
+            |metrics| vdict! { "w" => metrics.width, "h" => metrics.height, "line_count" => metrics.line_count },
+        )
+    }
+
+    #[func]
     fn is_ui_at(&self, point: Vector2) -> bool {
         self.stage.scene.as_ref().is_some_and(|scene| {
             yio_runtime::input::PointerState::is_ui_at(scene, (point.x, point.y))
@@ -317,9 +518,6 @@ impl YioRuntime {
         let (tag, class) = selector
             .split_once('.')
             .map_or((selector, None), |(tag, class)| (tag, Some(class)));
-        if tag.is_empty() && class.is_none_or(str::is_empty) {
-            return PackedInt64Array::new();
-        }
         let mut found = Vec::new();
         let mut stack = scene
             .get(NodeId(parent as u64))
@@ -329,7 +527,11 @@ impl YioRuntime {
             let Some(node) = scene.get(id) else {
                 continue;
             };
-            let tag_matches = tag.is_empty() || kind_to_html_tag(node.kind) == tag;
+            let html_tag = node
+                .custom_tag
+                .as_deref()
+                .unwrap_or_else(|| kind_to_html_tag(node.kind));
+            let tag_matches = tag.is_empty() || html_tag == tag;
             let class_matches =
                 class.is_none_or(|name| node.classes.iter().any(|value| value == name));
             if tag_matches && class_matches {
@@ -349,6 +551,9 @@ impl YioRuntime {
     #[func]
     fn node_type(&self, handle: i64) -> GString {
         match self.stage.get_node_kind(NodeId(handle as u64)) {
+            Some(NodeKind::Container) => "Container",
+            Some(NodeKind::Slot) => "Slot",
+            Some(NodeKind::CustomElement) => "CustomElement",
             Some(NodeKind::Button) => "Button",
             Some(NodeKind::Image) => "Image",
             Some(NodeKind::NumberField) => "NumberField",
@@ -531,24 +736,13 @@ impl YioRuntime {
         }
         if property == "selected" {
             let item = value.to::<i64>();
-            let Some(scene) = self.stage.scene.as_mut() else {
-                return false;
-            };
-            let mut parent = scene.get(id).and_then(|node| node.parent);
-            while let Some(current) = parent {
-                if scene
-                    .get(current)
-                    .is_some_and(|node| node.kind == NodeKind::Tree)
-                {
-                    if let Some(ControlState::Tree { selected }) = scene.controls.get_mut(current) {
-                        *selected = (item >= 0).then_some(NodeId(item as u64));
-                        return true;
-                    }
-                    return false;
-                }
-                parent = scene.get(current).and_then(|node| node.parent);
-            }
-            return false;
+            return self.stage.scene.as_mut().is_some_and(|scene| {
+                yio_runtime::scene::control::set_tree_selection(
+                    scene,
+                    id,
+                    u64::try_from(item).ok().map(NodeId),
+                )
+            });
         }
         if property == "selected_index"
             && self
@@ -596,52 +790,16 @@ impl YioRuntime {
             return false;
         };
         match (property.as_str(), state) {
-            (
-                "value",
-                ControlState::Slider {
-                    value: current,
-                    min,
-                    max,
-                    step,
-                    ..
-                },
-            ) => {
-                let raw = value.to::<f32>();
-                if !raw.is_finite() {
-                    return false;
-                }
-                *current = yio_runtime::scene::control::bounded_number(raw, *min, *max, *step)
-                    .unwrap_or(raw.clamp(*min, *max));
+            ("value", state) => return set_range_value(state, value.to::<f32>()),
+            ("min", state) => {
+                return set_numeric_bound(state, NumericBound::Min, value.to::<f32>());
             }
-            (
-                "value",
-                ControlState::Progress {
-                    value: current,
-                    min,
-                    max,
-                    ..
-                },
-            ) => *current = value.to::<f32>().clamp(*min, *max),
-            ("value", state @ ControlState::NumberField { .. }) => {
-                return yio_runtime::scene::control::set_number_value(state, value.to::<f32>())
-                    .is_some();
+            ("max", state) => {
+                return set_numeric_bound(state, NumericBound::Max, value.to::<f32>());
             }
-            (
-                "min",
-                ControlState::Slider { min, .. }
-                | ControlState::Progress { min, .. }
-                | ControlState::NumberField { min, .. },
-            ) => *min = value.to::<f32>(),
-            (
-                "max",
-                ControlState::Slider { max, .. }
-                | ControlState::Progress { max, .. }
-                | ControlState::NumberField { max, .. },
-            ) => *max = value.to::<f32>(),
-            (
-                "step",
-                ControlState::Slider { step, .. } | ControlState::NumberField { step, .. },
-            ) => *step = value.to::<f32>().max(0.0),
+            ("step", state) => {
+                return set_numeric_bound(state, NumericBound::Step, value.to::<f32>());
+            }
             ("indeterminate", ControlState::Progress { indeterminate, .. }) => {
                 *indeterminate = value.to::<bool>()
             }
@@ -744,8 +902,12 @@ impl YioRuntime {
     }
 
     #[func]
-    fn cancel_click(&mut self, contact: i32) {
-        self.stage.cancel_click(contact);
+    fn cancel_click(&mut self, contact: i32, #[opt(default = 0)] press_id: u32) {
+        if press_id == 0 {
+            self.stage.cancel_click(contact);
+        } else {
+            self.stage.cancel_click_for_press(contact, press_id);
+        }
     }
 
     #[func]
@@ -827,27 +989,11 @@ impl YioRuntime {
 
     #[func]
     fn set_child_index(&mut self, parent: i64, child: i64, index: i64) -> bool {
-        let parent = NodeId(parent as u64);
-        let child = NodeId(child as u64);
-        let Ok(index) = usize::try_from(index) else {
-            return false;
-        };
-        let Some(children) = self.stage.get_children(parent) else {
-            return false;
-        };
-        if index >= children.len() || !children.contains(&child) {
-            return false;
-        }
-        let mut order = children;
-        order.retain(|id| *id != child);
-        order.insert(index, child);
-        for at in (0..order.len()).rev() {
-            let before = order.get(at + 1).copied().unwrap_or(NodeId::INVALID);
-            if self.stage.insert_before(parent, order[at], before).is_err() {
-                return false;
-            }
-        }
-        true
+        usize::try_from(index).is_ok_and(|index| {
+            self.stage
+                .set_child_index(NodeId(parent as u64), NodeId(child as u64), index)
+                .is_ok()
+        })
     }
 
     #[func]
@@ -881,34 +1027,13 @@ impl YioRuntime {
 
     #[func]
     fn swap_children(&mut self, parent: i64, first: i64, second: i64) -> bool {
-        let parent_id = NodeId(parent as u64);
-        let first_id = NodeId(first as u64);
-        let second_id = NodeId(second as u64);
-        let Some(children) = self.stage.get_children(parent_id) else {
-            return false;
-        };
-        let (Some(a), Some(b)) = (
-            children.iter().position(|id| *id == first_id),
-            children.iter().position(|id| *id == second_id),
-        ) else {
-            return false;
-        };
-        if a == b {
-            return true;
-        }
-        let mut order = children;
-        order.swap(a, b);
-        for index in (0..order.len()).rev() {
-            let before = order.get(index + 1).copied().unwrap_or(NodeId::INVALID);
-            if self
-                .stage
-                .insert_before(parent_id, order[index], before)
-                .is_err()
-            {
-                return false;
-            }
-        }
-        true
+        self.stage
+            .swap_children(
+                NodeId(parent as u64),
+                NodeId(first as u64),
+                NodeId(second as u64),
+            )
+            .is_ok()
     }
 
     #[func]
@@ -966,6 +1091,17 @@ impl YioRuntime {
     }
 
     #[func]
+    fn list_child_count(&self, handle: i64) -> i64 {
+        let node = NodeId(handle as u64);
+        self.stage.scene.as_ref().map_or(0, |scene| {
+            scene.lists.get(node).map_or_else(
+                || self.stage.get_child_count(node).unwrap_or(0),
+                |list| list.item_count,
+            ) as i64
+        })
+    }
+
+    #[func]
     fn animation_play(&mut self, handle: i64, name: GString, duration: f32) -> i64 {
         let Some(scene) = self.stage.scene.as_mut() else {
             return -1;
@@ -979,6 +1115,105 @@ impl YioRuntime {
         .map_or(-1, |key| {
             yio_runtime::scene::animation::player_key_as_u64(key) as i64
         })
+    }
+
+    #[func]
+    fn animation_is_live(&self, handle: i64) -> bool {
+        let key = yio_runtime::scene::animation::player_key_from_u64(handle as u64);
+        self.stage
+            .scene
+            .as_ref()
+            .is_some_and(|scene| scene.players.contains_key(key))
+    }
+
+    #[func]
+    fn restart_animations(&mut self, handle: i64) -> bool {
+        self.stage.restart_animations(NodeId(handle as u64)).is_ok()
+    }
+
+    #[func]
+    fn start_tween(
+        &mut self,
+        handle: i64,
+        channel: u32,
+        options: VarDictionary,
+        from: PackedFloat32Array,
+        to: PackedFloat32Array,
+        ticket: u32,
+    ) -> bool {
+        use yio_runtime::scene::animation::LenDomain;
+        use yio_runtime::tween::{TweenData, TweenProp, TweenSpec, ease_from_ffi, prop_value_size};
+
+        let node = NodeId(handle as u64);
+        let Some(prop) = TweenProp::try_from(channel) else {
+            return false;
+        };
+        let points = options.get_or_nil("points").to::<Vector4>();
+        let Some(ease) = ease_from_ffi(
+            options.get_or_nil("ease").to::<u32>(),
+            [points.x, points.y, points.z, points.w],
+        ) else {
+            return false;
+        };
+        let duration = options.get_or_nil("duration").to::<f32>();
+        let delay = options.get_or_nil("delay").to::<f32>();
+        let Ok(repeat) = u32::try_from(options.get_or_nil("repeat").to::<i64>()) else {
+            return false;
+        };
+        if self.stage.get_node_kind(node).is_none()
+            || !duration.is_finite()
+            || !delay.is_finite()
+            || !points.is_finite()
+            || from
+                .as_slice()
+                .iter()
+                .chain(to.as_slice())
+                .any(|value| !value.is_finite())
+        {
+            return false;
+        }
+        let mut spec = TweenSpec {
+            prop,
+            ease,
+            delay,
+            duration,
+            repeat,
+            tag: ticket,
+            yoyo: options.get_or_nil("yoyo").to::<bool>(),
+            ..TweenSpec::new(prop, [0.0; 8], [0.0; 8])
+        };
+        if prop == TweenProp::BoxShadow {
+            let (Some(start), Some(end)) =
+                (tween_shadows(from.as_slice()), tween_shadows(to.as_slice()))
+            else {
+                return false;
+            };
+            spec.data = Some(Box::new(TweenData::BoxShadow { start, end }));
+        } else {
+            let width = usize::from(prop_value_size(prop));
+            if width == 0 {
+                return false;
+            }
+            for (target, source) in [
+                (&mut spec.start, from.as_slice()),
+                (&mut spec.end, to.as_slice()),
+            ] {
+                let n = width.min(source.len());
+                target[..n].copy_from_slice(&source[..n]);
+            }
+            if matches!(prop, TweenProp::Width | TweenProp::Height) {
+                let unit = spec.start[1];
+                if unit != spec.end[1]
+                    || unit < 0.0
+                    || unit.fract() != 0.0
+                    || LenDomain::try_from_code(unit as u32).is_none()
+                {
+                    return false;
+                }
+            }
+        }
+        self.stage.tween(node, spec);
+        true
     }
 
     #[func]
@@ -1035,16 +1270,19 @@ impl YioRuntime {
     }
 
     #[func]
-    fn animation_on_key(&mut self, handle: i64, progress: f32) -> bool {
+    fn animation_on_key(&mut self, handle: i64, progress: f32) -> Variant {
+        if !(0.0..=1.0).contains(&progress) {
+            return Variant::nil();
+        }
         let Some(scene) = self.stage.scene.as_mut() else {
-            return false;
+            return Variant::nil();
         };
         let key = yio_runtime::scene::animation::player_key_from_u64(handle as u64);
         if scene.players.get(key).is_none() {
-            return false;
+            return Variant::nil();
         }
         yio_runtime::scene::animation::register_on_key(scene, key, progress);
-        true
+        progress.to_variant()
     }
 
     #[func]
@@ -1066,31 +1304,9 @@ impl YioRuntime {
 
     #[func]
     fn select_tree_item(&mut self, handle: i64) -> bool {
-        let item = NodeId(handle as u64);
-        let Some(scene) = self.stage.scene.as_mut() else {
-            return false;
-        };
-        let mut parent = scene.get(item).and_then(|node| node.parent);
-        let mut tree = None;
-        while let Some(current) = parent {
-            if scene
-                .get(current)
-                .is_some_and(|node| node.kind == NodeKind::Tree)
-            {
-                tree = Some(current);
-                break;
-            }
-            parent = scene.get(current).and_then(|node| node.parent);
-        }
-        let Some(tree) = tree else {
-            return false;
-        };
-        if let Some(ControlState::Tree { selected }) = scene.controls.get_mut(tree) {
-            *selected = Some(item);
-            true
-        } else {
-            false
-        }
+        self.stage.scene.as_mut().is_some_and(|scene| {
+            yio_runtime::scene::control::select_tree_item(scene, NodeId(handle as u64))
+        })
     }
 
     #[func]
@@ -1152,6 +1368,139 @@ impl YioRuntime {
             return -1;
         }
         node.0 as i64
+    }
+
+    #[func]
+    fn create_node(&mut self, tag: GString) -> i64 {
+        let tag = tag.to_string();
+        if !matches!(tag.as_str(), "div" | "span" | "img") {
+            return -1;
+        }
+        self.stage
+            .create_node(&tag, "")
+            .map_or(-1, |node| node.0 as i64)
+    }
+
+    #[func]
+    fn register_package(&mut self, name: GString, bytes: PackedByteArray) -> GString {
+        let name = name.to_string();
+        if name.is_empty() || self.stage.host.borrow().packages.contains_key(&name) {
+            return "empty or already loaded package name".into();
+        }
+        self.stage
+            .load_package(&name, bytes.as_slice())
+            .err()
+            .map_or_else(GString::new, |err| GString::from(&err.to_string()))
+    }
+
+    #[func]
+    fn unregister_package(&mut self, name: GString) -> bool {
+        self.stage.unload_package(&name.to_string()).is_ok()
+    }
+
+    #[func]
+    fn package_has_template(&self, name: GString, template: GString) -> bool {
+        self.stage
+            .host
+            .borrow()
+            .packages
+            .get(&name.to_string())
+            .is_some_and(|p| p.components.contains_key(&template.to_string()))
+    }
+
+    #[func]
+    fn instantiate_template(&mut self, name: GString, template: GString) -> i64 {
+        self.stage
+            .instantiate(&name.to_string(), &template.to_string())
+            .map_or(-1, |node| node.0 as i64)
+    }
+
+    #[func]
+    fn template_source(&self, handle: i64, name: GString) -> i64 {
+        let Some(template) = self
+            .stage
+            .find_node_by_id_in_subtree(NodeId(handle as u64), &name.to_string())
+        else {
+            return -1;
+        };
+        if self.stage.get_node_kind(template) != Some(NodeKind::Template) {
+            return -1;
+        }
+        self.stage
+            .get_children(template)
+            .into_iter()
+            .flatten()
+            .find(|&node| self.stage.get_node_kind(node) == Some(NodeKind::ListItem))
+            .map_or(-1, |node| node.0 as i64)
+    }
+
+    #[func]
+    fn clone_template(&mut self, source: i64) -> i64 {
+        self.stage
+            .clone_subtree(NodeId(source as u64))
+            .map_or(-1, |node| node.0 as i64)
+    }
+
+    #[func]
+    fn list_set_template(&mut self, handle: i64, source: i64) -> bool {
+        let node = NodeId(handle as u64);
+        let source = NodeId(source as u64);
+        self.stage.scene.as_mut().is_some_and(|scene| {
+            list_template_source(scene, node, source)
+                && list::set_list_template(scene, node, source).is_ok()
+        })
+    }
+
+    #[func]
+    fn list_template_is_valid(&self, handle: i64, source: i64) -> bool {
+        self.stage.scene.as_ref().is_some_and(|scene| {
+            list_template_source(scene, NodeId(handle as u64), NodeId(source as u64))
+        })
+    }
+
+    #[func]
+    fn list_set_templates(&mut self, handle: i64, start: i64, sources: PackedInt64Array) -> bool {
+        let Ok(start) = usize::try_from(start) else {
+            return false;
+        };
+        let node = NodeId(handle as u64);
+        let ids: Vec<_> = sources
+            .as_slice()
+            .iter()
+            .map(|&id| NodeId(id as u64))
+            .collect();
+        self.stage.scene.as_mut().is_some_and(|scene| {
+            ids.iter()
+                .all(|&source| list_template_source(scene, node, source))
+                && list::set_item_templates(scene, node, start, &ids).is_ok()
+        })
+    }
+
+    #[func]
+    fn list_exit_class(&self, handle: i64) -> GString {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| scene.exit_classes.get(&NodeId(handle as u64)))
+            .map_or_else(GString::new, |name| GString::from(name.as_str()))
+    }
+
+    #[func]
+    fn list_set_exit_class(&mut self, handle: i64, name: GString) -> bool {
+        let node = NodeId(handle as u64);
+        let name = name.to_string();
+        if name.chars().any(char::is_whitespace)
+            || self.stage.get_node_kind(node) != Some(NodeKind::ListView)
+        {
+            return false;
+        }
+        let scene = self.stage.scene.as_mut().unwrap();
+        if name.is_empty() {
+            scene.exit_classes.remove(&node);
+        } else {
+            scene.exit_classes.insert(node, name);
+        }
+        true
     }
 
     #[func]
@@ -1293,6 +1642,14 @@ impl YioRuntime {
             .and_then(|s| s.lists.get(list))
             .is_none()
         {
+            if self
+                .stage
+                .scene
+                .as_ref()
+                .is_none_or(|scene| list::check_multi_template_selection(scene, list).is_err())
+            {
+                return false;
+            }
             let ordinal = self.stage.next_list_ordinal;
             if list::enter_data_driven(&mut self.stage, list, ordinal).is_err() {
                 return false;
@@ -1347,6 +1704,17 @@ impl YioRuntime {
     fn scroll_to_page(&mut self, handle: i64, index: i32, animated: bool) {
         self.stage
             .scroll_to_page(NodeId(handle as u64), index, animated);
+    }
+
+    #[func]
+    fn scroll_to(&mut self, handle: i64, position: Vector2, animated: bool) -> bool {
+        let node = NodeId(handle as u64);
+        if !position.is_finite() || self.stage.get_scroll_pos(node).is_none() {
+            return false;
+        }
+        self.stage
+            .set_scroll_pos(node, position.x, position.y, animated);
+        true
     }
 
     #[func]
@@ -1439,4 +1807,38 @@ impl YioRuntime {
         frame.set("binds", &events::take_binds(&mut self.stage));
         frame
     }
+}
+
+fn list_template_source(scene: &Scene, list: NodeId, source: NodeId) -> bool {
+    scene
+        .get(list)
+        .is_some_and(|node| node.kind == NodeKind::ListView)
+        && (scene
+            .get(source)
+            .is_some_and(|node| node.kind == NodeKind::ListItem)
+            || scene
+                .lists
+                .get(list)
+                .is_some_and(|state| state.bp_by_src.contains_key(&source)))
+}
+
+fn tween_shadows(values: &[f32]) -> Option<Vec<yio_runtime::style::resolved::BoxShadow>> {
+    use yio_runtime::style::resolved::BoxShadow;
+    let (layers, rest) = values.as_chunks::<9>();
+    if !rest.is_empty() || !(1..=12).contains(&layers.len()) {
+        return None;
+    }
+    Some(
+        layers
+            .iter()
+            .map(|layer| BoxShadow {
+                ox: layer[0],
+                oy: layer[1],
+                spread: layer[2],
+                blur: layer[3],
+                color: [layer[4], layer[5], layer[6], layer[7]],
+                inset: layer[8] != 0.0,
+            })
+            .collect(),
+    )
 }
