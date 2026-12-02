@@ -1,0 +1,69 @@
+{
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "fcitx": "5.1.19",
+  "instrumentedRun": "https://github.com/15wtyuan/Yio/actions/runs/46934691275",
+  "case": 9,
+  "field": "sample",
+  "input": "ni, one space",
+  "before": {
+    "value": "A中\né\nB",
+    "selection": [
+      1,
+      7
+    ],
+    "composition": "ni",
+    "displayPreedit": "ni",
+    "focus": true,
+    "valueEvents": [
+      "A中\né\nB"
+    ],
+    "submittedEvents": []
+  },
+  "last": {
+    "value": "A中\né\nB",
+    "selection": [
+      1,
+      7
+    ],
+    "composition": "",
+    "displayPreedit": "",
+    "focus": true,
+    "valueEvents": [
+      "A中\né\nB"
+    ],
+    "submittedEvents": []
+  },
+  "snapshotsAfterSpace": 84,
+  "fcitxCommitLog": [
+    "D2026-12-02 17:50:31.276237 xim.cpp:419] XIM commit: 你",
+    "D2026-12-02 17:50:32.502799 xim.cpp:419] XIM commit: 你"
+  ],
+  "windowColumns": ["ticksUsec", "source", "pressed", "keycode", "physicalKeycode", "unicode"],
+  "allWindowUnicodePresses": [
+    [
+      2216791,
+      "window",
+      true,
+      0,
+      0,
+      20320
+    ]
+  ],
+  "preeditColumns": ["ticksUsec", "source", "text", "caret", "stageFocused"],
+  "eventsAfterSamplePreedit": [
+    [
+      3245610,
+      "preedit",
+      "ni",
+      0,
+      true
+    ],
+    [
+      3433135,
+      "preedit",
+      "",
+      0,
+      true
+    ]
+  ]
+}

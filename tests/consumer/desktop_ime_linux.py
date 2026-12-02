@@ -16,11 +16,22 @@ def output(*args):
     return subprocess.check_output(args, text=True, timeout=10).strip()
 
 
+def pinyin_panel_visible():
+    result = subprocess.run(
+        ["xdotool", "search", "--onlyvisible", "--name", "^Fcitx5 Input Window$"],
+        capture_output=True, text=True, timeout=10)
+    if result.returncode == 1 and not result.stdout and not result.stderr:
+        return False
+    result.check_returncode()
+    return bool(result.stdout.strip())
+
+
 class Probe:
-    def __init__(self, folder, game, records):
+    def __init__(self, folder, game, records, preedit):
         self.folder = folder
         self.game = game
         self.records = records
+        self.preedit = preedit
         self.serial = 0
         self.window = str(self.reply()["hwnd"])
         output("xdotool", "windowactivate", "--sync", self.window)
@@ -50,6 +61,8 @@ class Probe:
                       displayPreedit=state["displayPreedit"])
         for signal in ("value", "submitted"):
             record[signal + "Events"] = [e[2] for e in state["events"] if e[:2] == [field, signal]]
+        if self.preedit == "panel":
+            record["panelVisible"] = pinyin_panel_visible()
         self.records.append(record)
         return record
 
@@ -65,10 +78,14 @@ class Probe:
         self.command("seed", id=field, value=original, selection=selection)
         base = self.measure(field, "seed")
         assert base["selection"] == selection and base["value"] == original, base
+        spelling, candidate = ("hao", "好") if self.preedit == "panel" and field == "sample" else ("ni", "你")
         for key in ("Escape", "space"):
-            output("xdotool", "key", "--delay", "120", "n", "i")
-            before = self.measure(field, f"n i before {key}")
-            assert before["composition"] and before["composition"] == before["displayPreedit"], before
+            output("xdotool", "key", "--delay", "120", *spelling)
+            before = self.measure(field, f"{' '.join(spelling)} before {key}")
+            if self.preedit == "panel":
+                assert before["panelVisible"] and before["composition"] == before["displayPreedit"] == "", before
+            else:
+                assert before["composition"] == before["displayPreedit"] == spelling, before
             for prop in ("value", "selection", "focus", "valueEvents", "submittedEvents"):
                 assert before[prop] == base[prop], before
             output("xdotool", "key", key)
@@ -82,22 +99,22 @@ class Probe:
                         raise TimeoutError(f"No system candidate committed to {field}: {after}")
                     after = self.measure(field, key)
             assert after["focus"] and not after["composition"] and not after["displayPreedit"], after
+            if self.preedit == "panel":
+                assert not after["panelVisible"], after
             assert after["submittedEvents"] == base["submittedEvents"], after
             if key == "Escape":
                 for prop in ("value", "selection", "valueEvents"):
                     assert after[prop] == base[prop], after
             else:
-                candidate = after["value"][1:2]
-                assert after["value"] != original and candidate and "\u3400" <= candidate <= "\u9fff", after
                 value = "A" + candidate + suffix
                 end = len(("A" + candidate).encode())
                 assert after["value"] == value and after["selection"] == [end, end], after
                 assert after["valueEvents"] == base["valueEvents"] + [value], after
 
 
-def run(kit, godot, evidence):
+def run(kit, godot, evidence, preedit):
     evidence.mkdir(exist_ok=True, parents=True)
-    report = dict(provider="Fcitx 5 Pinyin over XIM", input="xdotool XTEST n i, Escape / space",
+    report = dict(provider="Fcitx 5 Pinyin over XIM", preedit=preedit, input="xdotool XTEST, Escape / space",
                   godot=output(godot, "--headless", "--version"), fcitx=output("fcitx5", "-v"),
                   observations=[])
     try:
@@ -108,7 +125,7 @@ def run(kit, godot, evidence):
             args = [godot, "--display-driver", "x11", "--audio-driver", "Dummy", "--verbose",
                     "--path", game, "--log-file", evidence / "godot.log", "--", root]
             process = pool.submit(run_godot, args, root, timeout=65)
-            probe = Probe(root, process, report["observations"])
+            probe = Probe(root, process, report["observations"], preedit)
             try:
                 probe.exercise("limited", "旧", "")
                 probe.exercise("sample", "中\né", "\nB")
@@ -127,5 +144,7 @@ if __name__ == "__main__":
     parser.add_argument("kit", type=Path)
     parser.add_argument("godot", type=Path)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--preedit", choices=("inline", "panel"), default="inline",
+                        help="where Fcitx is configured to show the composing spelling")
     args = parser.parse_args()
-    run(args.kit.resolve(), args.godot.resolve(), args.evidence.resolve())
+    run(args.kit.resolve(), args.godot.resolve(), args.evidence.resolve(), args.preedit)
