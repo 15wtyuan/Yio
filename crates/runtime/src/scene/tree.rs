@@ -73,3 +73,54 @@ pub fn remove_child(scene: &mut Scene, parent: NodeId, child: NodeId) -> Result<
     }
     Ok(())
 }
+
+pub(crate) fn set_child_index(
+    scene: &mut Scene,
+    parent: NodeId,
+    child: NodeId,
+    index: usize,
+) -> Result<(), String> {
+    let siblings = &mut scene.get_mut(parent).ok_or("parent not live")?.children;
+    let current = siblings
+        .iter()
+        .position(|id| *id == child)
+        .ok_or("not a direct child")?;
+    if index >= siblings.len() {
+        return Err("child index out of range".into());
+    }
+    if current != index {
+        siblings.remove(current);
+        siblings.insert(index, child);
+        if scene.roles.role_of(child) == Some(super::control::ROLE_TAB) {
+            super::control::reflect_tab_stops(scene, parent);
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn swap_children(
+    scene: &mut Scene,
+    parent: NodeId,
+    first: NodeId,
+    second: NodeId,
+) -> Result<(), String> {
+    let siblings = &mut scene.get_mut(parent).ok_or("parent not live")?.children;
+    let first_index = siblings
+        .iter()
+        .position(|id| *id == first)
+        .ok_or("not a direct child")?;
+    let second_index = siblings
+        .iter()
+        .position(|id| *id == second)
+        .ok_or("not a direct child")?;
+    if first_index != second_index {
+        siblings.swap(first_index, second_index);
+        if [first, second]
+            .iter()
+            .any(|&id| scene.roles.role_of(id) == Some(super::control::ROLE_TAB))
+        {
+            super::control::reflect_tab_stops(scene, parent);
+        }
+    }
+    Ok(())
+}

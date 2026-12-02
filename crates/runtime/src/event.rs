@@ -23,6 +23,8 @@ pub enum Gesture {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct PointerSample {
     pub contact: i32,
+    /// Zero for events that do not belong to a physical press, including keyboard clicks.
+    pub press_id: u32,
     pub position: [f32; 2],
     pub delta: [f32; 2],
     pub button: u8,
@@ -73,15 +75,29 @@ pub enum Signal {
     Page(i32),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct UiEvent {
     pub target: NodeId,
     pub signal: Signal,
+    pub text_value: Option<Arc<str>>,
 }
 
 impl UiEvent {
     pub fn new(target: NodeId, signal: Signal) -> Self {
-        Self { target, signal }
+        Self {
+            target,
+            signal,
+            text_value: None,
+        }
+    }
+
+    /// The field can change again before the host dispatches this frame.
+    pub fn submitted(target: NodeId, value: impl Into<Arc<str>>) -> Self {
+        Self {
+            target,
+            signal: Signal::Submitted,
+            text_value: Some(value.into()),
+        }
     }
 
     pub fn kind(&self) -> u8 {

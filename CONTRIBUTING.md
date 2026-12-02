@@ -53,6 +53,27 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 [标准 Godot 桌面输入回放](docs/evidence/m3-desktop-input/README.md)用 I02、L05 和 I07 核对文本、系统输入法、滚动吸附、焦点和设计坐标，附有 Windows 私有桌面与 Chromium 对照命令。
 
+标准 Godot 的 [Android 输入回放](docs/evidence/m3-android-input/README.md)使用同一份 I02。准备 JDK 和 Android SDK，将 `JAVA_HOME` 和 `ANDROID_HOME` 指向本机安装目录，从 `adb devices -l` 选取设备序列号赋给 `$serial`。下面从当前源码构建 x86_64 模拟器样例，SDK 需要 NDK 29.0.14206865。测试 ARM64 手机时改用 `aarch64-linux-android` 和 `--abi arm64-v8a`。也可将 `$kit` 设为同一提交的标准发行包解压目录，直接导出包内自带的 Android 原生库。
+
+```powershell
+rustup target add x86_64-linux-android
+$kit = ./tools/package-dev.ps1 -Profile debug
+$engine = ./tools/install-godot.ps1
+$templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
+python tests/consumer/android_input.py export $kit $engine $templates target/android-ime --abi x86_64
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/keys --serial $serial --mode keys
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/pinyin --serial $serial --mode pinyin --preedit candidate-bar
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/inline --serial $serial --mode pinyin --preedit inline
+```
+
+`keys` 用 adb 发送触摸和按键，检查输入、退格、单行提交、多行换行以及切后台后的焦点和光标。`pinyin` 还需要 Pillow、960 × 540 横屏和 Fcitx 5 Android 0.1.3 拼音，驱动直接点系统键盘并截取候选条。用 Fcitx 默认的预编辑模式跑 `candidate-bar`，再将拼音设置中的 Preedit Mode 改为 Composing pinyin，运行 `inline`。其他中文输入法可用 `--mode manual`，按终端提示在设备上操作。导出目录中的 `build.json` 标识引擎、模板、APK 和原生库。每次回放单独写入 `result.json`、应用日志及截图。
+
+复现 Android 编辑桥接的边界情况时，使用同一开发包和标准 Godot 运行以下无窗口回放。它向 I02 注入编辑快照，并用模拟的 Android 编辑缓冲区触发宿主的 Go 回调。回放核对限长粘贴、组合中分段确认，以及切焦或重开同一字段时最终确认的文本和提交次数。逐步读数写入输出目录的 `result.json`。
+
+```powershell
+python tests/consumer/android_editor_model.py $kit $engine target/android-editor-model
+```
+
 [标准 Godot 多舞台回放](docs/evidence/m3-native-stages/README.md)用 L04、H01 和 H02 核对同一像素的显示与命中、跨视口输入归属、世界投影，以及原生场景重挂后的资源释放。
 
 ## 提交变更

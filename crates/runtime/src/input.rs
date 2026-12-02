@@ -143,7 +143,7 @@ fn scroll_threshold(touch_id: i32) -> f32 {
 }
 
 mod pointer;
-pub use pointer::PointerState;
+pub use pointer::{PendingDialogClick, PointerState};
 
 fn ancestors(scene: &Scene, start: Option<NodeId>) -> impl Iterator<Item = &crate::scene::Node> {
     let root = crate::scene::dialog::active(scene);
@@ -166,7 +166,7 @@ pub(crate) fn activation_disabled(scene: &Scene, id: NodeId) -> bool {
     })
 }
 
-fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
+pub(crate) fn accepts_pointer(scene: &Scene, id: NodeId) -> bool {
     crate::scene::dialog::permits(scene, id)
         && crate::scene::stacking::on_screen(scene, id)
         && !activation_disabled(scene, id)

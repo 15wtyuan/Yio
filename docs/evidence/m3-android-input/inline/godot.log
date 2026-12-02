@@ -1,0 +1,22 @@
+--------- beginning of main
+12-02 19:32:00.191 13750 13750 V Godot   : Initializing Godot plugin registry
+12-02 19:32:00.292 13750 13750 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-02 19:32:00.335 13750 13750 V Godot   : Godot native layer initialization completed: true
+12-02 19:32:00.335 13750 13750 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-02 19:32:00.367 13750 13750 V Godot   : Godot native layer setup completed
+12-02 19:32:00.368 13750 13750 V Godot   : OnInitRenderView: GodotFragment{64e408f} (ba79f243-6abb-4c75-a922-511eecb7e9a4 id=0x7f07002c)
+12-02 19:32:00.381 13750 13750 D Godot   : Render view should be transparent: false
+12-02 19:32:00.382 13750 13750 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-02 19:32:00.382 13750 13750 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-02 19:32:00.497 13750 13750 V Godot   : OnStart: GodotFragment{64e408f} (ba79f243-6abb-4c75-a922-511eecb7e9a4 id=0x7f07002c)
+12-02 19:32:00.502 13750 13750 V Godot   : OnResume: GodotFragment{64e408f} (ba79f243-6abb-4c75-a922-511eecb7e9a4 id=0x7f07002c)
+12-02 19:32:01.092 13750 13781 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-02 19:32:01.236 13750 13781 E godot   : WARNING: Failed to load cached shader, recompiling.
+12-02 19:32:01.236 13750 13781 E godot   :    at: _load_from_cache (drivers/gles3/shader_gles3.cpp:615)
+12-02 19:32:02.667 13750 13781 I godot   : OpenGL API OpenGL ES 3.1 (4.5.0 NVIDIA 621.01) - Compatibility - Using Device: Google (NVIDIA Corporation) - Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)
+12-02 19:32:02.678 13750 13781 I godot   :
+12-02 19:32:03.433 13750 13781 V Godot   : OnGodotSetupCompleted
+12-02 19:32:03.757 13750 13781 V Godot   : OnGodotMainLoopStarted
+12-02 19:32:03.779 13750 13781 I godot   : YIO_I02_SESSION i02-13750-3101288
+12-02 19:32:59.513 13750 13750 V Godot   : OnPause: GodotFragment{64e408f} (ba79f243-6abb-4c75-a922-511eecb7e9a4 id=0x7f07002c)
+12-02 19:33:01.012 13750 13750 V Godot   : OnResume: GodotFragment{64e408f} (ba79f243-6abb-4c75-a922-511eecb7e9a4 id=0x7f07002c)
