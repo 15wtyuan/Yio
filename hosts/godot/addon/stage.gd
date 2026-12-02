@@ -213,6 +213,7 @@ func _advance(delta: float) -> void:
 			return
 		if event.signal == "clicked" and not event.button.is_empty() and document.node_type(event.target) != "" and api.bindings_match(event):
 			activated.emit(event.button)
+	api.update(delta)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])

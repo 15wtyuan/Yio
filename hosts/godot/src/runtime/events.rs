@@ -1,7 +1,7 @@
 use godot::prelude::*;
 use std::collections::HashMap;
 use yio_runtime::Stage;
-use yio_runtime::event::{Gesture, Signal};
+use yio_runtime::event::{AnimationPhase, Gesture, Signal};
 use yio_runtime::scene::{NodeId, NodeKind, Scene};
 
 pub(super) fn row_index(scene: &Scene, row: NodeId) -> Option<i32> {
@@ -26,9 +26,12 @@ fn click(scene: &Scene, hit: NodeId, hit_rows: &HashMap<NodeId, i32>) -> Option<
     let ancestors = std::iter::successors(scene.get(hit), |node| {
         node.parent.and_then(|p| scene.get(p))
     });
-    let target = ancestors
-        .clone()
-        .find(|node| matches!(node.kind, NodeKind::Button | NodeKind::ListItem))?;
+    let target = ancestors.clone().find(|node| {
+        matches!(
+            node.kind,
+            NodeKind::Button | NodeKind::ListItem | NodeKind::Link
+        )
+    })?;
     let legacy_id = if target.kind == NodeKind::Button {
         target.id_attr.as_deref().unwrap_or("")
     } else {
@@ -111,13 +114,30 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
         let target = event.target.0 as i64;
         match event.signal {
             Signal::Pointer(gesture, sample) => {
+                let signal = match gesture {
+                    Gesture::Down => "down",
+                    Gesture::Up => "up",
+                    Gesture::Move => "move",
+                    Gesture::Enter => "roll_over",
+                    Gesture::Leave => "roll_out",
+                    Gesture::DragStart => "drag_start",
+                    Gesture::DragMove => "drag_move",
+                    Gesture::DragEnd => "drag_end",
+                    Gesture::LongPress => "long_press",
+                    Gesture::Click => "click",
+                };
                 let pointer = vdict! { "signal" => "pointer_event", "target" => target,
                 "gesture" => gesture_name(gesture), "position" => Vector2::from_array(sample.position),
                     "contact" => sample.contact, "button" => sample.button };
+                let typed = vdict! { "signal" => signal, "target" => target, "position" => Vector2::from_array(sample.position),
+                "contact" => sample.contact, "button" => sample.button };
                 // The stage emits enter/leave separately for each crossed boundary.
                 let bubbles = !matches!(gesture, Gesture::Enter | Gesture::Leave);
                 if let Some(pointer) = routed(scene, event.target, hit_rows, bubbles, pointer) {
                     events.push(&pointer);
+                }
+                if let Some(typed) = routed(scene, event.target, hit_rows, bubbles, typed) {
+                    events.push(&typed);
                 }
                 if gesture == Gesture::Click
                     && sample.button == 0
@@ -138,9 +158,16 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                 if let Some(key) = routed(scene, event.target, hit_rows, true, key) {
                     events.push(&key);
                 }
+                let key = vdict! { "signal" => if down { "key_down" } else { "key_up" }, "target" => target, "pressed" => down, "code" => code, "modifiers" => modifiers };
+                if let Some(key) = routed(scene, event.target, hit_rows, true, key) {
+                    events.push(&key);
+                }
             }
             Signal::ValueChanged(value)
-                if stage.get_node_kind(event.target) == Some(NodeKind::NumberField) =>
+                if matches!(
+                    stage.get_node_kind(event.target),
+                    Some(NodeKind::NumberField | NodeKind::Slider)
+                ) =>
             {
                 events.push(
                     &vdict! { "signal" => "value_changed", "target" => target, "value" => value },
@@ -153,6 +180,47 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                 events.push(
                     &vdict! { "signal" => "page_changed", "target" => target, "index" => index },
                 );
+            }
+            Signal::Checked(checked) => events.push(&vdict! {
+                "signal" => "checked_changed", "target" => target, "checked" => checked,
+            }),
+            Signal::ValueCommitted(value) => events.push(&vdict! {
+                "signal" => "change_committed", "target" => target, "value" => value,
+            }),
+            Signal::Selection(index) => events.push(&vdict! {
+                "signal" => "selection_changed", "target" => target, "index" => index,
+            }),
+            Signal::Expanded(expanded) => events.push(&vdict! {
+                "signal" => "expanded_changed", "target" => target, "expanded" => expanded,
+            }),
+            Signal::TweenComplete { property, tag } => events.push(&vdict! {
+                "signal" => "tween_complete", "target" => target,
+                "property" => format!("{property:?}"), "tag" => tag,
+            }),
+            Signal::TransitionSnap(property) => events.push(&vdict! {
+                "signal" => "transition_snap", "target" => target,
+                "property" => format!("{property:?}"),
+            }),
+            Signal::Animation {
+                player,
+                name,
+                phase,
+            } => {
+                let name = scene.event_strs.get(name).unwrap_or("");
+                let (signal, value, hook) = match phase {
+                    AnimationPhase::Start => ("animation_start", 0.0, ""),
+                    AnimationPhase::Iteration(count) => ("animation_iteration", count as f32, ""),
+                    AnimationPhase::End => ("animation_end", 0.0, ""),
+                    AnimationPhase::Key(pct) => ("animation_key", pct, ""),
+                    AnimationPhase::Hook(hook) => (
+                        "animation_hook",
+                        0.0,
+                        scene.event_strs.get(hook).unwrap_or(""),
+                    ),
+                };
+                events.push(&vdict! { "signal" => signal, "target" => target,
+                "player" => yio_runtime::scene::animation::player_key_as_u64(player) as i64,
+                "name" => name, "hook" => hook, "value" => value });
             }
             Signal::ValueChanged(_) | Signal::Submitted
                 if matches!(

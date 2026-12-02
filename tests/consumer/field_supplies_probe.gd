@@ -70,7 +70,10 @@ func check_manifest(stage: Control) -> void:
 	var rows: Array[UI.ListItem] = []
 	var hits: Array[String] = []
 	var list := manifest.find("orders") as UI.ListView
-	list.bind_item.connect(func(row: UI.ListItem, _index: int): rows.append(row), CONNECT_ONE_SHOT)
+	var records: Array[String] = ["Day 1 / Rations"]
+	list.bind_item.connect(func(row: UI.ListItem, index: int):
+		rows.append(row)
+		(row.find("label") as UI.Text).text = records[index])
 	list.set_item_count(1)
 	await frames()
 	var row := rows[0]
@@ -80,6 +83,19 @@ func check_manifest(stage: Control) -> void:
 	details.clicked.connect(func(): hits.append("details %d" % row.index))
 	stage.activated.connect(func(id: String):
 		if id == "details": hits.append("activated"))
+	records[0] = "Updated / Rations"
+	check(list.refresh_item(0), "refresh visible list item")
+	await frames()
+	check((row.find("label") as UI.Text).text == records[0], "refresh rebinds row data")
+	records.insert(1, "Day 1 / Lamp oil")
+	check(list.notify_inserted(1) and list.item_count == 2, "notify inserted updates virtual count")
+	await frames()
+	records.reverse()
+	check(list.notify_moved(1, 0), "notify moved updates slot indices")
+	await frames()
+	records.remove_at(1)
+	check(list.notify_removed(1) and list.item_count == 1, "notify removed updates virtual count")
+	await frames()
 	click(label)
 	click(details)
 	await frames()
@@ -117,8 +133,21 @@ func run() -> void:
 	list.bind_item.connect(bound)
 	await frames(8)
 	check(not first_page.is_live() and stage.page_root().find("issue") == null, "page and instance scopes")
+	var title := ridge.find("title") as UI.Text
+	var depot_index := ridge.get_child_index(title)
+	check(title.parent == ridge and ridge.child_count == ridge.children.size(), "typed parent and child enumeration")
+	var classes := title.classes
+	check(classes.add("probe-state") and classes.contains("probe-state"), "class list adds and reads")
+	check(classes.replace("probe-state", "probe-ready") and classes.contains("probe-ready"), "class list replaces")
+	check(classes.toggle("probe-ready") and not classes.contains("probe-ready"), "class list toggles")
+	check(ridge.remove_child(title) and title.is_live() and title.parent == null, "remove from parent preserves node handle")
+	check(ridge.insert_child(title, depot_index) and title.parent == ridge and ridge.get_child_index(title) == depot_index, "reattach preserves child position")
 	var issue := ridge.find("issue") as UI.ActionButton
 	check(issue == ridge.find("issue") and issue != marsh.find("issue"), "stable per-instance wrapper")
+	var update_ticks: Array[int] = []
+	var update_subscription := issue.on_update(func(_delta: float): update_ticks.append(1))
+	await frames(3)
+	check(not update_ticks.is_empty(), "per-node update subscription runs")
 	click(issue)
 	await frames()
 	check(read(ridge, "stock") == "40 in store" and read(marsh, "stock") == "30 in store", "ridge issue once")
@@ -164,7 +193,7 @@ func run() -> void:
 	click(ridge.find("replace"))
 	click(issue) # Both hits belong to the old instance in the same Rust frame.
 	await frames()
-	check(not ridge.is_live() and not retained.is_live() and releases == 1, "synchronous subtree release")
+	check(not ridge.is_live() and not retained.is_live() and releases == 1 and not update_subscription._active, "synchronous subtree release and callback retirement")
 	check(issue.clicked.get_connections().is_empty() and not ridge.unmount(), "idempotent cleanup")
 	for row: UI.ListItem in slots:
 		check(not row.is_live() and row.index == -1, "unmounted slot")
