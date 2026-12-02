@@ -184,7 +184,57 @@ func stage_stack() -> Dictionary:
 	base.queue_free()
 	secondary.queue_free()
 	await wait_frames()
-	return {"cycles": rows}
+	return {"cycles": rows, "transitions": await stack_transitions()}
+
+func stack_transitions() -> Dictionary:
+	var viewport := view(SIZES.wide)
+	viewport.process_mode = Node.PROCESS_MODE_ALWAYS
+	var paused_stage = open_stage(viewport, "H01")
+	paused_stage.process_mode = Node.PROCESS_MODE_PAUSABLE
+	paused_stage.accepts_input = false
+	var parent := Control.new()
+	parent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	viewport.add_child(parent)
+	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var base = open_stage(parent, "H01")
+	var overlay = open_stage(viewport, "H01")
+	var button = base.page_root().find("stage-hit")
+	hits.clear()
+	button.clicked.connect(func(): hits.append("base"))
+	overlay.page_root().find("stage-hit").clicked.connect(func(): hits.append("overlay"))
+	await wait_frames()
+	var point := hitpoint(base, "stage-hit")
+	get_tree().paused = true
+	await click(viewport, point)
+	parent.z_index = 2
+	await click(viewport, point)
+	get_tree().paused = false
+	var state := {"pausedHits": hits.duplicate()}
+	overlay.stage_order = 3
+	overlay.queue_free()
+	button.focus()
+	state.focusAfterQueueFree = button.focused and base.has_focus()
+
+	var target := Node3D.new()
+	viewport.add_child(target)
+	var retiring = open_stage(viewport, "H02")
+	retiring.page_root().released.connect(func():
+		state.reopenDuringClose = retiring.load_page("res://yio/museum/H02.json"))
+	retiring.close_page()
+	viewport.remove_child(retiring)
+	state.detachedLoad = retiring.load_page("res://yio/museum/H02.json")
+	viewport.add_child(retiring)
+	retiring.page_root().released.connect(func():
+		state.reopenDuringExit = retiring.load_page("res://yio/museum/H02.json")
+		if state.reopenDuringExit:
+			retiring.mount_in_world(retiring.page_root().find("world-plate"), target))
+	retiring.queue_free()
+	await wait_frames()
+	state.stageDestroyed = not is_instance_valid(retiring)
+	state.remainingWorldChildren = target.get_child_count()
+	viewport.queue_free()
+	await wait_frames()
+	return state
 
 func projection() -> Dictionary:
 	var stage = open_stage(self, "H02")

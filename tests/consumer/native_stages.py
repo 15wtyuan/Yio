@@ -61,6 +61,12 @@ def check_game(data, directory):
         assert cycle["staleSubscriptions"] == cycle["survivingScenes"] == 0, cycle
         assert all(count == 0 for count in cycle["closed"].values()), cycle
     assert len(data["H01"]["cycles"]) == 3
+    transitions = data["H01"]["transitions"]
+    assert transitions == {
+        "pausedHits": ["overlay", "base"], "focusAfterQueueFree": True,
+        "reopenDuringClose": True, "detachedLoad": True, "reopenDuringExit": False,
+        "stageDestroyed": True, "remainingWorldChildren": 0,
+    }, transitions
     legacy = {r["id"]: r for r in json.loads((BASELINE / "H02.json").read_bytes())}
     assert data["H02"].keys() == legacy.keys() | {"move-target", "adapted"}
     for state, row in data["H02"].items():

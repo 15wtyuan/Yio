@@ -44,6 +44,7 @@ var _dirty := false
 var _pressed_id := ""
 var _stack: StageStack
 var _owns_input := false
+var _exiting_tree := false
 
 func _refresh_input_owner() -> void:
 	if _stack:
@@ -55,6 +56,12 @@ func _set_input_owner(active: bool) -> void:
 	if not active:
 		_release_input()
 		_pressed_id = ""
+
+func _enter_tree() -> void:
+	_exiting_tree = false
+
+func _retiring() -> bool:
+	return is_queued_for_deletion() or (_exiting_tree and is_inside_tree())
 
 func _ready() -> void:
 	_stack = StageStack.join(self)
@@ -74,6 +81,9 @@ func _ready() -> void:
 		load_page(page_path)
 
 func load_page(path: String) -> bool:
+	# released handlers can reopen a page, but a retiring stage cannot own new bindings.
+	if _retiring():
+		return false
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return _fail(path, error_string(FileAccess.get_open_error()))
@@ -114,7 +124,13 @@ func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
 
 func _owns(slot: Nodes.Element) -> bool:
-	return slot != null and slot.is_live() and slot._api() == _api
+	return not _retiring() and slot != null and slot.is_live() and slot._api() == _api
+
+func _focus_node(slot: Nodes.Element) -> void:
+	_refresh_input_owner()
+	if _owns_input and _owns(slot):
+		_document.request_node_focus(slot._handle)
+		grab_focus()
 
 ## The slot owns the unparented scene instance (including its camera) upon success.
 func bind_native_scene(slot: Nodes.Element, content: Node3D) -> World.NativeScene:
@@ -225,6 +241,7 @@ func _replace_page(document: RefCounted, library: Assets, binary: bool) -> void:
 		previous_canvas.clear()
 
 func _exit_tree() -> void:
+	_exiting_tree = true
 	var stack := _stack
 	_stack = null
 	if stack:
@@ -476,7 +493,7 @@ func _key_code(key: Key) -> int:
 
 func _input(event: InputEvent) -> void:
 	# Parent z, canvas layers and queued deletion can change without a stage notification.
-	if _stack and _stack.stages[0] == self:
+	if _stack and (_owns_input or not _stack.owner or not _stack.owner.can_process() or not _stack.owner.is_processing_input()):
 		_stack.refresh()
 	# Finish an accepted key pair even if its key-down opened a higher stage.
 	if event is InputEventKey and not event.pressed and not has_focus() and _accepted_keys.erase(event.keycode):

@@ -135,7 +135,19 @@
           "survivingScenes": 0,
           "topRgb": "4d0067"
         }
-      ]
+      ],
+      "transitions": {
+        "detachedLoad": true,
+        "focusAfterQueueFree": true,
+        "pausedHits": [
+          "overlay",
+          "base"
+        ],
+        "remainingWorldChildren": 0,
+        "reopenDuringClose": true,
+        "reopenDuringExit": false,
+        "stageDestroyed": true
+      }
     },
     "H02": {
       "adapted": {

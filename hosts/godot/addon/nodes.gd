@@ -15,10 +15,8 @@ class Element:
 			return is_live() and _api().runtime.focused_handle() == _handle
 
 	func focus() -> void:
-		if is_live() and _api().stage._owns_input:
-			var api := _api()
-			api.runtime.request_node_focus(_handle)
-			api.stage.grab_focus()
+		if is_live():
+			_api().stage._focus_node(self)
 
 	var _owner: WeakRef
 	var _handle: int
