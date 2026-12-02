@@ -51,6 +51,18 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 [标准 Godot 桌面输入回放](docs/evidence/m3-desktop-input/README.md)用 I02、L05 和 I07 核对文本、系统输入法、滚动吸附、焦点和设计坐标，附有 Windows 私有桌面与 Chromium 对照命令。
 
+标准 Godot 的 Android 输入回放使用同一份 I02。准备解压的标准开发包、JDK、Android SDK 和已连接的设备，将 `JAVA_HOME` 和 `ANDROID_HOME` 指向本机安装目录。从 `adb devices -l` 选取设备序列号，按其 ABI 选择 `arm64-v8a` 或 `x86_64`。以下命令在 Android 官方调试模板中打包独立游戏并安装到指定设备。
+
+```powershell
+$engine = ./tools/install-godot.ps1
+$templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
+python tests/consumer/android_input.py export $kit $engine $templates target/android-ime --abi x86_64
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/keys --serial $serial --mode keys
+python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/pinyin --serial $serial --mode pinyin
+```
+
+`keys` 用 adb 发送触摸和按键，检查输入、退格、单行提交、多行换行以及切后台后的焦点和光标。`pinyin` 还需要 Pillow、960 × 540 横屏和 Fcitx 5 Android 0.1.3 拼音，驱动直接点系统键盘并截取候选条。其他中文输入法可用 `--mode manual`，按终端提示在设备上操作。导出目录中的 `build.json` 标识引擎、模板、APK 和原生库。每次回放单独写入 `result.json`、应用日志及截图。
+
 ## 提交变更
 
 一个 PR 说明一个改动的动机，以及复现或验证它的方法。修改可观察行为时，请附上能复现该行为的输入和结果。升级 Godot 测试版本时，同步更新 [.godot-version](.godot-version) 和[官方安装包的校验值](tools/godot.sha256)。

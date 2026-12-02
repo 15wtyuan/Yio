@@ -1,16 +1,40 @@
 """Touch the Fcitx Pinyin keyboard configured on the museum's 960×540 Android AVD."""
 
 import time
+from pathlib import Path
 
 from PIL import Image
-from museum import REPO
+
+PROOF = Path(__file__).resolve().parents[2] / "docs/evidence/m2-android/input"
+
+
+def match(frame, reference, area, centered=False, light=False):
+    def ink(im):
+        return im.crop(area).convert("L").point(lambda c: 255 if (c > 125 if light else c < 125) else 0)
+
+    a, b = ink(frame), ink(reference)
+    if centered:
+        if not a.getbbox() or not b.getbbox():
+            return False
+        if abs(a.getbbox()[1] - b.getbbox()[1]) > 2:
+            return False
+        a, b = a.crop(a.getbbox()), b.crop(b.getbbox())
+        if a.size != b.size:
+            return False
+    active = sum(bool(x or y) for x, y in zip(a.tobytes(), b.tobytes()))
+    return active > 10 and sum(bool(x and y) for x, y in zip(a.tobytes(), b.tobytes())) / active > 0.92
+
+
+def is_ni_candidate(path):
+    with Image.open(path) as frame, Image.open(PROOF / "pinyin-ni.png") as reference:
+        return match(frame, reference, (20, 151, 87, 193)) and match(frame, reference, (130, 151, 203, 193))
 
 
 def pinyin_checks(adb, tap, rect, point, capture, size):
     ime = adb("shell", "settings", "get", "secure", "default_input_method")
     if size != (960, 540) or "fcitx" not in ime.lower():
         raise ValueError("The Pinyin keyboard fixture uses a 960×540 display and Fcitx Pinyin.")
-    proof = REPO / "docs/evidence/m2-android/input"
+    proof = PROOF
 
     def keyboard(shown):
         deadline = time.monotonic() + 8
@@ -23,22 +47,6 @@ def pinyin_checks(adb, tap, rect, point, capture, size):
     def touch(x, y):
         adb("shell", "input", "tap", x, y)
         time.sleep(0.12)
-
-    def match(frame, reference, area, centered=False, light=False):
-        def ink(im):
-            return im.crop(area).convert("L").point(lambda c: 255 if (c > 125 if light else c < 125) else 0)
-
-        a, b = ink(frame), ink(reference)
-        if centered:
-            if not a.getbbox() or not b.getbbox():
-                return False
-            if abs(a.getbbox()[1] - b.getbbox()[1]) > 2:
-                return False
-            a, b = a.crop(a.getbbox()), b.crop(b.getbbox())
-            if a.size != b.size:
-                return False
-        active = sum(bool(x or y) for x, y in zip(a.tobytes(), b.tobytes()))
-        return active > 10 and sum(bool(x and y) for x, y in zip(a.tobytes(), b.tobytes())) / active > 0.92
 
     def candidate(prefix):
         keyboard(True)
