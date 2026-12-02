@@ -7,6 +7,7 @@ cat > "$XDG_RUNTIME_DIR/sway.conf" <<'CONFIG'
 output * mode 1280x720
 seat seat0 fallback true
 default_border none
+xwayland disable
 CONFIG
 sway -c "$XDG_RUNTIME_DIR/sway.conf" -d > "$out/sway.log" 2>&1 &
 swaypid=$!
@@ -21,7 +22,7 @@ export SWAYSOCK="$(ls "$XDG_RUNTIME_DIR"/sway-ipc*.sock | head -1)"
 wayland-info > "$out/globals.txt"
 grep -E "zwp_text_input_manager_v3|zwp_input_method_manager_v2|zwp_virtual_keyboard_manager_v1" "$out/globals.txt"
 for iface in zwp_text_input_manager_v3 zwp_input_method_manager_v2 zwp_virtual_keyboard_manager_v1; do grep -q "$iface" "$out/globals.txt"; done
-wtype -s 90000 -P F24 -p F24 > "$out/seat-keyboard.log" 2>&1 &
+wtype -s 180000 -P F24 -p F24 > "$out/seat-keyboard.log" 2>&1 &
 sleep .3
 swaymsg -t get_inputs > "$out/inputs.json"
 fcitx5 --replace -D > "$out/fcitx.log" 2>&1 &

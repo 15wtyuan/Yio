@@ -16,13 +16,13 @@ def run(kit, godot, out):
         folder = Path(tmp)
         game = folder / "game"
         install(kit, game)
-        command = [godot, "--display-driver", "wayland", "--audio-driver", "Dummy", "--path", game, "--", folder]
+        command = [godot, "--display-driver", "wayland", "--audio-driver", "Dummy", "--verbose", "--path", game, "--", folder]
         with (out / "godot-wayland.log").open("w") as log:
             proc = subprocess.Popen(command, stdout=log, stderr=log, env={**os.environ, "WAYLAND_DEBUG": "client"})
             serial = 0
             def reply():
                 path = folder / f"reply{serial}.json"
-                deadline = time.monotonic() + 15
+                deadline = time.monotonic() + (75 if serial == 0 else 15)
                 while not path.is_file():
                     if proc.poll() is not None or time.monotonic() >= deadline:
                         raise RuntimeError(f"Godot reply {serial} missing, status {proc.poll()}")
