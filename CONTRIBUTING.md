@@ -66,7 +66,7 @@ python tests/consumer/android_input.py replay target/android-ime/I02.apk target/
 
 `keys` 用 adb 发送触摸和按键，检查输入、退格、单行提交、多行换行以及切后台后的焦点和光标。`pinyin` 还需要 Pillow、960 × 540 横屏和 Fcitx 5 Android 0.1.3 拼音，驱动直接点系统键盘并截取候选条。用 Fcitx 默认的预编辑模式跑 `candidate-bar`，再将拼音设置中的 Preedit Mode 改为 Composing pinyin，运行 `inline`。其他中文输入法可用 `--mode manual`，按终端提示在设备上操作。导出目录中的 `build.json` 标识引擎、模板、APK 和原生库。每次回放单独写入 `result.json`、应用日志及截图。
 
-复现 Android 编辑桥接的边界情况时，使用同一开发包和标准 Godot 运行以下无窗口回放。它向 I02 注入 Android 编辑快照和软键盘提交信号，核对限长粘贴、组合中分段确认及切焦后的提交归属。逐步读数写入输出目录的 `result.json`。
+复现 Android 编辑桥接的边界情况时，使用同一开发包和标准 Godot 运行以下无窗口回放。它向 I02 注入编辑快照，并用模拟的 Android 编辑缓冲区触发宿主的 Go 回调。回放核对限长粘贴、组合中分段确认，以及切焦或重开同一字段时最终确认的文本和提交次数。逐步读数写入输出目录的 `result.json`。
 
 ```powershell
 python tests/consumer/android_editor_model.py $kit $engine target/android-editor-model

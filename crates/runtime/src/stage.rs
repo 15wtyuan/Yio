@@ -407,24 +407,45 @@ impl Stage {
     }
 
     /// A platform action belongs to the single-line editor that accepted it, even after focus moves.
-    pub fn submit_editor(&mut self, node: NodeId) {
+    pub fn submit_editor(
+        &mut self,
+        node: NodeId,
+        replacement: Option<(std::ops::Range<usize>, &str)>,
+    ) -> bool {
         use crate::scene::node::ControlState;
-        let Some(scene) = &self.scene else { return };
-        let Some(ControlState::TextField(edit) | ControlState::NumberField { edit, .. }) =
-            scene.controls.get(node)
-        else {
-            return;
+        let Some(scene) = &mut self.scene else {
+            return false;
         };
-        if !edit.readonly && !crate::input::activation_disabled(scene, node) {
-            self.input
-                .events
-                .push(UiEvent::new(node, crate::event::Signal::Submitted));
+        if crate::input::activation_disabled(scene, node) {
+            return false;
         }
+        let Some((kind, edit)) = scene
+            .controls
+            .get_mut(node)
+            .and_then(ControlState::editor_mut)
+        else {
+            return false;
+        };
+        if kind == NodeKind::TextArea || edit.readonly {
+            return false;
+        }
+        edit.composition = None;
+        let change = replacement.and_then(|(range, text)| {
+            edit.anchor = edit.value.ceil_char_boundary(range.start);
+            edit.cursor = edit.value.ceil_char_boundary(range.end);
+            crate::scene::control::replace_editor_selection(node, edit, kind, text)
+        });
+        let value = change
+            .as_ref()
+            .and_then(|event| event.text_value.clone())
+            .unwrap_or_else(|| edit.value.as_str().into());
+        self.input.events.extend(change);
+        self.input.events.push(UiEvent::submitted(node, value));
+        true
     }
 
     /// Replace the focused editor's selection in one native input transaction.
     pub fn replace_selection(&mut self, node: NodeId, text: &str) {
-        use crate::scene::control::{delete_selection, emit_edit_changed, insert_text};
         use crate::scene::node::ControlState;
         let Some(scene) = &mut self.scene else { return };
         if scene.focused_node != Some(node) || crate::input::activation_disabled(scene, node) {
@@ -437,15 +458,11 @@ impl Stage {
         else {
             return;
         };
-        edit.composition = None;
-        let changed = if text.is_empty() {
-            delete_selection(edit)
-        } else {
-            insert_text(edit, kind, text)
-        };
-        if changed {
-            emit_edit_changed(&mut self.input.events, node, kind, edit);
-        }
+        self.input
+            .events
+            .extend(crate::scene::control::replace_editor_selection(
+                node, edit, kind, text,
+            ));
     }
 
     pub fn commit_composition(&mut self, node: NodeId) -> bool {

@@ -160,13 +160,17 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                     Some(NodeKind::TextField | NodeKind::TextArea)
                 ) =>
             {
-                if let Some(edit) = super::text_input::editor(scene, event.target) {
+                let value = event.text_value.as_deref().or_else(|| {
+                    super::text_input::editor(scene, event.target).map(|edit| edit.value.as_str())
+                });
+                if let Some(value) = value {
                     let signal = if event.signal == Signal::Submitted {
                         "submitted"
                     } else {
                         "value_changed"
                     };
-                    events.push(&vdict! { "signal" => signal, "target" => target, "value" => edit.value.as_str() });
+                    events
+                        .push(&vdict! { "signal" => signal, "target" => target, "value" => value });
                 }
             }
             _ => {}

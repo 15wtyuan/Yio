@@ -1,6 +1,7 @@
 extends Node
 
 const Stage := preload("res://addons/yio/stage.tscn")
+enum Reopen { NONE, SAME_FIELD, OTHER_FIELD }
 
 # Feed the same UTF-16 snapshots as the UI thread without creating a Java view.
 class SnapshotReplay extends "res://addons/yio/android_editor.gd":
@@ -12,6 +13,26 @@ class SnapshotReplay extends "res://addons/yio/android_editor.gd":
 		_handle = handle
 		_value = document.editor_value(handle)
 		_selection = document.editor_selection(handle)
+
+# The key listener reads these Android methods synchronously on the UI thread.
+class NativeText extends RefCounted:
+	var text: String
+	var composing: Vector2i
+
+	func _init(contents: String, span: Vector2i) -> void:
+		text = contents
+		composing = span
+
+	func getEditableText() -> RefCounted: return self
+	func toString() -> String: return text
+	func getSelectionStart() -> int: return text.to_utf16_buffer().size() >> 1
+	func getSelectionEnd() -> int: return getSelectionStart()
+	func getComposingSpanStart(_buffer) -> int: return composing.x
+	func getComposingSpanEnd(_buffer) -> int: return composing.y
+
+class EnterDown extends RefCounted:
+	func getAction() -> int: return 0
+	func getRepeatCount() -> int: return 0
 
 var stage
 var field
@@ -59,34 +80,130 @@ func test_replacements() -> void:
 	check_step("cancel-only-remaining-span", "你", Vector2i(3, 3), "", 1)
 	session.close()
 
-func test_submit_before_focus_change() -> void:
+func open_native(native: NativeText) -> SnapshotReplay:
+	var session := SnapshotReplay.new()
+	stage._text_input._open_keyboard(stage, session)
+	session._field = native
+	session._connection = native
+	return session
+
+func press_go(native_text: String, composing := Vector2i(-1, -1), pending_watcher := false) -> bool:
+	var session := open_native(NativeText.new(native_text, composing))
+	if pending_watcher:
+		session._snapshot()
+	return session._single_line_key(session._field, 66, EnterDown.new())
+
+func test_native_submit(step: String, native_text: String, reopen: Reopen,
+		accepted := "A你", composing := Vector2i(-1, -1)) -> void:
 	field = stage.page_root().find("limited")
 	var memo = stage.page_root().find("sample")
+	field.value = "A"
+	field.focus()
+	field.selection = Vector2i(1, 1)
 	memo.value = "B"
 	memo.selection = Vector2i(1, 1)
-	var session := select_all("A")
-	var from_single: Array = []
-	var from_multi: Array = []
-	field.submitted.connect(func(text): from_single.append(text))
-	memo.submitted.connect(func(text): from_multi.append(text))
+	stage._advance(0)
+	var events: Array = []
+	var single_change := func(text): events.append(["limited", "value_changed", text])
+	var single_submit := func(text): events.append(["limited", "submitted", text])
+	var multi_change := func(text): events.append(["sample", "value_changed", text])
+	var multi_submit := func(text): events.append(["sample", "submitted", text])
+	field.value_changed.connect(single_change)
+	field.submitted.connect(single_submit)
+	memo.value_changed.connect(multi_change)
+	memo.submitted.connect(multi_submit)
 	var input = stage._text_input
-	input._open_keyboard(stage, session)
-	session.submitted.emit()
+	var pending_watcher := reopen == Reopen.NONE and composing.x < 0
+	var handled := press_go(native_text, composing, pending_watcher)
+	var replacement: SnapshotReplay
+	var switch_focus := reopen == Reopen.OTHER_FIELD
+	if switch_focus:
+		memo.focus()
+		stage._advance(0)
+	if reopen != Reopen.NONE:
+		replacement = SnapshotReplay.new()
+		input._open_keyboard(stage, replacement)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	stage._advance(0)
+	field.value_changed.disconnect(single_change)
+	field.submitted.disconnect(single_submit)
+	memo.value_changed.disconnect(multi_change)
+	memo.submitted.disconnect(multi_submit)
+	var expected_events: Array = []
+	if accepted != "A":
+		expected_events.append(["limited", "value_changed", accepted])
+	expected_events.append(["limited", "submitted", accepted])
+	var caret := accepted.to_utf8_buffer().size()
+	var matches: bool = (handled and events == expected_events
+		and field.value == accepted and field.selection == Vector2i(caret, caret) and field.composition == ""
+		and memo.value == "B" and memo.selection == Vector2i(1, 1) and memo.composition == ""
+		and field.focused != switch_focus and memo.focused == switch_focus and input._android == replacement)
+	passed = passed and matches
+	steps.append({"step": step, "nativeText": native_text, "nativeSpan": [composing.x, composing.y],
+		"pendingWatcher": pending_watcher, "handled": handled, "events": events,
+		"singleFocused": field.focused, "singleValue": field.value, "singleSelection": [field.selection.x, field.selection.y],
+		"singleComposition": field.composition, "multiFocused": memo.focused, "multiValue": memo.value,
+		"multiSelection": [memo.selection.x, memo.selection.y], "multiComposition": memo.composition,
+		"sessionMatches": input._android == replacement, "passed": matches})
+
+func test_pending_cancel(partial_commit: bool) -> void:
+	var memo = stage.page_root().find("sample")
+	field.value = "A旧"
+	field.focus()
+	field.selection = Vector2i(1, 4)
+	stage._advance(0)
+	values.clear()
+	submits.clear()
+	var native := NativeText.new("Ani", Vector2i(1, 3))
+	var session := open_native(native)
+	session._snapshot()
+	if partial_commit:
+		native.text = "A你h"
+		native.composing = Vector2i(2, 3)
+		session._snapshot()
+	native.text = "A你" if partial_commit else "A"
+	native.composing = Vector2i(-1, -1)
+	var handled := session._single_line_key(native, 66, EnterDown.new())
 	memo.focus()
 	stage._advance(0)
 	var replacement := SnapshotReplay.new()
-	input._open_keyboard(stage, replacement)
+	stage._text_input._open_keyboard(stage, replacement)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	stage._advance(0)
-	var matches: bool = (from_single == ["A"] and from_multi.is_empty() and values.is_empty()
-		and memo.value == "B" and memo.selection == Vector2i(1, 1) and memo.focused
-		and not field.focused and input._android == replacement)
+	var accepted := "A你" if partial_commit else "A旧"
+	var selection := Vector2i(4, 4) if partial_commit else Vector2i(1, 4)
+	var expected_changes: Array = [accepted] if partial_commit else []
+	var matches: bool = (handled and field.value == accepted and field.selection == selection and field.composition == ""
+		and values == expected_changes and submits == [accepted] and memo.focused and stage._text_input._android == replacement)
 	passed = passed and matches
-	steps.append({"step": "submit-before-focus-change", "singleSubmitted": from_single, "multiSubmitted": from_multi,
-		"singleFocused": field.focused, "multiFocused": memo.focused, "multiValue": memo.value,
-		"multiSelection": [memo.selection.x, memo.selection.y], "newSessionActive": input._android == replacement,
-		"changes": values.duplicate(), "passed": matches})
+	var step := "go-after-partial-commit-and-cancel" if partial_commit else "go-after-cancelled-selection"
+	steps.append({"step": step, "nativeText": native.text, "field": field.value, "selection": [field.selection.x, field.selection.y],
+		"composition": field.composition, "sampleFocused": memo.focused, "newSessionActive": stage._text_input._android == replacement,
+		"values": values.duplicate(), "submitted": submits.duplicate(), "passed": matches})
+
+func test_game_write_after_submit() -> void:
+	field.value = "A"
+	field.focus()
+	field.selection = Vector2i(1, 1)
+	stage._advance(0)
+	var events: Array = []
+	var on_change := func(text): events.append(["value_changed", text])
+	var on_submit := func(text): events.append(["submitted", text])
+	field.value_changed.connect(on_change)
+	field.submitted.connect(on_submit)
+	var handled := press_go("A你", Vector2i(-1, -1), true)
+	# Queue a game write after Go's deferred handler, before the stage drains its events.
+	field.set_deferred("value", "改")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	stage._advance(0)
+	field.value_changed.disconnect(on_change)
+	field.submitted.disconnect(on_submit)
+	var matches: bool = handled and field.value == "改" and events == [["value_changed", "A你"], ["submitted", "A你"], ["value_changed", "改"]]
+	passed = passed and matches
+	steps.append({"step": "game-write-after-native-submit", "handled": handled, "field": field.value, "events": events, "passed": matches})
 
 func _ready() -> void:
 	stage = Stage.instantiate()
@@ -132,6 +249,13 @@ func _ready() -> void:
 	field.value_changed.connect(func(text): values.append(text))
 	field.submitted.connect(func(text): submits.append(text))
 	test_replacements()
-	await test_submit_before_focus_change()
+	await test_native_submit("native-submit", "A你", Reopen.NONE)
+	await test_native_submit("native-submit-before-focus-change", "A你", Reopen.OTHER_FIELD)
+	await test_native_submit("native-submit-at-maxlength-before-focus-change", "A你B", Reopen.OTHER_FIELD)
+	await test_native_submit("native-submit-before-reopening-same-field", "A你", Reopen.SAME_FIELD)
+	await test_native_submit("native-submit-with-unconfirmed-pinyin", "Ani", Reopen.NONE, "A", Vector2i(1, 3))
+	await test_pending_cancel(false)
+	await test_pending_cancel(true)
+	await test_game_write_after_submit()
 	print("YIO_ANDROID_MODEL ", JSON.stringify({"passed": passed, "driver": "injected Editable snapshots", "steps": steps}))
 	get_tree().quit()
