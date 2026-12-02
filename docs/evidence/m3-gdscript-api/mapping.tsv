@@ -114,16 +114,16 @@ C01	api-member	UIContext.RegisterComponent	UI.Stage.register_component	pending
 C01	api-member	UIPackage.GetTemplate	UI.UIPackage.get_template	pending
 C01	api-member	UITemplate.Instantiate	UI.UITemplate.instantiate	pending
 C01	api-member	UITemplate.Name	UI.UITemplate.name	pending
-C02	api-member	Container.AddChild	UI.YioContainer.add_child	pending
-C02	api-member	Container.ChildCount	UI.YioContainer.child_count	pending
-C02	api-member	Container.Children	UI.YioContainer.children	pending
+C02	api-member	Container.AddChild	UI.YioContainer.add_child	wired
+C02	api-member	Container.ChildCount	UI.YioContainer.child_count	wired
+C02	api-member	Container.Children	UI.YioContainer.children	wired
 C02	api-member	Container.GetChildAt	UI.YioContainer.get_child_at	wired
-C02	api-member	Container.GetChildIndex	UI.YioContainer.get_child_index	pending
-C02	api-member	Container.InsertChild	UI.YioContainer.insert_child	pending
-C02	api-member	Container.RemoveChild	UI.YioContainer.remove_child	pending
-C02	api-member	Container.SetChildIndex	UI.YioContainer.set_child_index	pending
-C02	api-member	Container.SwapChildren	UI.YioContainer.swap_children	pending
-C02	api-member	Container.SwapChildrenAt	UI.YioContainer.swap_children_at	pending
+C02	api-member	Container.GetChildIndex	UI.YioContainer.get_child_index	wired
+C02	api-member	Container.InsertChild	UI.YioContainer.insert_child	wired
+C02	api-member	Container.RemoveChild	UI.YioContainer.remove_child	wired
+C02	api-member	Container.SetChildIndex	UI.YioContainer.set_child_index	wired
+C02	api-member	Container.SwapChildren	UI.YioContainer.swap_children	wired
+C02	api-member	Container.SwapChildrenAt	UI.YioContainer.swap_children_at	wired
 C02	api-member	Node.Context	Stage._api (internal registry)	pending
 C02	api-member	Node.Dispose	UI.Element.dispose()	wired
 C02	api-member	Node.Get	UI.Element.find(id) as UI.Type	wired
@@ -190,13 +190,13 @@ I03	api-member	NumberField.Value	UI.NumberField.value	wired
 I03	api-member	NumberField.ValueChanged	UI.NumberField.value_changed	wired
 I03	api-member	ProgressBar.AnimateValue	UI.YioProgressBar.animate_value	pending
 I03	api-member	ProgressBar.IsIndeterminate	UI.YioProgressBar.is_indeterminate	wired
-I03	api-member	ProgressBar.Max	UI.ProgressBar.max_value	wired
-I03	api-member	ProgressBar.Min	UI.ProgressBar.min_value	wired
+I03	api-member	ProgressBar.Max	UI.YioProgressBar.max_value	wired
+I03	api-member	ProgressBar.Min	UI.YioProgressBar.min_value	wired
 I03	api-member	ProgressBar.Value	UI.YioProgressBar.value	wired
 I03	api-member	Slider.ChangeCommitted	UI.YioSlider.change_committed	wired
 I03	api-member	Slider.Disabled	UI.YioSlider.disabled	wired
-I03	api-member	Slider.Max	UI.Slider.max_value	wired
-I03	api-member	Slider.Min	UI.Slider.min_value	wired
+I03	api-member	Slider.Max	UI.YioSlider.max_value	wired
+I03	api-member	Slider.Min	UI.YioSlider.min_value	wired
 I03	api-member	Slider.Step	UI.YioSlider.step	wired
 I03	api-member	Slider.Value	UI.YioSlider.value	wired
 I03	api-member	Slider.ValueChanged	UI.YioSlider.value_changed	wired
@@ -273,7 +273,7 @@ L05	api-member	Container.Scrolled	UI.Element.scrolled / scroll_changed.connect(c
 L05	api-member	NodeStyle.OverflowX	UI.NodeStyle.overflow_x	pending
 L05	api-member	NodeStyle.OverflowY	UI.NodeStyle.overflow_y	pending
 P01	api-member	NodeStyle.BackgroundColor	UI.NodeStyle.background_color	pending
-P02	api-member	Image.Src	UI.Image.set_src(value)	wired
+P02	api-member	Image.Src	UI.YioImage.set_src(value)	wired
 P03	api-member	NodeStyle.BorderWidth	UI.NodeStyle.border_width	pending
 S01	api-member	Node.Id	UI.Element.id	wired
 S01	api-member	Node.Parent	UI.Element.parent	wired
