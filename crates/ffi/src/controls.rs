@@ -1,6 +1,7 @@
 //! 控件状态接口。除单独注明的返回值外，读写成功返回 0，句柄、控件类型或参数无效返回 -1。
 
-use yio_core::scene::node::{ControlState, EditState};
+use yio_core::scene::control::{set_numeric_bound, set_range_value, NumericBound};
+use yio_core::scene::node::ControlState;
 use yio_core::scene::NodeId;
 
 use crate::{ffi_guard, StageHandle};
@@ -21,54 +22,16 @@ pub extern "C" fn yio_stage_set_control_value(
             Some(s) => s,
             None => return -1,
         };
-        let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
+        let Some(state @ (ControlState::Progress { .. } | ControlState::Slider { .. })) =
+            scene.controls.get_mut(NodeId(node_id))
+        else {
             return -1;
         };
-        let new_state = match state {
-            ControlState::Progress {
-                min,
-                max,
-                indeterminate,
-                ..
-            } => {
-                let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
-                let clamped = value.clamp(lo, hi);
-                ControlState::Progress {
-                    value: clamped,
-                    min: lo,
-                    max: hi,
-                    indeterminate,
-                }
-            }
-            ControlState::Slider {
-                min,
-                max,
-                step,
-                dragging,
-                ..
-            } => {
-                let (lo, hi) = if min <= max { (min, max) } else { (max, min) };
-                let clamped = value.clamp(lo, hi);
-                let quantized = if step > 0.0 {
-                    ((clamped - lo) / step).round() * step + lo
-                } else {
-                    clamped
-                };
-                // 步长取整可能越过上界，须再次限制范围。
-                let quantized = quantized.clamp(lo, hi);
-                ControlState::Slider {
-                    value: quantized,
-                    min: lo,
-                    max: hi,
-                    step,
-                    dragging,
-                }
-            }
-            _ => return -1,
-        };
-        scene.controls.ensure(id, new_state);
-        0
+        if set_range_value(state, value) {
+            0
+        } else {
+            -1
+        }
     })
 }
 
@@ -154,66 +117,14 @@ pub extern "C" fn yio_stage_set_control_max(h: *mut StageHandle, node_id: u64, m
             Some(s) => s,
             None => return -1,
         };
-        let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
+        let Some(state) = scene.controls.get_mut(NodeId(node_id)) else {
             return -1;
         };
-        let new_state = match state {
-            ControlState::Progress {
-                value,
-                min,
-                indeterminate,
-                ..
-            } => {
-                let max = max.max(min);
-                let value = value.clamp(min, max);
-                ControlState::Progress {
-                    value,
-                    min,
-                    max,
-                    indeterminate,
-                }
-            }
-            ControlState::Slider {
-                value,
-                min,
-                step,
-                dragging,
-                ..
-            } => {
-                let max = max.max(min);
-                let clamped = value.clamp(min, max);
-                let value = if step > 0.0 {
-                    ((clamped - min) / step).round() * step + min
-                } else {
-                    clamped
-                }
-                .clamp(min, max);
-                ControlState::Slider {
-                    value,
-                    min,
-                    max,
-                    step,
-                    dragging,
-                }
-            }
-            ControlState::NumberField {
-                edit, min, step, ..
-            } => {
-                let max = max.max(min);
-                let mut edit = edit;
-                renumber_edit_value(&mut edit, min, max, step);
-                ControlState::NumberField {
-                    edit,
-                    min,
-                    max,
-                    step,
-                }
-            }
-            _ => return -1,
-        };
-        scene.controls.ensure(id, new_state);
-        0
+        if set_numeric_bound(state, NumericBound::Max, max) {
+            0
+        } else {
+            -1
+        }
     })
 }
 
@@ -257,60 +168,14 @@ pub extern "C" fn yio_stage_set_control_min(h: *mut StageHandle, node_id: u64, m
             Some(s) => s,
             None => return -1,
         };
-        let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
+        let Some(state) = scene.controls.get_mut(NodeId(node_id)) else {
             return -1;
         };
-        let new_state = match state {
-            ControlState::Progress {
-                value,
-                max,
-                indeterminate,
-                ..
-            } => {
-                let min = min.min(max);
-                let value = value.clamp(min, max);
-                ControlState::Progress {
-                    value,
-                    min,
-                    max,
-                    indeterminate,
-                }
-            }
-            ControlState::Slider {
-                value,
-                max,
-                step,
-                dragging,
-                ..
-            } => {
-                let min = min.min(max);
-                let value = value.clamp(min, max);
-                ControlState::Slider {
-                    value,
-                    min,
-                    max,
-                    step,
-                    dragging,
-                }
-            }
-            ControlState::NumberField {
-                edit, max, step, ..
-            } => {
-                let min = min.min(max);
-                let mut edit = edit;
-                renumber_edit_value(&mut edit, min, max, step);
-                ControlState::NumberField {
-                    edit,
-                    min,
-                    max,
-                    step,
-                }
-            }
-            _ => return -1,
-        };
-        scene.controls.ensure(id, new_state);
-        0
+        if set_numeric_bound(state, NumericBound::Min, min) {
+            0
+        } else {
+            -1
+        }
     })
 }
 
@@ -354,62 +219,15 @@ pub extern "C" fn yio_stage_set_control_step(h: *mut StageHandle, node_id: u64, 
             Some(s) => s,
             None => return -1,
         };
-        let id = NodeId(node_id);
-        let Some(state) = scene.controls.get(id).cloned() else {
+        let Some(state) = scene.controls.get_mut(NodeId(node_id)) else {
             return -1;
         };
-        let new_state = match state {
-            ControlState::Slider {
-                value,
-                min,
-                max,
-                dragging,
-                ..
-            } => {
-                if !step.is_finite() || step < 0.0 {
-                    return -1;
-                }
-                ControlState::Slider {
-                    value,
-                    min,
-                    max,
-                    step,
-                    dragging,
-                }
-            }
-            ControlState::NumberField { edit, min, max, .. } => {
-                if !step.is_finite() || step < 0.0 {
-                    return -1;
-                }
-                ControlState::NumberField {
-                    edit,
-                    min,
-                    max,
-                    step,
-                }
-            }
-            _ => return -1,
-        };
-        scene.controls.ensure(id, new_state);
-        0
+        if set_numeric_bound(state, NumericBound::Step, step) {
+            0
+        } else {
+            -1
+        }
     })
-}
-
-/// 调整边界后同步更新数值文本和光标。保留用户正在输入的非数值文本。
-fn renumber_edit_value(edit: &mut EditState, min: f32, max: f32, step: f32) {
-    let Ok(v) = edit.value.parse::<f32>() else {
-        return;
-    };
-    let Some(value) = yio_core::scene::control::bounded_number(v, min, max, step) else {
-        return;
-    };
-    if value == v {
-        return;
-    }
-    edit.value = value.to_string();
-    edit.composition = None;
-    edit.cursor = edit.cursor.min(edit.value.len());
-    edit.anchor = edit.anchor.min(edit.value.len());
 }
 
 #[no_mangle]
@@ -948,20 +766,11 @@ pub extern "C" fn yio_stage_set_tree_selected(
         let Some(scene) = sh.stage.scene.as_mut() else {
             return -1;
         };
-        if !matches!(
-            scene.controls.get(NodeId(node_id)),
-            Some(ControlState::Tree { .. })
+        if yio_core::scene::control::set_tree_selection(
+            scene,
+            NodeId(node_id),
+            Some(NodeId(item_id)),
         ) {
-            return -1;
-        }
-        let item = NodeId(item_id);
-        let in_tree = yio_core::scene::control::tree_items_document_order(scene, NodeId(node_id))
-            .contains(&item);
-        if !in_tree {
-            return -1;
-        }
-        if let Some(ControlState::Tree { selected }) = scene.controls.get_mut(NodeId(node_id)) {
-            *selected = Some(item);
             0
         } else {
             -1

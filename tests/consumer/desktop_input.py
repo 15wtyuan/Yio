@@ -89,23 +89,46 @@ class Replay:
         time.sleep(.07)
 
     def click(self, field):
-        point = self.command()["fields"][field]["client"]
+        state = self.command()
+        first = len(state["events"])
+        point = state["fields"][field]["client"]
         self.mouse(win32con.WM_MOUSEMOVE, point)
         self.mouse(win32con.WM_LBUTTONDOWN, point, win32con.MK_LBUTTON)
         self.mouse(win32con.WM_LBUTTONUP, point)
+        return first
 
-    def key(self, vk, modifier=None):
-        def post(code, down):
-            scan = win32api.MapVirtualKey(code, 0) << 16
-            win32gui.PostMessage(self.hwnd, win32con.WM_KEYDOWN if down else win32con.WM_KEYUP,
-                                 code, scan | (1 if down else 0xc0000001))
-            time.sleep(.06)
+    def click_text_field(self, field):
+        # A file command can reach Godot before its queued window messages.
+        first = self.click(field)
+        deadline = time.monotonic() + 5
+        while True:
+            state = self.command()
+            events = state["events"][first:]
+            if any(e[:3] == ["root", "click", field] and e[4:] == [-1, 0] for e in events):
+                assert state["fields"][field]["focus"], (field, state["fields"], events)
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"No new left click reached {field}: {events}")
 
-        if modifier is None:
-            post(vk, True)
-            post(vk, False)
-            return
-        # Posted modifier messages do not update the target queue keyboard state.
+    def seed_text(self, field, value, selection):
+        actual = self.command("seed", id=field, value=value, selection=selection)["fields"][field]
+        assert (actual["value"], actual["selection"], actual["focus"]) == (value, selection, True), (field, actual)
+
+    def post_key(self, vk, down):
+        scan = win32api.MapVirtualKey(vk, 0) << 16
+        win32gui.PostMessage(self.hwnd, win32con.WM_KEYDOWN if down else win32con.WM_KEYUP,
+                             vk, scan | (1 if down else 0xc0000001))
+        time.sleep(.06)
+
+    def key(self, vk):
+        self.post_key(vk, True)
+        self.post_key(vk, False)
+
+    def modified_key(self, field, modifier, vk, code):
+        # Posted modifiers do not update queue state. Keep it set until Godot consumes key-up.
+        first = len(self.command()["events"])
+        left, mask = {win32con.VK_CONTROL: (win32con.VK_LCONTROL, 2),
+                      win32con.VK_SHIFT: (win32con.VK_LSHIFT, 1)}[modifier]
         caller = win32api.GetCurrentThreadId()
         win32process.AttachThreadInput(caller, self.thread, True)
         user32 = ctypes.windll.user32
@@ -114,16 +137,28 @@ class Replay:
             if not user32.GetKeyboardState(saved):
                 raise ctypes.WinError()
             keys = type(saved).from_buffer_copy(saved)
-            left = {win32con.VK_CONTROL: win32con.VK_LCONTROL, win32con.VK_SHIFT: win32con.VK_LSHIFT}
-            keys[modifier] = keys[left[modifier]] = 0x80
+            keys[modifier] = keys[left] = 0x80
             if not user32.SetKeyboardState(keys):
                 raise ctypes.WinError()
-            post(modifier, True)
-            post(vk, True)
-            post(vk, False)
-            post(modifier, False)
+            try:
+                self.post_key(modifier, True)
+                self.key(vk)
+                deadline = time.monotonic() + 5
+                while True:
+                    events = self.command()["events"][first:]
+                    matching = [e for e in events if e[:2] == [field, "key"] and e[3] == code]
+                    if any(not e[2] for e in matching):
+                        assert all(e[4] & mask for e in matching), (field, vk, modifier, matching)
+                        break
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"No key-up for {vk} on {field}: {events}")
+            finally:
+                try:
+                    self.post_key(modifier, False)
+                finally:
+                    if not user32.SetKeyboardState(saved):
+                        raise ctypes.WinError()
         finally:
-            user32.SetKeyboardState(saved)
             win32process.AttachThreadInput(caller, self.thread, False)
 
     def changes(self, field):
@@ -135,28 +170,28 @@ class Replay:
             value, selection, preedit, True, changes), (label, field, actual, self.state["events"])
 
     def text(self, field, seed, end):
-        self.click(field)
+        self.click_text_field(field)
         self.key(win32con.VK_F2)
         self.record(field + "-keyboard")
         keys = [e for e in self.state["events"] if e[:2] == [field, "key"]]
         assert len(keys) == 2 and keys[0][2] and not keys[1][2] and keys[0][3:] == keys[1][3:], keys
-        self.command("seed", id=field, value=seed, selection=[1, 1])
+        self.seed_text(field, seed, [1, 1])
         selected = seed.encode("utf-8")[1:end].decode("utf-8")
         for _ in selected:
-            self.key(win32con.VK_RIGHT, win32con.VK_SHIFT)
+            self.modified_key(field, win32con.VK_SHIFT, win32con.VK_RIGHT, 275)
         assert self.record(field + "-seed")[field]["selection"] == [1, end]
         prior = self.changes(field)
-        self.key(ord("C"), win32con.VK_CONTROL)
+        self.modified_key(field, win32con.VK_CONTROL, ord("C"), ord("c"))
         self.expect_text(field, "copy", seed, [1, end], "", prior)
         copied = self.command("clipboard_equals", expected=selected)
         self.report[field + "-clipboard"] = copied
         assert copied["matches"], ("system clipboard copy", field, copied)
-        self.key(ord("X"), win32con.VK_CONTROL)
+        self.modified_key(field, win32con.VK_CONTROL, ord("X"), ord("x"))
         cut = "A" if field == "limited" else "AB"
         self.expect_text(field, "cut", cut, [1, 1], "", prior + 1)
-        self.key(ord("V"), win32con.VK_CONTROL)
+        self.modified_key(field, win32con.VK_CONTROL, ord("V"), ord("v"))
         self.expect_text(field, "paste", seed, [end, end], "", prior + 2)
-        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.seed_text(field, seed, [1, end])
         prior = self.changes(field)
         self.command("preedit", text="ni")
         self.expect_text(field, "injected-preedit", seed, [1, end], "ni", prior)
@@ -168,8 +203,8 @@ class Replay:
         win32gui.PostMessage(self.hwnd, win32con.WM_CHAR, ord("你"), 1)
         self.expect_text(field, "wm-char-commit", "A你" + cut[1:], [4, 4], "", prior + 1)
         self.system_ime(field, seed, end)
-        self.click(field)
-        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.click_text_field(field)
+        self.seed_text(field, seed, [1, end])
         prior = self.changes(field)
         assert not any(e[:2] == [field, "submitted"] for e in self.state["events"]), self.state
         self.key(win32con.VK_RETURN)
@@ -182,7 +217,7 @@ class Replay:
 
     def system_ime(self, field, seed, end):
         # Only actual pinyin keys reach the provider. A WM_CHAR or host preedit would bypass it.
-        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.seed_text(field, seed, [1, end])
         prior = self.changes(field)
         user32 = ctypes.windll.user32
         user32.GetKeyboardLayout.restype = wintypes.HANDLE

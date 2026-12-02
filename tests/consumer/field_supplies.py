@@ -27,11 +27,17 @@ def main():
         shutil.copytree(REPO / "examples/field-supplies", game)
         shutil.copyfile(Path(__file__).with_name("field_supplies_probe.gd"), game / "probe.gd")
         shutil.copyfile(Path(__file__).with_name("dispatch.html"), game / "ui/expedition/dispatch.html")
+        shutil.copyfile(Path(__file__).with_name("gdscript_api_probe.gd"), game / "gdscript_api_probe.gd")
+        shutil.copyfile(REPO / "docs/evidence/m3-gdscript-api/mapping.tsv", game / "api_mapping.tsv")
+        shutil.copyfile(Path(__file__).with_name("api-review.html"), game / "ui/expedition/api-review.html")
+        components = game / "ui/expedition/components"
+        components.mkdir()
+        shutil.copyfile(Path(__file__).with_name("supply-card.html"), components / "supply-card.html")
         with (game / "project.godot").open("a", encoding="utf-8") as config:
             config.write('\n[autoload]\nProbe="*res://probe.gd"\n')
         for command in ("init", "check", "build"):
             subprocess.run([cli, "--root", game, command], cwd=scratch, check=True)
-        flags = ["--path", game, "--fixed-fps", "60", "--quit-after", "240"]
+        flags = ["--path", game, "--fixed-fps", "60", "--quit-after", "480"]
         if args.font_capture:
             capture = args.font_capture.resolve()
             capture.mkdir(parents=True, exist_ok=True)
