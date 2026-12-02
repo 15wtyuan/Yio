@@ -8,13 +8,13 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import re
 import tempfile
 from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
+from PIL import Image, ImageChops
 
 from godot_capture import run_godot
 from museum import CASES, REPO, run
@@ -24,7 +24,7 @@ from museum_meters import verify_meter_comparison
 
 # The remaining scenarios need their page-specific game bindings or a dedicated host probe.
 REPLAY = {"L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "I01", "C01", "C08",
-          "C02", "E02", "E06", "E07", "H03", "I09"}
+          "C02", "E02", "E06", "E07", "H03", "I07", "I09"}
 
 # These pages had dedicated M2 probes outside the 60 entries in CASES.
 EXTRA = {
@@ -48,6 +48,19 @@ EXTRA = {
         {"wait_ms": 950, "checks": [{"id": "depth-reading", "text": "临时标记 0  ·  绑定 6"}]},
     ],
 }
+CARD_STEPS = [{"checks": []}, {"click": "variant", "checks": []}, {"click": "variant", "checks": []}]
+EXTRA.update({i: CARD_STEPS for i in ("E01", "E03")})
+
+
+def card_changes(directory, id_):
+    frames = []
+    for index in range(3):
+        with Image.open(directory / f"{id_}-{index}.png") as frame:
+            # The two cards occupy the work panel; omit control hover and focus below it.
+            frames.append(frame.convert("RGB").crop((52, 185, 908, 300)))
+    change = ImageChops.difference(frames[0], frames[1]).getbbox()
+    restored = ImageChops.difference(frames[0], frames[2]).getbbox() is None
+    return {"changed_bounds": change, "restored": restored}
 
 
 def browser_engineering(page, id_, directory):
@@ -94,11 +107,57 @@ def desktop_editors(game, engine, output):
     return report
 
 
+def export_museum(game, engine, template, directory, package_sha256):
+    directory.mkdir(parents=True, exist_ok=True)
+    windows = os.name == "nt"
+    platform = "Windows Desktop" if windows else "Linux"
+    product = directory / ("Museum.exe" if windows else "Museum.x86_64")
+    (game / "export_presets.cfg").write_text(
+        f'[preset.0]\nname="Museum"\nplatform="{platform}"\nrunnable=true\nexport_filter="all_resources"\n'
+        'include_filter="ids.json,plan.json,diagnostic-codes.json"\nexclude_filter=""\n[preset.0.options]\n'
+        f'custom_template/debug="{template.as_posix()}"\nbinary_format/architecture="x86_64"\n'
+        'application/modify_resources=false\n', encoding="utf-8")
+    (game / "plan.json").write_text('{"E04":[]}', encoding="utf-8")
+    flags = [engine, "--headless", "--path", game, "--audio-driver", "Dummy"]
+    run_godot([*flags, "--import", "--frame-delay", "1000"], game.parent)
+    run_godot([*flags, "--export-debug", "Museum", product], game.parent)
+    log = run_godot([product, "--headless", "--quit-after", "300", "--", directory], game.parent)
+    data = json.loads(next(l.removeprefix("YIO_BEHAVIOR ") for l in log.splitlines() if l.startswith("YIO_BEHAVIOR ")))
+    row = data["E04"]
+    assert all(row[k] for k in ("entered", "returned", "home_released", "page_released")), row
+    assert row["device"]["package"] == "SHA-256 " + package_sha256, row
+    return {"device": row["device"], "files": {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in (product, product.with_suffix(".pck"))}}
+
+
+def upgrade_game(game, previous, current):
+    name = "yio.exe" if os.name == "nt" else "yio"
+    files = [*game.glob("*.gd"), *game.glob("*.tscn"), game / "project.godot",
+             *(p for p in (game / "ui").rglob("*") if p.is_file())]
+
+    def inventory():
+        return {p.relative_to(game).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+
+    before = inventory()
+    metadata = game / "addons/yio/package.json"
+    run([previous / name, "--root", game, "upgrade"], game.parent)
+    older = json.loads(metadata.read_bytes())
+    run([current / name, "--root", game, "upgrade"], game.parent)
+    upgraded = json.loads(metadata.read_bytes())
+    assert before == inventory()
+    for verb in ("check", "build"):
+        run([current / name, "--root", game, verb], game.parent)
+    return {"previous": older, "current": upgraded, "preserved_files": len(before),
+            "source_sha256": hashlib.sha256(json.dumps(before, sort_keys=True).encode()).hexdigest()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("kit", "godot", "output"):
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("--browser")
+    parser.add_argument("--export-template", type=lambda p: Path(p).resolve(), help="Standard x86_64 debug export template")
+    parser.add_argument("--previous-kit", type=lambda p: Path(p).resolve(), help="Replay E03 with an earlier release kit")
     parser.add_argument("--only", help="Comma-separated catalog IDs")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -121,12 +180,16 @@ def main():
     report["godot"] = engine
     with tempfile.TemporaryDirectory(prefix="yio-behavior-") as scratch:
         game = Path(scratch) / "game"
-        subprocess.run([sys.executable, REPO / "examples/native-museum/install.py", args.kit, game], check=True)
+        run([sys.executable, REPO / "examples/native-museum/install.py", args.kit, game], scratch)
         sources = game / "ui/museum"
+        if args.previous_kit:
+            report["upgrade"] = upgrade_game(game, args.previous_kit, args.kit)
         elements = {i: re.findall(r'\bid="([^"]+)"', (sources / f"{i}.html").read_text(encoding="utf-8"))
                     for i in ids}
         (game / "ids.json").write_text(json.dumps(elements), encoding="utf-8")
         shutil.copy(Path(__file__).with_name("behavior_museum_probe.gd"), game / "probe.gd")
+        report["cli_sha256"] = hashlib.sha256(cli.read_bytes()).hexdigest()
+        report["installed_plugin"] = json.loads((game / "addons/yio/package.json").read_bytes())
 
         def yio(*args):
             return json.loads(run([cli, "--root", game, "--json", *args], scratch))
@@ -147,6 +210,9 @@ def main():
         if not lines or "SCRIPT ERROR:" in log:
             raise RuntimeError(log[-6000:])
         native = json.loads(lines[-1])
+        if args.export_template:
+            report["desktop_export"] = export_museum(game, args.godot, args.export_template, args.output / "export",
+                                                      report["package_sha256"])
         base = yio("preview", "--serve", "--port", "0")["url"]
         try:
             with urlopen(base + "/api/workspace.json", timeout=8) as response:
@@ -175,6 +241,12 @@ def main():
                     page.locator("#search").wait_for()
                     row["browser_returned"] = True
                     errors = []
+                    if i in ("E01", "E03"):
+                        for platform, directory in [("godot", args.output / "godot"), ("browser", args.output)]:
+                            delta = card_changes(directory, i)
+                            row[platform + "_card"] = delta
+                            if not delta["changed_bounds"] or not delta["restored"]:
+                                errors.append(f"{platform}: {i} engineering card failed to switch and restore")
                     if i == "H02":
                         projection = row["godot"].get("projection", [])
                         if [s["bindings"] for s in projection] != [2, 2, 2, 2, 2, 0]:
@@ -199,10 +271,14 @@ def main():
                         errors.append("Godot catalog round trip or page release failed")
                     row["errors"] = errors
                     row["godot_steps"] = len(plan[i])
+                    row["id"] = i
+                    row["m2_case"] = i if i in CASES else None
                     row["godot_status"] = ("fail" if any(e.startswith(("godot", "Godot")) for e in errors)
                                            else "pass" if plan[i] else "navigation-only")
                     row["chromium_status"] = ("fail" if any(e.startswith("browser") for e in errors)
                                               else "pass" if browser_steps or "browser_editors" in row or "browser_engineering" in row else "navigation-only")
+                    if i == "I02" and "windows_input" in report and not errors:
+                        row["godot_status"] = "desktop-input"
                     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 browser.close()
         finally:

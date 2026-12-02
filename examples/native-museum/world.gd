@@ -26,8 +26,20 @@ func setup(ui, id: String) -> void:
 		var anchor := Node3D.new()
 		add_child(anchor)
 		anchors.append(anchor)
+		var model := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(.32, .24, .08)
+		model.mesh = box
+		var surface := StandardMaterial3D.new()
+		surface.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		surface.albedo_color = Color("#427860")
+		model.material_override = surface
+		anchor.add_child(model)
+		var mount := Node3D.new()
+		mount.position.z = .08
+		anchor.add_child(mount)
 		stage.follow_world(root.find("world-pin"), anchor, camera, Vector2(-6, -26))
-		stage.mount_in_world(root.find("world-plate"), anchor, .0074)
+		stage.mount_in_world(root.find("world-plate"), mount, .0074)
 	else:
 		camera.fov = 53.130102
 		for i in 3:

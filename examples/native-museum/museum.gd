@@ -19,6 +19,7 @@ var resumed := 0
 var world
 var rows := []
 var next_serial := 0
+var host_keys := 0
 const MASKS := ["none", "disc", "circle", "square"]
 
 func _ready() -> void:
@@ -39,6 +40,19 @@ func open(page: String) -> void:
 
 func bind_page() -> void:
 	var root: UI.Element = stage.page_root()
+	if current == "I07":
+		host_keys = 0
+		root.key_event.connect(func(pressed: bool, code: int, _mods: int):
+			if pressed and code == 109:
+				changes += 1
+				stage.set_text("ui-keys", str(changes)))
+		(root.find("confirm") as UI.ActionButton).clicked.connect(func():
+			submits += 1
+			stage.set_text("decisions", str(submits)))
+		submits = 0
+		(root.find("background") as UI.ActionButton).clicked.connect(func():
+			count += 1
+			stage.set_text("clicks", str(count)))
 	if current in ["H02", "H04"]:
 		world = preload("res://world.gd").new()
 		add_child(world)
@@ -194,6 +208,11 @@ func bind_foil() -> void:
 	shader_a = stage.bind_canvas_shader(stage.page_root().find("foil-a"), load("res://effects/foil.gdshader"), texture)
 	shader_a.material.set_shader_parameter("sample_source", sampling)
 	shader_a.material.set_shader_parameter("ink", Color("#e3836e" if coral else "#80b6a0"))
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if current == "I07" and event is InputEventKey and event.keycode == KEY_M and event.pressed and not event.echo:
+		host_keys += 1
+		stage.set_text("host-keys", str(host_keys))
 
 func show_line() -> void:
 	stage.set_text("line-reading", "%s　原文 %s　变化 %d　提交 %d" % [
