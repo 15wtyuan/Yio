@@ -3,9 +3,10 @@ $ErrorActionPreference='Stop'
 if (!$Evidence) { $Evidence=Join-Path $Game 'verification' }
 $Evidence=[IO.Directory]::CreateDirectory($Evidence).FullName
 $repo=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-function Probe([string]$Name,[string[]]$Arguments,[int]$Expected=0){
+function Probe([string]$Name,[string[]]$Arguments,[int]$Expected=0,[switch]$FirstScreen){
     $output=Join-Path $Evidence $Name
-    $flags = @('--size','320x180','--page','main/diag','--scene','res://probe.tscn','--out',$output) + $Arguments
+    $scene = if ($FirstScreen) { @('--page','main/main') } else { @('--page','main/diag','--scene','res://probe.tscn') }
+    $flags = @('--size','320x180','--out',$output) + $scene + $Arguments
     if ('--render' -in $Arguments) {
         $log = & python (Join-Path $PSScriptRoot 'godot_capture.py') --verify $Cli $Game $Godot @flags 2>&1 | Out-String
     } else {
@@ -15,14 +16,20 @@ function Probe([string]$Name,[string[]]$Arguments,[int]$Expected=0){
     Get-Content -LiteralPath (Join-Path $output 'godot.json') -Raw | ConvertFrom-Json
 }
 $preview=(& $Cli --json --root $Game preview diag | ConvertFrom-Json).path
-function Browser-Report([string]$Page,[string]$Dir) {
-    $arguments=@((Join-Path $repo 'tools/browser-report.py'),$Page,$Dir,'--size','320x180','--ids','screen','copy','marker')
+function Browser-Report([string]$Page,[string]$Dir,[string[]]$Ids=@('screen','copy','marker')) {
+    $arguments=@((Join-Path $repo 'tools/browser-report.py'),$Page,$Dir,'--size','320x180','--ids') + $Ids
     if ($Browser) {$arguments+=@('--browser',$Browser)}
     & python @arguments
     if ($LASTEXITCODE) {throw 'Browser capture failed'}
 }
 $reference=Join-Path $Evidence 'reference'
 Browser-Report $preview $reference
+$first=(& $Cli --json --root $Game preview main | ConvertFrom-Json).path
+$firstReference=Join-Path $Evidence 'first-browser'
+Browser-Report $first $firstReference @('page','title','swatch')
+$compare=@('--browser-report',(Join-Path $firstReference 'browser.json'))
+$null=Probe 'first-headless' $compare -FirstScreen
+$null=Probe 'first-render' (@('--render') + $compare) -FirstScreen
 $headless=Probe 'headless' @('--click','buy','--expect','coins=1','--browser-report',(Join-Path $reference 'browser.json'))
 if ($headless.mode -ne 'headless' -or $headless.events[0].id -ne 'buy') {throw 'Input did not hit buy'}
 $screen=Probe 'rendered' @('--render','--click','buy','--expect','coins=1','--browser-report',(Join-Path $reference 'browser.json'))

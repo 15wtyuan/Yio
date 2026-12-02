@@ -360,6 +360,19 @@ class FenceParityEvidence(unittest.TestCase):
         self.assertTrue(report["capture"])
         self.assertEqual(entry_points.process_exit(report), 0)
         self.assertEqual((evidence / "summary.md").read_bytes(), entry_points.summary(report).encode("utf-8"))
+        checks = report["godot"]["publish_checks"]
+        failed = checks["failed_publish_rollback"]
+        self.assertEqual(failed["exit"], 2)
+        for when in ("before", "after"):
+            self.assertTrue(failed[when]["loaded"])
+            self.assertEqual(failed[when]["elements"]["swatch"][2], 91)
+        for reading in checks["design_parity"].values():
+            self.assertEqual(reading["design"], {"w": 320, "h": 200})
+            self.assertEqual(reading["match_mode"], "fit-width")
+        self.assertEqual(checks["descriptor"], {"without_binary": True, "invalid_reason": "invalid generation in res://yio/main.json"})
+        self.assertTrue(all(checks["collection"].values()) and checks["removed_fallbacks"])
+        self.assertTrue(checks["single_page_pck"]["pck_loaded"] and checks["single_page_pck"]["loaded"])
+        self.assertEqual(checks["single_page_pck"]["swatch_width"], 91)
 
 
 if __name__ == "__main__":

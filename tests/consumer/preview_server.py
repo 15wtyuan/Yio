@@ -19,7 +19,7 @@ def run(cli, game, browser_path, output):
     ui = game / "ui"
     (ui / "waiting.html").write_text('<style>[role=listitem]{height:20px}</style><div role="list" data-fill="2"><div role="listitem">Sample</div></div>', encoding="utf-8")
     badge = ui / "components/small-badge.html"
-    badge.write_text('<div class="badge" role="list" data-fill="items"><div role="listitem">Sample</div></div>', encoding="utf-8")
+    badge.write_text('<style>[role=listitem]{height:12px}</style><div class="badge" role="list" data-fill="items"><div role="listitem">Sample</div></div>', encoding="utf-8")
     # cards -> item-card -> small-badge. Only scripts beside the consuming page can run.
     (badge.parent / "small-badge.preview.js").write_text("throw Error('component-side mock ran')", encoding="utf-8")
     def warnings(*args):
@@ -111,5 +111,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="yio-preview-") as directory:
         game = Path(directory)
         shutil.copytree(args.game, game, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
-            ".godot", "bin", "obj", "*.log"))
+            ".godot", "obj", "*.log"))
         run(args.cli.resolve(), game, args.browser, args.image)

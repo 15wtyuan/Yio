@@ -50,7 +50,15 @@ func run() -> void:
 		var page: Rect2 = stage.element("page").rect
 		result.page_size = [page.size.x, page.size.y]
 		sample = swatch.rect.get_center()
-	if args.size() > 1:
+	if args.size() == 3 and args[1] == "--lease-check":
+		var previous: String = stage.assets.root
+		var command := PackedStringArray(["--root", ProjectSettings.globalize_path("res://"), "build", "main"])
+		result.rebuild = OS.execute(args[2], command)
+		result.retained_while_open = FileAccess.file_exists(previous.path_join("page.pkg.bin"))
+		stage.close_page()
+		result.after_close = OS.execute(args[2], command)
+		result.retired_after_close = not DirAccess.dir_exists_absolute(previous)
+	elif args.size() > 1:
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
 		if image == null or image.save_png(args[1]) != OK:

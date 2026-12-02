@@ -2,42 +2,15 @@
  "schema": 2,
  "capture": true,
  "source": {
-  "commit": "ae09f53a3b26aabade2d216c681709d3c165c0b4",
+  "commit": "fcfbadc2813f0c8b39f867abb0473bc66b8a9cff",
   "branch": "codex/37-fence-parity-fixes",
-  "dirty": true,
-  "changed_files": [
-   "crates/cli/templates/使用说明.md",
-   "docs/evidence/fence-parity/README.md",
-   "docs/evidence/fence-parity/baseline.md",
-   "docs/evidence/fence-parity/capture.py",
-   "docs/evidence/fence-parity/shadow/README.md",
-   "docs/evidence/fence-parity/shadow/chromium.png",
-   "docs/evidence/fence-parity/shadow/godot.png",
-   "docs/evidence/fence-parity/shadow/main.html",
-   "docs/evidence/fence-parity/shadow/probe.py",
-   "docs/evidence/fence-parity/shadow/result.json",
-   "docs/evidence/fence-parity/values/README.md",
-   "docs/evidence/fence-parity/values/chromium-later.png",
-   "docs/evidence/fence-parity/values/chromium.png",
-   "docs/evidence/fence-parity/values/godot-later.png",
-   "docs/evidence/fence-parity/values/godot.png",
-   "docs/evidence/fence-parity/values/main.html",
-   "docs/evidence/fence-parity/values/probe.py",
-   "docs/evidence/fence-parity/values/result.json",
-   "docs/evidence/fence-parity/variable-images/README.md",
-   "docs/evidence/fence-parity/variable-images/chromium.png",
-   "docs/evidence/fence-parity/variable-images/godot.png",
-   "docs/evidence/fence-parity/variable-images/left/icon.png",
-   "docs/evidence/fence-parity/variable-images/left/skin.css",
-   "docs/evidence/fence-parity/variable-images/main.html",
-   "docs/evidence/fence-parity/variable-images/right/icon.png",
-   "docs/evidence/fence-parity/variable-images/right/skin.css"
-  ],
-  "state_sha256": "34ff2a1dd838b8869c58244abe4f9c6c9d4eab50d0bf1bdd8355fd39c4656c00"
+  "dirty": false,
+  "changed_files": [],
+  "state_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  },
  "cli": {
   "version": "0.2.1",
-  "sha256": "f468981eb4486b88ed98018b2e7d7eb4db0dd6da738500144d6e6e219411ba41"
+  "sha256": "48d31a56981c7369107a4cfd1b804c81c918ea164e90958580bdc5240712014c"
  },
  "entries": [
   "check",
@@ -161,14 +134,14 @@
  },
  "installed_docs": {
   "fence.md": {
-   "source": "357ac2438d60c2713d70c5af17c89982dd04a5232932da1feda82c722ac9ac1a",
-   ".yio": "357ac2438d60c2713d70c5af17c89982dd04a5232932da1feda82c722ac9ac1a",
-   "addons/yio": "357ac2438d60c2713d70c5af17c89982dd04a5232932da1feda82c722ac9ac1a"
+   "source": "d1676d72e631c3e01c3dd0ecac7a2c7be26c081f3993a39b4de03d2818829529",
+   ".yio": "d1676d72e631c3e01c3dd0ecac7a2c7be26c081f3993a39b4de03d2818829529",
+   "addons/yio": "d1676d72e631c3e01c3dd0ecac7a2c7be26c081f3993a39b4de03d2818829529"
   },
   "使用说明.md": {
-   "source": "3aad9ad53a5ca699b992d7c895190c2873e983ad8aea9495c553d369c99245f1",
-   ".yio": "3aad9ad53a5ca699b992d7c895190c2873e983ad8aea9495c553d369c99245f1",
-   "addons/yio": "3aad9ad53a5ca699b992d7c895190c2873e983ad8aea9495c553d369c99245f1"
+   "source": "253c97c98d57e42f26f261dcf884dd9e8da682d7a9f136adc759c83222bf3e3f",
+   ".yio": "253c97c98d57e42f26f261dcf884dd9e8da682d7a9f136adc759c83222bf3e3f",
+   "addons/yio": "253c97c98d57e42f26f261dcf884dd9e8da682d7a9f136adc759c83222bf3e3f"
   }
  },
  "requested": [
@@ -27571,7 +27544,7 @@
  "godot": {
   "status": "measured",
   "version": "4.7.2.stable.official.ed1daf0bf",
-  "executable": "Godot_v4.7.2-stable_win64.exe",
+  "executable": "Godot_v4.7.2-stable_win64_console.exe",
   "pinned": "4.7.2",
   "build": "standard",
   "sha256": {
@@ -27589,6 +27562,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27623,6 +27601,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27664,6 +27647,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27698,6 +27686,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27739,6 +27732,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27765,6 +27763,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27805,6 +27808,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27831,6 +27839,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27860,6 +27873,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27890,11 +27908,16 @@
      "preview main": 1
     },
     "illegal_kept_output": true,
-    "previous_sha256": "20c1f0bc8c673ba507d5db2392f1a5f7c474a35b309a86b38afde79c13700f8e",
+    "previous_sha256": "f7cb197dc25100dfd9ba430009f667ac74879e87105b81d0b9ea800444b5f3cb",
     "still_loads": {
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27924,6 +27947,11 @@
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27954,11 +27982,16 @@
      "preview main": 1
     },
     "illegal_kept_output": true,
-    "previous_sha256": "8751cd954a639e608166f38823a635374c155c7967d9b2afa4023842d8a1eb0b",
+    "previous_sha256": "a6f7509e2a100d2d2b7f7c27c7731ce90dc00a0bc40354c9192f35e03739fc7c",
     "still_loads": {
      "exit": 0,
      "loaded": true,
      "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": null,
      "elements": {
       "page": [
        0.0,
@@ -27992,6 +28025,11 @@
     "exit": 0,
     "loaded": true,
     "reason": "",
+    "design": {
+     "h": 400.0,
+     "w": 760.0
+    },
+    "match_mode": null,
     "elements": {
      "page": [
       0.0,
@@ -28022,6 +28060,11 @@
     "exit": 0,
     "loaded": true,
     "reason": "",
+    "design": {
+     "h": 400.0,
+     "w": 760.0
+    },
+    "match_mode": null,
     "elements": {
      "page": [
       0.0,
@@ -28047,6 +28090,155 @@
     }
    }
   ],
+  "publish_checks": {
+   "design_parity": {
+    "whole": {
+     "exit": 0,
+     "loaded": true,
+     "reason": "",
+     "design": {
+      "h": 200.0,
+      "w": 320.0
+     },
+     "match_mode": "fit-width",
+     "elements": {
+      "page": [
+       0.0,
+       0.0,
+       760.0,
+       400.0
+      ],
+      "swatch": [
+       40.0,
+       90.0,
+       160.0,
+       44.0
+      ],
+      "title": [
+       40.0,
+       40.0,
+       680.0,
+       32.0
+      ]
+     },
+     "errors": []
+    },
+    "single": {
+     "exit": 0,
+     "loaded": true,
+     "reason": "",
+     "design": {
+      "h": 200.0,
+      "w": 320.0
+     },
+     "match_mode": "fit-width",
+     "elements": {
+      "page": [
+       0.0,
+       0.0,
+       760.0,
+       400.0
+      ],
+      "swatch": [
+       40.0,
+       90.0,
+       160.0,
+       44.0
+      ],
+      "title": [
+       40.0,
+       40.0,
+       680.0,
+       32.0
+      ]
+     },
+     "errors": []
+    }
+   },
+   "failed_publish_rollback": {
+    "exit": 2,
+    "before": {
+     "exit": 0,
+     "loaded": true,
+     "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": "letterbox",
+     "elements": {
+      "page": [
+       0.0,
+       0.0,
+       760.0,
+       400.0
+      ],
+      "swatch": [
+       40.0,
+       90.0,
+       91.0,
+       44.0
+      ],
+      "title": [
+       40.0,
+       40.0,
+       680.0,
+       32.0
+      ]
+     },
+     "errors": []
+    },
+    "after": {
+     "exit": 0,
+     "loaded": true,
+     "reason": "",
+     "design": {
+      "h": 400.0,
+      "w": 760.0
+     },
+     "match_mode": "letterbox",
+     "elements": {
+      "page": [
+       0.0,
+       0.0,
+       760.0,
+       400.0
+      ],
+      "swatch": [
+       40.0,
+       90.0,
+       91.0,
+       44.0
+      ],
+      "title": [
+       40.0,
+       40.0,
+       680.0,
+       32.0
+      ]
+     },
+     "errors": []
+    }
+   },
+   "descriptor": {
+    "without_binary": true,
+    "invalid_reason": "invalid generation in res://yio/main.json"
+   },
+   "collection": {
+    "retired_removed": true,
+    "other_page": true,
+    "current_page": true,
+    "active": true
+   },
+   "single_page_pck": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 91.0,
+    "errors": []
+   },
+   "removed_fallbacks": true
+  },
   "problems": []
  }
 }

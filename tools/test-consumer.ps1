@@ -111,6 +111,27 @@ YioConsumerProbe="*res://probe.gd"
     Assert-Equal $first.title '营地已就绪'
     Assert-Equal $first.swatch '6bc7a4'
     if ($capture) { Assert-Equal $first.pixel '6bc7a4' }
+    $null = Invoke-Checked $cli @('build', $game, 'main')
+    $leaseFlags = @('--headless','--path',$game,'--log-file',(Join-Path $scratch 'lease.log'),'--quit-after','240',
+                   'res://addons/yio/stage.tscn','--','main','--lease-check',$cli)
+    $lease = Read-Result (Invoke-Checked $engine $leaseFlags)
+    Assert-Equal $lease.rebuild 0
+    Assert-Equal $lease.retained_while_open $true
+    Assert-Equal $lease.after_close 0
+    Assert-Equal $lease.retired_after_close $true
+    if ($IsWindows) {
+        [IO.File]::WriteAllText($source, $revised.Replace('width: 160px', 'width: 91px'))
+        $null = Invoke-Checked $cli @('build', $game, 'main')
+        Assert-Equal (Invoke-Game 'main').width 91
+        [IO.File]::WriteAllText($source, $revised)
+        # The file stays readable, so entry publication reaches the final atomic rename.
+        $held = [IO.File]::Open((Join-Path $library 'active.json'), 'Open', 'Read', 'Read')
+        try {
+            $null = Invoke-Checked $cli @('build', $game) 'active.json'
+            Assert-Equal $LASTEXITCODE 2
+            Assert-Equal (Invoke-Game 'main').width 91
+        } finally { $held.Dispose() }
+    }
     $good = [IO.File]::ReadAllText($package)
     [IO.File]::WriteAllText($source, $revised.Replace('width: 160px', 'width: banana'))
     $null = Invoke-Checked $cli @('build', $game) 'main.html'
