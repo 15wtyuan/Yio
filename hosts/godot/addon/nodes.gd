@@ -56,9 +56,7 @@ class Element:
 
 	func focus() -> void:
 		if is_live():
-			var api := _api()
-			api.runtime.request_node_focus(_handle)
-			api.stage.grab_focus()
+			_api().stage._focus_node(self)
 
 	func blur() -> void:
 		if is_live():

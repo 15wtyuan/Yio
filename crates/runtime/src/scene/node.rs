@@ -681,6 +681,8 @@ pub struct Scene {
     pub link_hrefs: std::collections::HashMap<NodeId, String>,
     /// 仅登记挂载根。其子树的绘制顶点相对该根，槽位 0 保留给屏幕空间。
     pub mounts: std::collections::HashMap<NodeId, u32>,
+    /// Absolute design-space origins supplied by the host. Children inherit the resulting matrix.
+    pub(crate) projected_origins: std::collections::HashMap<NodeId, [f32; 2]>,
     pub pending_transitions: Vec<crate::tween::TransitionRequest>,
     pub pending_anim_warnings: Vec<crate::event::UiEvent>,
     /// 场景内按名称查找关键帧，实例化组件时合并其定义。
@@ -773,6 +775,7 @@ impl Scene {
         self.image_srcs.remove(&id);
         self.link_hrefs.remove(&id);
         self.mounts.remove(&id);
+        self.projected_origins.remove(&id);
         self.node_vars.remove(&id);
     }
 

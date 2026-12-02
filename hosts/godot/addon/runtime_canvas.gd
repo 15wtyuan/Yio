@@ -11,11 +11,14 @@ var _groups := Groups.new()
 var _mesh_uploads := 0
 var _root := RID()
 var _layout := Transform2D.IDENTITY
+var mounts: Dictionary[int, SubViewport] = {}
 
 func apply(stage: Control, assets: RefCounted, frame: Dictionary, layout := Transform2D.IDENTITY) -> void:
 	if not _root.is_valid():
 		_root = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(_root, stage.get_canvas_item())
+		# Paint the page before the stage's normal child nodes, including a child at index zero.
+		RenderingServer.canvas_item_set_draw_index(_root, -1)
 	if _layout != layout:
 		_layout = layout
 		RenderingServer.canvas_item_set_transform(_root, layout)
@@ -33,25 +36,30 @@ func apply(stage: Control, assets: RefCounted, frame: Dictionary, layout := Tran
 		_release_shared(item)
 		RenderingServer.free_rid(item.rid)
 		_items.erase(id)
-	_groups.update(stage, frame.groups, _root, layout)
+	_groups.update(stage, frame.groups, _root, layout, mounts)
 	for row: Dictionary in frame.rows:
 		if not _items.has(row.id):
 			_items[row.id] = {"rid": RenderingServer.canvas_item_create(), "texture": null,
 				"path": "", "shared": -1, "material": null, "clip": 0, "params": {}, "parent": RID()}
 		var item: Dictionary = _items[row.id]
-		var parent: RID = _root if row.group == 0 else _groups.surfaces[row.group].canvas
+		var mount: SubViewport = mounts.get(row.mount)
+		var parent := mount.world_2d.canvas if mount else _root
+		if row.group != 0:
+			parent = _groups.surfaces[row.group].canvas
 		if item.parent != parent:
 			RenderingServer.canvas_item_set_parent(item.rid, parent)
 			item.parent = parent
 		RenderingServer.canvas_item_set_transform(item.rid, row.transform)
 		RenderingServer.canvas_item_set_draw_index(item.rid, row.order)
 		RenderingServer.canvas_item_set_modulate(item.rid, Color(1, 1, 1, row.alpha))
-		var source: SubViewport = assets.shader_views.get(row.get("texture", item.path))
+		var source: SubViewport = assets.texture_views.get(row.get("texture", item.path))
 		if source != null:
 			# Transparent viewports store premultiplied RGB; atlas PNGs store straight RGB.
 			row.params.source_premultiplied = true
-			# A nested filter must sample this frame's author shader before compositing its quad.
-			var target_view: RID = stage.get_viewport().get_viewport_rid() if row.group == 0 else _groups.surfaces[row.group].viewport
+			# Draw the external texture before the viewport that composites this slot.
+			var target_view := mount.get_viewport_rid() if mount else stage.get_viewport().get_viewport_rid()
+			if row.group != 0:
+				target_view = _groups.surfaces[row.group].viewport
 			RenderingServer.viewport_set_parent_viewport(source.get_viewport_rid(), target_view)
 		_material(item, row, frame.clips)
 		if row.has("points"):
