@@ -8,9 +8,16 @@
 
 ```powershell
 emulator -avd yio48 -port 5596 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -feature WindowsHypervisorPlatform,GLESDynamicVersion -gpu host
+```
+
+系统启动完成后，在另一个终端准备游戏的横屏分辨率。全新 AVD 还需确认首次进入全屏的教程，避免教程拦截第一次触摸。
+
+```powershell
+adb -s emulator-5596 shell wm size 540x960
 adb -s emulator-5596 shell wm density 240
 adb -s emulator-5596 shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
 adb -s emulator-5596 shell settings put secure show_ime_with_hard_keyboard 1
+adb -s emulator-5596 shell settings put secure immersive_mode_confirmations confirmed
 adb -s emulator-5596 shell wm dismiss-keyguard
 ```
 
@@ -18,7 +25,7 @@ adb -s emulator-5596 shell wm dismiss-keyguard
 
 ## 导出与重放
 
-准备与提交匹配的标准开发包、`JAVA_HOME`、`ANDROID_HOME`、Pillow，以及在 Windows 运行隔离桌面所需的 pywin32。`$kit` 指向解压后的发行包目录，`$serial` 是 `adb devices -l` 中的设备。下面以模拟器的 x86_64 ABI 为例，真机可选 `arm64-v8a`。
+准备与提交匹配的标准开发包、`JAVA_HOME`、`ANDROID_HOME`、Pillow，以及在 Windows 运行隔离桌面所需的 pywin32。`$kit` 指向解压后的发行包目录，`$serial` 是 `adb devices -l` 中的设备。下面以模拟器的 x86_64 ABI 为例，真机可选 `arm64-v8a`。重跑 `keys` 前切回系统拉丁键盘，使用 `adb -s $serial shell settings get secure default_input_method` 核对输入法。
 
 ```powershell
 $engine = ./tools/install-godot.ps1
@@ -28,7 +35,7 @@ python tests/consumer/android_input.py export $kit $engine $templates target/and
 python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/keys --serial $serial --mode keys
 ```
 
-切换系统输入法到 Fcitx，启用 Pinyin。其 `conf/pinyin.conf` 中 `PreeditMode="Do not show"` 使用输入法候选栏，`PreeditMode="Composing pinyin"` 可在应用编辑区看到 `ni`。切换配置后重启输入法。两次启动分别执行对应命令，CI 的 Android 步骤可在干净的 userdebug AVD 完成安装、配置与重放。[CI 配置](../../../.github/workflows/plugin.yml)
+切换系统输入法到 Fcitx，启用 Pinyin。其 `conf/pinyin.conf` 中 `PreeditMode=Do not show` 使用输入法候选栏，`PreeditMode=Composing pinyin` 可在应用编辑区看到 `ni`。切换配置后重启输入法。两次启动分别执行对应命令，CI 的 Android 步骤可在干净的 userdebug AVD 完成安装、配置与重放。[CI 配置](../../../.github/workflows/plugin.yml)
 
 ```powershell
 python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/candidate-bar --serial $serial --mode pinyin --preedit candidate-bar
@@ -57,4 +64,6 @@ python tests/consumer/android_input.py replay target/android-ime/I02.apk target/
 | 滚动后多行 | 手指向上滑动，候选栏回放中根节点滚动了 119 px。点击第二行，再选中 `😀旧`，Yio 选区为 `[10,17]`，Android 为 `[4,7]`。中文选词后第二行是 `尾你`，UTF-8 光标为 13。退格回到 10，软键盘换行后到 11。全过程多行 `submitted` 为 0。[多行候选](candidate-bar/sample-ni-before-confirm.png) · [多行确认](candidate-bar/sample-inserted.png) |
 | 切后台与恢复 | 多行框再次输入 `ni`，候选仍在时按 Android Home。恢复原进程后记录到 `paused`、`resumed` 各一次。正文仍是 `首行\n尾\n`，焦点仍在多行框，选区 `[11,11]`，候选已清，键盘高度 0，没有额外值通知或提交。点击第二行后光标移到 `[10,10]`，键盘高度 384 px，光标底端 y=152，键盘上沿 y=156。[切后台前](candidate-bar/multi-ni-before-home.png) · [恢复后](candidate-bar/multi-resumed.png) · [22 个读数点](candidate-bar/result.json) |
 
-这些原始记录来自模拟器。真机厂商输入法、手势导航和厂商应用切换器的行为需要在相应设备上运行 `manual` 回放观察。
+以上原始记录来自 Android 11 模拟器。同一构建源码还通过了 Android 15 / API 35 Google APIs x86_64 模拟器的三组回放，运行工件 `android-ime-<源码提交>` 包含该次导出的 APK、构建摘要、读数和截图。[Android 15 CI 实测](https://github.com/15wtyuan/Yio/actions/runs/46870604785)
+
+真机厂商输入法、手势导航和厂商应用切换器的行为需要在相应设备上运行 `manual` 回放观察。
