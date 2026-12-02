@@ -117,6 +117,19 @@ class WhatCountsAsADeviation(unittest.TestCase):
         fence = {"build main": "fence", "build": "fence", "preview main": "fence"}
         self.assertEqual(findings(LEGAL, paths=fence), [])
         self.assertEqual(findings(LEGAL, paths={**fence, "preview main": "legacy"}), ["path-change"])
+        self.assertEqual(findings(LEGAL, paths=dict.fromkeys(fence, "legacy")), ["path-change"])
+
+    def test_a_component_warning_must_appear_even_if_all_five_entries_drop_it(self):
+        case = dict(LEGAL, warning="w:PreviewDataFillWithoutSim:components/bad-panel.html:1:98")
+        self.assertEqual(findings(case), every("missing-warning"))
+
+    def test_every_corner_and_the_fill_must_be_sampled(self):
+        pixels = dict.fromkeys(("top_left", "top_right", "bottom_left", "bottom_right"), "182822")
+        pixels.update(edge="e5ad60", center="e5ad60")
+        self.assertEqual(entry_points.pixel_problems("rounded", pixels, True), [])
+        for key in pixels:
+            changed = {**pixels, key: "ffffff"}
+            self.assertEqual(len(entry_points.pixel_problems("rounded", changed, True)), 1)
 
     def test_the_verdict_sorts_by_promise_then_exit_code(self):
         warning = {"exit": 0, "diagnostics": ["w:FenceDisplayInline:main.html:2:12"]}
@@ -148,6 +161,23 @@ class TheExitCodeOfTheCheck(unittest.TestCase):
     def test_nothing_asked_for_disagreed(self):
         self.assertEqual(entry_points.process_exit(a_report()), 0)
         self.assertEqual(entry_points.process_exit(a_report(requested=["godot"], godot={"status": "measured", "problems": []})), 0)
+
+    def test_install_checks_every_document_and_both_destinations(self):
+        docs = {name: dict.fromkeys(("source", ".yio", "addons/yio"), name + "-digest")
+                for name in ("fence.md", "使用说明.md")}
+        self.assertEqual(entry_points.process_exit(a_report(schema=2, installed_docs=docs)), 0)
+        for name in docs:
+            for directory in (".yio", "addons/yio"):
+                with self.subTest(name=name, directory=directory):
+                    stale = {**docs, name: {**docs[name], directory: "stale"}}
+                    report = a_report(schema=2, installed_docs=stale)
+                    self.assertEqual(entry_points.process_exit(report), 1)
+                    self.assertIn(f"{directory}/{name}", entry_points.installed_doc_problems(report)[0])
+
+    def test_new_reports_require_the_installed_docs_and_old_reports_still_replay(self):
+        self.assertEqual(entry_points.process_exit(a_report(schema=1)), 0)
+        self.assertEqual(entry_points.process_exit(a_report(schema=2)), 1)
+        self.assertEqual(entry_points.process_exit(a_report(schema=2, installed_docs={})), 1)
 
     def test_only_misplaced_diagnostics_exit_1(self):
         self.assertEqual(entry_points.process_exit(a_report([every("misplaced")])), 1)
@@ -310,6 +340,39 @@ class TheRecordedRun(unittest.TestCase):
 
     def test_no_environment_failure_was_recorded(self):
         self.assertFalse([record["id"] for record in self.report["cases"] if any("environment" in item for item in record.get("findings", []))])
+
+
+class FenceParityEvidence(unittest.TestCase):
+    def test_fixes_replay_against_the_same_cases_as_the_baseline(self):
+        evidence = REPO / "docs/evidence/fence-parity"
+        baseline = json.loads((evidence / "baseline.json").read_text(encoding="utf-8"))
+        report = json.loads((evidence / "report.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(entry_points.process_exit(baseline), 1)
+        self.assertEqual(sum(bool(case.get("findings")) for case in baseline["cases"]), 10)
+        self.assertEqual({case["id"] for case in baseline["cases"] if case["kind"] == "ruling"},
+                         {case["id"] for case in report["cases"] if case.get("reviewed")})
+        self.assertEqual([case["id"] for case in baseline["cases"]], [case["id"] for case in report["cases"]])
+        self.assertEqual(len(report["cases"]), 1075)
+        for case in report["cases"]:
+            self.assertEqual(tuple(case["runs"]), tuple(entry_points.NAMES), case["id"])
+        self.assertEqual(report["requested"], ["browser", "godot"])
+        self.assertTrue(report["capture"])
+        self.assertEqual(entry_points.process_exit(report), 0)
+        self.assertEqual((evidence / "summary.md").read_bytes(), entry_points.summary(report).encode("utf-8"))
+        checks = report["godot"]["publish_checks"]
+        failed = checks["failed_publish_rollback"]
+        self.assertEqual(failed["exit"], 2)
+        for when in ("before", "after"):
+            self.assertTrue(failed[when]["loaded"])
+            self.assertEqual(failed[when]["elements"]["swatch"][2], 91)
+        for reading in checks["design_parity"].values():
+            self.assertEqual(reading["design"], {"w": 320, "h": 200})
+            self.assertEqual(reading["match_mode"], "fit-width")
+        self.assertEqual(checks["descriptor"], {"without_binary": True, "invalid_reason": "invalid generation in res://yio/main.json"})
+        self.assertTrue(all(checks["collection"].values()) and checks["removed_fallbacks"])
+        self.assertTrue(checks["single_page_pck"]["pck_loaded"] and checks["single_page_pck"]["loaded"])
+        self.assertEqual(checks["single_page_pck"]["swatch_width"], 91)
 
 
 if __name__ == "__main__":

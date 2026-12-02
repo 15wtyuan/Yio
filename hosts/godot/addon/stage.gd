@@ -34,10 +34,11 @@ func load_page(path: String) -> bool:
 		return _fail(path, error_string(FileAccess.get_open_error()))
 	var content := file.get_as_text()
 	var descriptor = JSON.parse_string(content)
-	if descriptor is Dictionary and descriptor.get("format") == 3 and descriptor.has("previous") and not FileAccess.file_exists(Assets.ACTIVE):
-		descriptor = descriptor.previous
+	if descriptor is Dictionary and descriptor.has("previous"):
+		var active = assets._read_json(Assets.ACTIVE)
+		descriptor = Assets.published_entry(descriptor, active.get("root") if active is Dictionary else null)
 		content = JSON.stringify(descriptor)
-	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 3 or descriptor.has("binary"))
+	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 2 or descriptor.get("format") == 3 or descriptor.has("resource_generation") or descriptor.has("binary"))
 	var type := &"YioRuntime" if binary else &"YioDocument"
 	if not ClassDB.class_exists(type):
 		# A fresh game can launch directly, before the editor has scanned extensions.
@@ -97,23 +98,33 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 	# Keep the displayed page and its textures together if the new generation fails to open.
 	var library := Assets.new()
 	var bundled: bool = descriptor.get("format") == 3
-	if bundled or FileAccess.file_exists(Assets.ACTIVE):
-		var error := library.open()
-		if not error.is_empty():
-			return _fail(path, error)
+	var resource_error := ""
+	if not bundled and descriptor.has("resource_generation"):
+		var generation = descriptor.resource_generation
+		if not generation is String or generation != generation.get_file():
+			return _fail(path, "invalid generation in " + path)
+		resource_error = library.open_generation("generations/" + generation, path)
+	elif bundled or FileAccess.file_exists(Assets.ACTIVE):
+		resource_error = library.open()
+	if not resource_error.is_empty():
+		return _fail(path, resource_error)
 	var package = descriptor.get("package", "main")
 	var template = descriptor.get("template")
 	if not package is String or not template is String or template.is_empty():
 		return _fail(path, "invalid package or template in page descriptor")
 	var location: String
 	var viewport_root := descriptor.has("elements")
+	var page_defaults: bool = descriptor.get("layout") == "viewport"
 	if bundled:
 		if not template in library.manifest.get("pages", {}).get(package, []):
 			return _fail(path, "template missing from active generation")
 		location = library.root.path_join("ui").path_join(package + ".pkg.bin")
-		viewport_root = library.fits_viewport(package, template)
+		page_defaults = library.manifest.get("page_layout") == "viewport"
+		viewport_root = not page_defaults and library.fits_viewport(package, template)
+	elif descriptor.has("resource_generation"):
+		location = library.root.path_join("page.pkg.bin")
 	else:
-		if not descriptor.binary is String or descriptor.binary != descriptor.binary.get_file():
+		if not descriptor.get("binary") is String or descriptor.binary.is_empty() or descriptor.binary != descriptor.binary.get_file():
 			return _fail(path, "expected a sibling .pkg.bin in page descriptor")
 		location = path.get_base_dir().path_join(descriptor.binary)
 	var file := FileAccess.open(location, FileAccess.READ)
@@ -121,7 +132,7 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 		return _fail(location, error_string(FileAccess.get_open_error()))
 	var reason := library.configure_runtime(runtime, get_theme_default_font())
 	if reason.is_empty():
-		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root)
+		reason = runtime.open_package(package, template, file.get_buffer(file.get_length()), viewport_root, page_defaults)
 	if not reason.is_empty():
 		return _fail(location, reason)
 	library.prepare_subtree(runtime, runtime.page_handle())

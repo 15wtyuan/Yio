@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Shadow color</title>
+<style>
+  #page { display:flex; padding:16px; gap:16px; background-color:#eeeeee; }
+  .sample { display:flex; align-items:center; justify-content:center; width:64px; height:64px;
+            font-size:32px; line-height:1; color:#80b6a0; background-color:#ffffff; }
+  #implicit { box-shadow:2px 3px; }
+  #implicit span { text-shadow:0 0 2px; }
+  #green { box-shadow:2px 3px #80b6a0; }
+  #green span { text-shadow:0 0 2px #80b6a0; }
+  #black { box-shadow:2px 3px rgba(0,0,0,0.3); }
+  #black span { text-shadow:0 0 2px #000; }
+</style></head><body>
+<div id="page">
+  <div class="sample" id="implicit"><span>H</span></div>
+  <div class="sample" id="green"><span>H</span></div>
+  <div class="sample" id="black"><span>H</span></div>
+  <div class="sample" id="plain"><span>H</span></div>
+</div>
+</body></html>

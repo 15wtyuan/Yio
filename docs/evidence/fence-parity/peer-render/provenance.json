@@ -1,0 +1,11 @@
+{
+  "run": 46606187609,
+  "artifact": 15467030609,
+  "artifactDigest": "sha256:928a0d4eea41e297c4bce780eae442d219f84f1832e3302af48ddc27bfff4090",
+  "kit": "target\\pr58-check\\kit\\yio-0.2.1-windows-x64",
+  "archiveSha256": "234857ef9202d572ef79a1a3477f5db216beefdecd9f00f889f7dc312ffcd4a5",
+  "verifiedFiles": 10,
+  "revision": "4b091f21ec06a1a5ac47a50c3e0e68b6fa10c3af",
+  "cliSha256": "504b0dc8b36a5257a55389a111fed9a96a768363a9d9e694df3b047939a9831f",
+  "godotSha256": "be872373a7c2c57404dd4795c9e9752dbaf157fde71b43162d98a70414f39930"
+}

@@ -14,6 +14,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 from godot_capture import run_godot
+from page_export import check_retirement
 
 PROBE = """extends Node
 
@@ -91,7 +92,8 @@ def prepare(game, args):
             assert host in error and cli in error and "yio upgrade" in error, error
         assert not (game / "yio_resources/active.json").exists()
 
-    version = call("version")["cli"]
+    cli_version = call("version")
+    version, page_format = cli_version["cli"], cli_version["page_format"]
     manifest = json.loads((kit / "release.json").read_bytes())
     assert version == manifest["version"] and manifest["android"]
     if previous:
@@ -99,6 +101,8 @@ def prepare(game, args):
             expect_upgrade(previous["version"], version)
         elif previous.get("revision") and previous["revision"] != manifest["revision"]:
             expect_upgrade(previous["revision"], manifest["revision"])
+        elif previous.get("page_format") != page_format:
+            expect_upgrade(f"host {previous.get('page_format', 'unreported')}", f"CLI {page_format}")
         else:
             call("check")
         call("upgrade")
@@ -106,7 +110,7 @@ def prepare(game, args):
     call("init")
     assert (game / ".yio/使用说明.md").is_file()
     meta = json.loads(meta_path.read_bytes())
-    assert meta["revision"] == manifest["revision"]
+    assert meta["revision"] == manifest["revision"] and meta["page_format"] == page_format
     loose_cli = game.parent / EXE
     shutil.copy2(cli, loose_cli)
     run([loose_cli, "check"], game)
@@ -120,6 +124,11 @@ def prepare(game, args):
     expect_upgrade(prior_revision, manifest["revision"])
     meta_path.write_text(json.dumps({key: value for key, value in meta.items() if key != "revision"}))
     call("check")
+    dev_metadata = {key: value for key, value in meta.items() if key not in ("revision", "page_format")}
+    meta_path.write_text(json.dumps({**dev_metadata, "page_format": 1}))
+    expect_upgrade("host 1", f"CLI {page_format}")
+    meta_path.write_text(json.dumps(dev_metadata))
+    expect_upgrade("host unreported", f"CLI {page_format}")
     call("upgrade")
     assert json.loads(meta_path.read_bytes()) == meta
     (addon / "bin" / LIB).unlink()
@@ -229,6 +238,8 @@ def accept(args, game):
         log = run_godot([output, "--headless", "--log-file", launch_log, "--quit-after", "240"], game.parent)
         assert marker in log.splitlines(), log
         report["pckSha256"] = digest(output.with_suffix(".pck"))
+        kit, = (game / ".yio/kits").iterdir()
+        check_retirement(kit / EXE, args.godot, args.out)
     report.update(platform=platform.platform(), product=output.name, productSha256=digest(output), launch=marker)
     (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

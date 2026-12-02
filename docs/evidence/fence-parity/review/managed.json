@@ -1,0 +1,202 @@
+{
+  "cli_sha256": "48d31a56981c7369107a4cfd1b804c81c918ea164e90958580bdc5240712014c",
+  "ffi_sha256": "73eb8e997c710461d1a344caae22875f00b1d215da9fef6200a50a3b7dc44a5c",
+  "first-browser": {
+    "viewport": [
+      320,
+      180
+    ],
+    "elements": {
+      "page": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 180,
+        "tag": "div"
+      },
+      "title": {
+        "x": 40,
+        "y": 40,
+        "w": 240,
+        "h": 32,
+        "tag": "span",
+        "lines": 1
+      },
+      "swatch": {
+        "x": 40,
+        "y": 90,
+        "w": 160,
+        "h": 44,
+        "tag": "div"
+      }
+    }
+  },
+  "reference": {
+    "viewport": [
+      320,
+      180
+    ],
+    "elements": {
+      "screen": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 180,
+        "tag": "div"
+      },
+      "copy": {
+        "x": 16,
+        "y": 56,
+        "w": 100,
+        "h": 60,
+        "tag": "div",
+        "lines": 2
+      },
+      "marker": {
+        "x": 16,
+        "y": 130,
+        "w": 32,
+        "h": 12,
+        "tag": "div"
+      }
+    }
+  },
+  "first-headless": {
+    "geometry": {
+      "page": {
+        "h": 180,
+        "w": 320,
+        "x": 0,
+        "y": 0
+      },
+      "swatch": {
+        "h": 44,
+        "w": 160,
+        "x": 40,
+        "y": 90
+      },
+      "title": {
+        "h": 32,
+        "w": 240,
+        "x": 40,
+        "y": 40
+      }
+    },
+    "issues": [],
+    "mode": "headless",
+    "events": [],
+    "readouts": {},
+    "ok": true
+  },
+  "first-render": {
+    "geometry": {
+      "page": {
+        "h": 180,
+        "w": 320,
+        "x": 0,
+        "y": 0
+      },
+      "swatch": {
+        "h": 44,
+        "w": 160,
+        "x": 40,
+        "y": 90
+      },
+      "title": {
+        "h": 32,
+        "w": 240,
+        "x": 40,
+        "y": 40
+      }
+    },
+    "issues": [],
+    "mode": "rendered",
+    "events": [],
+    "readouts": {},
+    "ok": true
+  },
+  "headless": {
+    "geometry": {
+      "buy": {
+        "h": 30,
+        "w": 80,
+        "x": 16,
+        "y": 12
+      },
+      "copy": {
+        "h": 60,
+        "w": 100,
+        "x": 16,
+        "y": 56
+      },
+      "marker": {
+        "h": 12,
+        "w": 32,
+        "x": 16,
+        "y": 130
+      },
+      "screen": {
+        "h": 180,
+        "w": 320,
+        "x": 0,
+        "y": 0
+      }
+    },
+    "issues": [],
+    "mode": "headless",
+    "events": [
+      {
+        "id": "buy",
+        "type": "click",
+        "x": 56,
+        "y": 27
+      }
+    ],
+    "readouts": {
+      "coins": "1"
+    },
+    "ok": true
+  },
+  "rendered": {
+    "geometry": {
+      "buy": {
+        "h": 30,
+        "w": 80,
+        "x": 16,
+        "y": 12
+      },
+      "copy": {
+        "h": 60,
+        "w": 100,
+        "x": 16,
+        "y": 56
+      },
+      "marker": {
+        "h": 12,
+        "w": 32,
+        "x": 16,
+        "y": 130
+      },
+      "screen": {
+        "h": 180,
+        "w": 320,
+        "x": 0,
+        "y": 0
+      }
+    },
+    "issues": [],
+    "mode": "rendered",
+    "events": [
+      {
+        "id": "buy",
+        "type": "click",
+        "x": 56,
+        "y": 27
+      }
+    ],
+    "readouts": {
+      "coins": "1"
+    },
+    "ok": true
+  }
+}

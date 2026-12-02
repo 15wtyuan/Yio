@@ -7,7 +7,18 @@ use yio_core::style::resolved::{DisplayMode, ResolvedStyle, TextAlign, TextDecor
 use yio_core::style::syntax::DeclarationList;
 
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
-    Some(match prop {
+    let lower = prop.to_ascii_lowercase();
+    Some(match lower.as_str() {
+        "border-top-width" | "border-top-style" | "border-top-color" =>
+            "use the border-top shorthand, e.g. border-top:2px solid #fff.",
+        "border-right-width" | "border-right-style" | "border-right-color" =>
+            "use the border-right shorthand, e.g. border-right:2px solid #fff.",
+        "border-bottom-width" | "border-bottom-style" | "border-bottom-color" =>
+            "use the border-bottom shorthand, e.g. border-bottom:2px solid #fff.",
+        "border-left-width" | "border-left-style" | "border-left-color" =>
+            "use the border-left shorthand, e.g. border-left:2px solid #fff.",
+        _ if lower != prop && (find_css_prop(&lower).is_some() || find_shorthand(&lower).is_some()) =>
+            "use the lowercase property name listed in fence.md.",
         "visibility" => "Yio has no visibility:hidden. To hide an element use `display:none` (removes layout space) or `opacity:0` (keeps space).",
         "cursor" | "outline" | "user-select" => {
             "not supported by fence — remove this declaration."
@@ -111,6 +122,20 @@ pub fn resolve_inline_styles_with_diags(
             for decl in DeclarationList::new(&style_attr.value).iter() {
                 let Some(value) = decl.value else { continue };
                 let prop = decl.name;
+                let location = || {
+                    line_map.source_location(
+                        line_map.inline_offset(style_attr, decl.offset),
+                        file.to_owned(),
+                    )
+                };
+                if let Some(message) = crate::value_check::priority_error(value) {
+                    diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::FenceBadCssValue,
+                        message,
+                        location(),
+                    ));
+                    continue;
+                }
 
                 // 自定义属性由运行时按继承关系求值，打包时保留原声明。
                 if crate::var_check::is_custom_prop(prop) {
@@ -118,7 +143,7 @@ pub fn resolve_inline_styles_with_diags(
                         diagnostics.push(Diagnostic::error(
                             DiagnosticCode::FenceBadCssValue,
                             msg,
-                            line_map.source_location(node.span.start, file.to_string()),
+                            location(),
                         ));
                     } else {
                         styles[idx]
@@ -140,7 +165,7 @@ pub fn resolve_inline_styles_with_diags(
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::FenceUnknownCssProp,
                         format!("CSS property \"{}\": {}", prop, hint),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                     continue;
                 }
@@ -150,7 +175,7 @@ pub fn resolve_inline_styles_with_diags(
                         diagnostics.push(Diagnostic::error(
                             DiagnosticCode::FenceBadCssValue,
                             msg,
-                            line_map.source_location(node.span.start, file.to_string()),
+                            location(),
                         ));
                         continue;
                     }
@@ -167,7 +192,7 @@ pub fn resolve_inline_styles_with_diags(
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::FenceBadCssValue,
                         msg,
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                     continue;
                 }
@@ -175,7 +200,7 @@ pub fn resolve_inline_styles_with_diags(
                     diagnostics.push(Diagnostic::warning(
                         DiagnosticCode::FenceDisplayInline,
                         format!("CSS property \"display\": {note}"),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                 }
 
@@ -186,7 +211,7 @@ pub fn resolve_inline_styles_with_diags(
                                 diagnostics.push(Diagnostic::error(
                                     DiagnosticCode::FenceBadCssValue,
                                     message,
-                                    line_map.source_location(node.span.start, file.to_string()),
+                                    location(),
                                 ));
                                 continue;
                             }
@@ -195,11 +220,7 @@ pub fn resolve_inline_styles_with_diags(
                             if let Some((code, message)) =
                                 crate::value_check::transition_error(value)
                             {
-                                diagnostics.push(Diagnostic::error(
-                                    code,
-                                    message,
-                                    line_map.source_location(node.span.start, file.to_string()),
-                                ));
+                                diagnostics.push(Diagnostic::error(code, message, location()));
                                 continue;
                             }
                         }
@@ -215,7 +236,7 @@ pub fn resolve_inline_styles_with_diags(
                             "value \"{}\" is not valid for CSS property \"{}\" (integer required)",
                             value, prop
                         ),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                     continue;
                 }
@@ -227,7 +248,7 @@ pub fn resolve_inline_styles_with_diags(
                             "value \"{}\" is not valid for CSS property \"{}\"",
                             value, prop
                         ),
-                        line_map.source_location(node.span.start, file.to_string()),
+                        location(),
                     ));
                 } else {
                     styles[idx]
@@ -566,6 +587,22 @@ mod tests {
             "comma list in longhand should error: {:?}",
             bad.diagnostics
         );
+    }
+
+    #[test]
+    fn unsupported_property_hints_cover_all_sides_and_shorthands() {
+        for side in ["top", "right", "bottom", "left"] {
+            for detail in ["width", "style", "color"] {
+                let hint = unsupported_hint(&format!("border-{side}-{detail}")).unwrap();
+                assert!(hint.contains(&format!("border-{side}:")));
+            }
+        }
+        for shorthand in ["PADDING", "MARGIN", "BACKGROUND", "BORDER", "OVERFLOW"] {
+            assert!(
+                unsupported_hint(shorthand).unwrap().contains("lowercase"),
+                "{shorthand}"
+            );
+        }
     }
 
     #[test]

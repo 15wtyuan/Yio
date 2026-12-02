@@ -27,11 +27,11 @@
     </div>
     <div class="diagnostic" id="case-ComponentNameRequiresHyphen">
       <div class="kind">阻断 · check 1 / build 1</div><div class="path">components/card.html · 1 行 1 列</div>
-      <div class="source-input">&lt;div&gt;&lt;/div&gt;</div><div class="result">component file `./components/card.html`: name `card` must contain a hyphen (custom element naming)</div>
+      <div class="source-input">&lt;div&gt;&lt;/div&gt;</div><div class="result">component file `components/card.html`: name `card` must contain a hyphen (custom element naming)</div>
     </div>
     <div class="diagnostic" id="case-ConfigInvalid">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">absent · 1 行 1 列</div>
-      <div class="source-input">{&quot;atlases&quot;: [{&quot;name&quot;: &quot;icons&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;absent&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}]}</div><div class="result">Atlas source directory is missing or outside the workspace</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">yio.workspace.json · 1 行 134 列</div>
+      <div class="source-input">{&quot;atlases&quot;: [{&quot;name&quot;: &quot;icons&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;absent&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}]}</div><div class="result">Atlas source `absent` must be a directory inside the UI workspace.</div>
     </div>
     <div class="diagnostic" id="case-DuplicateComponentName">
       <div class="kind">阻断 · check 1 / build 1</div><div class="path">other/components/field-card.html · 1 行 1 列</div>
@@ -46,7 +46,7 @@
       <div class="source-input">&lt;input type=&quot;password&quot;&gt;</div><div class="result">only &lt;input type=&quot;text&quot;&gt; is supported</div>
     </div>
     <div class="diagnostic" id="case-FenceBadCssValue">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 13 列</div>
       <div class="source-input">&lt;div style=&quot;background-size:stretch&quot;&gt;&lt;/div&gt;</div><div class="result">background-size:stretch is outside the fence; use 100% 100% to stretch both axes</div>
     </div>
     <div class="diagnostic" id="case-FenceBorderWithoutStyle">
@@ -86,7 +86,7 @@
       <div class="source-input">&lt;div style=&quot;--a:var(--b);--b:var(--a);color:var(--a,#f00)&quot;&gt;&lt;/div&gt;</div><div class="result">custom property cycle var(--a) -&gt; var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle</div>
     </div>
     <div class="diagnostic" id="case-FenceDisplayInline">
-      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 13 列</div>
       <div class="source-input">&lt;div style=&quot;display:inline&quot;&gt;x&lt;/div&gt;</div><div class="result">CSS property &quot;display&quot;: display:inline has no inline-flow layout in Yio — the element is laid out as a flex container (children become flex items). Use display:flex explicitly, or display:none to hide.</div>
     </div>
     <div class="diagnostic" id="case-FenceInlineElementInBlockContext">
@@ -143,14 +143,14 @@
     </div>
     <div class="diagnostic" id="case-FenceStylesheetNotFound">
       <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
-      <div class="source-input">&lt;link rel=&quot;stylesheet&quot; href=&quot;absent.css&quot;&gt;&lt;div&gt;&lt;/div&gt;</div><div class="result">stylesheet `absent.css` not found (resolved to `absent.css`, relative to ./main.html)</div>
+      <div class="source-input">&lt;link rel=&quot;stylesheet&quot; href=&quot;absent.css&quot;&gt;&lt;div&gt;&lt;/div&gt;</div><div class="result">stylesheet `absent.css` not found (resolved to `absent.css`, relative to main.html)</div>
     </div>
     <div class="diagnostic" id="case-FenceTabpanelHiddenByAuthor">
       <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
       <div class="source-input">&lt;div role=&quot;tabpanel&quot; style=&quot;display:none&quot;&gt;&lt;/div&gt;</div><div class="result">The active tab panel is hidden by its author styles or hidden attribute. Give the panel a visible display mode. The tab list hides inactive panels.</div>
     </div>
     <div class="diagnostic" id="case-FenceTransitionUnsupportedProp">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 1 列</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 13 列</div>
       <div class="source-input">&lt;div style=&quot;transition:margin-left 1s&quot;&gt;&lt;/div&gt;</div><div class="result">transition &quot;margin-left 1s&quot;: &quot;margin-left&quot; is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)</div>
     </div>
     <div class="diagnostic" id="case-FenceUnknownAttr">
@@ -158,7 +158,7 @@
       <div class="source-input">&lt;div arbitrary=&quot;x&quot;&gt;&lt;/div&gt;</div><div class="result">attribute &quot;arbitrary&quot; is not recognized on &lt;div&gt;</div>
     </div>
     <div class="diagnostic" id="case-FenceUnknownCssProp">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 6 列</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 13 列</div>
       <div class="source-input">&lt;div style=&quot;grid-area:top&quot;&gt;&lt;/div&gt;</div><div class="result">CSS property &quot;grid-area&quot;: not supported by fence — remove or replace with a supported property.</div>
     </div>
     <div class="diagnostic" id="case-FenceUnknownRole">
@@ -174,7 +174,7 @@
       <div class="source-input">&lt;div&gt;&lt;div style=&quot;z-index:2&quot;&gt;&lt;/div&gt;&lt;/div&gt;</div><div class="result">z-index declared on a non-positioned element outside a flex container — browsers ignore z-index there (the element stays in the static paint layer), but the Yio runtime honors it, so the browser preview will not match the runtime paint order. Add `position:relative` (or `absolute`), or declare z-index on a child of a `display:flex` container.</div>
     </div>
     <div class="diagnostic" id="case-FontFileMissing">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">fonts/absent.ttf · 1 行 1 列</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">yio.workspace.json · 1 行 115 列</div>
       <div class="source-input">{&quot;fonts&quot;: [{&quot;family&quot;: &quot;Missing&quot;, &quot;file&quot;: &quot;fonts/absent.ttf&quot;, &quot;default&quot;: true}]}</div><div class="result">fonts/absent.ttf: 系统找不到指定的路径。 (os error 3)</div>
     </div>
     <div class="diagnostic" id="case-InvalidAriaRelation">
@@ -190,15 +190,15 @@
       <div class="source-input">&lt;div&gt;&lt;slot name=&quot;same&quot;&gt;&lt;/slot&gt;&lt;slot name=&quot;same&quot;&gt;&lt;/slot&gt;&lt;/div&gt;</div><div class="result">组件模板有重复 slot，每个名称只能声明一次</div>
     </div>
     <div class="diagnostic" id="case-PreviewDataFillWithoutSim">
-      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 1 列</div>
-      <div class="source-input">&lt;style&gt;.rows {display:flex} .row {height:18px}&lt;/style&gt;&lt;div role=&quot;list&quot; class=&quot;rows&quot; data-fill=&quot;2&quot;&gt;&lt;template&gt;&lt;div role=&quot;listitem&quot; class=&quot;row&quot;&gt;A&lt;/div&gt;&lt;/template&gt;&lt;/div&gt;</div><div class="result">This page declares data-fill. Add main.preview.js or preview/pages/main.js to show sample rows in the browser.</div>
+      <div class="kind">警告 · check 0 / build 0</div><div class="path">main.html · 1 行 85 列</div>
+      <div class="source-input">&lt;style&gt;.rows {display:flex} .row {height:18px}&lt;/style&gt;&lt;div role=&quot;list&quot; class=&quot;rows&quot; data-fill=&quot;2&quot;&gt;&lt;template&gt;&lt;div role=&quot;listitem&quot; class=&quot;row&quot;&gt;A&lt;/div&gt;&lt;/template&gt;&lt;/div&gt;</div><div class="result">Page main.html uses data-fill. Add preview/main.js, preview/pages/main.js or main.preview.js beside that page to show sample rows.</div>
     </div>
     <div class="diagnostic" id="case-SpriteAtlasConflict">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">icons/a.png · 1 行 1 列</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">yio.workspace.json · 1 行 1 列</div>
       <div class="source-input">{&quot;atlases&quot;: [{&quot;name&quot;: &quot;icons&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;icons&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}, {&quot;name&quot;: &quot;overlap&quot;, &quot;standalone&quot;: true, &quot;dirs&quot;: [&quot;icons&quot;], &quot;max_size&quot;: 32, &quot;padding&quot;: 1}]}</div><div class="result">图 `icons/a.png` 同时进了多个 atlas：icons, overlap；调整 atlas.dirs 使不重叠</div>
     </div>
     <div class="diagnostic" id="case-SpriteMissingFromAtlas">
-      <div class="kind">阻断 · check 1 / build 1</div><div class="path">icons/absent.png · 1 行 1 列</div>
+      <div class="kind">阻断 · check 1 / build 1</div><div class="path">main.html · 1 行 11 列</div>
       <div class="source-input">&lt;div&gt;&lt;img src=&quot;icons/absent.png&quot;&gt;&lt;/div&gt;</div><div class="result">图 `icons/absent.png` 被引用但不在任何 atlas；把它所在目录加进某 atlas.dirs</div>
     </div>
     <div class="diagnostic" id="case-TokenizerError">

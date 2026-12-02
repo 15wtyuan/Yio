@@ -96,6 +96,7 @@ impl YioRuntime {
         template: GString,
         bytes: PackedByteArray,
         viewport_root: bool,
+        #[opt(default = false)] page_defaults: bool,
     ) -> GString {
         if !self.has_default_font {
             return "missing default font".into();
@@ -107,7 +108,12 @@ impl YioRuntime {
             .map_err(|e| e.to_string())
             .and_then(|()| {
                 let root = self.stage.create_root("div", "")?;
-                let page = self.stage.instantiate(&package, &template.to_string())?;
+                let template = template.to_string();
+                let page = if page_defaults {
+                    self.stage.instantiate_page(&package, &template)?
+                } else {
+                    self.stage.instantiate(&package, &template)?
+                };
                 if viewport_root {
                     self.stage.set_inline_override(
                         page,

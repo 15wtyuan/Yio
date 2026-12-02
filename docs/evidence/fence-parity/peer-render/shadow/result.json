@@ -1,0 +1,101 @@
+{
+  "sourceSha256": "c2ab64f5c704db011a2e9f5faba9e3c1a63ec539ccb6ec38b272f4ee81731b99",
+  "cliVersion": "0.2.1",
+  "godotVersion": "4.7.2.stable.official.ed1daf0bf",
+  "chromiumVersion": "145.0.7632.6",
+  "viewport": [
+    360,
+    128
+  ],
+  "godot": {
+    "rects": {
+      "implicit": [
+        16.0,
+        16.0,
+        64.0,
+        64.0
+      ],
+      "green": [
+        96.0,
+        16.0,
+        64.0,
+        64.0
+      ],
+      "black": [
+        176.0,
+        16.0,
+        64.0,
+        64.0
+      ],
+      "plain": [
+        256.0,
+        16.0,
+        64.0,
+        64.0
+      ]
+    },
+    "bottomShadowRGB": {
+      "implicit": "a7a7a7",
+      "green": "80b6a0",
+      "black": "a7a7a7",
+      "plain": "eeeeee"
+    },
+    "nonWhiteTextPixels": {
+      "implicit": 328,
+      "green": 328,
+      "black": 328,
+      "plain": 261
+    },
+    "textPixelsDifferentFromImplicit": {
+      "green": 193,
+      "black": 0,
+      "plain": 217
+    }
+  },
+  "chromium": {
+    "rects": {
+      "implicit": [
+        16,
+        16,
+        64,
+        64
+      ],
+      "green": [
+        96,
+        16,
+        64,
+        64
+      ],
+      "black": [
+        176,
+        16,
+        64,
+        64
+      ],
+      "plain": [
+        256,
+        16,
+        64,
+        64
+      ]
+    },
+    "bottomShadowRGB": {
+      "implicit": "80b6a0",
+      "green": "80b6a0",
+      "black": "a6a6a6",
+      "plain": "eeeeee"
+    },
+    "nonWhiteTextPixels": {
+      "implicit": 460,
+      "green": 460,
+      "black": 516,
+      "plain": 260
+    },
+    "textPixelsDifferentFromImplicit": {
+      "green": 0,
+      "black": 408,
+      "plain": 352
+    }
+  },
+  "cliSha256": "504b0dc8b36a5257a55389a111fed9a96a768363a9d9e694df3b047939a9831f"
+}

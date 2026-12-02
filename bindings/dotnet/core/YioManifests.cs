@@ -14,6 +14,7 @@ namespace Yio
         public List<RuntimeFont> fonts = new();
         public DesignDim design;
         public string match_mode;
+        public string page_layout;
 
         public static RuntimeManifest ParseRuntime(string json)
         {

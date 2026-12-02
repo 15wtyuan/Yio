@@ -3246,7 +3246,7 @@ namespace Yio
             return ConnectInstance(ctx, rootId);
         }
 
-        internal static Container DoInstantiate(UIContext ctx, string pkg, string path)
+        internal static Container DoInstantiate(UIContext ctx, string pkg, string path, bool viewportPage = false)
         {
             StageHandle* h = (StageHandle*)ctx._stage.ToPointer();
             byte[] pb = Encoding.UTF8.GetBytes(pkg);
@@ -3254,7 +3254,9 @@ namespace Yio
             ulong rootId;
             fixed (byte* pp = pb)
             fixed (byte* cp = cb)
-                rootId = Native.yio_stage_instantiate(h, pp, (nuint)pb.Length, cp, (nuint)cb.Length);
+                rootId = viewportPage
+                    ? Native.yio_stage_instantiate_page(h, pp, (nuint)pb.Length, cp, (nuint)cb.Length)
+                    : Native.yio_stage_instantiate(h, pp, (nuint)pb.Length, cp, (nuint)cb.Length);
             if (rootId == Node.RootSentinel)
                 throw new UIPackageException(
                     $"instantiate failed: pkg='{pkg}' comp='{path}' " +

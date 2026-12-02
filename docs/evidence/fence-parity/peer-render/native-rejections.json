@@ -1,0 +1,77 @@
+{
+  "check": {
+    "exit": 1,
+    "diagnostics": [
+      {
+        "code": "FenceBadCssValue",
+        "column": 1,
+        "component": "main",
+        "file": "./main.html",
+        "help": "Replace the indicated declaration with a property and value in fence.md.",
+        "line": 13,
+        "message": "unsupported selector \".child:nth-child(-n+2)\" in <style>: invalid :nth-child(...) argument (An+B | odd | even | N)",
+        "severity": "error"
+      }
+    ]
+  },
+  "check main": {
+    "exit": 1,
+    "diagnostics": [
+      {
+        "code": "FenceBadCssValue",
+        "column": 1,
+        "component": "main",
+        "file": "main.html",
+        "help": "Replace the indicated declaration with a property and value in fence.md.",
+        "line": 13,
+        "message": "unsupported selector \".child:nth-child(-n+2)\" in <style>: invalid :nth-child(...) argument (An+B | odd | even | N)",
+        "severity": "error"
+      }
+    ]
+  },
+  "build main": {
+    "exit": 1,
+    "diagnostics": [
+      {
+        "code": "FenceBadCssValue",
+        "column": 1,
+        "component": "main",
+        "file": "main.html",
+        "help": "Replace the indicated declaration with a property and value in fence.md.",
+        "line": 13,
+        "message": "unsupported selector \".child:nth-child(-n+2)\" in <style>: invalid :nth-child(...) argument (An+B | odd | even | N)",
+        "severity": "error"
+      }
+    ]
+  },
+  "build": {
+    "exit": 1,
+    "diagnostics": [
+      {
+        "code": "FenceBadCssValue",
+        "column": 1,
+        "component": "main",
+        "file": "./main.html",
+        "help": "Replace the indicated declaration with a property and value in fence.md.",
+        "line": 13,
+        "message": "unsupported selector \".child:nth-child(-n+2)\" in <style>: invalid :nth-child(...) argument (An+B | odd | even | N)",
+        "severity": "error"
+      }
+    ]
+  },
+  "preview main": {
+    "exit": 1,
+    "diagnostics": [
+      {
+        "code": "FenceBadCssValue",
+        "column": 1,
+        "component": "main",
+        "file": "main.html",
+        "help": "Replace the indicated declaration with a property and value in fence.md.",
+        "line": 13,
+        "message": "unsupported selector \".child:nth-child(-n+2)\" in <style>: invalid :nth-child(...) argument (An+B | odd | even | N)",
+        "severity": "error"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "producer_cli_sha256": "48d31a56981c7369107a4cfd1b804c81c918ea164e90958580bdc5240712014c",
+  "peer_cli_sha256": "e9ba187fac974b17feb3d13e208050a5cf1ac04f66995ee212cd5dccef313ecd",
+  "peer_host_sha256": "673ccacbe85a97a74835b05e62c4e22ac5509cf2c7c3b911da0230dfb90de0b7",
+  "whole": {
+    "catalog_sha256": "226fcd83a00230f51e63dc947425db2e0876d7c6a6528c18e59dba273d10b9d0",
+    "background": "182822",
+    "design": [
+      100.0,
+      50.0
+    ],
+    "display": [
+      200.0,
+      100.0
+    ],
+    "hit": [
+      "buy"
+    ],
+    "pixel": "e5ad60",
+    "viewport": [
+      640,
+      400
+    ]
+  },
+  "single": {
+    "catalog_sha256": "94f0eb8f55ee3cdb3d8d3726aa132872e7db06cdbe85a7a2b86efb5bae573c2f",
+    "background": "182822",
+    "design": [
+      100.0,
+      50.0
+    ],
+    "display": [
+      200.0,
+      100.0
+    ],
+    "hit": [
+      "buy"
+    ],
+    "pixel": "e5ad60",
+    "viewport": [
+      640,
+      400
+    ]
+  }
+}

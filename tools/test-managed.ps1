@@ -31,7 +31,8 @@ renderer/rendering_method="gl_compatibility"
 "@)
     Run @('init','--dotnet')
     $ui=Join-Path $game 'ui'
-    Copy-Item -LiteralPath (Join-Path $case 'main.html') -Destination $ui -Force
+    $main = if ($Scenario -eq 'diagnostics') { Join-Path $repo 'crates/cli/templates/main.html' } else { Join-Path $case 'main.html' }
+    Copy-Item -LiteralPath $main -Destination $ui -Force
     if ($Scenario -eq 'adapt') {Copy-Item -LiteralPath (Join-Path $case 'layout.html') -Destination $ui -Force}
     if ($Scenario -eq 'diagnostics') {Copy-Item -LiteralPath (Join-Path $case 'diag.html') -Destination $ui -Force}
     if ($Scenario -eq 'world') { foreach($name in 'world','overlay'){ Copy-Item -LiteralPath (Join-Path $case "$name.html") -Destination $ui -Force } }

@@ -28,6 +28,12 @@ func run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	var result := {"scene": _request.get("scene", "fresh")}
+	if _request.has("pck"):
+		result.pck_loaded = ProjectSettings.load_resource_pack(_request["pck"])
+	if _request.has("files"):
+		result.files = {}
+		for path: String in _request.files:
+			result.files[path] = FileAccess.file_exists(path)
 	var stage: Control = tree.current_scene as Control
 	if result.scene != "default":
 		stage = load("res://addons/yio/stage.tscn").instantiate()
@@ -49,6 +55,9 @@ func run() -> void:
 	result.failures = _failures
 	result.viewport = [root.get_visible_rect().size.x, root.get_visible_rect().size.y]
 	result.stage = [stage.size.x, stage.size.y]
+	if stage.get("assets") != null and stage.assets.manifest is Dictionary:
+		result.design = stage.assets.manifest.get("design")
+		result.match_mode = stage.assets.manifest.get("match_mode")
 	result.elements = {}
 	for id: String in _request.get("ids", []):
 		var found: Dictionary = stage.element(id)
@@ -64,6 +73,12 @@ func run() -> void:
 			return
 		result.image = [image.get_width(), image.get_height()]
 		result.pixels = _sample(image, stage.size, result.elements, _request.get("samples", {}))
+		if _request.has("second_capture"):
+			await tree.create_timer(_request.repeat_ms / 1000.0).timeout
+			await RenderingServer.frame_post_draw
+			if root.get_texture().get_image().save_png(_request.second_capture) != OK:
+				_finish({"error": "could not save " + str(_request.second_capture)}, 3)
+				return
 	_finish(result)
 
 func _sample(image: Image, stage: Vector2, elements: Dictionary, samples: Dictionary) -> Dictionary:

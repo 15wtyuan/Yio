@@ -1,6 +1,7 @@
 //! 组件在打包时展开。模板和填入 slot 的内容共享实例作用域，资源仍相对各自的源文件解析。
 
 use crate::bridge::{attr, lower_node, translate_keyframes, validate_template_children};
+use crate::build::SpriteReference;
 use crate::diag::BuildFailure;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -14,26 +15,25 @@ use yio_fence::schema::tag::SemanticKind;
 use yio_fence::ParsedTemplate;
 
 pub struct ComponentDef {
+    pub(crate) data_fill: Option<yio_fence::diagnostic::SourceLocation>,
     slots: HashSet<Option<String>>,
     pub parsed: ParsedTemplate,
     pub dynamic_rules: DynamicRuleTable,
     pub keyframes: Vec<KeyframesRule>,
     /// 只校验被页面使用的组件所引用的图片。
-    pub refs: Vec<String>,
+    pub refs: Vec<SpriteReference>,
     pub html_rel: String,
 }
 
 /// 各包的组件共享同一注册表。
 pub struct ComponentRegistry {
     defs: HashMap<String, ComponentDef>,
-    used: std::cell::RefCell<HashSet<String>>,
 }
 
 impl ComponentRegistry {
     pub fn empty() -> Self {
         ComponentRegistry {
             defs: HashMap::new(),
-            used: std::cell::RefCell::new(HashSet::new()),
         }
     }
 
@@ -199,18 +199,20 @@ impl ComponentRegistry {
                 return;
             }
         };
-        let mut refs: Vec<_> = parsed
-            .referenced_sprites
-            .iter()
-            .map(|sprite| crate::build::normalize_sprite_key(html_rel, sprite))
-            .collect();
+        let mut refs =
+            crate::build::sprite_references(html_rel, &file_stem, &parsed.referenced_sprites);
+        refs.extend(crate::build::variable_sprite_references(
+            &file_stem,
+            &parsed.variable_images,
+        ));
         let mut dynamic_rules = DynamicRuleTable {
             rules: parsed.dynamic_rules.clone(),
         };
-        crate::build::normalize_bg_rules(&mut dynamic_rules, html_rel, &mut refs);
+        crate::build::normalize_bg_rules(&mut dynamic_rules, html_rel);
         self.defs.insert(
             file_stem,
             ComponentDef {
+                data_fill: crate::data_fill_location(&parsed.tree, src, html_rel),
                 slots,
                 dynamic_rules,
                 keyframes: translate_keyframes(&parsed.keyframes),
@@ -221,27 +223,12 @@ impl ComponentRegistry {
         );
     }
 
-    fn lookup(&self, tag: &str) -> Option<&ComponentDef> {
+    pub(crate) fn lookup(&self, tag: &str) -> Option<&ComponentDef> {
         self.defs.get(tag)
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (&String, &ComponentDef)> {
         self.defs.iter()
-    }
-
-    fn mark_used(&self, tag: &str) {
-        self.used.borrow_mut().insert(tag.to_string());
-    }
-
-    pub fn used_refs(&self) -> Vec<String> {
-        let used = self.used.borrow();
-        let mut out = Vec::new();
-        for tag in used.iter() {
-            if let Some(def) = self.defs.get(tag) {
-                out.extend(def.refs.iter().cloned());
-            }
-        }
-        out
     }
 }
 
@@ -256,26 +243,20 @@ pub fn scan_component_registry(
             let Ok(entries) = std::fs::read_dir(&comp_dir) else {
                 continue;
             };
-            let mut files: Vec<String> = entries
+            let mut files: Vec<_> = entries
                 .flatten()
                 .map(|e| e.path())
                 .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("html"))
                 .filter_map(|p| {
                     let name = p.file_stem()?.to_str()?.to_string();
                     let file = p.file_name()?.to_str()?.to_string();
-                    Some(format!(
-                        "{name}\x00{}/components/{file}",
-                        dir.to_string_lossy().replace('\\', "/")
-                    ))
+                    Some((name, crate::source_path(&dir.join("components").join(file))))
                 })
                 .collect();
             files.sort();
-            for f in files {
-                let (stem, rel) = f.split_once('\x00').expect("joined with \\x00");
-                let path = workspace_root.join(rel);
-                let src = std::fs::read_to_string(&path)
-                    .map_err(|e| format!("read component {}: {e}", path.display()))?;
-                sources.push((stem.to_string(), src, rel.to_string()));
+            for (stem, rel) in files {
+                let src = crate::bundle::read_source(workspace_root, Path::new(&rel))?;
+                sources.push((stem, src, rel));
             }
         }
     }
@@ -347,7 +328,7 @@ pub struct ExpansionOutput {
     pub scopes: Vec<(usize, DynamicRuleTable)>,
     /// 组件动画与宿主同名时采用宿主定义。
     pub extra_keyframes: Vec<KeyframesRule>,
-    pub bg_refs: Vec<String>,
+    pub references: Vec<SpriteReference>,
 }
 
 /// 默认插槽以 None 表示，同名投影按文档顺序保留。
@@ -363,7 +344,7 @@ struct Walker<'a> {
     /// 同一实例中的模板 ID 和投影内容 ID 共享命名空间。
     id_frames: Vec<HashSet<String>>,
     nodes: Vec<TemplateNode>,
-    bg_refs: Vec<String>,
+    references: Vec<SpriteReference>,
 }
 
 pub fn bridge_with_components(
@@ -391,8 +372,11 @@ pub fn bridge_with_components(
         extra_keyframes: Vec::new(),
         id_frames: Vec::new(),
         nodes: Vec::new(),
-        bg_refs: Vec::new(),
+        references: Vec::new(),
     };
+    if let Some(tree) = &mut w.expanded_tree {
+        tree.rule_locations.clone_from(&parsed.tree.rule_locations);
+    }
     if registry.is_component_file(html_rel) {
         w.walk_component_file(parsed, html_rel)?;
     } else {
@@ -406,7 +390,7 @@ pub fn bridge_with_components(
         nodes: w.nodes,
         scopes: w.scopes,
         extra_keyframes: w.extra_keyframes,
-        bg_refs: w.bg_refs,
+        references: w.references,
     })
 }
 
@@ -634,7 +618,11 @@ impl<'a> Walker<'a> {
         }
 
         self.scopes.push((host_idx, def.dynamic_rules.clone()));
-        self.bg_refs.extend(def.refs.iter().cloned());
+        if let Some(tree) = &mut self.expanded_tree {
+            tree.scoped_rule_locations
+                .insert(host_idx, def.parsed.tree.rule_locations.clone());
+        }
+        self.references.extend(def.refs.iter().cloned());
         self.extra_keyframes.extend(def.keyframes.iter().cloned());
 
         self.id_frames.push(HashSet::new());
@@ -650,7 +638,6 @@ impl<'a> Walker<'a> {
         )?;
         self.stack.pop();
         self.id_frames.pop();
-        self.registry.mark_used(&tag);
         Ok(())
     }
 
@@ -676,16 +663,12 @@ impl<'a> Walker<'a> {
             *path = crate::build::normalize_sprite_key(file, path);
         }
         if let Some(path) = &mut node.style.background_image {
-            *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
+            *path = crate::build::normalize_sprite_key(file, path);
         }
         if let Some(path) = &mut node.style.border_image_source {
-            *path = crate::build::normalize_bg_ref(file, path, &mut self.bg_refs);
+            *path = crate::build::normalize_sprite_key(file, path);
         }
-        crate::build::normalize_bg_declarations(
-            &mut node.style.deferred_inline,
-            file,
-            &mut self.bg_refs,
-        );
+        crate::build::normalize_bg_declarations(&mut node.style.deferred_inline, file);
         let index = self.nodes.len();
         if let Some(tree) = &mut self.expanded_tree {
             // 组件内跨界形成的诊断定位到页面中的实例，投影内容保留其调用处的源位置。
@@ -702,6 +685,9 @@ impl<'a> Walker<'a> {
                 _ => unreachable!("non-content elements were filtered before emission"),
             };
             debug_assert_eq!(mirrored.0, index);
+            if let Some(locations) = parsed.tree.inline_locations.get(&id.0) {
+                tree.inline_locations.insert(index, locations.clone());
+            }
         }
         self.nodes.push(node);
         Ok(index)
@@ -754,7 +740,10 @@ mod tests {
             .iter()
             .flat_map(|r| &r.declarations)
             .any(|d| d.value.contains("parts/cards/icon.png")));
-        assert!(data.bg_refs.iter().any(|s| s == "parts/cards/icon.png"));
+        assert!(data
+            .references
+            .iter()
+            .any(|s| s.key == "parts/cards/icon.png"));
     }
 
     fn registry_with(card_src: &str) -> ComponentRegistry {
@@ -765,6 +754,31 @@ mod tests {
         )])
         .expect("registry build ok");
         reg
+    }
+
+    #[test]
+    fn component_sprite_errors_point_to_their_source_declarations() {
+        let (registry, _) = ComponentRegistry::from_sources_with_css(
+            &[(
+                "icon-card".into(),
+                "<link rel='stylesheet' href='../css/skin.css'><div style='display:flex'>\n  <img src='gone.png'>\n</div>".into(),
+                "components/icon-card.html".into(),
+            )],
+            &|file| (file == "css/skin.css").then(|| ".active {\n  background-image:url(../components/gone.png)\n}".into()),
+        ).unwrap();
+        let packed = pack_page(&registry, "<div><icon-card></icon-card></div>");
+        let errors = crate::atlas::validate::assign_and_validate(&packed.referenced_sprites, &[]);
+        let locations: Vec<_> = errors
+            .iter()
+            .map(|d| (d.file.as_str(), d.line, d.column))
+            .collect();
+        assert_eq!(
+            locations,
+            [("components/icon-card.html", 2, 8), ("css/skin.css", 2, 3)]
+        );
+        assert!(errors
+            .iter()
+            .all(|d| d.component == "icon-card" && d.message.contains("components/gone.png")));
     }
 
     fn pack_page(registry: &ComponentRegistry, page: &str) -> PackResult {

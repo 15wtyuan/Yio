@@ -1,5 +1,5 @@
 use super::{matches, Domains, Facts, Key, Match, Rule};
-use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap};
+use crate::diagnostic::{Diagnostic, DiagnosticCode, LineMap, SourceLocation};
 use crate::ir::{IrNodeId, IrTree};
 use std::collections::BTreeSet;
 use yio_core::style::dynamic::Declaration;
@@ -15,6 +15,7 @@ pub(super) fn variable_errors(
     domains: &Domains,
     file: &str,
     lines: &LineMap,
+    images: &mut Vec<(String, SourceLocation)>,
 ) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for (idx, local) in matched.iter().enumerate() {
@@ -30,7 +31,12 @@ pub(super) fn variable_errors(
                 .collect();
         path.reverse();
         for rule in local {
-            for d in rule.declarations.iter().filter(|d| uses_variable(d)) {
+            for (index, d) in rule
+                .declarations
+                .iter()
+                .enumerate()
+                .filter(|(_, d)| uses_variable(d))
+            {
                 let mut needed: BTreeSet<_> = variable_calls(&d.value)
                     .flatten()
                     .map(|(name, _)| name)
@@ -74,16 +80,36 @@ pub(super) fn variable_errors(
                     layers: &layers,
                     domains,
                 };
-                if let Some(value) = usage.invalid_value(&mut Facts::new()) {
+                let location = || {
+                    rule.locations[index].clone().unwrap_or_else(|| {
+                        lines.source_location(tree.nodes[idx].span.start, file.to_owned())
+                    })
+                };
+                let mut urls = BTreeSet::new();
+                let mut inspect = |value: String| {
+                    if let Some(url) = crate::pipeline::image_url(&d.prop, &value) {
+                        urls.insert(url);
+                    }
+                    (crate::value_check::value_error(&d.prop, &value).is_some()
+                        || crate::value_check::keyword_error(&d.prop, &value).is_some()
+                        || !yio_core::style::mapping::apply_decl(
+                            &mut Default::default(),
+                            &d.prop,
+                            &value,
+                        ))
+                    .then_some(value)
+                };
+                if let Some(value) = usage.inspect(&mut Facts::new(), &mut inspect) {
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::FenceBadCssValue,
                         format!(
                             "{}: {} resolves to an unsupported value: {value}",
                             d.prop, d.value
                         ),
-                        lines.source_location(tree.nodes[idx].span.start, file.to_owned()),
+                        location(),
                     ));
                 }
+                images.extend(urls.into_iter().map(|url| (url, location())));
             }
         }
     }
@@ -99,11 +125,15 @@ struct VariableUse<'a> {
 }
 
 impl VariableUse<'_> {
-    fn invalid_value(&self, facts: &mut Facts) -> Option<String> {
-        let branch = |key: Key, facts: &mut Facts| {
+    fn inspect(
+        &self,
+        facts: &mut Facts,
+        resolved: &mut impl FnMut(String) -> Option<String>,
+    ) -> Option<String> {
+        let mut branch = |key: Key, facts: &mut Facts| {
             let invalid = self.domains[&key].iter().find_map(|value| {
                 facts.insert(key.clone(), value.clone());
-                self.invalid_value(facts)
+                self.inspect(facts, resolved)
             });
             facts.remove(&key);
             invalid
@@ -133,10 +163,6 @@ impl VariableUse<'_> {
         }
         // SDK-only variables remain deferred. A concrete authored value must obey the property's fence.
         let d = self.declaration;
-        let value = substitute_value(&d.value, &env)?;
-        (crate::value_check::value_error(&d.prop, &value).is_some()
-            || crate::value_check::keyword_error(&d.prop, &value).is_some()
-            || !yio_core::style::mapping::apply_decl(&mut Default::default(), &d.prop, &value))
-        .then_some(value)
+        substitute_value(&d.value, &env).and_then(resolved)
     }
 }

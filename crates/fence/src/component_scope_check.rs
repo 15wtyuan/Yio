@@ -154,7 +154,7 @@ fn file_level_location(html_rel: &str) -> SourceLocation {
         offset: 0,
         line: 1,
         column: 1,
-        source_text: String::new(),
+        source_text: "".into(),
     }
 }
 
