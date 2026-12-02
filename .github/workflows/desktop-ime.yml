@@ -28,10 +28,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install X11 input tools and Pinyin
+      - name: Install native Wayland compositor, virtual keyboard and Pinyin
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fcitx5 fcitx5-chinese-addons openbox xdotool x11-utils xvfb
+          sudo apt-get install -y --no-install-recommends sway wtype wayland-utils grim fcitx5 fcitx5-modules fcitx5-chinese-addons fonts-noto-cjk dbus-daemon
       - name: Build the standard Godot kit
         shell: pwsh
         run: |
@@ -57,16 +57,7 @@ jobs:
           0=Default
           PROFILE
           mkdir -p target/system-ime
-          xvfb-run -a dbus-run-session -- bash -eu -c '
-            openbox > /tmp/yio-openbox.log 2>&1 &
-            fcitx5 -d
-            for i in {1..50}; do
-              if xprop -root XIM_SERVERS | grep -q "@server=fcitx"; then break; fi
-              sleep 0.2
-            done
-            xprop -root XIM_SERVERS
-            python tests/consumer/desktop_ime_linux.py "$YIO_KIT" "$GODOT_BIN" target/system-ime
-          '
+          dbus-run-session -- bash tests/consumer/wayland_pinyin_session.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

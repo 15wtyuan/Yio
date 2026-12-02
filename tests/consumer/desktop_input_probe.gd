@@ -15,7 +15,10 @@ func _ready() -> void:
 	stage.page_path = ""
 	add_child(stage)
 	load_specimen("I02")
-	save_reply({ "hwnd": DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) })
+	get_window().window_input.connect(func(event):
+		if event is InputEventKey:
+			events.append(["window", "key", event.pressed, event.keycode, event.physical_keycode, event.unicode]))
+	save_reply({"driver": DisplayServer.get_name()})
 
 func load_specimen(name_: String) -> void:
 	page = name_
@@ -116,6 +119,7 @@ func _process(_delta: float) -> void:
 			load_specimen(cmd.page)
 		"seed":
 			var node = stage.page_root().find(cmd.id)
+			node.focus()
 			node.value = cmd.value
 			node.selection = Vector2i(int(cmd.selection[0]), int(cmd.selection[1]))
 		"clipboard_equals":
