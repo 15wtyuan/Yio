@@ -5,15 +5,15 @@ const IDENTITY_ROWS := [Vector4(1,0,0,0), Vector4(0,1,0,0), Vector4(0,0,1,0)]
 
 var surfaces: Dictionary = {}
 
-func update(stage: Control, groups: Array, root: RID, layout: Transform2D) -> void:
+func update(stage: Control, groups: Array, root: RID, layout: Transform2D, mounts: Dictionary) -> void:
 	if groups.is_empty():
 		return
 	var viewport := stage.get_viewport()
 	var screen := viewport.get_screen_transform()
 	screen.origin -= screen.origin.floor()
-	var to_screen := screen * stage.get_canvas_transform() * _draw_transform(stage) * layout
+	var stage_to_screen := screen * stage.get_canvas_transform() * _draw_transform(stage) * layout
 	var visible := Rect2()
-	if to_screen.determinant() != 0.0 and stage.is_visible_in_tree():
+	if stage_to_screen.determinant() != 0.0 and stage.is_visible_in_tree():
 		visible = screen * viewport.get_visible_rect()
 	for row: Dictionary in groups:
 		var surface: Dictionary = surfaces.get(row.id, {})
@@ -23,6 +23,13 @@ func update(stage: Control, groups: Array, root: RID, layout: Transform2D) -> vo
 		var target := root
 		var parent_view := viewport.get_viewport_rid()
 		var limit := visible
+		var to_screen := stage_to_screen
+		var mount: SubViewport = mounts.get(row.mount)
+		if mount:
+			target = mount.world_2d.canvas
+			parent_view = mount.get_viewport_rid()
+			limit = Rect2(Vector2.ZERO, Vector2(mount.size))
+			to_screen = Transform2D.IDENTITY
 		if row.parent != 0:
 			var parent: Dictionary = surfaces[row.parent]
 			target = parent.canvas

@@ -172,6 +172,14 @@ def verify(case, frames, records):
         assert records["offscreen"]["counts"]["groups"] == 2
         assert records["offscreen"]["visible_groups"] == records["offscreen"]["nonempty_groups"] == 0
         assert not frame("offscreen").getbbox()
+        direct = frame("billboard-direct-texture")
+        nested = frame("billboard-nested-texture")
+        assert direct.getbbox() and records["billboard-nested"]["counts"]["groups"] == 2
+        error = max(hi for _, hi in ImageChops.difference(direct, nested).getextrema())
+        assert error <= 2 and not frame("billboard-nested").getbbox(), error
+        assert records["billboard-released"]["counts"]["world_bindings"] == 0
+        assert frame("billboard-released").getbbox()
+        samples["billboard-nested"] = {"max_channel_error": error, "ink": direct.getbbox()}
     elif case == "shaders":
         ref = json.loads((BASELINE / "m2-host/H03.json").read_bytes())["godotShader"]
         points = ((60, 40), (24, 20), (1, 1))
@@ -206,6 +214,13 @@ def verify(case, frames, records):
         assert records["switched"]["callback"] == {"bindings": 0, "disabled": True, "retired": True}
         assert counts("switched")["shader_bindings"] == 0
         check("switched", "grad", (20, 20), "ff0000")
+        for state, shader, world in (("native-over-shader", 0, 1), ("shader-over-native", 1, 0),
+                                     ("native-content-freed", 0, 0)):
+            assert (counts(state)["shader_bindings"], counts(state)["world_bindings"]) == (shader, world)
+        check("native-over-shader", "a", (76, 48), "37976f")
+        check("shader-over-native", "a", (60, 40), "e3836e")
+        assert records["shader-over-native"]["freed"]
+        check("native-content-freed", "a", (60, 40), "38734d")
         assert counts("initial")["mesh_uploads"] == counts("tinted")["mesh_uploads"]
         assert counts("atlas-b")["atlas_evictions"] > counts("atlas-a")["atlas_evictions"]
         assert counts("shown")["atlas_loads"] > counts("hidden")["atlas_loads"]

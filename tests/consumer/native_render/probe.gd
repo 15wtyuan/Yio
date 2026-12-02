@@ -184,8 +184,21 @@ func compositing() -> void:
 	board.set_class("filtered", false)
 	await composite_frame("unsnapped-direct", layout)
 	get_viewport().gui_snap_controls_to_pixels = snap
-	stage.position = original_position
 	stage.set_process(true)
+	var anchor := Node3D.new()
+	add_child(anchor)
+	stage.position = original_position + Vector2(1500, 0)
+	var billboard: RefCounted = stage.mount_in_world(board, anchor)
+	var sprite := anchor.get_child(0) as Sprite3D
+	for grouped in [false, true]:
+		board.set_class("filtered", grouped)
+		var label := "billboard-nested" if grouped else "billboard-direct"
+		await capture(label)
+		sprite.texture.get_image().save_png(output.path_join(label + "-texture.png"))
+	billboard.release()
+	stage.position = original_position
+	await capture("billboard-released")
+	anchor.queue_free()
 	backdrop.queue_free()
 
 func shaders() -> void:
@@ -266,6 +279,25 @@ func shaders() -> void:
 	# The page opened by the released signal owns the next frame.
 	await capture("switched", elements(["grad"]))
 	readings.switched.callback = callback
+	open("boards")
+	left = stage.page_root().find("left")
+	image_a = left.mount("foil").find("foil")
+	image_a.set_image("cache-samples/a.png")
+	binding_a = bind(image_a, "80b6a0")
+	var section := preload("res://effects/section.tscn")
+	var model := section.instantiate()
+	var native: RefCounted = stage.bind_native_scene(image_a, model)
+	binding_a.release()
+	await capture("native-over-shader", {"a": left})
+	binding_a = bind(image_a, "e3836e")
+	native.release()
+	await capture("shader-over-native", {"a": left})
+	readings["shader-over-native"].freed = not is_instance_valid(model)
+	model = section.instantiate()
+	native = stage.bind_native_scene(image_a, model)
+	model.queue_free()
+	await capture("native-content-freed", {"a": left})
+	stage.close_page()
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()

@@ -20,7 +20,7 @@ fn group_header(group: CompositeGroup) -> VarDictionary {
     let rows: PackedVector4Array = group.matrices.iter().flat_map(material::rgb_rows).collect();
     vdict! {
         "id" => group.id as i64, "parent" => group.parent.unwrap_or(0) as i64,
-        "order" => group.sort, "alpha" => group.opacity,
+        "order" => group.sort, "alpha" => group.opacity, "mount" => group.mount,
         "bounds" => Rect2::from_components(x, y, right - x, bottom - y), "rows" => &rows
     }
 }
@@ -75,7 +75,7 @@ impl CanvasFrame {
             // The mesh already carries the resolved CSS color, including the color of glyphs.
             let mut row = vdict! {
                 "id" => id as i64, "order" => node.sort_key, "alpha" => node.alpha,
-                "transform" => transform, "clip" => node.mask_context.0, "program" => program,
+                "transform" => transform, "clip" => node.mask_context.0, "program" => program, "mount" => node.mount_root_id,
                 "group" => frame.composite.owners.get(&id).copied().unwrap_or(0) as i64,
                 "params" => &params
             };

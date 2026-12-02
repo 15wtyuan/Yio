@@ -51,6 +51,8 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 [标准 Godot 桌面输入回放](docs/evidence/m3-desktop-input/README.md)用 I02、L05 和 I07 核对文本、系统输入法、滚动吸附、焦点和设计坐标，附有 Windows 私有桌面与 Chromium 对照命令。
 
+[标准 Godot 多舞台回放](docs/evidence/m3-native-stages/README.md)用 L04、H01 和 H02 核对同一像素的显示与命中、跨视口输入归属、世界投影，以及原生场景重挂后的资源释放。
+
 ## 提交变更
 
 一个 PR 说明一个改动的动机，以及复现或验证它的方法。修改可观察行为时，请附上能复现该行为的输入和结果。升级 Godot 测试版本时，同步更新 [.godot-version](.godot-version) 和[官方安装包的校验值](tools/godot.sha256)。

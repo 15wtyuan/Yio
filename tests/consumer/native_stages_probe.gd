@@ -1,0 +1,248 @@
+extends Node
+
+const Stage := preload("res://addons/yio/stage.tscn")
+const Section := preload("res://effects/section.tscn")
+const SIZES := {"wide": Vector2i(960, 540), "narrow": Vector2i(560, 780), "square": Vector2i(640, 640)}
+var output: String
+var errors: Array = []
+var hits: Array = []
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		errors.append(label)
+
+func pair(v: Vector2) -> Array:
+	return [v.x, v.y]
+
+func open_stage(parent: Node, page: String):
+	var stage = Stage.instantiate()
+	stage.page_path = ""
+	parent.add_child(stage)
+	check(stage.load_page("res://yio/museum/%s.json" % page), "load " + page)
+	return stage
+
+func view(dimensions: Vector2i) -> SubViewport:
+	var viewport := SubViewport.new()
+	viewport.world_2d = World2D.new()
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.size = dimensions
+	add_child(viewport)
+	return viewport
+
+func wait_frames() -> void:
+	for i in 4:
+		await get_tree().process_frame
+
+func capture(viewport: Viewport, label: String) -> Image:
+	await wait_frames()
+	await RenderingServer.frame_post_draw
+	var frame := viewport.get_texture().get_image()
+	check(frame.save_png(output.path_join(label + ".png")) == OK, label + " screenshot")
+	return frame
+
+func button_edge(viewport: Viewport, point: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	event.pressed = down
+	viewport.push_input(event, true)
+
+func click(viewport: Viewport, point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	viewport.push_input(motion, true)
+	for down in [true, false]:
+		button_edge(viewport, point, down)
+	await wait_frames()
+
+func adaptation() -> Dictionary:
+	var viewport := view(SIZES.wide)
+	var stage = open_stage(viewport, "L04")
+	stage.set_safe_insets(Vector4(24, 18, 12, 10))
+	var page = stage.page_root()
+	var button = page.find("mode-letterbox")
+	button.clicked.connect(func(): hits.append("mode-letterbox"))
+	var downs := []
+	button.pointer_event.connect(func(gesture, _target, position, _contact, _button):
+		if gesture == "down":
+			downs.append(pair(position)))
+	var rows := {}
+	for preset: String in SIZES:
+		viewport.size = SIZES[preset]
+		await wait_frames()
+		for mode in ["letterbox", "fit-width", "fit-height"]:
+			stage.set_adapt_mode(mode)
+			var key := "%s-%s" % [preset, mode]
+			await wait_frames()
+			var sample: Vector2 = button.rect.position + Vector2(8, 8)
+			var point: Vector2 = stage.design_to_viewport(sample).round()
+			hits.clear()
+			downs.clear()
+			await click(viewport, point)
+			var frame := await capture(viewport, "L04-" + key)
+			var rgb := frame.get_pixelv(Vector2i(point)).to_html(false)
+			var outer: Rect2 = page.find("safe-box").rect
+			var inner: Rect2 = page.find("safe-inner").rect
+			var lengths := []
+			for id in ["vw", "vh", "vmin", "vmax"]:
+				lengths.append(page.find(id).rect.size.x)
+			var origin: Vector2 = stage.design_to_viewport(Vector2.ZERO)
+			rows[key] = {"root": pair(page.rect.size), "origin": pair(origin),
+				"scale": stage.design_to_viewport(Vector2.RIGHT).x - origin.x,
+				"titleFontPx": stage.element("viewport-title").font_size, "lengths": lengths,
+				"box": pair(outer.position) + pair(outer.size),
+				"safe": pair(inner.position - outer.position) + pair(outer.end - inner.end),
+				"design": pair(sample), "pixel": pair(point), "rgb": rgb,
+				"roundTrip": pair(stage.viewport_to_design(point)), "down": downs.duplicate(), "click": hits.duplicate()}
+	viewport.queue_free()
+	await wait_frames()
+	return rows
+
+func hitpoint(stage, id: String) -> Vector2:
+	return stage.design_to_viewport(stage.page_root().find(id).rect.position + Vector2(10, 10)).round()
+
+func sample_slot(stage, name: String) -> String:
+	var point: Vector2 = stage.design_to_viewport(stage.page_root().find("native-slot").rect.get_center())
+	var frame := await capture(get_viewport(), name)
+	return frame.get_pixelv(Vector2i(point)).to_html(false)
+
+func stage_stack() -> Dictionary:
+	var base = open_stage(self, "H01")
+	var button = base.page_root().find("stage-hit")
+	button.clicked.connect(func(): hits.append("base"))
+	var secondary := view(Vector2i(640, 480))
+	var independent = open_stage(secondary, "H01")
+	independent.page_root().find("stage-hit").clicked.connect(func(): hits.append("other-viewport"))
+	var rows := []
+	for cycle in 3:
+		var top = open_stage(self, "H01")
+		var upper = top.page_root().find("stage-hit")
+		upper.clicked.connect(func(): hits.append("top"))
+		top.modulate = Color(1, 0, 1)
+		top.stage_order = 1
+		var point := hitpoint(base, "stage-hit")
+		var frame := await capture(get_viewport(), "H01-top-%d" % cycle)
+		var top_color := frame.get_pixelv(Vector2i(point)).to_html(false)
+		hits.clear()
+		await click(get_viewport(), point)
+		await click(secondary, hitpoint(independent, "stage-hit"))
+		top.accepts_input = false
+		await click(get_viewport(), point)
+		top.accepts_input = true
+		base.stage_order = 2
+		frame = await capture(get_viewport(), "H01-base-%d" % cycle)
+		var base_color := frame.get_pixelv(Vector2i(point)).to_html(false)
+		await click(get_viewport(), point)
+		base.stage_order = 0
+		var prior_events := hits.size()
+		button_edge(get_viewport(), point, true)
+		await wait_frames()
+		top.accepts_input = false
+		button_edge(get_viewport(), point, false)
+		await wait_frames()
+		var release_hits := hits.slice(prior_events)
+		upper.focus()
+		var denied_focus: bool = not upper.focused and not top.has_focus()
+		await click(get_viewport(), point)
+		var next_hits := hits.slice(prior_events)
+		hits.resize(prior_events)
+		top.accepts_input = true
+		top.load_page("res://yio/museum/stage-overlay.json")
+		await wait_frames()
+		await click(get_viewport(), point)
+		var visits := hits.duplicate()
+		top.queue_free()
+		await wait_frames()
+		await click(get_viewport(), point)
+		var slot = base.page_root().find("native-slot")
+		var model = Section.instantiate()
+		var mount = base.bind_native_scene(slot, model)
+		check(mount != null, "native mount")
+		var mounted := await sample_slot(base, "H01-mounted-%d" % cycle)
+		var mounted_count: int = base.resource_counts().world_bindings
+		mount.release()
+		mount.release()
+		var restored := await sample_slot(base, "H01-restored-%d" % cycle)
+		check(not is_instance_valid(model), "released native scene")
+		model = Section.instantiate()
+		mount = base.bind_native_scene(slot, model)
+		var remounted := await sample_slot(base, "H01-remounted-%d" % cycle)
+		base.close_page()
+		await wait_frames()
+		rows.append({"topRgb": top_color, "baseRgb": base_color, "point": pair(point),
+			"hitsBeforeClose": visits, "hits": hits.duplicate(),
+			"midPressRelease": release_hits, "newOwnerClick": next_hits, "deniedFocus": denied_focus,
+			"mounted": mounted, "restored": restored, "remounted": remounted,
+			"mountedCount": mounted_count, "closed": base.resource_counts(),
+			"staleSubscriptions": upper.clicked.get_connections().size() + button.clicked.get_connections().size(),
+			"survivingScenes": base.find_children("*", "SubViewport", true, false).size()})
+		check(not is_instance_valid(model) and not upper.is_live() and not button.is_live(), "retired stage and scene")
+		base.load_page("res://yio/museum/H01.json")
+		button = base.page_root().find("stage-hit")
+		button.clicked.connect(func(): hits.append("base"))
+	base.queue_free()
+	secondary.queue_free()
+	await wait_frames()
+	return {"cycles": rows}
+
+func projection() -> Dictionary:
+	var stage = open_stage(self, "H02")
+	var camera := Camera3D.new()
+	camera.position.z = 5
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 4
+	add_child(camera)
+	var target := Node3D.new()
+	add_child(target)
+	var pin = stage.page_root().find("world-pin")
+	var plate = stage.page_root().find("world-plate")
+	var follow = stage.follow_world(pin, target, camera, Vector2(-6, -26))
+	var billboard = stage.mount_in_world(plate, target, 0.0074)
+	check(follow != null and billboard != null, "world bindings")
+	var rows := {}
+	for state in ["initial", "move-camera", "move-target", "adapted", "target-out", "target-behind", "return", "target-destroy"]:
+		match state:
+			"move-camera": camera.position.x = 0.64
+			"move-target": target.position = Vector3(1.2, -0.2, 0)
+			"adapted":
+				stage.position = Vector2(13, 9)
+				stage.scale = Vector2(0.92, 0.92)
+				stage.set_safe_insets(Vector4(24, 18, 12, 10))
+				stage.set_adapt_mode("letterbox")
+			"target-out": target.position.x = 20
+			"target-behind": target.position = Vector3(0, 0, 8)
+			"return":
+				camera.position.x = 0
+				target.position = Vector3.ZERO
+				stage.position = Vector2.ZERO
+				stage.scale = Vector2.ONE
+				stage.set_adapt_mode("fit-width")
+			"target-destroy": target.queue_free()
+		var frame := await capture(get_viewport(), "H02-" + state)
+		var row := {"bindings": stage.resource_counts().world_bindings,
+			"pin": pair(stage.design_to_viewport(pin.rect.position))}
+		if state in ["initial", "move-camera", "move-target", "adapted", "return"]:
+			var center := camera.unproject_position(target.global_position)
+			row.merge({"center": pair(center), "plateRgb": frame.get_pixelv(Vector2i(center)).to_html(false),
+				"pinRgb": frame.get_pixelv(Vector2i(center + Vector2(0, -20))).to_html(false)})
+		rows[state] = row
+	check(not is_instance_valid(target), "target freed")
+	stage.close_page()
+	await wait_frames()
+	check(stage.find_children("*", "SubViewport", true, false).is_empty(), "world viewport released")
+	stage.queue_free()
+	camera.queue_free()
+	await wait_frames()
+	return rows
+
+func _ready() -> void:
+	run.call_deferred()
+
+func run() -> void:
+	output = OS.get_cmdline_user_args()[0]
+	var l04 := await adaptation()
+	var h01 := await stage_stack()
+	var h02 := await projection()
+	print("YIO_STAGES ", JSON.stringify({"L04": l04, "H01": h01, "H02": h02, "errors": errors}))
+	get_tree().quit()
