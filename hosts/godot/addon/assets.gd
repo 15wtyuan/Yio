@@ -8,6 +8,7 @@ var loads := 0
 var evictions := 0
 var _sprites: Dictionary = {}
 var _pages: Dictionary = {}
+var shader_views: Dictionary[String, SubViewport] = {}
 var _fonts: Dictionary = {}
 var _system_faces: Array[FontFile] = []
 var _checked_chars: Dictionary = {}
@@ -83,13 +84,28 @@ func retain_sprites(keys: PackedStringArray) -> void:
 	for key in keys:
 		if _sprites.has(key):
 			keep[_sprites[key].file] = true
+		elif shader_views.has(key):
+			keep[key] = true
+	for key: String in shader_views:
+		# WHEN_VISIBLE starts updating a frame after the slot first appears.
+		if keep.has(key):
+			shader_views[key].render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		else:
+			suspend_view(shader_views[key])
 	for file in _pages.keys():
 		if not keep.has(file):
 			_pages.erase(file)
 			evictions += 1
 
+static func suspend_view(view: SubViewport) -> void:
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	RenderingServer.viewport_set_parent_viewport(view.get_viewport_rid(), RID())
+
 func resident_pages() -> int:
 	return _pages.size()
+
+func external_texture(key: String) -> Texture2D:
+	return shader_views[key].get_texture() if shader_views.has(key) else null
 
 func fits_viewport(package: String, template: String) -> bool:
 	if manifest.has("viewport_pages"):

@@ -1,0 +1,3721 @@
+{
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "chromium": "158.0.8127.89",
+  "package_sha256": "05d8b983bec9b4d754718c8d04ba841793dbeb3ecafeeabdba22095cd7c7862e",
+  "viewport": [
+    960,
+    640
+  ],
+  "frames": {
+    "T04-0": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 87,
+        "materials": 86,
+        "mesh_uploads": 87,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "blur": [
+          170.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "combined": [
+          410.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "glow": [
+          50.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "gradient": [
+          290.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "line": [
+          410.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "over": [
+          530.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "plain": [
+          50.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "shadow": [
+          290.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "solid": [
+          530.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "stroke": [
+          170.0,
+          222.0,
+          104.0,
+          56.0
+        ]
+      }
+    },
+    "T04-1": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 87,
+        "materials": 86,
+        "mesh_uploads": 89,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "blur": [
+          170.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "combined": [
+          410.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "glow": [
+          50.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "gradient": [
+          290.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "line": [
+          410.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "over": [
+          530.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "plain": [
+          50.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "shadow": [
+          290.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "solid": [
+          530.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "stroke": [
+          170.0,
+          222.0,
+          104.0,
+          56.0
+        ]
+      }
+    },
+    "T04-2": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 87,
+        "materials": 86,
+        "mesh_uploads": 91,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "blur": [
+          170.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "combined": [
+          410.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "glow": [
+          50.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "gradient": [
+          290.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "line": [
+          410.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "over": [
+          530.0,
+          313.0,
+          104.0,
+          56.0
+        ],
+        "plain": [
+          50.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "shadow": [
+          290.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "solid": [
+          530.0,
+          222.0,
+          104.0,
+          56.0
+        ],
+        "stroke": [
+          170.0,
+          222.0,
+          104.0,
+          56.0
+        ]
+      }
+    },
+    "atlas-a": {
+      "counts": {
+        "atlas_evictions": 1,
+        "atlas_loads": 2,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 9,
+        "shader_bindings": 1
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "atlas-b": {
+      "counts": {
+        "atlas_evictions": 2,
+        "atlas_loads": 3,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 10,
+        "shader_bindings": 1
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "before-switch": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 5,
+        "materials": 3,
+        "mesh_uploads": 6,
+        "shader_bindings": 1
+      },
+      "rects": {}
+    },
+    "chain": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 12,
+        "items": 66,
+        "materials": 77,
+        "mesh_uploads": 69,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "clip": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 33,
+        "materials": 31,
+        "mesh_uploads": 33,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "nested": [
+          50.0,
+          357.0,
+          216.0,
+          112.0
+        ],
+        "sample": [
+          50.0,
+          233.0,
+          860.0,
+          236.0
+        ]
+      }
+    },
+    "closed": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 0,
+        "materials": 0,
+        "mesh_uploads": 0,
+        "shader_bindings": 0
+      },
+      "rects": {},
+      "stopped": true
+    },
+    "faded": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 10,
+        "items": 64,
+        "materials": 73,
+        "mesh_uploads": 65,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "font": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 59,
+        "materials": 58,
+        "mesh_uploads": 59,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "center": [
+          316.0,
+          263.0,
+          160.0,
+          36.0
+        ],
+        "direct-symbol": [
+          50.0,
+          303.0,
+          160.0,
+          36.0
+        ],
+        "fallback-symbol": [
+          50.0,
+          263.0,
+          160.0,
+          36.0
+        ],
+        "font-reading": [
+          50.0,
+          358.0,
+          860.0,
+          26.0
+        ],
+        "left": [
+          316.0,
+          223.0,
+          160.0,
+          36.0
+        ],
+        "mixed": [
+          50.0,
+          223.0,
+          248.0,
+          36.0
+        ],
+        "right": [
+          316.0,
+          303.0,
+          160.0,
+          36.0
+        ],
+        "weight": [
+          494.0,
+          308.0,
+          160.0,
+          36.0
+        ]
+      }
+    },
+    "glyph-restored": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 59,
+        "materials": 58,
+        "mesh_uploads": 61,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "center": [
+          316.0,
+          263.0,
+          160.0,
+          36.0
+        ],
+        "direct-symbol": [
+          50.0,
+          303.0,
+          160.0,
+          36.0
+        ],
+        "fallback-symbol": [
+          50.0,
+          263.0,
+          160.0,
+          36.0
+        ],
+        "font-reading": [
+          50.0,
+          358.0,
+          860.0,
+          26.0
+        ],
+        "left": [
+          316.0,
+          223.0,
+          160.0,
+          36.0
+        ],
+        "mixed": [
+          50.0,
+          223.0,
+          248.0,
+          36.0
+        ],
+        "right": [
+          316.0,
+          303.0,
+          160.0,
+          36.0
+        ],
+        "weight": [
+          494.0,
+          308.0,
+          160.0,
+          36.0
+        ]
+      }
+    },
+    "glyph-update": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 59,
+        "materials": 58,
+        "mesh_uploads": 60,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "center": [
+          316.0,
+          263.0,
+          160.0,
+          36.0
+        ],
+        "direct-symbol": [
+          50.0,
+          303.0,
+          160.0,
+          36.0
+        ],
+        "fallback-symbol": [
+          50.0,
+          263.0,
+          160.0,
+          36.0
+        ],
+        "font-reading": [
+          50.0,
+          358.0,
+          860.0,
+          26.0
+        ],
+        "left": [
+          316.0,
+          223.0,
+          160.0,
+          36.0
+        ],
+        "mixed": [
+          50.0,
+          223.0,
+          248.0,
+          36.0
+        ],
+        "right": [
+          316.0,
+          303.0,
+          160.0,
+          36.0
+        ],
+        "weight": [
+          494.0,
+          308.0,
+          160.0,
+          36.0
+        ]
+      }
+    },
+    "gray": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 8,
+        "items": 63,
+        "materials": 70,
+        "mesh_uploads": 63,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "group-hidden": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 1,
+        "materials": 0,
+        "mesh_uploads": 21,
+        "shader_bindings": 2
+      },
+      "disabled": true,
+      "rects": {}
+    },
+    "group-shader": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 7,
+        "materials": 5,
+        "mesh_uploads": 21,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "group-shown": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 7,
+        "materials": 5,
+        "mesh_uploads": 27,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "group-tint": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 7,
+        "materials": 5,
+        "mesh_uploads": 21,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "hidden": {
+      "counts": {
+        "atlas_evictions": 3,
+        "atlas_loads": 3,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 5,
+        "materials": 3,
+        "mesh_uploads": 10,
+        "shader_bindings": 1
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "initial": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 7,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "ink-full": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 10,
+        "materials": 4,
+        "mesh_uploads": 10,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "glow": [
+          270.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "gradient": [
+          0.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "outline": [
+          90.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "shadow": [
+          180.0,
+          0.0,
+          90.0,
+          64.0
+        ]
+      }
+    },
+    "ink-half": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 10,
+        "materials": 4,
+        "mesh_uploads": 10,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "glow": [
+          270.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "gradient": [
+          0.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "outline": [
+          90.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "shadow": [
+          180.0,
+          0.0,
+          90.0,
+          64.0
+        ]
+      }
+    },
+    "ink-zero": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 10,
+        "materials": 4,
+        "mesh_uploads": 10,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "glow": [
+          270.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "gradient": [
+          0.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "outline": [
+          90.0,
+          0.0,
+          90.0,
+          64.0
+        ],
+        "shadow": [
+          180.0,
+          0.0,
+          90.0,
+          64.0
+        ]
+      }
+    },
+    "invalid-source": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 7,
+        "shader_bindings": 2
+      },
+      "native_rejected": true,
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      },
+      "rejected": true
+    },
+    "mid": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 8,
+        "items": 63,
+        "materials": 70,
+        "mesh_uploads": 63,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "nested": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 12,
+        "items": 66,
+        "materials": 77,
+        "mesh_uploads": 69,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "offscreen": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 2,
+        "items": 12,
+        "materials": 6,
+        "mesh_uploads": 17,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 0,
+      "rects": {},
+      "visible_groups": 0
+    },
+    "offset-direct": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 10,
+        "materials": 4,
+        "mesh_uploads": 10,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 0,
+      "rects": {},
+      "visible_groups": 0
+    },
+    "offset-direct-half": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 10,
+        "materials": 4,
+        "mesh_uploads": 14,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 0,
+      "rects": {},
+      "visible_groups": 0
+    },
+    "offset-nested": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 2,
+        "items": 12,
+        "materials": 6,
+        "mesh_uploads": 13,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 2,
+      "rects": {},
+      "visible_groups": 2
+    },
+    "offset-nested-half": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 2,
+        "items": 12,
+        "materials": 6,
+        "mesh_uploads": 13,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 2,
+      "rects": {},
+      "visible_groups": 2
+    },
+    "onscreen": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 2,
+        "items": 12,
+        "materials": 6,
+        "mesh_uploads": 17,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 2,
+      "rects": {},
+      "visible_groups": 2
+    },
+    "opacity-anim-mid": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 5,
+        "materials": 4,
+        "mesh_uploads": 8,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "bitmap": [
+          80.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad": [
+          140.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad-anim": [
+          260.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "layered": [
+          200.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "solid": [
+          20.0,
+          20.0,
+          40.0,
+          40.0
+        ]
+      }
+    },
+    "opacity-full": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 5,
+        "materials": 4,
+        "mesh_uploads": 5,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "bitmap": [
+          80.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad": [
+          140.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad-anim": [
+          260.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "layered": [
+          200.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "solid": [
+          20.0,
+          20.0,
+          40.0,
+          40.0
+        ]
+      }
+    },
+    "opacity-half": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 6,
+        "materials": 5,
+        "mesh_uploads": 7,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "bitmap": [
+          80.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad": [
+          140.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad-anim": [
+          260.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "layered": [
+          200.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "solid": [
+          20.0,
+          20.0,
+          40.0,
+          40.0
+        ]
+      }
+    },
+    "opacity-modulate": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 5,
+        "materials": 4,
+        "mesh_uploads": 8,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "bitmap": [
+          80.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad": [
+          140.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "grad-anim": [
+          260.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "layered": [
+          200.0,
+          20.0,
+          40.0,
+          40.0
+        ],
+        "solid": [
+          20.0,
+          20.0,
+          40.0,
+          40.0
+        ]
+      }
+    },
+    "original": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 8,
+        "items": 63,
+        "materials": 70,
+        "mesh_uploads": 63,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "paint": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 15,
+        "materials": 7,
+        "mesh_uploads": 17,
+        "shader_bindings": 0
+      },
+      "rects": {}
+    },
+    "paint-fresh": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 15,
+        "materials": 7,
+        "mesh_uploads": 15,
+        "shader_bindings": 0
+      },
+      "rects": {}
+    },
+    "paint-idle": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 15,
+        "materials": 7,
+        "mesh_uploads": 15,
+        "shader_bindings": 0
+      },
+      "rects": {}
+    },
+    "paint-initial": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 1,
+        "items": 15,
+        "materials": 7,
+        "mesh_uploads": 15,
+        "shader_bindings": 0
+      },
+      "rects": {}
+    },
+    "polygon": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 33,
+        "materials": 31,
+        "mesh_uploads": 33,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "nested": [
+          50.0,
+          357.0,
+          216.0,
+          112.0
+        ],
+        "sample": [
+          50.0,
+          233.0,
+          860.0,
+          236.0
+        ]
+      }
+    },
+    "rebound": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 12,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "released": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 8,
+        "shader_bindings": 1
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "remounted": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 19,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "reverse-first": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 8,
+        "items": 63,
+        "materials": 70,
+        "mesh_uploads": 63,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "reversed": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 8,
+        "items": 63,
+        "materials": 70,
+        "mesh_uploads": 63,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "art": [
+          64.0,
+          241.0,
+          94.0,
+          44.0
+        ],
+        "cost": [
+          180.0,
+          237.0,
+          38.0,
+          46.0
+        ],
+        "first-ink": [
+          75.0,
+          341.0,
+          84.0,
+          26.0
+        ],
+        "plate": [
+          50.0,
+          229.0,
+          180.0,
+          68.0
+        ],
+        "second-ink": [
+          235.0,
+          341.0,
+          84.0,
+          26.0
+        ]
+      }
+    },
+    "rich": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 36,
+        "materials": 35,
+        "mesh_uploads": 36,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "passage": [
+          50.0,
+          233.0,
+          100.0,
+          96.0
+        ]
+      }
+    },
+    "rich-wide": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 36,
+        "materials": 35,
+        "mesh_uploads": 42,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "passage": [
+          50.0,
+          233.0,
+          240.0,
+          32.0
+        ]
+      }
+    },
+    "shader-alpha": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 7,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "shader-hidden": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 5,
+        "materials": 3,
+        "mesh_uploads": 12,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "shader-shown": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 13,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "shift": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 33,
+        "materials": 31,
+        "mesh_uploads": 33,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "nested": [
+          50.0,
+          357.0,
+          216.0,
+          112.0
+        ],
+        "sample": [
+          50.0,
+          233.0,
+          860.0,
+          236.0
+        ]
+      }
+    },
+    "shown": {
+      "counts": {
+        "atlas_evictions": 3,
+        "atlas_loads": 4,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 11,
+        "shader_bindings": 1
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "supplied": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 14,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      },
+      "view_size": [
+        2,
+        2
+      ]
+    },
+    "switched": {
+      "callback": {
+        "bindings": 0,
+        "disabled": true,
+        "retired": true
+      },
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 1,
+        "atlas_pages": 1,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 5,
+        "materials": 4,
+        "mesh_uploads": 5,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "grad": [
+          140.0,
+          20.0,
+          40.0,
+          40.0
+        ]
+      }
+    },
+    "tinted": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 6,
+        "materials": 4,
+        "mesh_uploads": 7,
+        "shader_bindings": 2
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "unmounted": {
+      "counts": {
+        "atlas_evictions": 4,
+        "atlas_loads": 4,
+        "atlas_pages": 0,
+        "glyph_pages": 0,
+        "groups": 0,
+        "items": 3,
+        "materials": 2,
+        "mesh_uploads": 15,
+        "shader_bindings": 1
+      },
+      "rects": {
+        "a": [
+          0.0,
+          0.0,
+          170.0,
+          110.0
+        ],
+        "b": [
+          202.0,
+          0.0,
+          170.0,
+          110.0
+        ]
+      }
+    },
+    "unsnapped-direct": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 10,
+        "materials": 4,
+        "mesh_uploads": 18,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 0,
+      "rects": {},
+      "visible_groups": 0
+    },
+    "unsnapped-nested": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 2,
+        "items": 12,
+        "materials": 6,
+        "mesh_uploads": 17,
+        "shader_bindings": 0
+      },
+      "nonempty_groups": 2,
+      "rects": {},
+      "visible_groups": 2
+    },
+    "wrap": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 59,
+        "materials": 58,
+        "mesh_uploads": 59,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "hard": [
+          50.0,
+          225.0,
+          128.0,
+          72.0
+        ],
+        "soft": [
+          50.0,
+          303.0,
+          128.0,
+          48.0
+        ]
+      }
+    },
+    "wrap-wide": {
+      "counts": {
+        "atlas_evictions": 0,
+        "atlas_loads": 0,
+        "atlas_pages": 0,
+        "glyph_pages": 1,
+        "groups": 0,
+        "items": 59,
+        "materials": 58,
+        "mesh_uploads": 89,
+        "shader_bindings": 0
+      },
+      "rects": {
+        "hard": [
+          50.0,
+          225.0,
+          248.0,
+          72.0
+        ],
+        "soft": [
+          50.0,
+          303.0,
+          248.0,
+          24.0
+        ]
+      }
+    }
+  },
+  "samples": {
+    "paint": {
+      "paint": {
+        "scale": 1,
+        "fractionOver12PerChannel": {
+          "image": 0.0,
+          "nineSlice": 0.0988,
+          "gradient": 0.0066,
+          "shadowBorderLayers": 0.0096,
+          "filter": 0.0,
+          "nestedClip": 0.011,
+          "functionalBorders": 0.0051,
+          "inlineCascade": 0.0096
+        },
+        "samplePoints": 18
+      },
+      "opacity-full": [
+        {
+          "element": "solid",
+          "xy": [
+            40,
+            40
+          ],
+          "rgb": "ff0000"
+        },
+        {
+          "element": "bitmap",
+          "xy": [
+            100,
+            40
+          ],
+          "rgb": "ff0000"
+        },
+        {
+          "element": "grad",
+          "xy": [
+            160,
+            40
+          ],
+          "rgb": "ff0000"
+        },
+        {
+          "element": "layered",
+          "xy": [
+            220,
+            40
+          ],
+          "rgb": "7f007f"
+        }
+      ],
+      "opacity-half": [
+        {
+          "element": "solid",
+          "xy": [
+            40,
+            40
+          ],
+          "rgb": "7f0000",
+          "chromium_rgb": "7f0000"
+        },
+        {
+          "element": "bitmap",
+          "xy": [
+            100,
+            40
+          ],
+          "rgb": "7f0000",
+          "chromium_rgb": "7f0000"
+        },
+        {
+          "element": "grad",
+          "xy": [
+            160,
+            40
+          ],
+          "rgb": "7f0000",
+          "chromium_rgb": "7f0000"
+        },
+        {
+          "element": "layered",
+          "xy": [
+            220,
+            40
+          ],
+          "rgb": "3f003f",
+          "chromium_rgb": "3f003f"
+        }
+      ],
+      "opacity-modulate": [
+        {
+          "element": "solid",
+          "xy": [
+            40,
+            40
+          ],
+          "rgb": "7f0000"
+        },
+        {
+          "element": "bitmap",
+          "xy": [
+            100,
+            40
+          ],
+          "rgb": "7f0000"
+        },
+        {
+          "element": "grad",
+          "xy": [
+            160,
+            40
+          ],
+          "rgb": "7f0000"
+        },
+        {
+          "element": "layered",
+          "xy": [
+            220,
+            40
+          ],
+          "rgb": "3f003f"
+        }
+      ],
+      "opacity-anim-mid": [
+        {
+          "element": "grad-anim",
+          "xy": [
+            280,
+            40
+          ],
+          "rgb": "950000"
+        }
+      ]
+    },
+    "type": {
+      "mixed": [
+        2,
+        7,
+        131,
+        32
+      ],
+      "weight": [
+        2,
+        7,
+        46,
+        29
+      ],
+      "fallback-symbol": [
+        2,
+        7,
+        23,
+        28
+      ],
+      "direct-symbol": [
+        2,
+        7,
+        23,
+        28
+      ],
+      "left": [
+        3,
+        7,
+        44,
+        28
+      ],
+      "center": [
+        59,
+        7,
+        100,
+        28
+      ],
+      "right": [
+        115,
+        7,
+        156,
+        28
+      ],
+      "wrap/hard": [
+        true,
+        false,
+        true
+      ],
+      "wrap/soft": [
+        true,
+        true
+      ],
+      "wrap-wide/soft": [
+        true
+      ],
+      "rich/passage": [
+        true,
+        true,
+        true
+      ],
+      "rich-wide/passage": [
+        true
+      ],
+      "T04-0": [
+        {
+          "id": "plain",
+          "inkRect": [
+            50,
+            222,
+            154,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        },
+        {
+          "id": "solid",
+          "inkRect": [
+            530,
+            222,
+            634,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "solid"
+        },
+        {
+          "id": "over",
+          "inkRect": [
+            530,
+            313,
+            634,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "ink-over"
+        },
+        {
+          "id": "stroke",
+          "inkRect": [
+            170,
+            222,
+            274,
+            278
+          ],
+          "inkBounds": [
+            23,
+            12,
+            83,
+            43
+          ],
+          "paint": "stroke"
+        },
+        {
+          "id": "shadow",
+          "inkRect": [
+            290,
+            222,
+            394,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            86,
+            46
+          ],
+          "paint": "shadow"
+        },
+        {
+          "id": "line",
+          "inkRect": [
+            410,
+            222,
+            514,
+            278
+          ],
+          "inkBounds": [
+            20,
+            13,
+            84,
+            49
+          ],
+          "paint": 64
+        },
+        {
+          "id": "glow",
+          "inkRect": [
+            50,
+            313,
+            154,
+            369
+          ],
+          "inkBounds": [
+            23,
+            12,
+            82,
+            43
+          ],
+          "paint": "glow"
+        },
+        {
+          "id": "blur",
+          "inkRect": [
+            170,
+            313,
+            274,
+            369
+          ],
+          "inkBounds": [
+            25,
+            14,
+            81,
+            42
+          ],
+          "paint": "blur"
+        },
+        {
+          "id": "gradient",
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "gradient"
+        },
+        {
+          "id": "combined",
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        }
+      ],
+      "T04-1": [
+        {
+          "id": "combined",
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            23,
+            12,
+            86,
+            46
+          ],
+          "paint": "combined"
+        },
+        {
+          "id": "gradient",
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            0,
+            0,
+            104,
+            56
+          ],
+          "paint": "gradient-box"
+        }
+      ],
+      "T04-2": [
+        {
+          "id": "gradient",
+          "inkRect": [
+            290,
+            313,
+            394,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ],
+          "paint": "gradient"
+        },
+        {
+          "id": "combined",
+          "inkRect": [
+            410,
+            313,
+            514,
+            369
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        },
+        {
+          "id": "plain",
+          "inkRect": [
+            50,
+            222,
+            154,
+            278
+          ],
+          "inkBounds": [
+            24,
+            13,
+            82,
+            42
+          ]
+        }
+      ]
+    },
+    "masks": {
+      "clip": [
+        {
+          "element": "sample",
+          "xy": [
+            78,
+            245
+          ],
+          "rgb": "364b59"
+        },
+        {
+          "element": "sample",
+          "xy": [
+            122,
+            289
+          ],
+          "rgb": "80b6a0"
+        }
+      ],
+      "polygon": [
+        {
+          "element": "sample",
+          "xy": [
+            122,
+            289
+          ],
+          "rgb": "364b59"
+        },
+        {
+          "element": "sample",
+          "xy": [
+            178,
+            289
+          ],
+          "rgb": "80b6a0"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            98,
+            405
+          ],
+          "rgb": "ef896b"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            94,
+            405
+          ],
+          "rgb": "364b59"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            171,
+            405
+          ],
+          "rgb": "ef896b"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            176,
+            405
+          ],
+          "rgb": "364b59"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            146,
+            367
+          ],
+          "rgb": "364b59"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            146,
+            371
+          ],
+          "rgb": "ef896b"
+        }
+      ],
+      "shift": [
+        {
+          "element": "nested",
+          "xy": [
+            176,
+            405
+          ],
+          "rgb": "ef896b"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            176,
+            405
+          ],
+          "rgb": "ef896b"
+        },
+        {
+          "element": "nested",
+          "xy": [
+            198,
+            405
+          ],
+          "rgb": "364b59"
+        }
+      ]
+    },
+    "animation": {
+      "original": [
+        {
+          "element": "plate",
+          "xy": [
+            53,
+            234
+          ],
+          "rgb": "e04040"
+        },
+        {
+          "element": "art",
+          "xy": [
+            67,
+            246
+          ],
+          "rgb": "409860"
+        },
+        {
+          "element": "cost",
+          "xy": [
+            196,
+            257
+          ],
+          "rgb": "f8b934"
+        },
+        {
+          "element": "first-ink",
+          "xy": [
+            79,
+            346
+          ],
+          "rgb": "4080c0"
+        }
+      ],
+      "mid": [
+        {
+          "element": "plate",
+          "xy": [
+            53,
+            234
+          ],
+          "rgb": "ac4e4e"
+        },
+        {
+          "element": "art",
+          "xy": [
+            67,
+            246
+          ],
+          "rgb": "5b8f6e"
+        },
+        {
+          "element": "cost",
+          "xy": [
+            196,
+            257
+          ],
+          "rgb": "e0bb6d"
+        }
+      ],
+      "reverse-first": [
+        {
+          "element": "plate",
+          "xy": [
+            53,
+            234
+          ],
+          "rgb": "ab4e4e"
+        },
+        {
+          "element": "art",
+          "xy": [
+            67,
+            246
+          ],
+          "rgb": "5c8e6e"
+        },
+        {
+          "element": "cost",
+          "xy": [
+            196,
+            257
+          ],
+          "rgb": "dfbb6e"
+        }
+      ],
+      "reversed": [
+        {
+          "element": "plate",
+          "xy": [
+            53,
+            234
+          ],
+          "rgb": "e04040"
+        },
+        {
+          "element": "art",
+          "xy": [
+            67,
+            246
+          ],
+          "rgb": "409860"
+        },
+        {
+          "element": "cost",
+          "xy": [
+            196,
+            257
+          ],
+          "rgb": "f8b934"
+        }
+      ],
+      "gray": [
+        {
+          "element": "plate",
+          "xy": [
+            53,
+            234
+          ],
+          "rgb": "626262"
+        },
+        {
+          "element": "art",
+          "xy": [
+            67,
+            246
+          ],
+          "rgb": "818181"
+        },
+        {
+          "element": "cost",
+          "xy": [
+            196,
+            257
+          ],
+          "rgb": "bdbdbd"
+        }
+      ],
+      "faded": [
+        {
+          "element": "first-ink",
+          "xy": [
+            79,
+            346
+          ],
+          "rgb": "305070"
+        },
+        {
+          "element": "second-ink",
+          "xy": [
+            239,
+            346
+          ],
+          "rgb": "305070"
+        }
+      ],
+      "nested": [
+        {
+          "element": "first-ink",
+          "xy": [
+            79,
+            346
+          ],
+          "rgb": "584050"
+        },
+        {
+          "element": "second-ink",
+          "xy": [
+            239,
+            346
+          ],
+          "rgb": "584050"
+        }
+      ],
+      "chain": [
+        {
+          "element": "plate",
+          "xy": [
+            53,
+            234
+          ],
+          "rgb": "7f4040"
+        },
+        {
+          "element": "art",
+          "xy": [
+            67,
+            246
+          ],
+          "rgb": "407f60"
+        },
+        {
+          "element": "cost",
+          "xy": [
+            196,
+            257
+          ],
+          "rgb": "7f7f34"
+        }
+      ]
+    },
+    "compositing": {
+      "gradient": {
+        "ink": [
+          30,
+          14,
+          59,
+          44
+        ],
+        "max_half_error": 1
+      },
+      "outline": {
+        "ink": [
+          29,
+          13,
+          60,
+          45
+        ],
+        "max_half_error": 1
+      },
+      "shadow": {
+        "ink": [
+          26,
+          14,
+          64,
+          49
+        ],
+        "max_half_error": 1
+      },
+      "glow": {
+        "ink": [
+          25,
+          9,
+          64,
+          50
+        ],
+        "max_half_error": 1
+      },
+      "offset-nested": {
+        "max_channel_error": 2
+      },
+      "offset-nested-half": {
+        "max_channel_error": 1
+      },
+      "onscreen": {
+        "max_channel_error": 2
+      },
+      "unsnapped-nested": {
+        "max_channel_error": 1
+      }
+    },
+    "shaders": {
+      "initial": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "80b6a0"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "b5d5c8"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "tinted": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "e3836e"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "efb7ab"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "released": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "828889"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "828889"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "rebound": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "e3836e"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "efb7ab"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "shader-alpha": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "75323c"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "7f5d61"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "atlas-a": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "38734d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "38734d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "atlas-b": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "66b6c9"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "66b6c9"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "shown": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "66b6c9"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "66b6c9"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "supplied": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "ba65d3"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "ba65d3"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "hidden": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "shader-hidden": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "unmounted": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "shader-shown": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "e3836e"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "efb7ab"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "invalid-source": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "e3836e"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "efb7ab"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "remounted": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "80b6a0"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "e5af57"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "b5d5c8"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "f0d19e"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "1f322d"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "1f322d"
+        }
+      ],
+      "group-shader": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "7f495f"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "4a2a37"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "e0cdd2"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "1a50a8"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "0f2e61"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "e0cdd2"
+        }
+      ],
+      "group-tint": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "1c7c91"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "104854"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "e0cdd2"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "1a50a8"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "0f2e61"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "e0cdd2"
+        }
+      ],
+      "group-shown": [
+        {
+          "element": "a",
+          "xy": [
+            60,
+            40
+          ],
+          "rgb": "1c7c91"
+        },
+        {
+          "element": "a",
+          "xy": [
+            24,
+            20
+          ],
+          "rgb": "104854"
+        },
+        {
+          "element": "a",
+          "xy": [
+            1,
+            1
+          ],
+          "rgb": "e0cdd2"
+        },
+        {
+          "element": "b",
+          "xy": [
+            262,
+            40
+          ],
+          "rgb": "1a50a8"
+        },
+        {
+          "element": "b",
+          "xy": [
+            226,
+            20
+          ],
+          "rgb": "0f2e61"
+        },
+        {
+          "element": "b",
+          "xy": [
+            203,
+            1
+          ],
+          "rgb": "e0cdd2"
+        }
+      ],
+      "switched": [
+        {
+          "element": "grad",
+          "xy": [
+            160,
+            40
+          ],
+          "rgb": "ff0000"
+        }
+      ]
+    }
+  }
+}

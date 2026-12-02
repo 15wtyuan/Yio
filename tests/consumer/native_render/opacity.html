@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>Opacity and Modulate</title><style>
+.board { position: relative; width: 320px; height: 120px; background-color: #000000; }
+.tile { position: absolute; top: 20px; width: 40px; height: 40px; }
+#solid { left: 20px; background-color: #ff0000; }
+#bitmap { left: 80px; background-image: url(../reference/red.png); }
+#grad { left: 140px; background-image: linear-gradient(90deg, #ff0000, #ff0000); }
+#layered { left: 200px; background-color: #0000ff; background-image: linear-gradient(90deg, rgba(255, 0, 0, 0.5), rgba(255, 0, 0, 0.5)); }
+#grad-anim { left: 260px; background-image: linear-gradient(90deg, #ff0000, #ff0000); transition: opacity 0.2s linear; }
+.half { opacity: 0.5; }
+.faded { opacity: 0; }
+</style></head><body>
+<div class="board">
+  <div id="solid" class="tile"></div>
+  <div id="bitmap" class="tile"></div>
+  <div id="grad" class="tile"></div>
+  <div id="layered" class="tile"></div>
+  <div id="grad-anim" class="tile"></div>
+</div>
+</body></html>
