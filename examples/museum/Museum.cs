@@ -45,6 +45,11 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
+        if (name == "P04")
+        {
+            BindP04();
+            return;
+        }
         if (name == "home") BindCatalog();
         if (name == "C04") BindGaugeLifecycle();
         if (name == "C05") BindListComponents();
