@@ -28,7 +28,11 @@ pub fn compute_world_transforms(scene: &mut Scene) {
             &transform::mul(&offset, &local),
             &transform::from_translate(-x, -y),
         );
-        let world = transform::mul(&parent, &local);
+        let mut world = transform::mul(&parent, &local);
+        if let Some(&[x, y]) = scene.projected_origins.get(&id) {
+            world[4] = x;
+            world[5] = y;
+        }
         matrices[id.index()] = world;
 
         let (sx, sy) = scene
@@ -123,6 +127,44 @@ mod tests {
         assert!(
             s.world_transforms[cid.index()].is_pure_translation(),
             "identity 子树 world 纯平移"
+        );
+    }
+
+    #[test]
+    fn projected_origin_keeps_parent_scale_and_moves_descendants() {
+        let mut scene = scene_with(vec![
+            node(0, None, Rect::default()),
+            node(1, Some(0), Rect::default()),
+            node(
+                2,
+                Some(1),
+                Rect {
+                    x: 3.0,
+                    y: 5.0,
+                    ..Rect::default()
+                },
+            ),
+        ]);
+        let parent = root_id(&scene);
+        let pin = child_id(&scene, parent, 0);
+        let label = child_id(&scene, pin, 0);
+        scene.get_mut(parent).unwrap().style.transform = transform::from_scale(2.0, 3.0).into();
+        scene.projected_origins.insert(pin, [40.0, 50.0]);
+        compute_world_transforms(&mut scene);
+        assert_eq!(
+            scene.world_transforms[pin.index()].apply_point(0.0, 0.0),
+            (40.0, 50.0)
+        );
+        assert_eq!(
+            scene.world_transforms[label.index()].apply_point(0.0, 0.0),
+            (46.0, 65.0)
+        );
+
+        scene.projected_origins.remove(&pin);
+        compute_world_transforms(&mut scene);
+        assert_eq!(
+            scene.world_transforms[label.index()].apply_point(0.0, 0.0),
+            (6.0, 15.0)
         );
     }
 

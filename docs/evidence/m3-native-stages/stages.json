@@ -1,0 +1,1016 @@
+{
+  "godotVersion": "4.7.2.stable.official.ed1daf0bf",
+  "standardGodot": {
+    "H01": {
+      "cycles": [
+        {
+          "baseRgb": "4d7667",
+          "closed": {
+            "atlas_evictions": 0,
+            "atlas_loads": 0,
+            "atlas_pages": 0,
+            "glyph_pages": 0,
+            "groups": 0,
+            "items": 0,
+            "materials": 0,
+            "mesh_uploads": 0,
+            "shader_bindings": 0,
+            "world_bindings": 0
+          },
+          "deniedFocus": true,
+          "hits": [
+            "top",
+            "other-viewport",
+            "base",
+            "base",
+            "base"
+          ],
+          "hitsBeforeClose": [
+            "top",
+            "other-viewport",
+            "base",
+            "base"
+          ],
+          "midPressRelease": [],
+          "mounted": "37976f",
+          "mountedCount": 1,
+          "newOwnerClick": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "remounted": "37976f",
+          "restored": "828889",
+          "staleSubscriptions": 0,
+          "survivingScenes": 0,
+          "topRgb": "4d0067"
+        },
+        {
+          "baseRgb": "4d7667",
+          "closed": {
+            "atlas_evictions": 0,
+            "atlas_loads": 0,
+            "atlas_pages": 0,
+            "glyph_pages": 0,
+            "groups": 0,
+            "items": 0,
+            "materials": 0,
+            "mesh_uploads": 0,
+            "shader_bindings": 0,
+            "world_bindings": 0
+          },
+          "deniedFocus": true,
+          "hits": [
+            "top",
+            "other-viewport",
+            "base",
+            "base",
+            "base"
+          ],
+          "hitsBeforeClose": [
+            "top",
+            "other-viewport",
+            "base",
+            "base"
+          ],
+          "midPressRelease": [],
+          "mounted": "37976f",
+          "mountedCount": 1,
+          "newOwnerClick": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "remounted": "37976f",
+          "restored": "828889",
+          "staleSubscriptions": 0,
+          "survivingScenes": 0,
+          "topRgb": "4d0067"
+        },
+        {
+          "baseRgb": "4d7667",
+          "closed": {
+            "atlas_evictions": 0,
+            "atlas_loads": 0,
+            "atlas_pages": 0,
+            "glyph_pages": 0,
+            "groups": 0,
+            "items": 0,
+            "materials": 0,
+            "mesh_uploads": 0,
+            "shader_bindings": 0,
+            "world_bindings": 0
+          },
+          "deniedFocus": true,
+          "hits": [
+            "top",
+            "other-viewport",
+            "base",
+            "base",
+            "base"
+          ],
+          "hitsBeforeClose": [
+            "top",
+            "other-viewport",
+            "base",
+            "base"
+          ],
+          "midPressRelease": [],
+          "mounted": "37976f",
+          "mountedCount": 1,
+          "newOwnerClick": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "remounted": "37976f",
+          "restored": "828889",
+          "staleSubscriptions": 0,
+          "survivingScenes": 0,
+          "topRgb": "4d0067"
+        }
+      ],
+      "drawOrder": {
+        "all-culled": {
+          "clicks": [],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4c4c4c"
+        },
+        "ancestor-culled": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "behind-parent": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "equal-canvases": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "in-front-of-parent": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "only-layer-two": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "raise-lower-item": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "reorder-canvases": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "sibling-behind-parent": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "stage-culled": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "stage-included": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        }
+      },
+      "transitions": {
+        "detachedLoad": true,
+        "focusAfterQueueFree": true,
+        "pausedHits": [
+          "overlay",
+          "base"
+        ],
+        "remainingWorldChildren": 0,
+        "reopenDuringClose": true,
+        "reopenDuringExit": false,
+        "stageDestroyed": true
+      },
+      "ySort": {
+        "child-above-origin": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "child-above-page": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            265.0
+          ],
+          "rgb": "4d7667"
+        },
+        "child-below-origin": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "child-below-page": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            265.0
+          ],
+          "rgb": "4d0067"
+        },
+        "disabled": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "equal": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "first-lower": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "last-lower": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "nested-four": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "nested-minus-one": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "snapped-tie": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        }
+      }
+    },
+    "H02": {
+      "adapted": {
+        "bindings": 2,
+        "center": [
+          555.600036621094,
+          297.0
+        ],
+        "pin": [
+          549.599975585938,
+          270.999969482422
+        ],
+        "pinRgb": "d06648",
+        "plateRgb": "eab356"
+      },
+      "initial": {
+        "bindings": 2,
+        "center": [
+          480.0,
+          270.0
+        ],
+        "pin": [
+          474.0,
+          244.0
+        ],
+        "pinRgb": "d06648",
+        "plateRgb": "eab356"
+      },
+      "move-camera": {
+        "bindings": 2,
+        "center": [
+          393.600006103516,
+          270.0
+        ],
+        "pin": [
+          387.600006103516,
+          244.0
+        ],
+        "pinRgb": "d06648",
+        "plateRgb": "eab356"
+      },
+      "move-target": {
+        "bindings": 2,
+        "center": [
+          555.600036621094,
+          297.0
+        ],
+        "pin": [
+          549.600036621094,
+          271.0
+        ],
+        "pinRgb": "d06648",
+        "plateRgb": "eab356"
+      },
+      "return": {
+        "bindings": 2,
+        "center": [
+          480.0,
+          270.0
+        ],
+        "pin": [
+          474.0,
+          244.0
+        ],
+        "pinRgb": "d06648",
+        "plateRgb": "eab356"
+      },
+      "target-behind": {
+        "bindings": 2,
+        "pin": [
+          -73493.1640625,
+          -73574.4375
+        ]
+      },
+      "target-destroy": {
+        "bindings": 0,
+        "pin": [
+          -1000.0,
+          -1000.0
+        ]
+      },
+      "target-out": {
+        "bindings": 2,
+        "pin": [
+          -73493.1640625,
+          -73574.4375
+        ]
+      }
+    },
+    "L04": {
+      "narrow-fit-height": {
+        "box": [
+          50.0,
+          417.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          154.898895263672,
+          22.0
+        ],
+        "down": [
+          [
+            155.076919555664,
+            22.1538467407227
+          ]
+        ],
+        "lengths": [
+          114.871795654297,
+          160.0,
+          114.871795654297,
+          160.0
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "pixel": [
+          189.0,
+          27.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          459.487182617188,
+          640.0
+        ],
+        "roundTrip": [
+          155.076919555664,
+          22.1538467407227
+        ],
+        "safe": [
+          19.6923065185547,
+          14.7692260742188,
+          9.84616088867188,
+          8.20513916015625
+        ],
+        "scale": 1.21875,
+        "titleFontPx": 20.6769237518311
+      },
+      "narrow-fit-width": {
+        "box": [
+          50.0,
+          425.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          280.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            279.428588867188,
+            22.2857151031494
+          ]
+        ],
+        "lengths": [
+          240.0,
+          334.285736083984,
+          240.0,
+          334.285736083984
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "pixel": [
+          163.0,
+          13.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          960.0,
+          1337.14294433594
+        ],
+        "roundTrip": [
+          279.428588867188,
+          22.2857151031494
+        ],
+        "safe": [
+          41.1428604125977,
+          30.8571472167969,
+          20.5714416503906,
+          17.1428527832031
+        ],
+        "scale": 0.583333313465118,
+        "titleFontPx": 43.2000007629395
+      },
+      "narrow-letterbox": {
+        "box": [
+          50.0,
+          409.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          280.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            280.305328369141,
+            21.3740539550781
+          ]
+        ],
+        "lengths": [
+          240.0,
+          160.0,
+          160.0,
+          240.0
+        ],
+        "origin": [
+          24.0,
+          219.33332824707
+        ],
+        "pixel": [
+          177.0,
+          231.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          960.0,
+          640.0
+        ],
+        "roundTrip": [
+          280.305328369141,
+          21.3740539550781
+        ],
+        "safe": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 0.545833587646484,
+        "titleFontPx": 28.8000011444092
+      },
+      "square-fit-height": {
+        "box": [
+          50.0,
+          409.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          200.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            200.0,
+            22.0
+          ]
+        ],
+        "lengths": [
+          160.0,
+          160.0,
+          160.0,
+          160.0
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "pixel": [
+          200.0,
+          22.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          640.0,
+          640.0
+        ],
+        "roundTrip": [
+          200.0,
+          22.0
+        ],
+        "safe": [
+          24.0,
+          18.0,
+          12.0,
+          10.0
+        ],
+        "scale": 1.0,
+        "titleFontPx": 28.8000011444092
+      },
+      "square-fit-width": {
+        "box": [
+          50.0,
+          425.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          280.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            280.499969482422,
+            22.4999980926514
+          ]
+        ],
+        "lengths": [
+          240.0,
+          240.0,
+          240.0,
+          240.0
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "pixel": [
+          187.0,
+          15.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          960.0,
+          960.0
+        ],
+        "roundTrip": [
+          280.499969482422,
+          22.4999980926514
+        ],
+        "safe": [
+          36.0,
+          27.0,
+          18.0,
+          15.0
+        ],
+        "scale": 0.666666686534882,
+        "titleFontPx": 43.2000007629395
+      },
+      "square-letterbox": {
+        "box": [
+          50.0,
+          409.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          280.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            279.735107421875,
+            22.7814483642578
+          ]
+        ],
+        "lengths": [
+          240.0,
+          160.0,
+          160.0,
+          240.0
+        ],
+        "origin": [
+          24.0,
+          122.66667175293
+        ],
+        "pixel": [
+          200.0,
+          137.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          960.0,
+          640.0
+        ],
+        "roundTrip": [
+          279.735107421875,
+          22.7814483642578
+        ],
+        "safe": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 0.629167556762695,
+        "titleFontPx": 28.8000011444092
+      },
+      "wide-fit-height": {
+        "box": [
+          50.0,
+          409.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          324.471557617188,
+          22.0
+        ],
+        "down": [
+          [
+            324.740753173828,
+            22.518518447876
+          ]
+        ],
+        "lengths": [
+          284.444458007813,
+          160.0,
+          160.0,
+          284.444458007813
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "pixel": [
+          274.0,
+          19.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          1137.77783203125,
+          640.0
+        ],
+        "roundTrip": [
+          324.740753173828,
+          22.518518447876
+        ],
+        "safe": [
+          28.4444427490234,
+          21.3333435058594,
+          14.2223052978516,
+          11.8518371582031
+        ],
+        "scale": 0.84375,
+        "titleFontPx": 28.8000011444092
+      },
+      "wide-fit-width": {
+        "box": [
+          50.0,
+          404.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          280.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            280.0,
+            22.0
+          ]
+        ],
+        "lengths": [
+          240.0,
+          135.0,
+          135.0,
+          240.0
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "pixel": [
+          280.0,
+          22.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          960.0,
+          540.0
+        ],
+        "roundTrip": [
+          280.0,
+          22.0
+        ],
+        "safe": [
+          24.0,
+          18.0,
+          12.0,
+          10.0
+        ],
+        "scale": 1.0,
+        "titleFontPx": 24.3000011444092
+      },
+      "wide-letterbox": {
+        "box": [
+          50.0,
+          409.0,
+          216.0,
+          84.0
+        ],
+        "click": [
+          "mode-letterbox"
+        ],
+        "design": [
+          280.027099609375,
+          22.0
+        ],
+        "down": [
+          [
+            280.0,
+            22.4999980926514
+          ]
+        ],
+        "lengths": [
+          240.0,
+          160.0,
+          160.0,
+          240.0
+        ],
+        "origin": [
+          102.0,
+          18.0
+        ],
+        "pixel": [
+          326.0,
+          36.0
+        ],
+        "rgb": "d7e2cc",
+        "root": [
+          960.0,
+          640.0
+        ],
+        "roundTrip": [
+          280.0,
+          22.4999980926514
+        ],
+        "safe": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": 0.800003051757813,
+        "titleFontPx": 28.8000011444092
+      }
+    },
+    "errors": []
+  },
+  "chromium": {
+    "H01": [
+      {
+        "state": "stage-hit",
+        "reading": "底层 0 / 上层 1 · 输入 上层 · 场景 1",
+        "image": "section.png"
+      },
+      {
+        "state": "switch-stage",
+        "reading": "底层 0 / 上层 1 · 输入 底层 · 场景 1",
+        "image": "section.png"
+      },
+      {
+        "state": "stage-hit",
+        "reading": "底层 1 / 上层 1 · 输入 底层 · 场景 1",
+        "image": "section.png"
+      },
+      {
+        "state": "switch-stage",
+        "reading": "底层 1 / 上层 1 · 输入 上层 · 场景 1",
+        "image": "section.png"
+      },
+      {
+        "state": "switch-scene",
+        "reading": "底层 1 / 上层 1 · 输入 上层 · 场景 0",
+        "image": "foil-neutral.png"
+      },
+      {
+        "state": "switch-scene",
+        "reading": "底层 1 / 上层 1 · 输入 上层 · 场景 1",
+        "image": "section.png"
+      }
+    ],
+    "H02": [
+      {
+        "state": "initial",
+        "reading": "初始 · 标记 (474, 244) · 绑定 2",
+        "rectangle": {
+          "x": 474,
+          "y": 244,
+          "width": 12,
+          "height": 12
+        }
+      },
+      {
+        "state": "move-camera",
+        "reading": "相机移动 · 标记 (388, 244) · 绑定 2",
+        "rectangle": {
+          "x": 387.59375,
+          "y": 244,
+          "width": 12,
+          "height": 12
+        }
+      },
+      {
+        "state": "target-out",
+        "reading": "屏外 · 标记隐藏 · 绑定 2",
+        "rectangle": null
+      },
+      {
+        "state": "target-behind",
+        "reading": "镜后 · 标记隐藏 · 绑定 2",
+        "rectangle": null
+      },
+      {
+        "state": "return",
+        "reading": "相机移动 · 标记 (474, 244) · 绑定 2",
+        "rectangle": {
+          "x": 474,
+          "y": 244,
+          "width": 12,
+          "height": 12
+        }
+      },
+      {
+        "state": "target-destroy",
+        "reading": "销毁 · 标记隐藏 · 绑定 0",
+        "rectangle": null
+      }
+    ],
+    "version": "158.0.8127.89"
+  }
+}
