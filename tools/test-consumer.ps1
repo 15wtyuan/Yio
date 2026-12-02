@@ -124,12 +124,21 @@ YioConsumerProbe="*res://probe.gd"
         $null = Invoke-Checked $cli @('build', $game, 'main')
         Assert-Equal (Invoke-Game 'main').width 91
         [IO.File]::WriteAllText($source, $revised)
+        $withdrawnSource = Join-Path $game 'ui/withdrawn.html'
+        $withdrawnEntry = Join-Path $game 'yio/withdrawn.json'
+        [IO.File]::WriteAllText($withdrawnSource, $revised)
+        $null = Invoke-Checked $cli @('build', $game, 'withdrawn')
+        $withdrawn = [IO.File]::ReadAllText($withdrawnEntry)
+        [IO.File]::Delete($withdrawnSource)
         # The file stays readable, so entry publication reaches the final atomic rename.
         $held = [IO.File]::Open((Join-Path $library 'active.json'), 'Open', 'Read', 'Read')
         try {
             $null = Invoke-Checked $cli @('build', $game) 'active.json'
             Assert-Equal $LASTEXITCODE 2
             Assert-Equal (Invoke-Game 'main').width 91
+            Assert-Equal ([IO.File]::ReadAllText($withdrawnEntry)) $withdrawn
+            $snapshot = ($withdrawn | ConvertFrom-Json).resource_generation
+            Assert-Equal (Test-Path -LiteralPath (Join-Path $library "generations/$snapshot/page.pkg.bin")) $true
         } finally { $held.Dispose() }
     }
     $good = [IO.File]::ReadAllText($package)

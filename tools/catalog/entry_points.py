@@ -41,6 +41,7 @@ from first_screen import geometry_problems, pixel_problems, swatch_pixels
 
 sys.path.insert(0, str(ROOT / "tests/consumer"))
 from godot_capture import run_godot
+from page_export import export_pack, mounted_page, prepare_runner
 
 ENTRIES = (("check", ("check",)), ("check main", ("check", "main")), ("build main", ("build", "main")),
            ("build", ("build",)), ("preview main", ("preview", "main")))
@@ -1133,41 +1134,14 @@ def godot_stage(cli, game, work, variants, base, explicit, capture):
         problems.append(f"单页快照回收结果异常：{retained}")
 
     # Export a PCK right after whole + single-page build and load it from an isolated runner directory.
-    preset_platform = "Windows Desktop" if os.name == "nt" else "Linux"
-    (game / "export_presets.cfg").write_text(
-        f'[preset.0]\nname="Example"\nplatform="{preset_platform}"\nrunnable=true\n'
-        'export_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\n'
-        'binary_format/architecture="x86_64"\n',
-        encoding="utf-8", newline="\n")
     pck = work / "single-page.pck"
-    pck.unlink(missing_ok=True)
-    run_godot([godot, "--headless", "--audio-driver", "Dummy", "--path", str(game), "--import", "--frame-delay", "1000"], work, 180)
-    export_log = run_godot([godot, "--headless", "--audio-driver", "Dummy", "--path", str(game), "--export-pack", "Example", str(pck)], work, 180)
-    if "SCRIPT ERROR" in export_log:
-        problems.append("单页导出插件脚本错误")
-    pck_runner = work / "pck-runner"
-    if pck_runner.exists():
-        shutil.rmtree(pck_runner)
-    pck_runner.mkdir()
-    shutil.copytree(game / "addons", pck_runner / "addons")
-    shutil.copy2(ROOT / "tests/consumer/load_probe.gd", pck_runner / "load_probe.gd")
-    shutil.copy2(game / "main.tscn", pck_runner / "main.tscn")
-    (pck_runner / "project.godot").write_text(
-        'config_version=5\n\n[application]\n\nconfig/name="Yio PCK Runner"\nrun/main_scene="res://main.tscn"\n\n'
-        '[autoload]\n\nYioLoadProbe="*res://load_probe.gd"\n', encoding="utf-8", newline="\n")
-    pck_out, pck_log, pck_req = (work / f"pck-load.{suffix}" for suffix in ("json", "log", "request.json"))
-    pck_req.write_text(json.dumps({"scene": "fresh", "path": "res://yio/main.json", "pck": pck.as_posix(),
-                                   "size": list(SIZE), "ids": REQUIRED, "out": pck_out.as_posix()}), encoding="utf-8")
-    pck_log_text = run_godot([godot, "--headless", "--audio-driver", "Dummy", "--resolution", f"{SIZE[0]}x{SIZE[1]}",
-                              "--log-file", str(pck_log), "--path", str(pck_runner), "--quit-after", "600",
-                              "--", pck_req.as_posix()], work, 180)
-    pck_result = json.loads(pck_out.read_text(encoding="utf-8"))
-    pck_w = (pck_result["elements"].get("swatch") or {}).get("rect", [None] * 4)[2]
-    pck_errors = [line[:200] for line in pck_log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]
-    if not pck_result.get("pck_loaded") or not pck_result.get("loaded") or round(pck_w or 0, 1) != CONTROL_WIDTHS["single"] or pck_errors:
-        problems.append(f"单页导出 PCK 加载：loaded={pck_result.get('loaded')}，宽 {pck_w}，原因 {pck_result.get('reason')}，错误 {pck_errors}")
-    publish_checks["single_page_pck"] = {"pck_loaded": pck_result.get("pck_loaded"), "loaded": pck_result.get("loaded"),
-                                         "reason": pck_result.get("reason", ""), "swatch_width": pck_w, "errors": pck_errors}
+    export_pack(godot, game, pck)
+    runner = work / "pck-runner"
+    prepare_runner(game, runner)
+    packed = mounted_page(godot, runner, pck, "main")
+    if not packed["pck_loaded"] or not packed["loaded"] or packed["swatch_width"] != CONTROL_WIDTHS["single"] or packed["errors"]:
+        problems.append(f"Mixed whole and single PCK failed to load its pinned page: {packed}")
+    publish_checks["single_page_pck"] = packed
     if yio(cli, game, "build")[0]["exit"]:
         raise CouldNotFinish("switching pinned pages back to a whole build failed")
     compact = all("previous" not in json.loads(path.read_bytes()) for path in (game / "yio").rglob("*.json"))

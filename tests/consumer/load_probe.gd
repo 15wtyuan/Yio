@@ -30,6 +30,10 @@ func run() -> void:
 	var result := {"scene": _request.get("scene", "fresh")}
 	if _request.has("pck"):
 		result.pck_loaded = ProjectSettings.load_resource_pack(_request["pck"])
+	if _request.has("files"):
+		result.files = {}
+		for path: String in _request.files:
+			result.files[path] = FileAccess.file_exists(path)
 	var stage: Control = tree.current_scene as Control
 	if result.scene != "default":
 		stage = load("res://addons/yio/stage.tscn").instantiate()

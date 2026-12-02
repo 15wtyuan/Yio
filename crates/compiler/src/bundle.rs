@@ -317,6 +317,10 @@ pub fn page_path(package: &str, name: &str) -> PathBuf {
     dir.join(format!("{name}.json"))
 }
 
+fn bundle_entry(package: &str, template: &str) -> Value {
+    json!({"format":3,"package":package,"template":template})
+}
+
 impl Bundle {
     pub fn catalog(&self) -> Value {
         let templates: BTreeMap<_, Vec<_>> = self
@@ -357,10 +361,7 @@ impl Bundle {
                     &serde_json::to_vec(&descriptor).map_err(|e| e.to_string())?,
                     true,
                 )?;
-                entries.push((
-                    rel,
-                    json!({"format":3,"package":package,"template":page.name}),
-                ));
+                entries.push((rel, bundle_entry(package, &page.name)));
             }
         }
         let mut catalog = self.catalog();
@@ -376,6 +377,15 @@ impl Bundle {
                 .unwrap();
         let old_active =
             prior_bytes(&active)?.and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        // An alias for an absent template stops resolving at exactly the active
+        // switch. Until then a retired single uses the same fallback as a live one.
+        let mut obsolete = Vec::new();
+        for (rel, alias) in generations::obsolete_entries(&project.game, &root.join("pages"))
+            .map_err(|error| error.to_string())?
+        {
+            obsolete.push(project.game.join("yio").join(&rel));
+            entries.push((rel, alias));
+        }
         let mut planned = Vec::new();
         for (rel, mut entry) in entries {
             let path = project.game.join("yio").join(rel);
@@ -408,6 +418,17 @@ impl Bundle {
         }
         publish_bundle_entries(&planned, &active, &active_bytes)?;
         let _published = stage.keep();
+        for path in obsolete {
+            // Keep the inactive alias for a later cleanup if its sibling is in use.
+            for file in [path.with_extension("pkg.bin"), path] {
+                if let Err(error) = fs::remove_file(&file) {
+                    if error.kind() != std::io::ErrorKind::NotFound {
+                        eprintln!("yio: could not retire {}: {error}", file.display());
+                        break;
+                    }
+                }
+            }
+        }
         generations::retire_unused_pages(project);
         Ok(active)
     }

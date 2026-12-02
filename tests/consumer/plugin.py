@@ -14,6 +14,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 from godot_capture import run_godot
+from page_export import check_retirement
 
 PROBE = """extends Node
 
@@ -237,6 +238,8 @@ def accept(args, game):
         log = run_godot([output, "--headless", "--log-file", launch_log, "--quit-after", "240"], game.parent)
         assert marker in log.splitlines(), log
         report["pckSha256"] = digest(output.with_suffix(".pck"))
+        kit, = (game / ".yio/kits").iterdir()
+        check_retirement(kit / EXE, args.godot, args.out)
     report.update(platform=platform.platform(), product=output.name, productSha256=digest(output), launch=marker)
     (args.out / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

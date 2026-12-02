@@ -1,35 +1,93 @@
-use std::{collections::HashSet, fs, io, path::Path};
+use std::{
+    collections::HashSet,
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 use serde_json::Value;
 use yio_project::Project;
 
 pub(super) const PAGE_LEASE: &str = ".yio-page.lock";
 
-fn page_references(dir: &Path, live: &mut HashSet<String>) -> io::Result<()> {
+fn visit_entries(
+    dir: &Path,
+    visit: &mut impl FnMut(&Path, fs::FileType) -> io::Result<()>,
+) -> io::Result<()> {
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
         let kind = entry.file_type()?;
         let path = entry.path();
+        if kind.is_dir() && !kind.is_symlink() {
+            visit_entries(&path, visit)?;
+        } else if kind.is_symlink() || path.extension().is_some_and(|e| e == "json") {
+            visit(&path, kind)?;
+        }
+    }
+    Ok(())
+}
+
+// A single can have been published after the last whole build, so the previous
+// bundle catalog alone cannot identify all the generated entries to retire.
+pub(super) fn obsolete_entries(game: &Path, new_pages: &Path) -> io::Result<Vec<(PathBuf, Value)>> {
+    let pages = game.canonicalize()?.join("yio");
+    if !pages.try_exists()? {
+        return Ok(Vec::new());
+    }
+    if pages.canonicalize()? != pages {
+        return Err(io::Error::other("page directory is a link"));
+    }
+    let mut obsolete = Vec::new();
+    visit_entries(&pages, &mut |path, kind| {
+        let rel = path.strip_prefix(&pages).unwrap();
+        if !kind.is_file() || new_pages.join(rel).is_file() {
+            return Ok(());
+        }
+        let Some(name) = rel.file_stem().and_then(|stem| stem.to_str()) else {
+            return Ok(());
+        };
+        let package = match rel.parent().and_then(Path::to_str) {
+            Some("") => "main",
+            Some(package) if yio_project::valid_name(package) => package,
+            _ => return Ok(()),
+        };
+        let Ok(old) = serde_json::from_slice::<Value>(&fs::read(path)?) else {
+            return Ok(());
+        };
+        let generated = match old["format"].as_u64() {
+            Some(3) => old["package"] == package,
+            Some(1 | 2) | None => {
+                (old.get("package").is_none() || old["package"] == package)
+                    && (old["resource_generation"].is_string()
+                        || old["binary"] == format!("{name}.pkg.bin"))
+            }
+            _ => false,
+        };
+        if generated && old["template"] == name {
+            obsolete.push((rel.to_owned(), super::bundle_entry(package, name)));
+        }
+        Ok(())
+    })?;
+    Ok(obsolete)
+}
+
+fn page_references(dir: &Path, live: &mut HashSet<String>) -> io::Result<()> {
+    visit_entries(dir, &mut |path, kind| {
         if kind.is_symlink() {
             return Err(io::Error::other(format!(
                 "cannot inspect linked page entry {}",
                 path.display()
             )));
         }
-        if kind.is_dir() {
-            page_references(&path, live)?;
-        } else if path.extension().is_some_and(|e| e == "json") {
-            let page: Value = serde_json::from_slice(&fs::read(path)?)?;
-            let mut descriptor = Some(&page);
-            while let Some(item) = descriptor {
-                if let Some(name) = item["resource_generation"].as_str() {
-                    live.insert(name.into());
-                }
-                descriptor = item.get("previous");
+        let page: Value = serde_json::from_slice(&fs::read(path)?)?;
+        let mut descriptor = Some(&page);
+        while let Some(item) = descriptor {
+            if let Some(name) = item["resource_generation"].as_str() {
+                live.insert(name.into());
             }
+            descriptor = item.get("previous");
         }
-    }
-    Ok(())
+        Ok(())
+    })
 }
 
 // Called under the workspace build lock, after publishing. Games can still lazily
@@ -97,6 +155,54 @@ fn collect(game: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retire_only_generated_entries_missing_from_the_new_catalog() {
+        let game = tempfile::tempdir().unwrap();
+        let entries = game.path().join("yio");
+        let new_pages = game.path().join("new/pages");
+        fs::create_dir_all(entries.join("shop")).unwrap();
+        fs::create_dir_all(new_pages.join("shop")).unwrap();
+        fs::write(new_pages.join("shop/kept.json"), b"{}").unwrap();
+        for (path, data) in [
+            (
+                "shop/kept.json",
+                r#"{"format":3,"package":"shop","template":"kept"}"#,
+            ),
+            (
+                "shop/removed.json",
+                r#"{"format":3,"package":"shop","template":"removed"}"#,
+            ),
+            (
+                "only.json",
+                r#"{"format":2,"package":"main","template":"only","resource_generation":"build-single"}"#,
+            ),
+            (
+                "shop/legacy.json",
+                r#"{"format":1,"template":"legacy","binary":"legacy.pkg.bin","elements":[]}"#,
+            ),
+            (
+                "shop/settings.json",
+                r#"{"format":2,"template":"settings","binary":"manual.bin"}"#,
+            ),
+            (
+                "copy.json",
+                r#"{"format":3,"package":"main","template":"other"}"#,
+            ),
+        ] {
+            fs::write(entries.join(path), data).unwrap();
+        }
+        let mut obsolete: Vec<_> = obsolete_entries(game.path(), &new_pages)
+            .unwrap()
+            .into_iter()
+            .map(|(rel, _)| crate::source_path(&rel))
+            .collect();
+        obsolete.sort();
+        assert_eq!(
+            obsolete,
+            ["only.json", "shop/legacy.json", "shop/removed.json"]
+        );
+    }
 
     #[test]
     fn collect_only_unreferenced_page_snapshots_after_the_last_reader_closes() {
