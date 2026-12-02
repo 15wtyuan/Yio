@@ -1,0 +1,3290 @@
+{
+  "commit": "0cf345f0468b427d528ff91a2bbf475ca4041cd9",
+  "catalog": {
+    "S01": {
+      "issue": 46,
+      "m2_steps": 4,
+      "legacy": "home"
+    },
+    "S02": {
+      "issue": 46,
+      "m2_steps": 5,
+      "legacy": "runtime-css"
+    },
+    "S03": {
+      "issue": 46,
+      "m2_steps": 5,
+      "legacy": "runtime-css"
+    },
+    "S04": {
+      "issue": 46,
+      "m2_steps": 4,
+      "legacy": "runtime-css"
+    },
+    "S05": {
+      "issue": 46,
+      "m2_steps": 8,
+      "legacy": "runtime-css"
+    },
+    "L01": {
+      "issue": 47,
+      "m2_steps": 4,
+      "legacy": "lab#2 lab#3"
+    },
+    "L02": {
+      "issue": 47,
+      "m2_steps": 12,
+      "legacy": "lab#1"
+    },
+    "L03": {
+      "issue": 47,
+      "m2_steps": 8,
+      "legacy": "lab#14 mini-hud"
+    },
+    "L04": {
+      "issue": 47,
+      "m2_steps": 2,
+      "legacy": "adapt"
+    },
+    "L05": {
+      "issue": 47,
+      "m2_steps": 18,
+      "legacy": "lab#9 swipe"
+    },
+    "L06": {
+      "issue": 47,
+      "m2_steps": 2,
+      "legacy": "lab#2 lab#3"
+    },
+    "L07": {
+      "issue": 47,
+      "m2_steps": 2,
+      "legacy": "lab#1"
+    },
+    "L08": {
+      "issue": 47,
+      "m2_steps": 2,
+      "legacy": "lab#14 mini-hud"
+    },
+    "L09": {
+      "issue": 47,
+      "m2_steps": 6,
+      "legacy": "lab#9 swipe"
+    },
+    "P01": {
+      "issue": 46,
+      "m2_steps": 2,
+      "legacy": "lab#12"
+    },
+    "P02": {
+      "issue": 46,
+      "m2_steps": 3,
+      "legacy": "lab#5 texture-lab"
+    },
+    "P03": {
+      "issue": 46,
+      "m2_steps": 2,
+      "legacy": "lab#4 lab#11"
+    },
+    "P04": {
+      "issue": 46,
+      "m2_steps": 0,
+      "legacy": "—"
+    },
+    "P05": {
+      "issue": 46,
+      "m2_steps": 14,
+      "legacy": "shape-mask"
+    },
+    "P06": {
+      "issue": 46,
+      "m2_steps": 5,
+      "legacy": "lab#12"
+    },
+    "P07": {
+      "issue": 46,
+      "m2_steps": 3,
+      "legacy": "lab#5 texture-lab"
+    },
+    "P08": {
+      "issue": 46,
+      "m2_steps": 5,
+      "legacy": "lab#4 lab#11"
+    },
+    "P09": {
+      "issue": 46,
+      "m2_steps": 3,
+      "legacy": "—"
+    },
+    "P10": {
+      "issue": 46,
+      "m2_steps": 17,
+      "legacy": "shape-mask"
+    },
+    "T01": {
+      "issue": 46,
+      "m2_steps": 8,
+      "legacy": "lab#6"
+    },
+    "T02": {
+      "issue": 46,
+      "m2_steps": 7,
+      "legacy": "lab#18"
+    },
+    "T03": {
+      "issue": 46,
+      "m2_steps": 15,
+      "legacy": "lab#19 mail"
+    },
+    "T04": {
+      "issue": 46,
+      "m2_steps": 6,
+      "legacy": "lab#7"
+    },
+    "T05": {
+      "issue": 46,
+      "m2_steps": 2,
+      "legacy": "lab#18"
+    },
+    "I01": {
+      "issue": 47,
+      "m2_steps": 20,
+      "legacy": "lab#20 lab#23"
+    },
+    "I02": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "form settings"
+    },
+    "I03": {
+      "issue": 47,
+      "m2_steps": 42,
+      "legacy": "character lab#15 components/stat-bar"
+    },
+    "I04": {
+      "issue": 47,
+      "m2_steps": 27,
+      "legacy": "shop form"
+    },
+    "I05": {
+      "issue": 47,
+      "m2_steps": 30,
+      "legacy": "lab#22 tree"
+    },
+    "I06": {
+      "issue": 47,
+      "m2_steps": 14,
+      "legacy": "lab#15 lab#21"
+    },
+    "I07": {
+      "issue": 47,
+      "m2_steps": 21,
+      "legacy": "—"
+    },
+    "I08": {
+      "issue": 47,
+      "m2_steps": 7,
+      "legacy": "lab#20 lab#23"
+    },
+    "I09": {
+      "issue": 47,
+      "m2_steps": 21,
+      "legacy": "form settings"
+    },
+    "I10": {
+      "issue": 47,
+      "m2_steps": 5,
+      "legacy": "character lab#15 components/stat-bar"
+    },
+    "I11": {
+      "issue": 47,
+      "m2_steps": 10,
+      "legacy": "lab#22 tree"
+    },
+    "I12": {
+      "issue": 47,
+      "m2_steps": 19,
+      "legacy": "lab#15 lab#21"
+    },
+    "A01": {
+      "issue": 46,
+      "m2_steps": 7,
+      "legacy": "lab#8 lab#16"
+    },
+    "A02": {
+      "issue": 46,
+      "m2_steps": 5,
+      "legacy": "layout-anim"
+    },
+    "A03": {
+      "issue": 46,
+      "m2_steps": 10,
+      "legacy": "lab#16 m2-animation"
+    },
+    "A04": {
+      "issue": 46,
+      "m2_steps": 9,
+      "legacy": "lab#8 effects"
+    },
+    "A05": {
+      "issue": 46,
+      "m2_steps": 5,
+      "legacy": "lab#8 lab#16"
+    },
+    "A06": {
+      "issue": 46,
+      "m2_steps": 11,
+      "legacy": "layout-anim"
+    },
+    "A07": {
+      "issue": 46,
+      "m2_steps": 9,
+      "legacy": "layout-anim"
+    },
+    "A08": {
+      "issue": 46,
+      "m2_steps": 2,
+      "legacy": "lab#16 m2-animation"
+    },
+    "A09": {
+      "issue": 46,
+      "m2_steps": 12,
+      "legacy": "lab#16 m2-animation"
+    },
+    "C01": {
+      "issue": 47,
+      "m2_steps": 2,
+      "legacy": "lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder"
+    },
+    "C02": {
+      "issue": 47,
+      "m2_steps": 14,
+      "legacy": "lab#17 api-infra components/lifecycle-widget"
+    },
+    "C03": {
+      "issue": 47,
+      "m2_steps": 11,
+      "legacy": "inventory"
+    },
+    "C04": {
+      "issue": 47,
+      "m2_steps": 16,
+      "legacy": "lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder"
+    },
+    "C05": {
+      "issue": 47,
+      "m2_steps": 6,
+      "legacy": "lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder"
+    },
+    "C06": {
+      "issue": 47,
+      "m2_steps": 13,
+      "legacy": "lab#17 api-infra components/lifecycle-widget"
+    },
+    "C07": {
+      "issue": 47,
+      "m2_steps": 9,
+      "legacy": "lab#17 api-infra components/lifecycle-widget"
+    },
+    "C08": {
+      "issue": 47,
+      "m2_steps": 3,
+      "legacy": "inventory"
+    },
+    "H01": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "api-infra home"
+    },
+    "H02": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "world mini-hud"
+    },
+    "H03": {
+      "issue": 47,
+      "m2_steps": 6,
+      "legacy": "—"
+    },
+    "H04": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "world mini-hud"
+    },
+    "E01": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "—"
+    },
+    "E02": {
+      "issue": 47,
+      "m2_steps": 3,
+      "legacy": "texture-lab"
+    },
+    "E03": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "—"
+    },
+    "E04": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "—"
+    },
+    "E05": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "stress"
+    },
+    "E06": {
+      "issue": 47,
+      "m2_steps": 7,
+      "legacy": "—"
+    },
+    "E07": {
+      "issue": 47,
+      "m2_steps": 6,
+      "legacy": "texture-lab"
+    },
+    "E08": {
+      "issue": 47,
+      "m2_steps": 0,
+      "legacy": "stress"
+    }
+  },
+  "specimens": {
+    "I02": {
+      "godot": {
+        "entered": true,
+        "home_released": true,
+        "page_released": true,
+        "resources_after_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 412,
+          "materials": 410,
+          "mesh_uploads": 412,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "resources_before_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 38,
+          "materials": 37,
+          "mesh_uploads": 38,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "returned": true,
+        "states": []
+      },
+      "browser": [],
+      "browser_editors": {
+        "initial": {
+          "text": "",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。",
+          "reading": "单行长度 0　手动换行 1　只读值 校对本"
+        },
+        "full": {
+          "text": "😀",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。",
+          "reading": "单行长度 2　手动换行 1　只读值 校对本"
+        },
+        "replaced": {
+          "text": "中",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。",
+          "reading": "单行长度 1　手动换行 1　只读值 校对本"
+        },
+        "narrow": {
+          "text": "中",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。",
+          "reading": "单行长度 1　手动换行 1　只读值 校对本"
+        },
+        "candidate": {
+          "text": "中",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。你",
+          "reading": "单行长度 1　手动换行 1　只读值 校对本"
+        },
+        "newline": {
+          "text": "中",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。你\n",
+          "reading": "单行长度 1　手动换行 2　只读值 校对本"
+        },
+        "reset": {
+          "text": "",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。",
+          "reading": "单行长度 0　手动换行 1　只读值 校对本"
+        },
+        "scrolled-candidate": {
+          "text": "",
+          "memo": "一行较长的文字，缩窄后会自然折行。\n第二行保留。你",
+          "reading": "单行长度 0　手动换行 1　只读值 校对本"
+        }
+      },
+      "browser_returned": true,
+      "errors": [],
+      "godot_steps": 0,
+      "id": "I02",
+      "m2_case": null,
+      "godot_status": "desktop-input",
+      "chromium_status": "pass"
+    },
+    "I07": {
+      "godot": {
+        "entered": true,
+        "home_released": true,
+        "page_released": true,
+        "resources_after_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 412,
+          "materials": 410,
+          "mesh_uploads": 412,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "resources_before_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 41,
+          "materials": 40,
+          "mesh_uploads": 88,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "returned": true,
+        "states": [
+          [
+            {
+              "focus": "cancel"
+            },
+            {
+              "color": "e1e9d9"
+            }
+          ],
+          [
+            {
+              "focus": "confirm"
+            }
+          ],
+          [],
+          [
+            {
+              "focus": "cancel"
+            }
+          ],
+          [],
+          [
+            {
+              "focus": "confirm"
+            }
+          ],
+          [],
+          [
+            {
+              "focus": "confirm",
+              "text": "0"
+            }
+          ],
+          [],
+          [
+            {
+              "focus": "confirm",
+              "text": "0"
+            }
+          ],
+          [
+            {
+              "text": "0"
+            },
+            {
+              "text": "0"
+            }
+          ],
+          [
+            {
+              "text": "0"
+            },
+            {
+              "text": "0"
+            }
+          ],
+          [
+            {
+              "focus": "launch",
+              "text": "1"
+            },
+            {
+              "color": "334740"
+            }
+          ],
+          [
+            {
+              "focus": "cancel"
+            }
+          ],
+          [
+            {
+              "focus": "launch"
+            },
+            {
+              "color": "334740"
+            }
+          ],
+          [],
+          [
+            {
+              "focus": "close-hud"
+            },
+            {
+              "color": "e1d4b4"
+            }
+          ],
+          [
+            {
+              "focus": "background",
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "text": "1"
+            },
+            {
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "text": "1"
+            },
+            {
+              "text": "1"
+            }
+          ],
+          [
+            {
+              "focus": "launch-hud"
+            },
+            {
+              "color": "334740"
+            }
+          ]
+        ]
+      },
+      "browser": [
+        [
+          {
+            "focus": "cancel"
+          },
+          {
+            "color": "e1e9d9"
+          }
+        ],
+        [
+          {
+            "focus": "confirm"
+          }
+        ],
+        [],
+        [
+          {
+            "focus": "cancel"
+          }
+        ],
+        [],
+        [
+          {
+            "focus": "confirm"
+          }
+        ],
+        [],
+        [
+          {
+            "focus": "confirm",
+            "text": "0"
+          }
+        ],
+        [],
+        [
+          {
+            "focus": "confirm",
+            "text": "0"
+          }
+        ],
+        [
+          {
+            "text": "0"
+          },
+          {
+            "text": "0"
+          }
+        ],
+        [
+          {
+            "text": "0"
+          },
+          {
+            "text": "0"
+          }
+        ],
+        [
+          {
+            "focus": "launch",
+            "text": "1"
+          },
+          {
+            "color": "334740"
+          }
+        ],
+        [
+          {
+            "focus": "cancel"
+          }
+        ],
+        [
+          {
+            "focus": "launch"
+          },
+          {
+            "color": "334740"
+          }
+        ],
+        [],
+        [
+          {
+            "focus": "close-hud"
+          },
+          {
+            "color": "e1d4b4"
+          }
+        ],
+        [
+          {
+            "focus": "background",
+            "text": "1"
+          }
+        ],
+        [
+          {
+            "text": "1"
+          },
+          {
+            "text": "1"
+          }
+        ],
+        [
+          {
+            "text": "1"
+          },
+          {
+            "text": "1"
+          }
+        ],
+        [
+          {
+            "focus": "launch-hud"
+          },
+          {
+            "color": "334740"
+          }
+        ]
+      ],
+      "browser_returned": true,
+      "errors": [],
+      "godot_steps": 21,
+      "id": "I07",
+      "m2_case": "I07",
+      "godot_status": "pass",
+      "chromium_status": "pass"
+    },
+    "H02": {
+      "godot": {
+        "entered": true,
+        "home_released": true,
+        "page_released": true,
+        "projection": [
+          {
+            "bindings": 2,
+            "x": 474.0,
+            "y": 294.0
+          },
+          {
+            "bindings": 2,
+            "x": 371.600006103516,
+            "y": 294.0
+          },
+          {
+            "bindings": 2,
+            "x": -100000.0,
+            "y": -100000.0
+          },
+          {
+            "bindings": 2,
+            "x": -100000.0,
+            "y": -100000.0
+          },
+          {
+            "bindings": 2,
+            "x": 474.0,
+            "y": 294.0
+          },
+          {
+            "bindings": 0,
+            "x": -1000.0,
+            "y": -1000.0
+          }
+        ],
+        "resources_after_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 412,
+          "materials": 410,
+          "mesh_uploads": 412,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "resources_before_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 32,
+          "materials": 30,
+          "mesh_uploads": 54,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "returned": true,
+        "states": [
+          [
+            {
+              "color": "d06648"
+            }
+          ],
+          [
+            {
+              "color": "d06648"
+            }
+          ],
+          [],
+          [],
+          [
+            {
+              "color": "d06648"
+            }
+          ],
+          []
+        ]
+      },
+      "browser": [
+        [
+          {
+            "color": "d06648"
+          }
+        ],
+        [
+          {
+            "color": "d06648"
+          }
+        ],
+        [],
+        [],
+        [
+          {
+            "color": "d06648"
+          }
+        ],
+        []
+      ],
+      "browser_returned": true,
+      "errors": [],
+      "godot_steps": 6,
+      "id": "H02",
+      "m2_case": null,
+      "godot_status": "pass",
+      "chromium_status": "pass"
+    },
+    "E01": {
+      "godot": {
+        "entered": true,
+        "home_released": true,
+        "page_released": true,
+        "resources_after_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 412,
+          "materials": 410,
+          "mesh_uploads": 412,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "resources_before_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 30,
+          "materials": 29,
+          "mesh_uploads": 41,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "returned": true,
+        "states": [
+          [],
+          [],
+          []
+        ]
+      },
+      "browser": [
+        [],
+        [],
+        []
+      ],
+      "browser_returned": true,
+      "godot_card": {
+        "changed_bounds": [
+          13,
+          64,
+          234,
+          107
+        ],
+        "restored": true
+      },
+      "browser_card": {
+        "changed_bounds": [
+          12,
+          64,
+          234,
+          106
+        ],
+        "restored": true
+      },
+      "errors": [],
+      "godot_steps": 3,
+      "id": "E01",
+      "m2_case": null,
+      "godot_status": "pass",
+      "chromium_status": "pass"
+    },
+    "E03": {
+      "godot": {
+        "entered": true,
+        "home_released": true,
+        "page_released": true,
+        "resources_after_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 412,
+          "materials": 410,
+          "mesh_uploads": 412,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "resources_before_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 28,
+          "materials": 27,
+          "mesh_uploads": 39,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "returned": true,
+        "states": [
+          [],
+          [],
+          []
+        ]
+      },
+      "browser": [
+        [],
+        [],
+        []
+      ],
+      "browser_returned": true,
+      "godot_card": {
+        "changed_bounds": [
+          0,
+          50,
+          681,
+          115
+        ],
+        "restored": true
+      },
+      "browser_card": {
+        "changed_bounds": [
+          0,
+          50,
+          681,
+          115
+        ],
+        "restored": true
+      },
+      "errors": [],
+      "godot_steps": 3,
+      "id": "E03",
+      "m2_case": null,
+      "godot_status": "pass",
+      "chromium_status": "pass"
+    },
+    "E04": {
+      "godot": {
+        "device": {
+          "host": "Godot 4.7.2-stable (official)",
+          "life": "退后台 0  /  恢复 0  /  标记 1",
+          "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+          "platform": "Windows 10.0.26200 · x86_64",
+          "window": "960 × 640 · [P: (1920, 0), S: (1920, 1032)]"
+        },
+        "entered": true,
+        "home_released": true,
+        "page_released": true,
+        "resources_after_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 412,
+          "materials": 410,
+          "mesh_uploads": 412,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "resources_before_return": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 44,
+          "materials": 43,
+          "mesh_uploads": 51,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "returned": true,
+        "states": [
+          [
+            {
+              "text": "退后台 0  /  恢复 0  /  标记 1"
+            }
+          ]
+        ]
+      },
+      "browser": [
+        [
+          {
+            "text": "退后台 0 / 恢复 0 / 标记 1"
+          }
+        ]
+      ],
+      "browser_returned": true,
+      "errors": [],
+      "godot_steps": 1,
+      "id": "E04",
+      "m2_case": null,
+      "godot_status": "pass",
+      "chromium_status": "pass"
+    }
+  },
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "upgrade": {
+    "previous": {
+      "dotnet": false,
+      "godot": "4.7.2",
+      "name": "yio-godot",
+      "page_format": 1,
+      "revision": "56a29c0c5cc463f1100cb955b6c60335204b63ee",
+      "version": "0.2.1"
+    },
+    "current": {
+      "dotnet": false,
+      "godot": "4.7.2",
+      "name": "yio-godot",
+      "page_format": 2,
+      "version": "0.2.1"
+    },
+    "preserved_files": 147,
+    "source_sha256": "5305e9375196ee11789cd8497b97cf83d91018949b8f52631cb4ae0ea996caba"
+  },
+  "cli_sha256": "34ae8cad775bd7f3a91d1f25ca5b82beb794fef06b08202b87a23bdec4e2a107",
+  "installed_plugin": {
+    "dotnet": false,
+    "godot": "4.7.2",
+    "name": "yio-godot",
+    "page_format": 2,
+    "version": "0.2.1"
+  },
+  "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+  "windows_input": {
+    "limited-keyboard": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "focus",
+          true
+        ],
+        [
+          "root",
+          "down",
+          "limited",
+          [
+            148.0,
+            245.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "up",
+          "limited",
+          [
+            148.0,
+            245.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "click",
+          "limited",
+          [
+            148.0,
+            245.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "limited",
+          "key",
+          true,
+          283,
+          0
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          283,
+          0
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            0,
+            0
+          ],
+          "value": ""
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 2
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-seed": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "value",
+          "A中"
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          275,
+          1
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 3,
+          "value": 1
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-copy": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "key",
+          false,
+          99,
+          2
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 4,
+          "value": 1
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-clipboard": {
+      "matches": true,
+      "windowsNewline": false
+    },
+    "limited-cut": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "value",
+          "A"
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          120,
+          2
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            1
+          ],
+          "value": "A"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 5,
+          "value": 2
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-paste": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "value",
+          "A中"
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          118,
+          2
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            4,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 6,
+          "value": 3
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-injected-preedit": {
+      "displayPreedit": "",
+      "events": [],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "ni",
+          "focus": true,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 6,
+          "value": 3
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-injected-cancel": {
+      "displayPreedit": "",
+      "events": [],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 6,
+          "value": 3
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-injected-confirm-key": {
+      "displayPreedit": "",
+      "events": [],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "ni",
+          "focus": true,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 6,
+          "value": 3
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-wm-char-commit": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "value",
+          "A你"
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            4,
+            4
+          ],
+          "value": "A你"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 6,
+          "value": 4
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-system-ime": {
+      "initialLayout": "0x8040804",
+      "actions": [
+        "N I"
+      ],
+      "status": "unverified",
+      "activeLayout": "0x8040804",
+      "open": true,
+      "conversionMode": 1,
+      "reason": "System returned no composition for posted pinyin keystrokes"
+    },
+    "limited-pinyin-cancel": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "value",
+          "A中"
+        ],
+        [
+          "limited",
+          "key",
+          true,
+          110,
+          0
+        ],
+        [
+          "limited",
+          "value",
+          "An"
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          110,
+          0
+        ],
+        [
+          "limited",
+          "key",
+          true,
+          105,
+          0
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          105,
+          0
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            2,
+            2
+          ],
+          "value": "An"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 1,
+          "key": 10,
+          "value": 6
+        },
+        "root": {
+          "down": 1,
+          "up": 1,
+          "click": 1
+        }
+      }
+    },
+    "limited-enter": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "focus",
+          false
+        ],
+        [
+          "limited",
+          "focus",
+          true
+        ],
+        [
+          "root",
+          "down",
+          "limited",
+          [
+            148.0,
+            245.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "up",
+          "limited",
+          [
+            148.0,
+            245.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "click",
+          "limited",
+          [
+            148.0,
+            245.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "limited",
+          "value",
+          "A中"
+        ],
+        [
+          "limited",
+          "submitted",
+          "A中"
+        ],
+        [
+          "limited",
+          "key",
+          false,
+          13,
+          0
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 3,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 2,
+          "up": 2,
+          "click": 2
+        }
+      }
+    },
+    "sample-keyboard": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "limited",
+          "focus",
+          false
+        ],
+        [
+          "sample",
+          "focus",
+          true
+        ],
+        [
+          "root",
+          "down",
+          "sample",
+          [
+            230.0,
+            347.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "up",
+          "sample",
+          [
+            230.0,
+            347.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "click",
+          "sample",
+          [
+            230.0,
+            347.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "sample",
+          "key",
+          true,
+          283,
+          0
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          283,
+          0
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            70,
+            70
+          ],
+          "value": "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 2
+        }
+      }
+    },
+    "sample-seed": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "value",
+          "A中\néB"
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          275,
+          1
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          275,
+          1
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          275,
+          1
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            7
+          ],
+          "value": "A中\néB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 5,
+          "value": 1
+        }
+      }
+    },
+    "sample-copy": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "key",
+          false,
+          99,
+          2
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            7
+          ],
+          "value": "A中\néB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 6,
+          "value": 1
+        }
+      }
+    },
+    "sample-clipboard": {
+      "matches": true,
+      "windowsNewline": true
+    },
+    "sample-cut": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "value",
+          "AB"
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          120,
+          2
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            1
+          ],
+          "value": "AB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 7,
+          "value": 2
+        }
+      }
+    },
+    "sample-paste": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "value",
+          "A中\néB"
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          118,
+          2
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            7,
+            7
+          ],
+          "value": "A中\néB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 8,
+          "value": 3
+        }
+      }
+    },
+    "sample-injected-preedit": {
+      "displayPreedit": "",
+      "events": [],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "ni",
+          "focus": true,
+          "selection": [
+            1,
+            7
+          ],
+          "value": "A中\néB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 8,
+          "value": 3
+        }
+      }
+    },
+    "sample-injected-cancel": {
+      "displayPreedit": "",
+      "events": [],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            1,
+            7
+          ],
+          "value": "A中\néB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 8,
+          "value": 3
+        }
+      }
+    },
+    "sample-injected-confirm-key": {
+      "displayPreedit": "",
+      "events": [],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "ni",
+          "focus": true,
+          "selection": [
+            1,
+            7
+          ],
+          "value": "A中\néB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 8,
+          "value": 3
+        }
+      }
+    },
+    "sample-wm-char-commit": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "value",
+          "A你B"
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            4,
+            4
+          ],
+          "value": "A你B"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 8,
+          "value": 4
+        }
+      }
+    },
+    "sample-system-ime": {
+      "initialLayout": "0x8040804",
+      "actions": [
+        "N I"
+      ],
+      "status": "unverified",
+      "activeLayout": "0x8040804",
+      "open": true,
+      "conversionMode": 1,
+      "reason": "System returned no composition for posted pinyin keystrokes"
+    },
+    "sample-pinyin-cancel": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "value",
+          "A中\néB"
+        ],
+        [
+          "sample",
+          "key",
+          true,
+          110,
+          0
+        ],
+        [
+          "sample",
+          "value",
+          "AnB"
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          110,
+          0
+        ],
+        [
+          "sample",
+          "key",
+          true,
+          105,
+          0
+        ],
+        [
+          "sample",
+          "value",
+          "AniB"
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          105,
+          0
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            3,
+            3
+          ],
+          "value": "AniB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 3,
+          "up": 3,
+          "click": 3
+        },
+        "sample": {
+          "focus": 1,
+          "key": 12,
+          "value": 7
+        }
+      }
+    },
+    "sample-enter": {
+      "displayPreedit": "",
+      "events": [
+        [
+          "sample",
+          "focus",
+          false
+        ],
+        [
+          "sample",
+          "focus",
+          true
+        ],
+        [
+          "root",
+          "down",
+          "sample",
+          [
+            230.0,
+            347.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "up",
+          "sample",
+          [
+            230.0,
+            347.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "root",
+          "click",
+          "sample",
+          [
+            230.0,
+            347.0
+          ],
+          -1,
+          0
+        ],
+        [
+          "sample",
+          "value",
+          "A中\néB"
+        ],
+        [
+          "sample",
+          "value",
+          "A\nB"
+        ],
+        [
+          "sample",
+          "key",
+          false,
+          13,
+          0
+        ]
+      ],
+      "fields": {
+        "limited": {
+          "center": [
+            148.0,
+            245.0
+          ],
+          "client": [
+            148.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            1,
+            4
+          ],
+          "value": "A中"
+        },
+        "locked": {
+          "center": [
+            364.0,
+            245.0
+          ],
+          "client": [
+            364.0,
+            245.0
+          ],
+          "composition": "",
+          "focus": false,
+          "selection": [
+            9,
+            9
+          ],
+          "value": "校对本"
+        },
+        "sample": {
+          "center": [
+            230.0,
+            347.0
+          ],
+          "client": [
+            230.0,
+            347.0
+          ],
+          "composition": "",
+          "focus": true,
+          "selection": [
+            2,
+            2
+          ],
+          "value": "A\nB"
+        }
+      },
+      "screenScale": [
+        1.0,
+        1.0
+      ],
+      "stageSize": [
+        960.0,
+        640.0
+      ],
+      "eventCounts": {
+        "limited": {
+          "focus": 4,
+          "key": 11,
+          "value": 7,
+          "submitted": 1
+        },
+        "root": {
+          "down": 4,
+          "up": 4,
+          "click": 4
+        },
+        "sample": {
+          "focus": 3,
+          "key": 13,
+          "value": 9
+        }
+      }
+    }
+  },
+  "desktop_export": {
+    "device": {
+      "host": "Godot 4.7.2-stable (official)",
+      "life": "退后台 0  /  恢复 0  /  标记 0",
+      "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "platform": "Windows 10.0.26200 · x86_64",
+      "window": "64 × 64 · [P: (0, 0), S: (0, 0)]"
+    },
+    "files": {
+      "Museum.exe": "51498b72b3a237f882ebd7d1787f06a4bc1eaf0572daab93837adcfd3cfdc107",
+      "Museum.pck": "b8d3d6c57b187a8e32df0ebef0d55b28a6d124a264bd2466b6dab87dc3e6604e"
+    }
+  },
+  "chromium": "158.0.8127.89"
+}

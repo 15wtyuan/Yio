@@ -19,7 +19,7 @@ from PIL import Image, ImageChops
 from godot_capture import run_godot
 from museum import CASES, REPO, run
 from museum_cases import browser_cases, verify_cases
-from museum_input import browser_inputs
+from museum_input import browser_inputs, expected_inputs
 from museum_meters import verify_meter_comparison
 
 # The remaining scenarios need their page-specific game bindings or a dedicated host probe.
@@ -241,6 +241,8 @@ def main():
                     page.locator("#search").wait_for()
                     row["browser_returned"] = True
                     errors = []
+                    if i == "I02" and row["browser_editors"] != expected_inputs():
+                        errors.append("browser: editor values or UTF-16 length differ from the M2 input fixture")
                     if i in ("E01", "E03"):
                         for platform, directory in [("godot", args.output / "godot"), ("browser", args.output)]:
                             delta = card_changes(directory, i)

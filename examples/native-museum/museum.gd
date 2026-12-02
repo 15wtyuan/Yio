@@ -10,6 +10,7 @@ var sampling := false
 var coral := false
 var hits := [0, 0]
 var codes: Array = []
+var all_codes: Array = []
 var shown := ""
 var card_index := 0
 var mask_mode := 0
@@ -81,6 +82,7 @@ func bind_page() -> void:
 		var b = stage.bind_canvas_shader(root.find("foil-b"), load("res://effects/foil.gdshader"))
 		b.material.set_shader_parameter("ink", Color("#e5af57"))
 	if current == "E06":
+		all_codes = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic-codes.json"))
 		var search := root.find("diagnostic-query") as UI.TextField
 		search.value_changed.connect(filter_codes)
 		shown = ""
@@ -238,7 +240,6 @@ func refresh_device() -> void:
 	stage.set_text("device-life", "退后台 %d  /  恢复 %d  /  标记 %d" % [paused, resumed, count])
 
 func filter_codes(query: String) -> void:
-	var all_codes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic-codes.json"))
 	var pattern := query.strip_edges()
 	codes = all_codes.filter(func(code: String): return pattern.is_empty() or code.containsn(pattern))
 	card_index = 0

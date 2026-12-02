@@ -49,7 +49,7 @@ def browser_inputs(page, url, directory):
     (directory / "I02.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def compare_inputs(directory, common):
+def expected_inputs():
     initial = "一行较长的文字，缩窄后会自然折行。\n第二行保留。"
     expected = {}
     for state, text, memo in [
@@ -61,6 +61,11 @@ def compare_inputs(directory, common):
         length = len(text.encode("utf-16-le")) // 2
         breaks = memo.count("\n")
         expected[state] = dict(text=text, memo=memo, reading=f"单行长度 {length}　手动换行 {breaks}　只读值 校对本")
+    return expected
+
+
+def compare_inputs(directory, common):
+    expected = expected_inputs()
     report = dict(common, specimen="I02", expected=expected)
     for engine, folder in [("godot", "godot"), ("chromium", "browser")]:
         found = json.loads((directory / folder / "I02.json").read_text(encoding="utf-8"))

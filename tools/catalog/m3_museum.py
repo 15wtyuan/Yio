@@ -11,11 +11,29 @@ def main():
     parser.add_argument("behavior", type=Path, help="behavior_museum.py report.json")
     parser.add_argument("visual", type=Path, help="directory of visual_museum.py per-ID reports")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--stages", type=Path, help="L04/H01/H02 native_stages.py report")
+    parser.add_argument("--supplement", action="append", type=Path, default=[],
+                        help="A later behavior run of selected IDs, in chronological order")
     args = parser.parse_args()
     behavior = json.loads(args.behavior.read_bytes())
     digest = behavior["package_sha256"]
+    stages = json.loads(args.stages.read_bytes()) if args.stages else {}
+    if stages and (stages["package_sha256"] != digest or stages["standardGodot"]["errors"]):
+        raise ValueError("Stage replay used a different package or recorded a host error")
+    observations = {i: (r, behavior["commit"]) for i, r in behavior["specimens"].items()}
+    for path in args.supplement:
+        replay = json.loads(path.read_bytes())
+        if replay["package_sha256"] != digest or replay["catalog"] != behavior["catalog"]:
+            raise ValueError(f"{path}: behavior rerun used a different catalog or package")
+        observations.update({i: (r, replay["commit"]) for i, r in replay["specimens"].items()})
     with Path(__file__).with_name("specimens.tsv").open(encoding="utf-8") as f:
         catalog = list(csv.DictReader(f, delimiter="\t"))
+    repo = Path(__file__).resolve().parents[2]
+    fixtures = repo / "tests/consumer/museum"
+    cases = json.loads((fixtures / "cases.json").read_bytes())
+    for path in (fixtures / "cases").glob("*.json"):
+        cases.setdefault(path.stem, []).extend(json.loads(path.read_bytes()))
+    baseline = json.loads((repo / "docs/evidence/m2-museum/version8.json").read_bytes())
     rows = {}
     for specimen in catalog:
         id_ = specimen["id"]
@@ -23,18 +41,27 @@ def main():
         issue = 47 if id_[0] in "LICHE" else 46
         if source["issue"] != issue or source["legacy"] != specimen["legacy"]:
             raise ValueError(f"{id_}: catalog ownership or M2 association changed")
-        row = {"issue": issue, "legacy": specimen["legacy"], "m2_steps": source["m2_steps"]}
+        steps = cases.get(id_, [])
+        if source["m2_steps"] != len(steps):
+            raise ValueError(f"{id_}: original step count changed")
+        row = {"issue": issue, "legacy": specimen["legacy"], "m2_steps": len(steps),
+               "m2_observations": sum(len(s["checks"]) for s in steps)}
         if issue == 46:
             data = json.loads((args.visual / f"{id_}.json").read_bytes())
             if (data["id"], data["package_sha256"]) != (id_, digest):
                 raise ValueError(f"{id_}: visual run used a different specimen or package")
             row.update(commit=data["commit"], godot=data["godot"]["status"], chromium=data["chromium"]["status"])
         else:
-            data = behavior["specimens"][id_]
-            row.update(commit=behavior["commit"], godot=data["godot_status"], chromium=data["chromium_status"])
+            data, commit = observations[id_]
+            row.update(commit=commit, godot=data["godot_status"], chromium=data["chromium_status"])
+            if id_ in ("H01", "H02", "L04") and stages:
+                row["stage_probe"] = id_ in stages["standardGodot"]
         rows[id_] = row
-    if len(rows) != 70 or sum(r["m2_steps"] > 0 for r in rows.values()) != 60:
-        raise ValueError("Expected 70 catalog entries mapped to 60 M2 scenarios")
+    counts = (len(rows), len(cases), sum(r["m2_steps"] for r in rows.values()),
+              sum(r["m2_observations"] for r in rows.values()))
+    desktop = baseline["desktop"]
+    if counts != (baseline["engineering"]["catalogPages"], desktop["scenarios"], desktop["steps"], desktop["observations"]):
+        raise ValueError(f"M2 version 8 catalog/scenarios/steps/observations mismatch: {counts}")
     args.output.write_text(json.dumps({"package_sha256": digest, "specimens": rows}, ensure_ascii=False, indent=2)
                            + "\n", encoding="utf-8")
     return int(any(r[h] != "pass" for r in rows.values() for h in ("godot", "chromium")))

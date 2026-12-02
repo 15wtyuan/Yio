@@ -1,0 +1,2107 @@
+{
+  "specimen": "E01",
+  "cli_sha256": "c40d42292d16b8a75125d6425c2ed360eceb8701e352430b8d94dbb351e88d56",
+  "cases": {
+    "FenceUnknownTag": {
+      "files": {
+        "main.html": "<video></video>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownTag",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<video> is not a recognized fence tag",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownTag",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<video> is not a recognized fence tag",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceUnknownAttr": {
+      "files": {
+        "main.html": "<div arbitrary=\"x\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownAttr",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "attribute \"arbitrary\" is not recognized on <div>",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownAttr",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "attribute \"arbitrary\" is not recognized on <div>",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceUnknownCssProp": {
+      "files": {
+        "main.html": "<div style=\"grid-area:top\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownCssProp",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Replace the indicated declaration with a property and value in fence.md.",
+              "line": 1,
+              "message": "CSS property \"grid-area\": not supported by fence — remove or replace with a supported property.",
+              "severity": "error"
+            },
+            {
+              "code": "FenceUnknownCssProp",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Replace the indicated declaration with a property and value in fence.md.",
+              "line": 1,
+              "message": "CSS property \"grid-area\": not supported by fence — remove or replace with a supported property.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownCssProp",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Replace the indicated declaration with a property and value in fence.md.",
+              "line": 1,
+              "message": "CSS property \"grid-area\": not supported by fence — remove or replace with a supported property.",
+              "severity": "error"
+            },
+            {
+              "code": "FenceUnknownCssProp",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Replace the indicated declaration with a property and value in fence.md.",
+              "line": 1,
+              "message": "CSS property \"grid-area\": not supported by fence — remove or replace with a supported property.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceBadCssValue": {
+      "files": {
+        "main.html": "<div style=\"background-size:stretch\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceBadCssValue",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Replace the indicated declaration with a property and value in fence.md.",
+              "line": 1,
+              "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceBadCssValue",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Replace the indicated declaration with a property and value in fence.md.",
+              "line": 1,
+              "message": "background-size:stretch is outside the fence; use 100% 100% to stretch both axes",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceBadAttrValue": {
+      "files": {
+        "main.html": "<input type=\"password\">"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceBadAttrValue",
+              "column": 8,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "only <input type=\"text\"> is supported",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceBadAttrValue",
+              "column": 8,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "only <input type=\"text\"> is supported",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "DuplicateId": {
+      "files": {
+        "main.html": "<div><span id=\"a\">1</span><span id=\"a\">2</span></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "DuplicateId",
+              "column": 33,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "ID \"a\" is defined more than once",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "DuplicateId",
+              "column": 33,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "ID \"a\" is defined more than once",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "UnclosedTag": {
+      "files": {
+        "main.html": "<div><span>text</div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "UnclosedTag",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<span> was not explicitly closed before </div>",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "UnclosedTag",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<span> was not explicitly closed before </div>",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "InvalidContentModel": {
+      "files": {
+        "main.html": "<span><div>text</div></span>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "InvalidContentModel",
+              "column": 7,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<div> cannot appear inside <span> (content model conflict)",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "InvalidContentModel",
+              "column": 7,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<div> cannot appear inside <span> (content model conflict)",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "InvalidAriaRelation": {
+      "files": {
+        "main.html": "<div aria-controls=\"absent\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "InvalidAriaRelation",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "aria-controls=\"absent\" references ID \"absent\" which does not exist",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "InvalidAriaRelation",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "aria-controls=\"absent\" references ID \"absent\" which does not exist",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "TokenizerError": {
+      "files": {
+        "main.html": "<div title=\"unfinished"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "TokenizerError",
+              "column": 23,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "HTML tokenizer error: eof-in-tag",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "TokenizerError",
+              "column": 23,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "HTML tokenizer error: eof-in-tag",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceInlineElementInBlockContext": {
+      "files": {
+        "main.html": "<div><button>OK</button></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceInlineElementInBlockContext",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "inline element <button> is directly inside a block container — Yio renders it block-level (fills width + stacks vertically), which differs from the browser's inline behavior (shrink-to-fit + horizontal flow). Yio has no inline flow outside flex. Fix (pick one): (1) make the parent a flex container (add display:flex; add flex-wrap:wrap for multi-element rows); (2) set display:block on the element if you intentionally want it to fill width / behave as a block.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceInlineElementInBlockContext",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "inline element <button> is directly inside a block container — Yio renders it block-level (fills width + stacks vertically), which differs from the browser's inline behavior (shrink-to-fit + horizontal flow). Yio has no inline flow outside flex. Fix (pick one): (1) make the parent a flex container (add display:flex; add flex-wrap:wrap for multi-element rows); (2) set display:block on the element if you intentionally want it to fill width / behave as a block.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceMixedInlineBlock": {
+      "files": {
+        "main.html": "<div>inline<div>block</div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceMixedInlineBlock",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<div> mixes inline children (text/span/img) with block children (div/controls/template/slot). Yio rich-text inline flow requires the direct children to be ALL inline; a mix is undefined (some want horizontal flow, some want to fill width and stack). Fix (pick one): (1) wrap the inline children inside a single child <div> so this container's direct children are all block-level; (2) set display:flex on this container so every child becomes a flex item. For decorated frames (absolute-positioned background image behind foreground content), the canonical pattern is display:flex + align-items:center + justify-content:center on the frame.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceMixedInlineBlock",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<div> mixes inline children (text/span/img) with block children (div/controls/template/slot). Yio rich-text inline flow requires the direct children to be ALL inline; a mix is undefined (some want horizontal flow, some want to fill width and stack). Fix (pick one): (1) wrap the inline children inside a single child <div> so this container's direct children are all block-level; (2) set display:flex on this container so every child becomes a flex item. For decorated frames (absolute-positioned background image behind foreground content), the canonical pattern is display:flex + align-items:center + justify-content:center on the frame.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceSlotInInlineContext": {
+      "files": {
+        "main.html": "<div><span><slot name=\"title\"></slot></span></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceSlotInInlineContext",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<span> hosts <slot> without display:flex: slot-projected children land in an inline context and cannot participate in host layout with their own display (block children fold into one inline line or get skipped). Fix: move the slot into a <div>, or declare display:flex on the span",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceSlotInInlineContext",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<span> hosts <slot> without display:flex: slot-projected children land in an inline context and cannot participate in host layout with their own display (block children fold into one inline line or get skipped). Fix: move the slot into a <div>, or declare display:flex on the span",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceBorderWithoutStyle": {
+      "files": {
+        "main.html": "<div style=\"border-width:2px;border-color:#ff0000\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceBorderWithoutStyle",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "border-width has no visible effect while border-style is none. Add border-style:solid or dashed to show the stroke.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceBorderWithoutStyle",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "border-width has no visible effect while border-style is none. Add border-style:solid or dashed to show the stroke.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceCustomPropCycle": {
+      "files": {
+        "main.html": "<div style=\"--a:var(--b);--b:var(--a);color:var(--a,#f00)\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceCustomPropCycle",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "custom property cycle var(--a) -> var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceCustomPropCycle",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "custom property cycle var(--a) -> var(--b) — every property on the cycle is invalid at runtime (declarations using them fall back); break the cycle",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceControlWithoutCss": {
+      "files": {
+        "main.html": "<div role=\"slider\"><div data-slot=\"thumb\"></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceControlWithoutCss",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio slider element <div> has no matching CSS rule. Controls have NO built-in default style — without CSS they render blank. Provide CSS for <div> (the track — e.g. a background/border) and for its `data-slot=\"thumb\"` child (the draggable handle). A `data-slot=\"fill\"` child is optional for the filled portion. All present elements need CSS. See the control CSS examples in fence.md.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceControlWithoutCss",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio slider element <div> has no matching CSS rule. Controls have NO built-in default style — without CSS they render blank. Provide CSS for <div> (the track — e.g. a background/border) and for its `data-slot=\"thumb\"` child (the draggable handle). A `data-slot=\"fill\"` child is optional for the filled portion. All present elements need CSS. See the control CSS examples in fence.md.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceControlChildWithoutCss": {
+      "files": {
+        "main.html": "<style>.meter {width:100px}</style><div role=\"progressbar\" class=\"meter\"><div data-slot=\"fill\"></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceControlChildWithoutCss",
+              "column": 74,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio <div role=\"progressbar\"> has a required <div data-slot=\"fill\"> child with no matching CSS rule. Control children have NO built-in default style — without CSS they render invisible (e.g. a thumb without background is a draggable-but-invisible handle). Provide CSS for every data-slot=\"fill\" child. See the control CSS examples in fence.md.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceControlChildWithoutCss",
+              "column": 74,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio <div role=\"progressbar\"> has a required <div data-slot=\"fill\"> child with no matching CSS rule. Control children have NO built-in default style — without CSS they render invisible (e.g. a thumb without background is a draggable-but-invisible handle). Provide CSS for every data-slot=\"fill\" child. See the control CSS examples in fence.md.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceControlStructureCss": {
+      "files": {
+        "main.html": "<div role=\"combobox\"><span data-slot=\"value\">A</span><div role=\"listbox\"><div role=\"option\">A</div></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceControlStructureCss",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio combobox control is missing `position`:relative — the popup anchor. Without it the popup positions against an outer containing block and the viewport-flip placement breaks. Canonical form:\n[role=\"combobox\"] { position:relative; }\n[role=\"combobox\"] [role=\"listbox\"] { display:none; position:absolute; left:0; top:100%; width:100%; }",
+              "severity": "error"
+            },
+            {
+              "code": "FenceControlStructureCss",
+              "column": 54,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio combobox popup (`role=\"listbox\"`) is missing `position:absolute` — without it the popup stays in flow and expands its container when opened. Canonical form:\n[role=\"combobox\"] { position:relative; }\n[role=\"combobox\"] [role=\"listbox\"] { display:none; position:absolute; left:0; top:100%; width:100%; }",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceControlStructureCss",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio combobox control is missing `position`:relative — the popup anchor. Without it the popup positions against an outer containing block and the viewport-flip placement breaks. Canonical form:\n[role=\"combobox\"] { position:relative; }\n[role=\"combobox\"] [role=\"listbox\"] { display:none; position:absolute; left:0; top:100%; width:100%; }",
+              "severity": "error"
+            },
+            {
+              "code": "FenceControlStructureCss",
+              "column": 54,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio combobox popup (`role=\"listbox\"`) is missing `position:absolute` — without it the popup stays in flow and expands its container when opened. Canonical form:\n[role=\"combobox\"] { position:relative; }\n[role=\"combobox\"] [role=\"listbox\"] { display:none; position:absolute; left:0; top:100%; width:100%; }",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceMissingControlChild": {
+      "files": {
+        "main.html": "<div role=\"list\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceMissingControlChild",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio control `<div role=\"list\">` is missing its required `role=\"listitem\"` child element. Controls have NO framework-injected children — the author writes the full structure. Expected: a `<div role=\"list\">` needs at least one `role=\"listitem\"` child. Contract table: the role registry in the scaffolded yio-editor skill (`references/fence-schema.md`).",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceMissingControlChild",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "Yio control `<div role=\"list\">` is missing its required `role=\"listitem\"` child element. Controls have NO framework-injected children — the author writes the full structure. Expected: a `<div role=\"list\">` needs at least one `role=\"listitem\"` child. Contract table: the role registry in the scaffolded yio-editor skill (`references/fence-schema.md`).",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceUnknownRole": {
+      "files": {
+        "main.html": "<div role=\"unknown\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownRole",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "role \"unknown\" is not recognized. Known roles: combobox, option, listbox, slider, spinbutton, switch, radio, progressbar, list, listitem, tablist, tab, tree, treeitem, tabpanel, dialog. A misspelled role would silently turn the element into a plain container and skip all control validations, so the fence rejects it here.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceUnknownRole",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "role \"unknown\" is not recognized. Known roles: combobox, option, listbox, slider, spinbutton, switch, radio, progressbar, list, listitem, tablist, tab, tree, treeitem, tabpanel, dialog. A misspelled role would silently turn the element into a plain container and skip all control validations, so the fence rejects it here.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceStylesheetNotFound": {
+      "files": {
+        "main.html": "<link rel=\"stylesheet\" href=\"absent.css\"><div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceStylesheetNotFound",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "stylesheet `absent.css` not found (resolved to `absent.css`, relative to main.html)",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceStylesheetNotFound",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "stylesheet `absent.css` not found (resolved to `absent.css`, relative to main.html)",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceDisplayInline": {
+      "files": {
+        "main.html": "<div style=\"display:inline\">x</div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceDisplayInline",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "CSS property \"display\": display:inline has no inline-flow layout in Yio — the element is laid out as a flex container (children become flex items). Use display:flex explicitly, or display:none to hide.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceDisplayInline",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "CSS property \"display\": display:inline has no inline-flow layout in Yio — the element is laid out as a flex container (children become flex items). Use display:flex explicitly, or display:none to hide.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceLayoutTransitionEndpoint": {
+      "files": {
+        "main.html": "<style>.tile {width:auto;transition:width 1s} .tile.wide {width:100px}</style><div class=\"tile\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLayoutTransitionEndpoint",
+              "column": 79,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "transition width: endpoint auto is not animatable (`auto`) — use explicit px / % / vw / vh / vmin / vmax values. `auto` and non-length values jump instantly instead of animating (browsers animate to auto via natural-size measurement, which Yio does not do yet), so the fence rejects them.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLayoutTransitionEndpoint",
+              "column": 79,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "transition width: endpoint auto is not animatable (`auto`) — use explicit px / % / vw / vh / vmin / vmax values. `auto` and non-length values jump instantly instead of animating (browsers animate to auto via natural-size measurement, which Yio does not do yet), so the fence rejects them.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceTransitionUnsupportedProp": {
+      "files": {
+        "main.html": "<div style=\"transition:margin-left 1s\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceTransitionUnsupportedProp",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "transition \"margin-left 1s\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceTransitionUnsupportedProp",
+              "column": 13,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "transition \"margin-left 1s\": \"margin-left\" is outside the supported transition channels; name the properties to animate (background-color, color, opacity, transform, width, height, flex-grow, box-shadow, filter)",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceInlineSizing": {
+      "files": {
+        "main.html": "<style>.dot {width:10px;height:10px}</style><div>hi <span class=\"dot\"></span></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceInlineSizing",
+              "column": 53,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "<span class=\"dot\"> declares width/height inside a rich-text inline flow — inline elements have no box of their own and the declaration has no effect (same as browsers). Size it as a flex item (a div child of a display:flex container) or use <img>.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceInlineSizing",
+              "column": 53,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "<span class=\"dot\"> declares width/height inside a rich-text inline flow — inline elements have no box of their own and the declaration has no effect (same as browsers). Size it as a flex item (a div child of a display:flex container) or use <img>.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceSliderThumbPositioned": {
+      "files": {
+        "main.html": "<style>.slider {width:100px} .thumb {position:absolute;left:20px}</style><div role=\"slider\" class=\"slider\"><div class=\"thumb\" data-slot=\"thumb\"></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceSliderThumbPositioned",
+              "column": 108,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "Slider thumb (`data-slot=\"thumb\"`) declares positioning (left) — the control owns thumb placement: runtime drives horizontal offset by value and centers it vertically, zeroing inset/margin every frame. Author positioning silently shifts (browser preview centers, runtime is offset twice). Keep size/appearance here; for placement write `left:0; top:0` (the canonical anchor) or nothing at all.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceSliderThumbPositioned",
+              "column": 108,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "Slider thumb (`data-slot=\"thumb\"`) declares positioning (left) — the control owns thumb placement: runtime drives horizontal offset by value and centers it vertically, zeroing inset/margin every frame. Author positioning silently shifts (browser preview centers, runtime is offset twice). Keep size/appearance here; for placement write `left:0; top:0` (the canonical anchor) or nothing at all.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceTabpanelHiddenByAuthor": {
+      "files": {
+        "main.html": "<div role=\"tabpanel\" style=\"display:none\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceTabpanelHiddenByAuthor",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "The active tab panel is hidden by its author styles or hidden attribute. Give the panel a visible display mode. The tab list hides inactive panels.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceTabpanelHiddenByAuthor",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "The active tab panel is hidden by its author styles or hidden attribute. Give the panel a visible display mode. The tab list hides inactive panels.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceLinkHrefRequired": {
+      "files": {
+        "main.html": "<div>Read <a>link</a></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLinkHrefRequired",
+              "column": 11,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<a> requires a non-empty href attribute (opaque link id; no URI semantics). An <a> without href is a dead element that can never raise a link event — write the target id, e.g. <a href=\"open-shop\">",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLinkHrefRequired",
+              "column": 11,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<a> requires a non-empty href attribute (opaque link id; no URI semantics). An <a> without href is a dead element that can never raise a link event — write the target id, e.g. <a href=\"open-shop\">",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceLinkOutsideRich": {
+      "files": {
+        "main.html": "<div style=\"display:flex\"><a href=\"shop\">link</a></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLinkOutsideRich",
+              "column": 27,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<a> is only valid inside a rich-text-block context (a block container whose direct children are all inline: text/span/img, or a non-flex <span>). Yio folds the <a> subtree into the parent's inline flow there; anywhere else it renders as a plain block child and raises no link semantics. Fix: move the <a> into a block container holding only inline children",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLinkOutsideRich",
+              "column": 27,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<a> is only valid inside a rich-text-block context (a block container whose direct children are all inline: text/span/img, or a non-flex <span>). Yio folds the <a> subtree into the parent's inline flow there; anywhere else it renders as a plain block child and raises no link semantics. Fix: move the <a> into a block container holding only inline children",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceBreakOutsideRich": {
+      "files": {
+        "main.html": "<div style=\"display:flex\"><br></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceBreakOutsideRich",
+              "column": 27,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<br> requires an inline paragraph. Put it inside a span or a block containing only text and inline children.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceBreakOutsideRich",
+              "column": 27,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<br> requires an inline paragraph. Put it inside a span or a block containing only text and inline children.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceLinkInvalidChild": {
+      "files": {
+        "main.html": "<div>see <a href=\"shop\"><img src=\"missing.png\"></a></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLinkInvalidChild",
+              "column": 25,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<img> is not allowed inside <a> — links are text-level: nest only text, <br> and non-flex <span>. Nested links (<a><a>) and image links (<a><img>) are both rejected; the hit model resolves link runs to the <a> node and only defines text runs",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceLinkInvalidChild",
+              "column": 25,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "<img> is not allowed inside <a> — links are text-level: nest only text, <br> and non-flex <span>. Nested links (<a><a>) and image links (<a><img>) are both rejected; the hit model resolves link runs to the <a> node and only defines text runs",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceZIndexOnStatic": {
+      "files": {
+        "main.html": "<div><div style=\"z-index:2\"></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceZIndexOnStatic",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "cross-stack-safe stacking recipe: `position:relative` + explicit `z-index` on the element that needs a specific paint order.",
+              "line": 1,
+              "message": "z-index declared on a non-positioned element outside a flex container — browsers ignore z-index there (the element stays in the static paint layer), but the Yio runtime honors it, so the browser preview will not match the runtime paint order. Add `position:relative` (or `absolute`), or declare z-index on a child of a `display:flex` container.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceZIndexOnStatic",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "cross-stack-safe stacking recipe: `position:relative` + explicit `z-index` on the element that needs a specific paint order.",
+              "line": 1,
+              "message": "z-index declared on a non-positioned element outside a flex container — browsers ignore z-index there (the element stays in the static paint layer), but the Yio runtime honors it, so the browser preview will not match the runtime paint order. Add `position:relative` (or `absolute`), or declare z-index on a child of a `display:flex` container.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceMixedPaintOrder": {
+      "files": {
+        "main.html": "<div><div></div><div style=\"position:absolute\"></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceMixedPaintOrder",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "paint order is determined by stacking classes (static → z0 positioned/opacity/transform → positive z), not by DOM order — undeclared order only works by luck.",
+              "line": 1,
+              "message": "static element shares a parent with positioned/z siblings but declares no z-index — in CSS painting order, positioned elements always paint above static content regardless of tree order, so this element may be silently covered. If the overlap is intended, make it explicit: `position:relative; z-index:0` (same visual, declared intent); otherwise give this element a higher z-index.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceMixedPaintOrder",
+              "column": 6,
+              "component": "main",
+              "file": "main.html",
+              "help": "paint order is determined by stacking classes (static → z0 positioned/opacity/transform → positive z), not by DOM order — undeclared order only works by luck.",
+              "line": 1,
+              "message": "static element shares a parent with positioned/z siblings but declares no z-index — in CSS painting order, positioned elements always paint above static content regardless of tree order, so this element may be silently covered. If the overlap is intended, make it explicit: `position:relative; z-index:0` (same visual, declared intent); otherwise give this element a higher z-index.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceClipPathScrollCombo": {
+      "files": {
+        "main.html": "<div style=\"overflow:scroll;clip-path:circle(40%)\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceClipPathScrollCombo",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "clip-path and overflow:scroll/auto can apply to this element together. Put the shape on a child or use overflow:hidden.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceClipPathScrollCombo",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "clip-path and overflow:scroll/auto can apply to this element together. Put the shape on a child or use overflow:hidden.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceClipChainTooDeep": {
+      "files": {
+        "main.html": "<div style=\"overflow:hidden\"><div style=\"overflow:hidden\"><div style=\"overflow:hidden\"><div style=\"overflow:hidden\"><div style=\"overflow:hidden\"><div style=\"overflow:hidden\">x</div></div></div></div></div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceClipChainTooDeep",
+              "column": 117,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.",
+              "severity": "error"
+            },
+            {
+              "code": "FenceClipChainTooDeep",
+              "column": 146,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FenceClipChainTooDeep",
+              "column": 117,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.",
+              "severity": "error"
+            },
+            {
+              "code": "FenceClipChainTooDeep",
+              "column": 146,
+              "component": "main",
+              "file": "main.html",
+              "help": "Use the indicated element, role and required children in fence.md.",
+              "line": 1,
+              "message": "clip chain too deep: more than 4 nested clippers can apply together. Remove one overflow or clip-path layer.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FenceSnapNoEffect": {
+      "files": {
+        "main.html": "<div style=\"scroll-snap-type:y mandatory\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceSnapNoEffect",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "scroll-snap-type declared on an element whose snap axis has no overflow:scroll/auto — snapping only applies to scroll containers. The declaration is inert (matching browser behavior, no snap happens); add overflow (e.g. `overflow-x:scroll`) or move scroll-snap-type to the scroll container.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceSnapNoEffect",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "scroll-snap-type declared on an element whose snap axis has no overflow:scroll/auto — snapping only applies to scroll containers. The declaration is inert (matching browser behavior, no snap happens); add overflow (e.g. `overflow-x:scroll`) or move scroll-snap-type to the scroll container.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "PreviewDataFillWithoutSim": {
+      "files": {
+        "main.html": "<style>.rows {display:flex} .row {height:18px}</style><div role=\"list\" class=\"rows\" data-fill=\"2\"><template><div role=\"listitem\" class=\"row\">A</div></template></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "PreviewDataFillWithoutSim",
+              "column": 85,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "Page main.html uses data-fill. Add preview/main.js, preview/pages/main.js or main.preview.js beside that page to show sample rows.",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "PreviewDataFillWithoutSim",
+              "column": 85,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "Page main.html uses data-fill. Add preview/main.js, preview/pages/main.js or main.preview.js beside that page to show sample rows.",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "UnregisteredCustomElement": {
+      "files": {
+        "main.html": "<field-card></field-card>",
+        "components/field-card.html": "<div>\n  <missing-widget></missing-widget>\n</div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "UnregisteredCustomElement",
+              "column": 3,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": "Add components/missing-widget.html in a package source directory.",
+              "line": 2,
+              "message": "Custom element <missing-widget> has no registered component.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "UnregisteredCustomElement",
+              "column": 3,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": "Add components/missing-widget.html in a package source directory.",
+              "line": 2,
+              "message": "Custom element <missing-widget> has no registered component.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FencePageRuleProjectedOnly": {
+      "files": {
+        "main.html": "<style>.projected {width:10px}</style><field-card><div class=\"projected\" slot=\"cost\"></div></field-card>",
+        "components/field-card.html": "<div><slot name=\"cost\"></slot></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FencePageRuleProjectedOnly",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "rule \".projected\" only matches content projected into component slots — page CSS does not cross the component style wall, so it never applies at runtime (browser previews show it working). Style projected content in the component's own <style>",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FencePageRuleProjectedOnly",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "rule \".projected\" only matches content projected into component slots — page CSS does not cross the component style wall, so it never applies at runtime (browser previews show it working). Style projected content in the component's own <style>",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "FenceComponentRuleOutOfScope": {
+      "files": {
+        "main.html": "<div class=\"foreign\"><field-card></field-card></div>",
+        "components/field-card.html": "<style>.foreign {width:16px}</style><div class=\"own\"></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceComponentRuleOutOfScope",
+              "column": 1,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "rule \".foreign\" in component \"field-card\" can never match at runtime: class(es) [foreign] only appear outside this component's style universe (page-scope elements or content projected into other components), and component CSS does not cross the host boundary (browser previews show it working). Move the rule to the page <style>, or the element into the component template",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "FenceComponentRuleOutOfScope",
+              "column": 1,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "rule \".foreign\" in component \"field-card\" can never match at runtime: class(es) [foreign] only appear outside this component's style universe (page-scope elements or content projected into other components), and component CSS does not cross the host boundary (browser previews show it working). Move the rule to the page <style>, or the element into the component template",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "ComponentNameRequiresHyphen": {
+      "files": {
+        "main.html": "<div></div>",
+        "components/card.html": "<div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "ComponentNameRequiresHyphen",
+              "column": 1,
+              "component": "card",
+              "file": "components/card.html",
+              "help": null,
+              "line": 1,
+              "message": "component file `components/card.html`: name `card` must contain a hyphen (custom element naming)",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "ComponentNameRequiresHyphen",
+              "column": 1,
+              "component": "card",
+              "file": "components/card.html",
+              "help": null,
+              "line": 1,
+              "message": "component file `components/card.html`: name `card` must contain a hyphen (custom element naming)",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "ComponentMultipleRoots": {
+      "files": {
+        "main.html": "<div></div>",
+        "components/field-card.html": "<div></div><div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "ComponentMultipleRoots",
+              "column": 1,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "component `field-card` must have exactly one root element (got 2)",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "ComponentMultipleRoots",
+              "column": 1,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "component `field-card` must have exactly one root element (got 2)",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "DuplicateComponentName": {
+      "files": {
+        "main.html": "<div></div>",
+        "components/field-card.html": "<div></div>",
+        "other/components/field-card.html": "<div></div>"
+      },
+      "manifest_overrides": {
+        "packages": [
+          {
+            "name": "main",
+            "dirs": [
+              ".",
+              "other"
+            ],
+            "html": []
+          }
+        ]
+      },
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "DuplicateComponentName",
+              "column": 1,
+              "component": "field-card",
+              "file": "other/components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "duplicate component name `field-card` in registry",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "DuplicateComponentName",
+              "column": 1,
+              "component": "field-card",
+              "file": "other/components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "duplicate component name `field-card` in registry",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "ComponentKeyframesNameCollision": {
+      "files": {
+        "main.html": "<style>@keyframes pulse { to {opacity:0} }</style><field-card></field-card>",
+        "components/field-card.html": "<style>@keyframes pulse { to {opacity:0.5} }</style><div></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "ComponentKeyframesNameCollision",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "组件动画 `@keyframes pulse` 与宿主（或先展开组件）同名且内容不同——宿主优先，组件侧被忽略；如需同时生效请改名",
+              "severity": "warning"
+            }
+          ]
+        },
+        "build": {
+          "exit": 0,
+          "matched": [
+            {
+              "code": "ComponentKeyframesNameCollision",
+              "column": 1,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "组件动画 `@keyframes pulse` 与宿主（或先展开组件）同名且内容不同——宿主优先，组件侧被忽略；如需同时生效请改名",
+              "severity": "warning"
+            }
+          ]
+        }
+      }
+    },
+    "PackError": {
+      "files": {
+        "main.html": "<field-card></field-card>",
+        "components/field-card.html": "<div><slot name=\"same\"></slot><slot name=\"same\"></slot></div>"
+      },
+      "manifest_overrides": {},
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "PackError",
+              "column": 1,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "组件模板有重复 slot，每个名称只能声明一次",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "PackError",
+              "column": 1,
+              "component": "field-card",
+              "file": "components/field-card.html",
+              "help": null,
+              "line": 1,
+              "message": "组件模板有重复 slot，每个名称只能声明一次",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "AtlasImageOverflow": {
+      "files": {
+        "main.html": "<div></div>"
+      },
+      "manifest_overrides": {
+        "atlases": [
+          {
+            "name": "icons",
+            "standalone": true,
+            "dirs": [
+              "icons"
+            ],
+            "max_size": 8,
+            "padding": 1
+          }
+        ]
+      },
+      "assets": {
+        "icons/a.png": "tests/consumer/assets/moss.png"
+      },
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "AtlasImageOverflow",
+              "column": 1,
+              "component": "icons",
+              "file": "yio.workspace.json",
+              "help": null,
+              "line": 1,
+              "message": "图 `icons/a.png`（12×12 + padding 1）超过图集 `icons` 单页上限 8；调大 max_size 或改 standalone",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "AtlasImageOverflow",
+              "column": 1,
+              "component": "icons",
+              "file": "yio.workspace.json",
+              "help": null,
+              "line": 1,
+              "message": "图 `icons/a.png`（12×12 + padding 1）超过图集 `icons` 单页上限 8；调大 max_size 或改 standalone",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "SpriteAtlasConflict": {
+      "files": {
+        "main.html": "<div></div>"
+      },
+      "manifest_overrides": {
+        "atlases": [
+          {
+            "name": "icons",
+            "standalone": true,
+            "dirs": [
+              "icons"
+            ],
+            "max_size": 32,
+            "padding": 1
+          },
+          {
+            "name": "overlap",
+            "standalone": true,
+            "dirs": [
+              "icons"
+            ],
+            "max_size": 32,
+            "padding": 1
+          }
+        ]
+      },
+      "assets": {
+        "icons/a.png": "tests/consumer/assets/moss.png"
+      },
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "SpriteAtlasConflict",
+              "column": 1,
+              "component": "",
+              "file": "yio.workspace.json",
+              "help": null,
+              "line": 1,
+              "message": "图 `icons/a.png` 同时进了多个 atlas：icons, overlap；调整 atlas.dirs 使不重叠",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "SpriteAtlasConflict",
+              "column": 1,
+              "component": "",
+              "file": "yio.workspace.json",
+              "help": null,
+              "line": 1,
+              "message": "图 `icons/a.png` 同时进了多个 atlas：icons, overlap；调整 atlas.dirs 使不重叠",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "FontFileMissing": {
+      "files": {
+        "main.html": "<div></div>"
+      },
+      "manifest_overrides": {
+        "fonts": [
+          {
+            "family": "Missing",
+            "file": "fonts/absent.ttf",
+            "default": true
+          }
+        ]
+      },
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FontFileMissing",
+              "column": 115,
+              "component": "Missing",
+              "file": "yio.workspace.json",
+              "help": "Set Missing to a readable font under the UI workspace with yio font set.",
+              "line": 1,
+              "message": "fonts/absent.ttf: 系统找不到指定的路径。 (os error 3)",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "FontFileMissing",
+              "column": 115,
+              "component": "Missing",
+              "file": "yio.workspace.json",
+              "help": "Set Missing to a readable font under the UI workspace with yio font set.",
+              "line": 1,
+              "message": "fonts/absent.ttf: 系统找不到指定的路径。 (os error 3)",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "ConfigInvalid": {
+      "files": {
+        "main.html": "<div></div>"
+      },
+      "manifest_overrides": {
+        "atlases": [
+          {
+            "name": "icons",
+            "standalone": true,
+            "dirs": [
+              "absent"
+            ],
+            "max_size": 32,
+            "padding": 1
+          }
+        ]
+      },
+      "assets": {},
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "ConfigInvalid",
+              "column": 134,
+              "component": "icons",
+              "file": "yio.workspace.json",
+              "help": "Set atlas icons to an existing directory with yio atlas set.",
+              "line": 1,
+              "message": "Atlas source `absent` must be a directory inside the UI workspace.",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "ConfigInvalid",
+              "column": 134,
+              "component": "icons",
+              "file": "yio.workspace.json",
+              "help": "Set atlas icons to an existing directory with yio atlas set.",
+              "line": 1,
+              "message": "Atlas source `absent` must be a directory inside the UI workspace.",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    },
+    "SpriteMissingFromAtlas": {
+      "files": {
+        "main.html": "<div><img src=\"icons/absent.png\"></div>"
+      },
+      "manifest_overrides": {
+        "atlases": [
+          {
+            "name": "icons",
+            "standalone": true,
+            "dirs": [
+              "icons"
+            ],
+            "max_size": 32,
+            "padding": 1
+          }
+        ]
+      },
+      "assets": {
+        "icons/a.png": "tests/consumer/assets/moss.png"
+      },
+      "commands": {
+        "check": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "SpriteMissingFromAtlas",
+              "column": 11,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "图 `icons/absent.png` 被引用但不在任何 atlas；把它所在目录加进某 atlas.dirs",
+              "severity": "error"
+            }
+          ]
+        },
+        "build": {
+          "exit": 1,
+          "matched": [
+            {
+              "code": "SpriteMissingFromAtlas",
+              "column": 11,
+              "component": "main",
+              "file": "main.html",
+              "help": null,
+              "line": 1,
+              "message": "图 `icons/absent.png` 被引用但不在任何 atlas；把它所在目录加进某 atlas.dirs",
+              "severity": "error"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 """Replay L04, H01 and H02 in a separately installed standard Godot game and Chromium."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -165,6 +166,9 @@ def main():
         engine = run([args.godot, "--version"], scratch).strip()
         assert engine.startswith((REPO / ".godot-version").read_text().strip() + ".stable.") and "mono" not in engine, engine
         prepare(cli, game)
+        resources = game / "yio_resources"
+        generation = resources / json.loads((resources / "active.json").read_bytes())["root"]
+        package_hash = hashlib.sha256((generation / "ui/museum.pkg.bin").read_bytes()).hexdigest()
         directory = args.evidence / "godot"
         log = run_godot([args.godot, "--path", game, "--resolution", "960x540", "--fixed-fps", "60",
                          "--audio-driver", "Dummy", "--quit-after", "1800", "--log-file", directory / "godot.log",
@@ -176,7 +180,8 @@ def main():
         check_game(data, directory)
         browser = check_browser(cli, game, args.browser, args.evidence / "browser")
         compare_adaptation(args.evidence)
-        report = {"godotVersion": engine, "standardGodot": data, "chromium": browser}
+        report = {"godotVersion": engine, "package_sha256": package_hash,
+                  "standardGodot": data, "chromium": browser}
         output = args.evidence / "stages.json"
         output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print("YIO_NATIVE_STAGES_OK", output)
