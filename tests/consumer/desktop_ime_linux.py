@@ -113,6 +113,17 @@ def run(kit, godot, evidence):
                 probe.exercise("limited", "旧", "")
                 probe.exercise("sample", "中\né", "\nB")
             finally:
+                output("xdotool", "mousemove", "--window", probe.window, "760", "550", "click", "1")
+                probe.command()
+                output("fcitx5-remote", "-s", "pinyin")
+                output("fcitx5-remote", "-o")
+                report["native"] = []
+                for key in ("Escape", "space", "space"):
+                    output("xdotool", "key", "--delay", "120", "n", "i")
+                    before = probe.command()
+                    output("xdotool", "key", key)
+                    after = probe.command()
+                    report["native"].append([key, before["native"], before["displayPreedit"], after["native"], after["displayPreedit"]])
                 probe.command("quit")
             log = process.result()
             assert "SCRIPT ERROR:" not in log and "ERROR:" not in log, log

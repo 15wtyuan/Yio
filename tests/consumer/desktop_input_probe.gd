@@ -8,6 +8,7 @@ var page: String
 var ids: Array
 var events: Array = []
 var busy := false
+var native := LineEdit.new()
 
 func _ready() -> void:
 	folder = OS.get_cmdline_user_args()[0]
@@ -18,6 +19,9 @@ func _ready() -> void:
 	stage.page_path = ""
 	add_child(stage)
 	load_specimen("I02")
+	native.position = Vector2(730, 530)
+	native.size = Vector2(140, 40)
+	add_child(native)
 	save_reply({ "hwnd": DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) })
 
 func load_specimen(name_: String) -> void:
@@ -76,6 +80,7 @@ func snapshot() -> Dictionary:
 	var report := {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": DisplayServer.ime_get_text()}
 	if page == "L05":
 		report["hoverTip"] = stage.page_root().find("snap-offset").text
+	report.native = [native.text, native.has_focus(), native.caret_column]
 	return report
 
 func save_reply(data: Dictionary) -> void:

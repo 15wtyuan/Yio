@@ -31,7 +31,8 @@ jobs:
       - name: Install X11 input tools and Pinyin
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fcitx5 fcitx5-chinese-addons openbox xdotool x11-utils xvfb
+          sudo apt-get install -y --no-install-recommends fcitx5 fcitx5-chinese-addons openbox xdotool x11-utils xvfb libxcb-imdkit-dev
+          cc -shared -fPIC tests/consumer/diagnostic_xim.c -o /tmp/diagnostic_xim.so -ldl -lxcb
       - name: Build the standard Godot kit
         shell: pwsh
         run: |
@@ -58,7 +59,8 @@ jobs:
           PROFILE
           mkdir -p target/system-ime
           template="$XDG_CONFIG_HOME"
-          for i in {1..16}; do
+          for i in {1..6}; do
+          export XIM_TEST_GAP_US=$(( i % 2 * 80000 ))
           export XDG_CONFIG_HOME="$(mktemp -d)"
           cp -a "$template"/. "$XDG_CONFIG_HOME"
           export CASE_DIR="$PWD/target/system-ime/case-$i"
@@ -66,7 +68,7 @@ jobs:
           export YIO_IME_TRACE="$CASE_DIR/events.json"
           xvfb-run -a dbus-run-session -- bash -eu -c '
             openbox > /tmp/yio-openbox.log 2>&1 &
-            fcitx5 -d --verbose="xim=5,xim_key=5" > "$CASE_DIR/fcitx.log" 2>&1
+            LD_PRELOAD=/tmp/diagnostic_xim.so fcitx5 -d --verbose="xim=5,xim_key=5" > "$CASE_DIR/fcitx.log" 2>&1
             for i in {1..50}; do
               if xprop -root XIM_SERVERS | grep -q "@server=fcitx"; then break; fi
               sleep 0.2
