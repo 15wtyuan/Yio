@@ -726,6 +726,24 @@ impl Stage {
         )
     }
 
+    /// Pin the local origin after layout, preserving the composed scale, rotation and child transforms.
+    pub fn set_projected_origin(
+        &mut self,
+        node: NodeId,
+        point: Option<[f32; 2]>,
+    ) -> Result<(), String> {
+        let scene = self.scene.as_mut().ok_or("no scene")?;
+        if scene.get(node).is_none() {
+            return Err("node not live".into());
+        }
+        if let Some(point) = point {
+            scene.projected_origins.insert(node, point);
+        } else {
+            scene.projected_origins.remove(&node);
+        }
+        Ok(())
+    }
+
     /// 将子树的绘制行交给宿主的空间挂载槽，槽位 0 表示回到屏幕空间。
     /// 挂载限制在登记前校验，错误时保留先前的挂载。
     pub fn set_node_mount(&mut self, node: NodeId, slot: u32) -> Result<(), String> {

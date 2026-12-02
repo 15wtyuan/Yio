@@ -17,7 +17,7 @@ def browser_adaptation(browser, base, directory):
     shell = browser.new_page(viewport={"width": 1500, "height": 980})
     shell.add_init_script("localStorage.setItem('yioPreview.customResolutions', " +
                           json.dumps(json.dumps(presets)) + ")")
-    shell.goto(base.rstrip("/") + "/#/museum/L04")
+    shell.goto(base.rstrip("/") + "/#/museum/L04", wait_until="networkidle")
     frame = shell.frame_locator("#frame")
     frame.locator("#safe-inner").wait_for()
     shell.locator("#fit-window").uncheck()
@@ -27,7 +27,8 @@ def browser_adaptation(browser, base, directory):
         shell.locator("#preset").select_option(name)
         for mode in MODES:
             control = frame.locator("#mode-" + mode)
-            center = control.evaluate("""e => {
+            center = control.evaluate("""async e => {
+                await document.fonts.ready;
                 e.scrollIntoView({block:'nearest'});
                 const r = e.getBoundingClientRect();
                 return [(r.x+r.width/2)/innerWidth, (r.y+r.height/2)/innerHeight];
@@ -99,6 +100,9 @@ def check_scaled_preview(shell, frame, directory):
                 shell.mouse.click(bounds["x"] + ox + (button["x"] + button["width"] / 2) * scale,
                                   bounds["y"] + oy + (button["y"] + button["height"] / 2) * scale)
             frame.locator("#safe-box").wait_for()
+            # Reset navigates the iframe. Its deferred game script and the shell's load handler
+            # must finish applying the new page layout before the next device measurement.
+            shell.wait_for_load_state("networkidle")
             results[key] = dict(scale=scale, scanY=y, firstX=x-4+start, greenX=x-4+end,
                                 orangePixels=end-start, hitReset=True)
     (directory / "readings.json").write_text(json.dumps(results, indent=2), encoding="utf-8")

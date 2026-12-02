@@ -184,6 +184,29 @@ impl YioRuntime {
     }
 
     #[func]
+    fn project_origin(&mut self, handle: i64, point: Vector2, visible: bool) {
+        let id = NodeId(handle as u64);
+        let _ = self
+            .stage
+            .set_projected_origin(id, Some([point.x, point.y]));
+        let _ = self.stage.set_node_render_hidden(id, !visible);
+    }
+
+    #[func]
+    fn clear_projected_origin(&mut self, handle: i64) {
+        let id = NodeId(handle as u64);
+        let _ = self.stage.set_projected_origin(id, None);
+        let _ = self.stage.set_node_render_hidden(id, false);
+    }
+
+    #[func]
+    fn set_world_mount(&mut self, handle: i64, mount: u32) -> bool {
+        self.stage
+            .set_node_mount(NodeId(handle as u64), mount)
+            .is_ok()
+    }
+
+    #[func]
     fn has_node_class(&self, handle: i64, class: GString) -> bool {
         self.stage
             .has_class(NodeId(handle as u64), &class.to_string())
