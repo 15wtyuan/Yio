@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,6 +15,15 @@ from godot_capture import run_godot
 
 def output(*args):
     return subprocess.check_output(args, text=True, timeout=10).strip()
+
+
+def popup_visible():
+    command = ["xdotool", "search", "--onlyvisible", "--name", "^Fcitx5 Input Window$"]
+    found = subprocess.run(command, capture_output=True, text=True, timeout=10)
+    if found.returncode == 1 and not found.stdout.strip() and not found.stderr.strip():
+        return False
+    found.check_returncode()
+    return bool(found.stdout.strip())
 
 
 class Probe:
@@ -51,6 +61,7 @@ class Probe:
         for signal in ("value", "submitted"):
             record[signal + "Events"] = [e[2] for e in state["events"] if e[:2] == [field, signal]]
         self.records.append(record)
+        record["popup"] = popup_visible()
         return record
 
     def exercise(self, field, selected, suffix):
@@ -66,9 +77,14 @@ class Probe:
         base = self.measure(field, "seed")
         assert base["selection"] == selection and base["value"] == original, base
         for key in ("Escape", "space"):
-            output("xdotool", "key", "--delay", "120", "n", "i")
+            spelling = "ni" if field == "limited" else "hao"
+            output("xdotool", "key", "--delay", "120", *spelling)
             before = self.measure(field, f"n i before {key}")
-            assert before["composition"] and before["composition"] == before["displayPreedit"], before
+            assert before["popup"], before
+            if os.environ["XIM_TEST_MODE"] == "popup":
+                assert not before["composition"] and not before["displayPreedit"], before
+            else:
+                assert before["composition"] == before["displayPreedit"] == spelling, before
             for prop in ("value", "selection", "focus", "valueEvents", "submittedEvents"):
                 assert before[prop] == base[prop], before
             output("xdotool", "key", key)
@@ -82,12 +98,14 @@ class Probe:
                         raise TimeoutError(f"No system candidate committed to {field}: {after}")
                     after = self.measure(field, key)
             assert after["focus"] and not after["composition"] and not after["displayPreedit"], after
+            assert not after["popup"], after
             assert after["submittedEvents"] == base["submittedEvents"], after
             if key == "Escape":
                 for prop in ("value", "selection", "valueEvents"):
                     assert after[prop] == base[prop], after
             else:
                 candidate = after["value"][1:2]
+                assert candidate == {"limited": "你", "sample": "好"}[field], after
                 assert after["value"] != original and candidate and "\u3400" <= candidate <= "\u9fff", after
                 value = "A" + candidate + suffix
                 end = len(("A" + candidate).encode())

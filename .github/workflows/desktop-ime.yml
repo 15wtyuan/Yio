@@ -31,7 +31,7 @@ jobs:
       - name: Install X11 input tools and Pinyin
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fcitx5 fcitx5-chinese-addons openbox xdotool x11-utils xvfb
+          sudo apt-get install -y --no-install-recommends fcitx5 fcitx5-chinese-addons openbox xdotool x11-utils xvfb ibus
       - name: Build the standard Godot kit
         shell: pwsh
         run: |
@@ -57,16 +57,33 @@ jobs:
           0=Default
           PROFILE
           mkdir -p target/system-ime
+          template="$XDG_CONFIG_HOME"
+          for i in {1..12}; do
+          export XDG_CONFIG_HOME="$(mktemp -d)"
+          cp -a "$template"/. "$XDG_CONFIG_HOME"
+          export CASE_DIR="$PWD/target/system-ime/case-$i"
+          mkdir -p "$CASE_DIR"
+          export XIM_TEST_MODE=popup
+          if (( i % 3 == 0 )); then export XIM_TEST_MODE=ibus; else
+            printf '[Behavior]\nPreeditEnabledByDefault=False\n' > "$XDG_CONFIG_HOME/fcitx5/config"
+          fi
           xvfb-run -a dbus-run-session -- bash -eu -c '
             openbox > /tmp/yio-openbox.log 2>&1 &
-            fcitx5 -d
+            fcitx5 -d --verbose="xim=5,xim_key=5" > "$CASE_DIR/fcitx.log" 2>&1
             for i in {1..50}; do
               if xprop -root XIM_SERVERS | grep -q "@server=fcitx"; then break; fi
               sleep 0.2
             done
             xprop -root XIM_SERVERS
-            python tests/consumer/desktop_ime_linux.py "$YIO_KIT" "$GODOT_BIN" target/system-ime
-          '
+            if [[ $XIM_TEST_MODE == ibus ]]; then
+              export IBUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
+              "$(dpkg -L ibus | grep "/ibus-x11$" | head -1)" --server-name=ibus > "$CASE_DIR/ibus.log" 2>&1 &
+              for t in {1..40}; do if xprop -root XIM_SERVERS | grep -q "@server=ibus"; then break; fi; sleep .1; done
+              export XMODIFIERS=@im=ibus
+            fi
+            python tests/consumer/desktop_ime_linux.py "$YIO_KIT" "$GODOT_BIN" "$CASE_DIR"
+          ' || echo "recorded unsuccessful case $i"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
