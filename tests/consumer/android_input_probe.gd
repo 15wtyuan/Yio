@@ -32,6 +32,8 @@ func snapshot() -> Dictionary:
 	state.rootScroll = vec(stage.page_root().scroll_position)
 	state.lifecycle = lifecycle.duplicate()
 	state.keyboardHeight = DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
+	state.androidEditorActive = stage._text_input._android != null
+	state.keyboardOffset = vec(stage._pointer.transform.origin - stage._pointer.layout_transform.origin)
 	state.screenHeight = DisplayServer.screen_get_size(get_window().current_screen).y
 	var to_screen: Transform2D = stage.get_viewport().get_screen_transform() * stage.get_global_transform_with_canvas()
 	for id: String in ids:

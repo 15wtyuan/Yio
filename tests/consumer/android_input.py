@@ -104,29 +104,52 @@ class Replay:
             text = result.stdout.decode("utf-8", errors="replace")
             match = re.search(r"\bmInputShown=(true|false)", text)
             selection = re.search(r"mCursorSelStart=(-?\d+) mCursorSelEnd=(-?\d+)", text)
+            windows = self.command("shell", "dumpsys", "window", "displays", check=False)
+            if windows.returncode:
+                return dict(shown=None, error=(windows.stderr or windows.stdout).decode(errors="replace").strip())
+            surface = re.search(r"\btype=(?:itype_)?ime\b[^\r\n]*?\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]"
+                                r"[^\r\n]*?\bvisible=(true|false)", windows.stdout.decode(errors="replace"), re.I)
             return dict(shown=match[1] == "true" if match else None,
+                        windowVisible=surface[5] == "true" if surface else None,
+                        windowFrame=list(map(int, surface.groups()[:4])) if surface else None,
                         selection=list(map(int, selection.groups())) if selection else None)
 
-        return until(read, lambda state: state["shown"] is not None and (shown is None or state["shown"] is shown),
-                     f"system keyboard shown={shown}", timeout=timeout)
+        def agrees(state):
+            return (state["shown"] is not None and (shown is None or state["shown"] is shown)
+                    and state["windowVisible"] in (None, state["shown"]))
+        return until(read, agrees, f"system keyboard shown={shown}", timeout=timeout)
 
     def record(self, name, field, shown=None, screenshot=False, preedit=None):
         previous = None
         def settled(state):
             nonlocal previous
             node = state["fields"][field]
-            geometry = (state["keyboardHeight"], node.get("caretTop"), node.get("caretBottom"))
-            ready = (shown is None or (geometry[0] > 0) == shown) and geometry == previous
+            height = state["keyboardHeight"]
+            active = state.get("androidEditorActive")
+            offset = state.get("keyboardOffset")
+            if active is None or offset is None:
+                # Archived APKs exposed only the raw DisplayServer reading.
+                active = height > 0
+            elif active:
+                if height <= 0 or offset[0] != 0 or offset[1] > 0:
+                    return False
+            elif offset != [0, 0]:
+                return False
+            # Android may leave a small nonzero raw inset after the IME and editor close.
+            geometry = (active, height if active else None, offset, node.get("caretTop"), node.get("caretBottom"))
+            ready = (shown is None or active == shown) and geometry == previous
             previous = geometry
             return ready and (preedit is None or node["composition"] == preedit)
         state = until(self.game, settled, f"{name}: settled keyboard, caret and preedit")
-        keyboard = self.keyboard(shown)
+        active = state.get("androidEditorActive", state["keyboardHeight"] > 0)
+        keyboard = self.keyboard(active)
         node = state["fields"][field]
         events = [e for e in state["events"] if e[0] == field]
         row = dict(step=name, field=field, **node, values=[e[2] for e in events if e[1] == "value"],
                    submitted=[e[2] for e in events if e[1] == "submitted"], keyboard=keyboard,
                    displayPreedit=state["displayPreedit"], keyboardHeight=state["keyboardHeight"],
-                   screenHeight=state["screenHeight"],
+                   screenHeight=state["screenHeight"], androidEditorActive=state.get("androidEditorActive"),
+                   keyboardOffset=state.get("keyboardOffset"),
                    rootScroll=state["rootScroll"], lifecycle=state["lifecycle"], adbInputs=self.inputs)
         self.inputs = []
         if screenshot:

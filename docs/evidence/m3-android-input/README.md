@@ -44,6 +44,8 @@ python tests/consumer/android_input.py replay target/android-ime/I02.apk target/
 
 其他 Android 键盘使用 `--mode manual --device-class handset`，按提示在设备上输入、确认、取消、退格及按动作键，`--preedit` 选择该输入法的显示方式。每次回放的目录保存 `result.json`、logcat 和关键画面，APK 摘要可与导出目录的 `build.json` 核对。
 
+读恢复记录时，`keyboard.shown` 来自 Android 输入法服务，`keyboardHeight` 是 Godot `DisplayServer` 的原始读数。Android 11 上曾出现系统已隐藏键盘、Godot 仍返回 13–21 px 的情况。新版探针同时记录编辑会话和舞台偏移。恢复检查要求系统键盘隐藏、原编辑会话已结束、舞台的键盘偏移归零。再次打开键盘时，会检查光标位于键盘上沿之上。
+
 ## 本机导出
 
 实测使用提交 `f06cc4614dd9d27328f56999b75cf1a6ebcb3b73` 的开发包和 x86_64 动态库，Godot 为 `4.7.2.stable.official.ed1daf0bf`。本地从源码构建时，在上面的 `export` 命令末尾附加 `--library $library` 指向该提交的 `libyio_godot.so`。构建记录中的 `$kit`、`$engine` 代指本机解压目录和 Godot 可执行文件的绝对路径。[构建记录与完整 SHA-256](build.json)
