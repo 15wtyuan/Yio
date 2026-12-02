@@ -21,8 +21,9 @@ func sync(stage: Control, document: RefCounted, layout := Transform2D.IDENTITY) 
 		var point := to_client * layout * Vector2(caret.position.x, caret.end.y)
 		var anchor := Vector2i(point.round())
 		if anchor != _anchor:
-			# A pointer release can return X11 focus from the IME child to the game.
-			if _anchor == null:
+			# X11's XIM child can lose native focus while the field stays focused.
+			# Like Godot's LineEdit, recheck it when positioning the caret on X11.
+			if _anchor == null or DisplayServer.get_name() == "X11":
 				DisplayServer.window_set_ime_active(true, window.get_window_id())
 			DisplayServer.window_set_ime_position(anchor, window.get_window_id())
 			_anchor = anchor

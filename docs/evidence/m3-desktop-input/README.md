@@ -33,6 +33,8 @@ Windows 注入回放通过与 `NOTIFICATION_OS_IME_UPDATE` 共用的入口设置
 
 Linux 的独立 X11 图形会话使用 Fcitx 5.1.19 拼音。XTEST 向当前窗口发送 n、i，两种框都从 DisplayServer 和 Rust 读到 `ni`。Escape 清除预编辑并保留选区。重新拼写并按空格后，单行由 `A旧` 变为 `A你`，多行由 `A中\né\nB` 变为 `A你\nB`。这两次选词的光标都落在字节 4，焦点仍在原输入框，各增加一次 `value_changed`，均未触发 `submitted`。完整复跑的依赖、Xvfb 会话和命令见工作流。[系统拼音读数](system-ime.json) · [实际运行](https://github.com/15wtyuan/Yio/actions/runs/46609222969) · [Linux 复跑命令](../../../.github/workflows/desktop-ime.yml)
 
+输入框取得焦点时激活系统输入法，移动光标时更新候选位置。X11 还需在位置改变时恢复 XIM 子窗口的原生焦点。只更新位置的回放里，单行框在预编辑出现前就将选区替换成了 ASCII `n`。Godot 的 X11 后端分别执行焦点和位置操作，内置 LineEdit 在放置候选时也会恢复焦点。[失败运行](https://github.com/15wtyuan/Yio/actions/runs/46830266021/job/143285293884) · [Godot X11 实现](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/linuxbsd/x11/display_server_x11.cpp#L3268-L3327) · [Godot LineEdit](https://github.com/godotengine/godot/blob/4.7.2-stable/scene/gui/line_edit.cpp#L124-L134)
+
 ## 指针、滚动和模态
 
 | 操作 | 标准 Godot 的游戏读数 |
