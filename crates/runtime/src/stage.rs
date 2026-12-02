@@ -391,6 +391,32 @@ impl Stage {
         }
     }
 
+    /// Replace the focused editor's selection in one native input transaction.
+    pub fn replace_selection(&mut self, node: NodeId, text: &str) {
+        use crate::scene::control::{delete_selection, emit_edit_changed, insert_text};
+        use crate::scene::node::ControlState;
+        let Some(scene) = &mut self.scene else { return };
+        if scene.focused_node != Some(node) || crate::input::activation_disabled(scene, node) {
+            return;
+        }
+        let Some((kind, edit)) = scene
+            .controls
+            .get_mut(node)
+            .and_then(ControlState::editor_mut)
+        else {
+            return;
+        };
+        edit.composition = None;
+        let changed = if text.is_empty() {
+            delete_selection(edit)
+        } else {
+            insert_text(edit, kind, text)
+        };
+        if changed {
+            emit_edit_changed(&mut self.input.events, node, kind, edit);
+        }
+    }
+
     pub fn commit_composition(&mut self, node: NodeId) -> bool {
         let Some((kind, edit)) = self
             .scene

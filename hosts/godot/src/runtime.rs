@@ -421,7 +421,11 @@ impl YioRuntime {
 
     #[func]
     fn write_selection(&mut self, handle: i64, selection: Vector2i) {
-        let Some(ControlState::TextField(e) | ControlState::TextArea(e)) = self
+        let Some(
+            ControlState::TextField(e)
+            | ControlState::TextArea(e)
+            | ControlState::NumberField { edit: e, .. },
+        ) = self
             .stage
             .scene
             .as_mut()
@@ -435,6 +439,12 @@ impl YioRuntime {
         e.ideal_cursor_valid = false;
         e.cursor_visible = true;
         e.cursor_timer = 0.0;
+    }
+
+    #[func]
+    fn replace_editor_selection(&mut self, handle: i64, text: GString) {
+        self.stage
+            .replace_selection(NodeId(handle as u64), &text.to_string());
     }
 
     #[func]

@@ -1,0 +1,202 @@
+extends RefCounted
+
+# One Android InputConnection per editing session. The stock template's
+# GodotEditText turns composing text into delete/key events, losing the span.
+signal submitted
+
+# Game-thread state. Deferred UI replies from a retired field cannot edit the next one.
+var _stage: WeakRef
+var _document: RefCounted
+var _handle: int
+var _value: String
+var _selection: Vector2i
+var _without_preedit: Variant
+var _model_revision := 0
+
+# Only the Android UI thread accesses the View, watcher and Editable.
+var _runtime: Object
+var _activity: Object
+var _field: Object
+var _parent: Object
+var _original_focus: Object
+var _watcher: Object
+var _connection: Object
+var _read: Object
+var _posted := false
+var _revision := 0
+
+func open(stage: Control, document: RefCounted, handle: int) -> void:
+	_stage = weakref(stage)
+	_document = document
+	_handle = handle
+	_value = document.editor_value(handle)
+	_selection = document.editor_selection(handle)
+	_runtime = Engine.get_singleton("AndroidRuntime")
+	_activity = _runtime.getActivity()
+	_on_ui(_open.bind(_value, _to_android_selection(), document.node_type(handle)))
+
+func _to_android_selection() -> Vector2i:
+	# Yio offsets are UTF-8 bytes. Java selection and spans use UTF-16 code units.
+	var bytes := _value.to_utf8_buffer()
+	return Vector2i(bytes.slice(0, _selection.x).get_string_from_utf8().to_utf16_buffer().size() >> 1,
+		bytes.slice(0, _selection.y).get_string_from_utf8().to_utf16_buffer().size() >> 1)
+
+func sync_model() -> void:
+	if _value != _document.editor_value(_handle) or _selection != _document.editor_selection(_handle):
+		_reset_from_model()
+
+func _reset_from_model() -> void:
+	_value = _document.editor_value(_handle)
+	_selection = _document.editor_selection(_handle)
+	_document.write_composition(_handle, "", 0)
+	_without_preedit = null
+	_model_revision += 1
+	_on_ui(_set_text.bind(_value, _to_android_selection(), _model_revision))
+
+func _replace(text: String) -> void:
+	if text == _value:
+		return
+	var start := 0
+	var old_end := _value.length()
+	var end := text.length()
+	while start < mini(end, old_end) and text[start] == _value[start]:
+		start += 1
+	while old_end > start and end > start and _value[old_end - 1] == text[end - 1]:
+		old_end -= 1
+		end -= 1
+	_document.write_selection(_handle, Vector2i(_value.left(start).to_utf8_buffer().size(),
+		_value.left(old_end).to_utf8_buffer().size()))
+	var inserted := text.substr(start, end - start)
+	_stage.get_ref().assets.prepare_text(_document, inserted)
+	_document.replace_editor_selection(_handle, inserted)
+	_value = _document.editor_value(_handle)
+
+func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: int) -> void:
+	if not _document or revision != _model_revision:
+		return
+	sync_model()
+	if revision != _model_revision:
+		return
+	var utf16 := text.to_utf16_buffer()
+	if composing.x >= 0 and composing.y > composing.x:
+		var left := utf16.slice(0, composing.x * 2).get_string_from_utf16()
+		var right := utf16.slice(composing.y * 2).get_string_from_utf16()
+		var preedit := utf16.slice(composing.x * 2, composing.y * 2).get_string_from_utf16()
+		if not (_value.begins_with(left) and _value.ends_with(right) and _value.length() >= left.length() + right.length()):
+			# Some IMEs commit one word and start composing the next in a single batch.
+			_replace(left + right)
+			if _value != left + right:
+				_reset_from_model()
+				return
+		var start := left.to_utf8_buffer().size()
+		var end := _value.to_utf8_buffer().size() - right.to_utf8_buffer().size()
+		if mini(_selection.x, _selection.y) != start or maxi(_selection.x, _selection.y) != end:
+			_selection = Vector2i(start, end)
+		_document.write_selection(_handle, _selection)
+		var caret := clampi(selection.y, composing.x, composing.y)
+		_stage.get_ref().assets.prepare_text(_document, preedit)
+		_document.write_composition(_handle, preedit, utf16.slice(composing.x * 2, caret * 2).get_string_from_utf16().length())
+		_without_preedit = left + right
+		return
+	_document.write_composition(_handle, "", 0)
+	if _without_preedit != null and text == _without_preedit:
+		# The IME removed its composing span. Restore the originally selected text as well.
+		_reset_from_model()
+		return
+	_without_preedit = null
+	_replace(text)
+	if text != _value:
+		# Keep the native editor in step with HTML maxlength and number filtering.
+		_reset_from_model()
+		return
+	_selection = Vector2i(utf16.slice(0, maxi(0, selection.x) * 2).get_string_from_utf16().to_utf8_buffer().size(),
+		utf16.slice(0, maxi(0, selection.y) * 2).get_string_from_utf16().to_utf8_buffer().size())
+	_document.write_selection(_handle, _selection)
+
+func _on_ui(callback: Callable) -> void:
+	# A bound method alone does not retain a RefCounted after the stage retires it.
+	var keep_alive := func(_session: RefCounted, work: Callable): work.call()
+	_activity.runOnUiThread(_runtime.createRunnableFromGodotCallable(keep_alive.bind(self, callback)))
+
+func _open(text: String, selection: Vector2i, kind: String) -> void:
+	_parent = _activity.findViewById(16908290) # android.R.id.content
+	_original_focus = _activity.getCurrentFocus()
+	_field = JavaClassWrapper.wrap("android.widget.EditText").EditText(_activity)
+	var input_type = JavaClassWrapper.wrap("android.text.InputType")
+	var ime = JavaClassWrapper.wrap("android.view.inputmethod.EditorInfo")
+	var multi := kind == "TextArea"
+	_field.setSingleLine(not multi)
+	if multi:
+		_field.setInputType(input_type.TYPE_CLASS_TEXT | input_type.TYPE_TEXT_FLAG_MULTI_LINE)
+	elif kind == "NumberField":
+		_field.setInputType(input_type.TYPE_CLASS_NUMBER | input_type.TYPE_NUMBER_FLAG_SIGNED | input_type.TYPE_NUMBER_FLAG_DECIMAL)
+	_field.setImeOptions(ime.IME_FLAG_NO_EXTRACT_UI | (ime.IME_ACTION_NONE if multi else ime.IME_ACTION_DONE))
+	_field.setAlpha(0.0)
+	_field.setFocusableInTouchMode(true)
+	_connection = JavaClassWrapper.wrap("android.view.inputmethod.BaseInputConnection")
+	_watcher = JavaClassWrapper.create_proxy(self, ["android.text.TextWatcher", "android.text.SpanWatcher"])
+	_read = _runtime.createRunnableFromGodotCallable(_snapshot)
+	_set_text(text, selection, 0)
+	if not multi:
+		_field.setOnEditorActionListener(JavaClassWrapper.create_sam_callback(
+			"android.widget.TextView$OnEditorActionListener", _editor_action))
+	_parent.addView(_field, 1, 1)
+	_field.requestFocus()
+	_activity.getSystemService("input_method").showSoftInput(_field, 0)
+
+func _set_text(text: String, selection: Vector2i, revision: int) -> void:
+	if not _field:
+		return
+	_revision = revision
+	_field.setText(text)
+	var buffer = _field.getEditableText()
+	_field.setSelection(selection.x, selection.y)
+	# SpanWatcher also wakes on finishComposingText with no character changes.
+	buffer.setSpan(_watcher, 0, buffer.length(), 0x12) # SPAN_INCLUSIVE_INCLUSIVE
+
+func close() -> void:
+	_document = null
+	_on_ui(_close)
+
+func _close() -> void:
+	if not _field:
+		return
+	if _field.hasFocus():
+		_activity.getSystemService("input_method").hideSoftInputFromWindow(_field.getWindowToken(), 0)
+		if _original_focus:
+			_original_focus.requestFocus()
+	_parent.removeView(_field)
+	_field.getEditableText().removeSpan(_watcher)
+	_field.removeCallbacks(_read)
+	_field = null
+	_read = null
+	_watcher = null
+
+func _editor_action(_view, action: int, key) -> bool:
+	if action != 6 and (action != 0 or not key or key.getAction() != 0):
+		return false
+	_snapshot()
+	submitted.emit.call_deferred()
+	return true
+
+func _schedule_read() -> void:
+	if _field and not _posted:
+		_posted = true
+		_field.post(_read)
+
+func _snapshot() -> void:
+	_posted = false
+	if _field:
+		var buffer = _field.getEditableText()
+		var composing := Vector2i(_connection.getComposingSpanStart(buffer), _connection.getComposingSpanEnd(buffer))
+		var selection := Vector2i(_field.getSelectionStart(), _field.getSelectionEnd())
+		_apply.call_deferred(buffer.toString(), selection, composing, _revision)
+
+# Android calls these on its UI thread. One posted read sees the complete
+# InputConnection edit, including selection and spans updated after the text.
+func beforeTextChanged(_s, _start, _count, _after) -> void: pass
+func onTextChanged(_s, _start, _before, _count) -> void: pass
+func afterTextChanged(_s) -> void: _schedule_read()
+func onSpanAdded(_s, _span, _start, _end) -> void: _schedule_read()
+func onSpanRemoved(_s, _span, _start, _end) -> void: _schedule_read()
+func onSpanChanged(_s, _span, _old_start, _old_end, _start, _end) -> void: _schedule_read()

@@ -11,7 +11,7 @@ func _ready() -> void:
 	open_stage()
 	# Keep I02 scrollable even on a tablet, as in the 960 × 436 desktop specimen.
 	stage.anchor_bottom = 0
-	stage.size.y = minf(get_viewport().get_visible_rect().size.y, stage.size.x * 436 / 960)
+	stage.offset_bottom = minf(get_viewport().get_visible_rect().size.y, stage.size.x * 436 / 960)
 	await get_tree().process_frame
 	save_reply(snapshot())
 	print("YIO_I02_SESSION ", session)
@@ -26,7 +26,8 @@ func snapshot() -> Dictionary:
 	var state := super.snapshot()
 	state.rootScroll = vec(stage.page_root().scroll_position)
 	state.lifecycle = lifecycle.duplicate()
-	state.keyboardHeight = DisplayServer.virtual_keyboard_get_height()
+	state.keyboardHeight = DisplayServer.virtual_keyboard_get_height() if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0
+	state.screenHeight = DisplayServer.screen_get_size(get_window().current_screen).y
 	var to_screen: Transform2D = stage.get_viewport().get_screen_transform() * stage.get_global_transform_with_canvas()
 	for id: String in ids:
 		var field = stage.page_root().find(id)

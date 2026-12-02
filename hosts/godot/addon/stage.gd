@@ -210,7 +210,7 @@ func _advance(delta: float) -> void:
 		if api != _api or is_queued_for_deletion():
 			return
 		if event.signal == "pointer_event" and event.gesture == "click":
-			_text_input.touch_editor(self, _pointer.transform, event)
+			_text_input.touch_editor(self, event)
 		api.dispatch(event)
 		if api != _api or is_queued_for_deletion():
 			return

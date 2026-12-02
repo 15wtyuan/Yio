@@ -7,6 +7,7 @@ from pathlib import Path
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 from zipfile import ZipFile
 
@@ -34,8 +35,12 @@ def export(args):
         scratch = Path(tmp)
         game = scratch / "game"
         install(args.kit, game)
-        with (game / "project.godot").open("a", encoding="utf-8") as project:
-            project.write("textures/vram_compression/import_etc2_astc=true\n")
+        project = game / "project.godot"
+        settings = project.read_text(encoding="utf-8").replace(
+            "[rendering]", '[rendering]\nrenderer/rendering_method.mobile="gl_compatibility"\n'
+            "textures/vram_compression/import_etc2_astc=true"
+        ).replace("[display]", "[display]\nwindow/handheld/orientation=0")
+        project.write_text(settings, encoding="utf-8")
         probe = Path(__file__).with_name("android_input_probe.gd")
         shutil.copy2(probe, game / probe.name)
         scene = game / "probe.tscn"
@@ -72,7 +77,8 @@ def export(args):
             addon = json.loads(apk.read("assets/addons/yio/package.json"))
         build = dict(godot=engine, template=template.name, templateSha256=sha(template), abi=args.abi,
                      librarySha256=sha(library), apkSha256=sha(product), addon=addon,
-                     revision=subprocess.check_output(["git", "-c", f"safe.directory={REPO.as_posix()}",
-                                                       "rev-parse", "HEAD"], cwd=REPO, text=True).strip())
+                     fixtureRevision=subprocess.check_output(["git", "-c", f"safe.directory={REPO.as_posix()}",
+                                                              "rev-parse", "HEAD"], cwd=REPO, text=True).strip(),
+                     command=sys.argv[1:])
         shutil.copy2(product, args.out / "I02.apk")
         (args.out / "build.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")

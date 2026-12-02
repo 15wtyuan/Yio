@@ -155,6 +155,7 @@ jobs:
           path: target/notebook
           if-no-files-found: error
       - name: Export I02 from the same standard kit
+        id: i02
         shell: pwsh
         run: |
           $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
@@ -172,7 +173,9 @@ jobs:
           adb shell settings put secure show_ime_with_hard_keyboard 1
           adb shell wm dismiss-keyguard
           python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/keys --serial emulator-5554 --mode keys
-      - name: Select and cancel candidates on the Fcitx Pinyin keyboard
+      - name: Configure Fcitx Pinyin on the test emulator
+        id: fcitx
+        if: ${{ !cancelled() && steps.i02.outcome == 'success' }}
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python -m pip install pillow
@@ -196,7 +199,22 @@ jobs:
           ime=org.fcitx.fcitx5.android/.input.FcitxInputMethodService
           adb shell ime enable "$ime"
           adb shell ime set "$ime"
+      - name: Confirm and cancel using the system candidate bar
+        if: ${{ !cancelled() && steps.fcitx.outcome == 'success' }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/pinyin --serial emulator-5554 --mode pinyin --preedit candidate-bar
+      - name: Replace a selection with inline system composition
+        if: ${{ !cancelled() && steps.fcitx.outcome == 'success' }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          config=/sdcard/Android/data/org.fcitx.fcitx5.android/files/config
+          adb shell am force-stop org.fcitx.fcitx5.android
+          adb shell mkdir -p "$config/conf"
+          echo 'PreeditMode=Composing pinyin' > "$RUNNER_TEMP/pinyin.conf"
+          adb push "$RUNNER_TEMP/pinyin.conf" "$config/conf/pinyin.conf"
+          adb shell ime set org.fcitx.fcitx5.android/.input.FcitxInputMethodService
+          python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/inline --serial emulator-5554 --mode pinyin --preedit inline
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

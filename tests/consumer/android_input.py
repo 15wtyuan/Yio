@@ -28,6 +28,10 @@ class Replay:
         self.adb = [args.adb, "-s", args.serial]
         self.serial = 0
         self.report = dict(steps=[], mode=args.mode, serial=args.serial, command=sys.argv[1:],
+                           preeditExpectation=args.preedit if args.mode != "keys" else None,
+                           driver={"keys": "adb input text/keyevent (no system candidate)",
+                                   "pinyin": "adb touch on Fcitx Pinyin keys and the system candidate strip",
+                                   "manual": "operator types, cancels, confirms and erases on the system keyboard"}[args.mode],
                            apkSha256=sha(args.apk), passed=False)
 
     def command(self, *cmd, data=None, check=True):
@@ -83,16 +87,20 @@ class Replay:
 
     def record(self, name, field, shown=None, screenshot=False):
         keyboard = self.keyboard(shown)
-        state = self.game()
+        state = (until(self.game, lambda s: s["keyboardHeight"] > 0, "visible Godot keyboard height")
+                 if shown is True else self.game())
         node = state["fields"][field]
         events = [e for e in state["events"] if e[0] == field]
         row = dict(step=name, field=field, **node, values=[e[2] for e in events if e[1] == "value"],
                    submitted=[e[2] for e in events if e[1] == "submitted"], keyboard=keyboard,
                    displayPreedit=state["displayPreedit"], keyboardHeight=state["keyboardHeight"],
+                   screenHeight=state["screenHeight"],
                    rootScroll=state["rootScroll"], lifecycle=state["lifecycle"])
         if screenshot:
             row["screenshot"] = self.screen(name).name
         self.report["steps"].append(row)
+        if shown and row["focus"]:
+            assert 0 <= row["caretTop"][1] < row["caretBottom"][1] <= row["screenHeight"] - row["keyboardHeight"] + 1, row
         return row
 
     def start(self):
@@ -102,8 +110,11 @@ class Replay:
         emulator = (self.args.serial.startswith("emulator-") or
                     any(props[k] == "1" for k in ("kernel.qemu", "boot.qemu")))
         ime = self.shell("settings", "get", "secure", "default_input_method")
+        ime_package = self.shell("dumpsys", "package", ime.split("/", 1)[0])
+        ime_version = re.search(r"^\s*versionName=(.+)$", ime_package, re.MULTILINE)
         self.report.update(device=props, deviceClass=self.args.device_class or
                            ("emulator" if emulator else "unclassified"), ime=ime,
+                           imeVersion=ime_version[1].strip() if ime_version else None,
                            enabledImes=self.shell("ime", "list", "-s").splitlines(),
                            size=self.shell("wm", "size"), density=self.shell("wm", "density"))
         self.output("install", "-r", self.args.apk)
@@ -191,11 +202,8 @@ class Replay:
         state = self.game("seed", id="limited", value="A旧", selection=[0, 0])
         one = self.edit("limited", "A", "旧", state["fields"]["limited"]["client"])
         self.key("ENTER")
-        after = self.record("single-enter", "limited")
+        after = self.record("single-enter", "limited", False)
         assert after["value"] == "A" and after["submitted"] == one["submitted"] + ["A"], after
-        if after["keyboard"]["shown"]:
-            self.key("BACK")
-        self.keyboard(False)
 
         prefix = "首行\n尾"
         value = prefix + "😀旧"
@@ -260,14 +268,17 @@ def main():
     except Exception as error:
         run.report["error"] = str(error)
         if hasattr(run, "pid"):
-            run.screen("failure")
+            try:
+                run.screen("failure")
+            except (OSError, subprocess.SubprocessError) as capture_error:
+                run.report["screenshotError"] = str(capture_error)
         raise
     finally:
+        (args.out / "result.json").write_text(json.dumps(run.report, ensure_ascii=False, indent=2) + "\n",
+                                              encoding="utf-8")
         if hasattr(run, "pid"):
             log = run.output("logcat", "-d", "--pid", run.pid, "-s", "godot", "Godot", "AndroidRuntime")
             (args.out / "godot.log").write_text(log, encoding="utf-8")
-        (args.out / "result.json").write_text(json.dumps(run.report, ensure_ascii=False, indent=2) + "\n",
-                                              encoding="utf-8")
 
 
 if __name__ == "__main__":

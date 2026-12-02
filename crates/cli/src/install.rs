@@ -18,6 +18,10 @@ const RETIRED_HOST_FILES: &[&str] = &[
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
+        "android_editor.gd",
+        include_bytes!("../../../hosts/godot/addon/android_editor.gd"),
+    ),
+    (
         "canvas_shader.gd",
         include_bytes!("../../../hosts/godot/addon/canvas_shader.gd"),
     ),
