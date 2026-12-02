@@ -1,5 +1,6 @@
 using Godot;
 using Yio;
+using GodotStageDriver = Yio.GodotPageStage;
 
 public partial class Inventory : Godot.Node
 {
@@ -21,6 +22,8 @@ public partial class Inventory : Godot.Node
         page?.Dispose();
         page = next;
         button = page.Get<Yio.Button>("collect");
+        if (!ReferenceEquals(button, page.Get<Yio.Button>("collect")) || page.TryGet<TextElement>("collect", out _))
+            throw new System.InvalidOperationException("Scoped lookup lost identity or type.");
         var count = page.Get<TextElement>("count");
         var owner = page;
         void Collect()
@@ -30,7 +33,9 @@ public partial class Inventory : Godot.Node
             count.TextContent = "Items " + (++inventory);
         }
         button.Clicked += Collect;
+        button.Clicked += Collect;
         button.Clicked -= Collect;
+        button.Clicked += Collect;
         button.Clicked += Collect;
     }
 

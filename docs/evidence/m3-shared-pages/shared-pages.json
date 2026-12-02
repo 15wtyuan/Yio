@@ -1,0 +1,514 @@
+{
+  "gdscript": {
+    "engine": "4.7.2.stable.official.ed1daf0bf",
+    "inventory": [
+      {
+        "after": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 0,
+          "groups": 0,
+          "items": 0,
+          "materials": 0,
+          "mesh_uploads": 0,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "after_close": 1,
+        "before": {
+          "atlas_evictions": 0,
+          "atlas_loads": 1,
+          "atlas_pages": 1,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 6,
+          "materials": 1,
+          "mesh_uploads": 7,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "calls": {
+          "activated": 1,
+          "button_released": 1,
+          "root_released": 1
+        },
+        "canvas_freed": true,
+        "clicked": [
+          "Items 1",
+          true,
+          1
+        ],
+        "initial": [
+          "Items 0",
+          false
+        ],
+        "path": {
+          "canvas": "res://addons/yio/runtime_canvas.gd",
+          "page": "res://yio/main.json",
+          "runtime": "YioRuntime",
+          "stage": "res://addons/yio/stage.gd",
+          "stages": 1,
+          "subscribers": 1
+        },
+        "released": true,
+        "remaining_click_subscribers": 0,
+        "retired_clicks": 0,
+        "runtime_freed": true
+      },
+      {
+        "after": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 0,
+          "groups": 0,
+          "items": 0,
+          "materials": 0,
+          "mesh_uploads": 0,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "after_close": 2,
+        "before": {
+          "atlas_evictions": 0,
+          "atlas_loads": 1,
+          "atlas_pages": 1,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 6,
+          "materials": 1,
+          "mesh_uploads": 7,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "calls": {
+          "activated": 1,
+          "button_released": 1,
+          "root_released": 1
+        },
+        "canvas_freed": true,
+        "clicked": [
+          "Items 2",
+          true,
+          2
+        ],
+        "initial": [
+          "Items 0",
+          false
+        ],
+        "path": {
+          "canvas": "res://addons/yio/runtime_canvas.gd",
+          "page": "res://yio/main.json",
+          "runtime": "YioRuntime",
+          "stage": "res://addons/yio/stage.gd",
+          "stages": 1,
+          "subscribers": 1
+        },
+        "released": true,
+        "remaining_click_subscribers": 0,
+        "retired_clicks": 0,
+        "runtime_freed": true
+      }
+    ],
+    "p04": {
+      "sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "states": {
+        "empty": {
+          "button": [
+            94.0,
+            53.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "5",
+          "size": [
+            320.0,
+            152.0
+          ]
+        },
+        "filled": {
+          "button": [
+            94.0,
+            53.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "597f63"
+          ],
+          "count": "4",
+          "size": [
+            320.0,
+            152.0
+          ]
+        },
+        "initial": {
+          "button": [
+            54.0,
+            35.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "1",
+          "size": [
+            240.0,
+            116.0
+          ]
+        },
+        "reset": {
+          "button": [
+            54.0,
+            35.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "1",
+          "size": [
+            240.0,
+            116.0
+          ]
+        },
+        "tall": {
+          "button": [
+            94.0,
+            53.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "3",
+          "size": [
+            320.0,
+            152.0
+          ]
+        },
+        "wide": {
+          "button": [
+            94.0,
+            35.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "2",
+          "size": [
+            320.0,
+            116.0
+          ]
+        }
+      },
+      "host": {
+        "canvas": "res://addons/yio/runtime_canvas.gd",
+        "count_subscribers": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "page": "res://yio/museum/P04.json",
+        "runtime": "YioRuntime",
+        "runtimes": 2,
+        "stage": "res://addons/yio/stage.gd",
+        "stages": 1
+      }
+    }
+  },
+  "csharp": {
+    "engine": "4.7.2.stable.mono.official.ed1daf0bf",
+    "inventory": [
+      {
+        "after": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 0,
+          "groups": 0,
+          "items": 0,
+          "materials": 0,
+          "mesh_uploads": 0,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "after_close": 1,
+        "before": {
+          "atlas_evictions": 0,
+          "atlas_loads": 1,
+          "atlas_pages": 1,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 6,
+          "materials": 1,
+          "mesh_uploads": 7,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "calls": {
+          "activated": 1,
+          "button_released": 1,
+          "root_released": 1
+        },
+        "canvas_freed": true,
+        "clicked": [
+          "Items 1",
+          true,
+          1
+        ],
+        "initial": [
+          "Items 0",
+          false
+        ],
+        "path": {
+          "canvas": "res://addons/yio/runtime_canvas.gd",
+          "page": "res://yio/main.json",
+          "runtime": "YioRuntime",
+          "stage": "res://addons/yio/stage.gd",
+          "stages": 1,
+          "subscribers": 1
+        },
+        "released": true,
+        "remaining_click_subscribers": 0,
+        "retired_clicks": 0,
+        "runtime_freed": true
+      },
+      {
+        "after": {
+          "atlas_evictions": 0,
+          "atlas_loads": 0,
+          "atlas_pages": 0,
+          "glyph_pages": 0,
+          "groups": 0,
+          "items": 0,
+          "materials": 0,
+          "mesh_uploads": 0,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "after_close": 2,
+        "before": {
+          "atlas_evictions": 0,
+          "atlas_loads": 1,
+          "atlas_pages": 1,
+          "glyph_pages": 1,
+          "groups": 0,
+          "items": 6,
+          "materials": 1,
+          "mesh_uploads": 7,
+          "shader_bindings": 0,
+          "world_bindings": 0
+        },
+        "calls": {
+          "activated": 1,
+          "button_released": 1,
+          "root_released": 1
+        },
+        "canvas_freed": true,
+        "clicked": [
+          "Items 2",
+          true,
+          2
+        ],
+        "initial": [
+          "Items 0",
+          false
+        ],
+        "path": {
+          "canvas": "res://addons/yio/runtime_canvas.gd",
+          "page": "res://yio/main.json",
+          "runtime": "YioRuntime",
+          "stage": "res://addons/yio/stage.gd",
+          "stages": 1,
+          "subscribers": 1
+        },
+        "released": true,
+        "remaining_click_subscribers": 0,
+        "retired_clicks": 0,
+        "runtime_freed": true
+      }
+    ],
+    "p04": {
+      "sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "states": {
+        "empty": {
+          "button": [
+            94.0,
+            53.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "5",
+          "size": [
+            320.0,
+            152.0
+          ]
+        },
+        "filled": {
+          "button": [
+            94.0,
+            53.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "597f63"
+          ],
+          "count": "4",
+          "size": [
+            320.0,
+            152.0
+          ]
+        },
+        "initial": {
+          "button": [
+            54.0,
+            35.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "1",
+          "size": [
+            240.0,
+            116.0
+          ]
+        },
+        "reset": {
+          "button": [
+            54.0,
+            35.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "1",
+          "size": [
+            240.0,
+            116.0
+          ]
+        },
+        "tall": {
+          "button": [
+            94.0,
+            53.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "3",
+          "size": [
+            320.0,
+            152.0
+          ]
+        },
+        "wide": {
+          "button": [
+            94.0,
+            35.0,
+            100.0,
+            42.0
+          ],
+          "colors": [
+            "f4bd54",
+            "ef896b",
+            "aba7dc",
+            "70aed4",
+            "364b59"
+          ],
+          "count": "2",
+          "size": [
+            320.0,
+            116.0
+          ]
+        }
+      },
+      "host": {
+        "canvas": "res://addons/yio/runtime_canvas.gd",
+        "count_subscribers": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "page": "res://yio/museum/P04.json",
+        "runtime": "YioRuntime",
+        "runtimes": 2,
+        "stage": "res://addons/yio/stage.gd",
+        "stages": 1
+      }
+    }
+  },
+  "upgrade": {
+    "from_cli_sha256": "5735f71c7e819d4fc4aedbaf383b1b225520f6b4d00cc0750354fadde1bd7a3b",
+    "to_cli_sha256": "649caaaccb2c07f7647babf440ae84ed55a4c37925ce9b5158d7c0eea12a378f"
+  }
+}

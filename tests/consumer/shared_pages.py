@@ -1,6 +1,7 @@
-"""Replay the same inventory input in two independently installed games."""
+"""Compare the rendered P04 and inventory teardown in standard Godot and the existing .NET game."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import tempfile
 from xml.sax.saxutils import quoteattr
 
 from godot_capture import run_godot
-from museum import REPO, run
+from museum import REPO, check_border_image, run
 
 
 FIXTURE = REPO / "tests/consumer/shared_pages"
@@ -26,12 +27,12 @@ def build_managed(game, engine):
 
 def marker(log, prefix):
     rows = [line[len(prefix):] for line in log.splitlines() if line.startswith(prefix)]
-    if len(rows) != 1 or "SCRIPT ERROR:" in log:
+    if len(rows) != 1 or "ERROR:" in log or "native panic" in log:
         raise RuntimeError(log)
     return json.loads(rows[0])
 
 
-def inventory(cli, engine, game, managed):
+def inventory(cli, engine, game, managed, previous):
     game.mkdir()
     project = (REPO / "examples/native-p04/project.godot").read_text(encoding="utf-8")
     (game / "project.godot").write_text(project.replace("p04.tscn", "inventory.tscn") +
@@ -45,7 +46,13 @@ def inventory(cli, engine, game, managed):
     (game / "inventory.tscn").write_text(scene.replace("GameProbe.cs", script), encoding="utf-8")
     for name in (script, "lifetime.gd"):
         shutil.copyfile(FIXTURE / name, game / name)
-    run([cli, "--root", game, "init", *(["--dotnet"] if managed else [])], game.parent)
+    run([previous or cli, "--root", game, "init", *(["--dotnet"] if managed else [])], game.parent)
+    owned = [game / script, game / "project.godot", game / "inventory.tscn"]
+    if managed:
+        owned.append(game / "YioGame.csproj")
+    original = [p.read_bytes() for p in owned]
+    run([cli, "--root", game, "upgrade"], game.parent)
+    assert original == [p.read_bytes() for p in owned]
     shutil.copyfile(REPO / "tests/consumer/managed/main.html", game / "ui/main.html")
     icons = game / "ui/icons"
     icons.mkdir(exist_ok=True)
@@ -56,28 +63,76 @@ def inventory(cli, engine, game, managed):
     run([cli, "--root", game, "design", "960", "640", "letterbox"], game)
     run([cli, "--root", game, "build"], game)
     if managed:
+        # The form deliberately runs without the old host library, including the MSBuild copy.
+        ffi, = (game / "addons/yio/bin").glob("*yio_ffi_c.*")
+        ffi.unlink()
         build_managed(game, engine)
     log = run_godot([engine, "--headless", "--path", game, "--fixed-fps", "60", "--quit-after", "240"], game.parent)
     result = marker(log, "YIO_PAGE_LIFETIME ")
     expected = [{"initial": ["Items 0", False], "clicked": [f"Items {i}", True, i],
                  "after_close": i, "released": True, "retired_clicks": 0} for i in (1, 2)]
-    assert result == expected, (game.name, result, log)
+    assert len(result) == len(expected), result
+    for row, behavior in zip(result, expected):
+        assert {k: row[k] for k in behavior} == behavior, (game.name, row)
+        assert row["path"] == {
+            "stages": 1, "stage": "res://addons/yio/stage.gd", "runtime": "YioRuntime",
+            "canvas": "res://addons/yio/runtime_canvas.gd", "page": "res://yio/main.json", "subscribers": 1
+        }, row
+        assert row["calls"] == {"activated": 1, "root_released": 1, "button_released": 1}, row
+        assert row["before"]["items"] > 0 and row["before"]["mesh_uploads"] > 0, row
+        assert all(count == 0 for count in row["after"].values()), row
+        assert row["runtime_freed"] and row["canvas_freed"] and row["remaining_click_subscribers"] == 0, row
     return result
+
+
+def p04(cli, engine, game, output, managed):
+    source = REPO / ("examples/museum" if managed else "examples/native-p04")
+    shutil.copytree(source, game)
+    if not managed:
+        shutil.copytree(REPO / "examples/museum/ui", game / "ui")
+    shutil.copyfile(REPO / "tests/consumer/native_p04_probe.gd", game / "probe.gd")
+    with (game / "project.godot").open("a", encoding="utf-8") as config:
+        config.write('\n[autoload]\nProbe="*res://probe.gd"\n')
+    run([cli, "--root", game, "init", *(["--dotnet"] if managed else [])], game.parent)
+    run([cli, "--root", game, "build"], game.parent)
+    resources = game / "yio_resources"
+    generation = resources / json.loads((resources / "active.json").read_bytes())["root"]
+    package_hash = hashlib.sha256((generation / "ui/museum.pkg.bin").read_bytes()).hexdigest()
+    (generation / "pages/museum/P04.json").unlink()
+    if managed:
+        build_managed(game, engine)
+    output.mkdir(parents=True, exist_ok=True)
+    args = ["--page", "P04"] if managed else []
+    log = run_godot([engine, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
+                     "--audio-driver", "Dummy", "--quit-after", "300", "--", *args, output], game.parent)
+    states = marker(log, "YIO_P04 ")
+    check_border_image(states)
+    host = marker(log, "YIO_P04_HOST ")
+    assert host == {"stages": 1, "runtimes": 2, "page": "res://yio/museum/P04.json",
+                    "stage": "res://addons/yio/stage.gd", "runtime": "YioRuntime",
+                    "canvas": "res://addons/yio/runtime_canvas.gd", "count_subscribers": [1] * 6}, host
+    return {"sha256": package_hash, "states": states, "host": host}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("kit", "standard", "dotnet", "output"):
         parser.add_argument(name, type=lambda path: Path(path).resolve())
+    parser.add_argument("--previous", type=Path, help="install this older kit first, then run yio upgrade")
     args = parser.parse_args()
     cli = args.kit / ("yio.exe" if os.name == "nt" else "yio")
+    previous = args.previous.resolve() / cli.name if args.previous else None
     result = {}
     with tempfile.TemporaryDirectory(prefix="yio-shared-pages-") as tmp:
         for name, engine in (("gdscript", args.standard), ("csharp", args.dotnet)):
             version = run([engine, "--version"], tmp).strip()
             managed = name == "csharp"
             assert ("mono" in version) == managed and version.startswith("4.7.2.stable."), version
-            result[name] = {"engine": version, "inventory": inventory(cli, engine, Path(tmp) / name, managed)}
+            result[name] = {"engine": version, "inventory": inventory(cli, engine, Path(tmp) / name, managed, previous),
+                            "p04": p04(cli, engine, Path(tmp) / (name + "-museum"), args.output / name, managed)}
+    assert result["gdscript"]["p04"] == result["csharp"]["p04"], result
+    result["upgrade"] = {"from_cli_sha256": hashlib.sha256((previous or cli).read_bytes()).hexdigest(),
+                         "to_cli_sha256": hashlib.sha256(cli.read_bytes()).hexdigest()}
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "shared-pages.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print("YIO_SHARED_PAGES_OK", args.output)

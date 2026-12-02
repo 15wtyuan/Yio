@@ -1,4 +1,3 @@
-using System;
 using Yio;
 
 public partial class Museum

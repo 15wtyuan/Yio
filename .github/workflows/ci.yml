@@ -103,5 +103,9 @@ jobs:
           xvfb-run -a python tests/consumer/native_stages.py $kit $standard target/native-stages --browser $chrome
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $godot = ./tools/install-godot.ps1 -DotNet
+          dotnet run --project tests/bindings/pages/Pages.csproj --artifacts-path target/page-bindings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          xvfb-run -a python tests/consumer/shared_pages.py $kit $standard $godot target/shared-pages
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
           exit $LASTEXITCODE

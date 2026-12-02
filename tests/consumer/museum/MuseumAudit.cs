@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 public partial class Museum
 {
+    Vector2 PagePoint(Vector2 point) => pageStage?.ToViewport(point) ?? stage.ToViewport(point);
+
     async Task Frames(int count = 4)
     {
         while (count-- > 0)
@@ -18,7 +20,7 @@ public partial class Museum
         var node = page.Get<Yio.Node>(id);
         var bounds = node.Geometry.WorldRect;
         var visible = GetViewport().GetVisibleRect();
-        var center = stage.ToViewport(new Vector2(bounds.X+bounds.Width/2, bounds.Y+bounds.Height/2));
+        var center = PagePoint(new Vector2(bounds.X+bounds.Width/2, bounds.Y+bounds.Height/2));
         if (!visible.HasPoint(center))
         {
             var scroll = page.ScrollPos;
@@ -27,7 +29,7 @@ public partial class Museum
             await Frames();
         }
         var rect = node.Geometry.WorldRect;
-        var p = stage.ToViewport(new Vector2(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+        var p = PagePoint(new Vector2(rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
         if (rect.Width <= 0 || !GetViewport().GetVisibleRect().HasPoint(p))
             throw new InvalidOperationException($"Unreachable control {id} at {p}");
         await TapAt(p);
@@ -165,7 +167,7 @@ public partial class Museum
             using var frame = GetViewport().GetTexture().GetImage();
             string Sample(float x, float y)
             {
-                var p = stage.ToViewport(new Vector2(box.X + x, box.Y + y));
+                var p = PagePoint(new Vector2(box.X + x, box.Y + y));
                 return frame.GetPixel((int)p.X, (int)p.Y).ToHtml(false);
             }
             states[state] = new {

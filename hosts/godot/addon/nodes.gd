@@ -33,6 +33,10 @@ class Element:
 		var api := _api()
 		return api.wrap_node(api.runtime.find_descendant(_handle, id)) if is_live() else null
 
+	## The SDK distinguishes TextNode from TextElement even though both expose UI.Text here.
+	func node_kind_code() -> int:
+		return _api().runtime.node_kind_code(_handle) if is_live() else -1
+
 	var rect: Rect2:
 		get:
 			return _api().runtime.node_rect(_handle) if is_live() else Rect2()

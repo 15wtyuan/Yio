@@ -16,7 +16,12 @@ namespace Yio
                 throw new InvalidOperationException(
                     $"get_node_kind(node_id={id}) failed (rc={rc}); node not live or stage handle invalid");
 
-            return (NodeKind)kind switch
+            return CreateTyped(ctx, id, (NodeKind)kind);
+        }
+
+        internal static Node CreateTyped(UIContext ctx, ulong id, NodeKind kind)
+        {
+            return kind switch
             {
                 NodeKind.Container     => new Container(ctx, id),
                 NodeKind.TextElement   => new TextElement(ctx, id),
@@ -38,7 +43,7 @@ namespace Yio
 
                 NodeKind.OptionItem     => new OptionItem(ctx, id),
                 NodeKind.Slot           => new Slot(ctx, id),
-                NodeKind.CustomElement  => CreateCustomRouted(ctx, id),
+                NodeKind.CustomElement  => ctx == null ? new CustomElement(ctx, id) : CreateCustomRouted(ctx, id),
 
                 NodeKind.TabList        => new TabList(ctx, id),
                 NodeKind.Tab            => new Tab(ctx, id),

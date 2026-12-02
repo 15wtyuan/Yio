@@ -320,6 +320,13 @@ impl YioRuntime {
     }
 
     #[func]
+    fn node_kind_code(&self, handle: i64) -> i32 {
+        self.stage
+            .get_node_kind(NodeId(handle as u64))
+            .map_or(-1, |kind| i32::from(kind as u8))
+    }
+
+    #[func]
     fn node_type(&self, handle: i64) -> GString {
         match self.stage.get_node_kind(NodeId(handle as u64)) {
             Some(NodeKind::Button) => "Button",

@@ -80,7 +80,17 @@ func _ready() -> void:
 	elif not page_path.is_empty():
 		load_page(page_path)
 
+func instantiate_page(package: String, template: String) -> Nodes.Element:
+	for name_part in [package, template]:
+		if name_part in ["", ".", ".."] or name_part.get_file() != name_part or ":" in name_part:
+			return null
+	var folder := "res://yio" if package == "main" else "res://yio".path_join(package)
+	return page_root() if _load_page(folder.path_join(template + ".json"), true) else null
+
 func load_page(path: String) -> bool:
+	return _load_page(path, false)
+
+func _load_page(path: String, require_binary: bool) -> bool:
 	# released handlers can reopen a page, but a retiring stage cannot own new bindings.
 	if _retiring():
 		return false
@@ -94,6 +104,8 @@ func load_page(path: String) -> bool:
 		descriptor = Assets.published_entry(descriptor, active.get("root") if active is Dictionary else null)
 		content = JSON.stringify(descriptor)
 	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 2 or descriptor.get("format") == 3 or descriptor.has("resource_generation") or descriptor.has("binary"))
+	if require_binary and not binary:
+		return _fail(path, "typed page nodes require a binary package; run yio build")
 	var type := &"YioRuntime" if binary else &"YioDocument"
 	if not ClassDB.class_exists(type):
 		# A fresh game can launch directly, before the editor has scanned extensions.
@@ -118,7 +130,8 @@ func load_page(path: String) -> bool:
 	_replace_page(document, library, binary)
 	if _document == document and _canvas != null and is_inside_tree():
 		_advance(0.0)
-	return true
+	# Release callbacks can supersede this install. A typed caller must only bind its own page.
+	return not require_binary or _document == document
 
 func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null

@@ -63,7 +63,7 @@ namespace Yio
             foreach (ulong id in ids)
             {
                 if (!nodes.Remove(id, out var node)) continue;
-                node._disposed = true;
+                node.Retire();
                 dirtyStyles.Remove(node);
                 dirtyTransforms.Remove(node);
                 context.ReleaseNode(id);
