@@ -10,6 +10,9 @@ var events: Array = []
 var busy := false
 
 func _ready() -> void:
+	get_window().window_input.connect(func(e: InputEvent):
+		if e is InputEventKey:
+			print("XIMTRACE window ", Time.get_ticks_msec(), " ", JSON.stringify([e.pressed,e.keycode,e.physical_keycode,e.unicode])))
 	folder = OS.get_cmdline_user_args()[0]
 	stage = Stage.instantiate()
 	stage.page_path = ""
@@ -71,6 +74,7 @@ func snapshot() -> Dictionary:
 			readout.merge({"scroll": vec(node.scroll_position), "page": node.page_index})
 		result[id] = readout
 	var report := {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": DisplayServer.ime_get_text()}
+	report.time = Time.get_ticks_msec()
 	if page == "L05":
 		report["hoverTip"] = stage.page_root().find("snap-offset").text
 	return report

@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -47,7 +48,7 @@ class Probe:
     def measure(self, field, action):
         state = self.command()
         record = dict(field=field, action=action, **state["fields"][field],
-                      displayPreedit=state["displayPreedit"])
+                      displayPreedit=state["displayPreedit"], time=state["time"])
         for signal in ("value", "submitted"):
             record[signal + "Events"] = [e[2] for e in state["events"] if e[:2] == [field, signal]]
         self.records.append(record)
@@ -71,6 +72,9 @@ class Probe:
             assert before["composition"] and before["composition"] == before["displayPreedit"], before
             for prop in ("value", "selection", "focus", "valueEvents", "submittedEvents"):
                 assert before[prop] == base[prop], before
+            if key == "space":
+                time.sleep(float(os.environ.get("CANDIDATE_DELAY", "0")))
+                print("XIMTRACE candidate windows", output("xwininfo", "-root", "-tree"), flush=True)
             output("xdotool", "key", key)
             after = self.measure(field, key)
             if key == "space":

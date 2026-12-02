@@ -479,6 +479,7 @@ func _draw() -> void:
 		draw_string(font, start, item.text, alignment, maxf(0.0, rect.size.x - 2.0 * item.padding), px, item.color)
 
 func set_preedit(text: String, caret := 0) -> void:
+	print("XIMTRACE preedit ", Time.get_ticks_msec(), " ", JSON.stringify([text, caret, has_focus()]))
 	if _canvas and has_focus():
 		assets.prepare_text(_document, text)
 		_text_input.set_preedit(self, _document, text, caret)
@@ -560,6 +561,8 @@ func _key_code(key: Key) -> int:
 	return EDIT_KEYS.get(key, 0)
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		print("XIMTRACE input ", Time.get_ticks_msec(), " ", JSON.stringify([event.pressed,event.keycode,event.physical_keycode,event.key_label,event.unicode,has_focus(),_owns_input]))
 	# Parent z, canvas layers and queued deletion can change without a stage notification.
 	if _stack and (_owns_input or not _stack.owner or not _stack.owner.can_process() or not _stack.owner.is_processing_input()):
 		_stack.refresh()
@@ -568,6 +571,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _route_key(event: InputEventKey) -> void:
+	print("XIMTRACE route ", Time.get_ticks_msec(), " ", JSON.stringify([event.pressed,event.keycode,event.physical_keycode,event.unicode]))
 	var document := _document
 	# A queued click and a key can arrive before the next process frame.
 	_advance(0.0)
@@ -576,6 +580,7 @@ func _route_key(event: InputEventKey) -> void:
 	var code := _key_code(event.keycode)
 	if event.pressed:
 		var consumed_by_ime := _text_input.consume_key(self, event)
+		print("XIMTRACE consume ", Time.get_ticks_msec(), " ", JSON.stringify([consumed_by_ime,event.unicode, DisplayServer.ime_get_text()]))
 		var focused: int = document.focused_handle()
 		var text_control: bool = focused >= 0 and document.node_type(focused) in ["TextField", "TextArea", "NumberField"]
 		var navigation := event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE, KEY_SPACE, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END]
