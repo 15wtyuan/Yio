@@ -967,8 +967,8 @@ impl YioRuntime {
     }
 
     #[func]
-    fn is_activation_enabled(&self, handle: i64) -> bool {
-        self.stage.is_activation_enabled(NodeId(handle as u64))
+    fn accepts_pointer_click(&self, handle: i64) -> bool {
+        self.stage.accepts_pointer_click(NodeId(handle as u64))
     }
 
     #[func]

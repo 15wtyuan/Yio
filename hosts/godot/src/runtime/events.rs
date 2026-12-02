@@ -151,26 +151,19 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                 if let Some(typed) = routed(scene, event.target, hit_rows, bubbles, true, typed) {
                     events.push(&typed);
                 }
-                if is_click
-                    && stage.pending_dialog_click().is_some_and(|pending| {
+                if is_click && sample.button == 0 {
+                    let dialog_default = stage.pending_dialog_click().is_some_and(|pending| {
                         pending.target == event.target && pending.press_id == sample.press_id
-                    })
-                {
-                    let mut action = vdict! { "signal" => "dialog_default", "target" => target,
-                    "press" => sample.press_id, "is_click" => true };
-                    if let Some(live) =
-                        routed(scene, event.target, hit_rows, bubbles, true, action.clone())
-                    {
-                        action = live;
-                        action.set("eligible", true);
+                    });
+                    if let Some(mut click) = click(scene, event.target, sample, hit_rows) {
+                        if dialog_default {
+                            click.set("dialog_default", true);
+                        }
+                        events.push(&click);
+                    } else if dialog_default {
+                        // A recycled row cannot deliver its click, but queued input must resume.
+                        events.push(&vdict! { "signal" => "discard_dialog_click", "press" => sample.press_id });
                     }
-                    events.push(&action);
-                }
-                if is_click
-                    && sample.button == 0
-                    && let Some(click) = click(scene, event.target, sample, hit_rows)
-                {
-                    events.push(&click);
                 }
             }
             Signal::Focus(focused) => {

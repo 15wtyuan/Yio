@@ -241,10 +241,10 @@ impl Stage {
         }
     }
 
-    pub fn is_activation_enabled(&self, node: NodeId) -> bool {
-        self.scene.as_ref().is_some_and(|scene| {
-            scene.get(node).is_some() && !crate::input::activation_disabled(scene, node)
-        })
+    pub fn accepts_pointer_click(&self, node: NodeId) -> bool {
+        self.scene
+            .as_ref()
+            .is_some_and(|scene| crate::input::accepts_pointer(scene, node))
     }
 
     /// 只切换此节点是否参与命中，子节点可独立接收输入。

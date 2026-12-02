@@ -1183,16 +1183,17 @@ func _dispatch_batch(frame: Dictionary) -> void:
 	for event: Dictionary in frame.events:
 		if not _can_dispatch():
 			return
-		if event.signal == "dialog_default":
-			var allow: bool = event.get("eligible", false) and not _click_cancelled(event) and bindings_match(event)
-			resume_input = runtime.resolve_dialog_click(event.press, allow) or resume_input
+		if event.signal == "discard_dialog_click":
+			resume_input = runtime.resolve_dialog_click(event.press, false) or resume_input
 			continue
-		if _click_cancelled(event):
-			continue
-		# Replay only the activation state here. A dialog default can change modal scope
-		# before its already accepted clicked signal is delivered.
-		if event.get("is_click", false) and event.get("press", 0) != 0 and not runtime.is_activation_enabled(event.get("click_hit", event.target)):
-			continue
+		if event.get("is_click", false) and event.get("press", 0) != 0:
+			var hit: int = event.get("click_hit", event.target)
+			var deliver: bool = not _click_cancelled(event) and bindings_match(event) and runtime.accepts_pointer_click(hit)
+			if event.get("dialog_default", false):
+				# Opening or closing the dialog changes the eligibility of this same button.
+				resume_input = runtime.resolve_dialog_click(event.press, deliver) or resume_input
+			if not deliver:
+				continue
 		_dispatch_contact = event.get("contact", -2)
 		_dispatch_press = event.get("press", 0)
 		dispatch(event)

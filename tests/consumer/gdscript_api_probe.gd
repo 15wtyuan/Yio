@@ -241,8 +241,11 @@ func check_updates(stage: Stage, panel: UI.YioContainer) -> void:
 	readings.update_frames = delivered
 
 func mouse_edge(element: UI.Element, pressed: bool) -> void:
+	mouse_edge_at(element.rect.get_center(), pressed)
+
+func mouse_edge_at(point: Vector2, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
-	event.position = element.rect.get_center()
+	event.position = point
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	event.pressed = pressed
@@ -283,10 +286,11 @@ func check_click_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
 	readings.click = log.duplicate()
 
 func click_edges(element: UI.Element, split_frames: bool) -> void:
-	mouse_edge(element, true)
+	var point := element.rect.get_center()
+	mouse_edge_at(point, true)
 	if split_frames:
 		await _probe.frames()
-	mouse_edge(element, false)
+	mouse_edge_at(point, false)
 	await _probe.frames()
 
 func check_dialog_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
@@ -352,6 +356,21 @@ func check_dialog_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
 		await click_edges(opener, split)
 		check(runtime.has_modal() and clicked == ["open"] and activated == ["open"], "re-enabled opener works on the next press")
 		await click_edges(closer, split)
+
+		var parent := opener.parent as UI.YioContainer
+		var index := parent.get_child_index(opener)
+		clicked.clear()
+		activated.clear()
+		opener.down.connect(func(_p: Vector2, _contact: int, _button: int):
+			opener.remove_from_parent(), CONNECT_ONE_SHOT)
+		await click_edges(opener, split)
+		check(opener.is_live() and opener.parent == null, "detached opener remains available for reuse")
+		check(not runtime.has_modal() and clicked.is_empty() and activated.is_empty(), "detached opener cannot act on release (split frames: %s)" % split)
+		check(parent.insert_child(opener, index), "reattach the original opener")
+		await _probe.frames()
+		await click_edges(opener, split)
+		await click_edges(closer, split)
+		check(not runtime.has_modal() and clicked == ["open", "close"] and activated == ["open", "close"], "reattached opener and closer each deliver one new click")
 	stage.activated.disconnect(activation)
 	readings.dialog_modals = modal_states
 	readings.disabled_dialog_open = disabled_open
