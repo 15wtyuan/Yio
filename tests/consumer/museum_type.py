@@ -17,6 +17,11 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
     assert box, (specimen, step, name, "no visible ink")
     result["inkBounds"] = list(box)
     params = probe["ink"]
+    if "lines" in params:
+        height = params["line_height"]
+        result["inkLines"] = [bool(mask.crop((0, y, mask.width, y + height)).getbbox())
+                              for y in range(0, mask.height, height)]
+        assert result["inkLines"] == params["lines"], (specimen, step, name, result["inkLines"])
     if "link" in params:
         link = params["link"]
         target = bytes.fromhex(link["color"])
