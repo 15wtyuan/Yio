@@ -4511,10 +4511,77 @@ fn textfield_single_line_enter_emits_submitted() {
     );
     assert_eq!(tf_edit(&s, tf).value, "query", "单行 Enter 不改 value");
     assert!(
-        out.iter()
-            .any(|e| e.kind() == EVT_SUBMITTED && e.target.0 == tf.0),
+        out.iter().any(|e| e.kind() == EVT_SUBMITTED
+            && e.target == tf
+            && e.text_value.as_deref() == Some("query")),
         "单行 Enter → Submitted"
     );
+}
+
+#[test]
+fn submitted_editor_applies_final_edit_after_blur_and_captures_accepted_value() {
+    let (mut scene, field) = focused_textfield_scene("A旧");
+    let next = scene.roots[0];
+    scene.focused_node = Some(next);
+    let Some(ControlState::TextField(edit)) = scene.controls.get_mut(field) else {
+        panic!("not a TextField")
+    };
+    edit.max_length = Some(2);
+    edit.anchor = 1;
+    let mut stage = crate::Stage::new_for_test();
+    stage.scene = Some(scene);
+
+    stage.replace_selection(field, "x");
+    assert_eq!(tf_edit(stage.scene.as_ref().unwrap(), field).value, "A旧");
+    stage.set_node_disabled(next, true);
+    assert!(!stage.finish_editor(field, Some((1..4, "x")), true));
+    stage.set_node_disabled(next, false);
+    assert!(stage.finish_editor(field, Some((1..4, "你们")), true));
+    let scene = stage.scene.as_ref().unwrap();
+    assert_eq!(tf_edit(scene, field).value, "A你");
+    assert_eq!(scene.focused_node, Some(next));
+
+    stage.set_control_text(field, "other");
+    stage.tick_and_render();
+    let events: Vec<_> = stage
+        .last_events()
+        .iter()
+        .filter(|e| e.target == field)
+        .collect();
+    assert_eq!(
+        events.iter().map(|e| e.kind()).collect::<Vec<_>>(),
+        [EVT_VALUE_CHANGED, EVT_SUBMITTED, EVT_VALUE_CHANGED]
+    );
+    assert_eq!(events[0].text_value.as_deref(), Some("A你"));
+    assert_eq!(events[1].text_value.as_deref(), Some("A你"));
+    assert_eq!(events[2].text_value, None);
+}
+
+#[test]
+fn native_text_change_keeps_accepted_value_if_go_and_game_write_follow_in_same_frame() {
+    let (scene, field) = focused_textfield_scene("A");
+    let mut stage = crate::Stage::new_for_test();
+    stage.scene = Some(scene);
+    stage.replace_selection(field, "你");
+    assert!(stage.finish_editor(field, None, true));
+    stage.set_control_text(field, "改");
+    stage.tick_and_render();
+
+    let events: Vec<_> = stage
+        .last_events()
+        .iter()
+        .filter(|e| e.target == field)
+        .map(|e| (e.kind(), e.text_value.as_deref()))
+        .collect();
+    assert_eq!(
+        events,
+        [
+            (EVT_VALUE_CHANGED, Some("A你")),
+            (EVT_SUBMITTED, Some("A你")),
+            (EVT_VALUE_CHANGED, None),
+        ]
+    );
+    assert_eq!(tf_edit(stage.scene.as_ref().unwrap(), field).value, "改");
 }
 
 #[test]

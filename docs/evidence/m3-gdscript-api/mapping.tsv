@@ -1,0 +1,316 @@
+specimen	family	sdk	gdscript	status	calling_forms
+S02	api-type	NodeComputedStyle	UI.NodeComputedStyle	typed	-
+S02	api-type	NodeStyle	UI.NodeStyle	typed	-
+S02	api-type	ClassList	UI.ClassList	typed	-
+S02	api-type	StyleSheet	UI.StyleSheet	typed	-
+L03	api-type	AbsolutePanel	UI.AbsolutePanel	typed	-
+L03	api-type	NodeGeometry	UI.NodeGeometry	typed	-
+L05	event	ScrollChanged	UI.Element.scroll_changed	wired	-
+L05	event	PageChanged	UI.Element.page_changed	wired	-
+P02	api-type	Image	UI.YioImage	typed	-
+T01	api-type	TextMetrics	UI.TextMetrics	typed	-
+T01	api-type	TextNode	UI.Text	typed	-
+T01	api-type	TextElement	UI.Text	typed	-
+T03	api-type	Link	UI.Link	typed	-
+I01	event	Click	UI.Element.click	wired	-
+I01	event	FocusIn	UI.Element.focus_in	wired	-
+I01	event	FocusOut	UI.Element.focus_out	wired	-
+I01	event	KeyDown	UI.Element.key_down	wired	-
+I01	event	KeyUp	UI.Element.key_up	wired	-
+I01	event	RollOver	UI.Element.roll_over	wired	-
+I01	event	RollOut	UI.Element.roll_out	wired	-
+I01	api-type	Button	UI.ActionButton	typed	-
+I02	api-type	TextField	UI.TextField	typed	-
+I02	api-type	TextArea	UI.TextArea	typed	-
+I02	event	Submitted	UI.TextField.submitted	wired	-
+I02	event	ChangeCommitted	UI.YioSlider.change_committed	wired	-
+I03	api-type	Slider	UI.YioSlider	typed	-
+I03	api-type	NumberField	UI.NumberField	typed	-
+I03	api-type	ProgressBar	UI.YioProgressBar	typed	-
+I03	event	ValueChanged	UI.TextField.value_changed / UI.NumberField.value_changed / UI.YioSlider.value_changed	wired	-
+I04	api-type	Toggle	UI.Toggle	typed	-
+I04	api-type	RadioButton	UI.RadioButton	typed	-
+I04	api-type	Dropdown	UI.Dropdown	typed	-
+I04	api-type	OptionItem	UI.OptionItem	typed	-
+I04	event	CheckedChanged	UI.Toggle.checked_changed / UI.RadioButton.checked_changed	wired	-
+I05	api-type	TabList	UI.TabList	typed	-
+I05	api-type	Tab	UI.Tab	typed	-
+I05	api-type	Tree	UI.YioTree	typed	-
+I05	api-type	TreeItem	UI.YioTreeItem	typed	-
+I05	api-type	TreeSelectionChangedEvent	UI.YioTree.selection_changed	signal-adapted	selection_changed(item: UI.YioTreeItem), tree from signal receiver
+I05	api-type	ExpandChangedEvent	UI.YioTreeItem.expanded_changed	signal-adapted	expanded_changed(expanded: bool), item from signal receiver
+I05	event	ExpandChanged	UI.YioTreeItem.expanded_changed	wired	-
+I05	event	SelectionChanged	UI.Dropdown.selection_changed / UI.TabList.selection_changed / UI.YioTree.selection_changed	wired	-
+I06	event	Down	UI.Element.down	wired	-
+I06	event	Up	UI.Element.up	wired	-
+I06	event	Move	UI.Element.move	wired	-
+I06	event	DragStart	UI.Element.drag_start	wired	-
+I06	event	DragMove	UI.Element.drag_move	wired	-
+I06	event	DragEnd	UI.Element.drag_end	wired	-
+I06	event	LongPress	UI.Element.long_press	wired	-
+A01	api-type	NodeTransform	UI.NodeTransform	typed	-
+A02	event	TransitionEnd	UI.Element.transition_end	wired	-
+A02	event	TransitionSnap	UI.Element.transition_snap	wired	-
+A02	event	TweenComplete	UI.Element.tween_complete	wired	-
+A02	api-type	TweenBuilder	UI.TweenBuilder	typed	-
+A03	event	AnimationStart	UI.Element.animation_start	wired	-
+A03	event	AnimationIteration	UI.Element.animation_iteration	wired	-
+A03	event	AnimationEnd	UI.Element.animation_end	wired	-
+A03	event	AnimationKey	UI.Element.animation_key	wired	-
+A03	event	AnimationHook	UI.Element.animation_hook	wired	-
+A09	api-type	AnimationHandle	UI.AnimationHandle	typed	-
+C01	api-type	UITemplate	UI.UITemplate	typed	-
+C01	api-type	CustomElement	UI.CustomElement	typed	-
+C01	api-type	Slot	UI.Slot	typed	Maps a serialized Slot. HTML compilation expands <slot> into its projected or fallback children.
+C02	api-type	Node	UI.Element	typed	-
+C02	api-type	Container	UI.YioContainer	typed	-
+C03	api-type	ListView	UI.ListView	typed	-
+C03	api-type	ListItem	UI.ListItem	typed	-
+H01	api-type	UIContext	Stage	typed	-
+H01	api-type	UIPackage	UI.UIPackage	typed	-
+H03	api-type	GodotCanvasShader	Stage.CanvasShader	typed	-
+H03	api-member	GodotCanvasShader.Material	Stage.CanvasShader.material	wired	-
+H03	api-member	GodotCanvasShader.Dispose	Stage.CanvasShader.release	wired	-
+A01	api-member	Node.Transform	UI.Element.transform	wired	-
+A01	api-member	NodeTransform.Origin	UI.NodeTransform.origin	wired	-
+A01	api-member	NodeTransform.Position	UI.NodeTransform.position	wired	-
+A01	api-member	NodeTransform.Rotation	UI.NodeTransform.rotation	wired	-
+A01	api-member	NodeTransform.Scale	UI.NodeTransform.scale	wired	-
+A02	api-member	Node.Tween	UI.Element.tween	wired	tween(channel: UI.TweenChannel); CSS filter is outside the numeric and shadow builder.
+A02	api-member	TweenBuilder.Delay	UI.TweenBuilder.delay	wired	-
+A02	api-member	TweenBuilder.Duration	UI.TweenBuilder.duration	wired	-
+A02	api-member	TweenBuilder.Ease	UI.TweenBuilder.ease	wired	-
+A02	api-member	TweenBuilder.EaseBezier	UI.TweenBuilder.ease_bezier	wired	-
+A02	api-member	TweenBuilder.From	UI.TweenBuilder.from_values	wired	from_values(number / Array / PackedFloat32Array / Vector2 / Color); omitted components are 0.
+A02	api-member	TweenBuilder.FromPct	UI.TweenBuilder.from_pct	wired	-
+A02	api-member	TweenBuilder.FromPx	UI.TweenBuilder.from_px	wired	-
+A02	api-member	TweenBuilder.FromShadow	UI.TweenBuilder.from_shadow	wired	from_shadow(Array[UI.TweenShadow]); 1 to 12 layers.
+A02	api-member	TweenBuilder.FromVw	UI.TweenBuilder.from_vw	wired	-
+A02	api-member	TweenBuilder.OnComplete	UI.TweenBuilder.on_complete	wired	-
+A02	api-member	TweenBuilder.Repeat	UI.TweenBuilder.repeat	wired	-
+A02	api-member	TweenBuilder.Start	UI.TweenBuilder.start	wired	-
+A02	api-member	TweenBuilder.Tag	UI.TweenBuilder.tag	wired	-
+A02	api-member	TweenBuilder.To	UI.TweenBuilder.to_values	wired	to_values(number / Array / PackedFloat32Array / Vector2 / Color); omitted components are 0.
+A02	api-member	TweenBuilder.ToPct	UI.TweenBuilder.to_pct	wired	-
+A02	api-member	TweenBuilder.ToPx	UI.TweenBuilder.to_px	wired	-
+A02	api-member	TweenBuilder.ToShadow	UI.TweenBuilder.to_shadow	wired	to_shadow(Array[UI.TweenShadow]); 1 to 12 layers.
+A02	api-member	TweenBuilder.ToVw	UI.TweenBuilder.to_vw	wired	-
+A03	api-member	AnimationHandle.IsPlaying	UI.AnimationHandle.is_playing	wired	-
+A03	api-member	AnimationHandle.Name	UI.AnimationHandle.name	wired	-
+A03	api-member	AnimationHandle.OnEnd	UI.AnimationHandle.on_end	wired	-
+A03	api-member	AnimationHandle.OnHook	UI.AnimationHandle.on_hook	wired	-
+A03	api-member	AnimationHandle.OnKey	UI.AnimationHandle.on_key	wired	-
+A03	api-member	AnimationHandle.OnStart	UI.AnimationHandle.on_start	wired	-
+A03	api-member	AnimationHandle.Pause	UI.AnimationHandle.pause	wired	-
+A03	api-member	AnimationHandle.Resume	UI.AnimationHandle.resume	wired	-
+A03	api-member	AnimationHandle.Stop	UI.AnimationHandle.stop	wired	-
+A03	api-member	AnimationHandle.Time	UI.AnimationHandle.time	wired	-
+A03	api-member	Container.RestartAnimations	UI.YioContainer.restart_animations	wired	-
+A03	api-member	Node.Play	UI.Element.play	wired	play(name) / play(name, duration_seconds); default 1 second.
+A04	api-member	NodeStyle.Opacity	UI.NodeStyle.opacity	wired	-
+C01	api-member	Container.GetTemplate	UI.YioContainer.get_template	wired	-
+C01	api-member	CustomElement.Tag	UI.CustomElement.tag	wired	-
+C01	api-member	UIContext.RegisterComponent	Stage.register_component	wired	register_component(tag, GDScript subclass of UI.CustomElement); no-argument constructor.
+C01	api-member	UIPackage.GetTemplate	UI.UIPackage.get_template	wired	-
+C01	api-member	UITemplate.Instantiate	UI.UITemplate.instantiate	wired	-
+C01	api-member	UITemplate.Name	UI.UITemplate.name	wired	-
+C02	api-member	Container.AddChild	UI.YioContainer.add_child	wired	-
+C02	api-member	Container.ChildCount	UI.YioContainer.child_count	wired	-
+C02	api-member	Container.Children	UI.YioContainer.children	wired	-
+C02	api-member	Container.GetChildAt	UI.YioContainer.child_at	wired	-
+C02	api-member	Container.GetChildIndex	UI.YioContainer.get_child_index	wired	-
+C02	api-member	Container.InsertChild	UI.YioContainer.insert_child	wired	-
+C02	api-member	Container.RemoveChild	UI.YioContainer.remove_child	wired	-
+C02	api-member	Container.SetChildIndex	UI.YioContainer.set_child_index	wired	-
+C02	api-member	Container.SwapChildren	UI.YioContainer.swap_children	wired	-
+C02	api-member	Container.SwapChildrenAt	UI.YioContainer.swap_children_at	wired	-
+C02	api-member	Node.Context	UI.Element.context	wired	-
+C02	api-member	Node.Dispose	UI.Element.dispose	wired	-
+C02	api-member	Node.Get	UI.Element.require_node	wired	require_node(id[, wrapper: Script]); logs an error and returns null on failure.
+C02	api-member	Node.IsDisposed	UI.Element.is_disposed	wired	-
+C02	api-member	Node.On	UI.Element.on	wired	on(event_name, callback[, use_capture, once]) -> EventSubscription; callback receives UI.RoutedEvent.
+C02	api-member	Node.OnUpdate	UI.Element.on_update	wired	-
+C02	api-member	Node.Query	UI.Element.query	wired	query(wrapper: Script) / query(selector: String). M2 tag, .class or tag.class with Container traversal. A descendant lookup scope is matched at its root.
+C02	api-member	Node.RemoveFromParent	UI.Element.remove_from_parent	wired	-
+C02	api-member	Node.TryGet	UI.Element.try_get	wired	try_get(id[, wrapper: Script]); returns null for absence or a different type.
+C02	api-member	UIContext.CallAfterLayout	Stage.call_after_layout	wired	-
+C02	api-member	UIContext.CallLater	Stage.call_later	wired	-
+C02	api-member	UIContext.CallNextFrame	Stage.call_next_frame	wired	-
+C02	api-member	UIContext.Create	Stage.create	wired	create(UI.YioContainer / UI.AbsolutePanel / UI.Text / UI.YioImage); detached draft.
+C02	api-member	UIContext.PumpRemovedNodes	Stage.pump_removed_nodes	wired	-
+C03	api-member	ListItem.Index	UI.ListItem.index	wired	-
+C03	api-member	ListView.BindItem	UI.ListView.bind_item	wired	bind_item.connect(callback); callback receives (row, index).
+C03	api-member	ListView.ChildCount	UI.ListView.child_count	wired	-
+C03	api-member	ListView.Children		sdk-rejected	The SDK disallows enumeration. Use bind_item(row, index).
+C03	api-member	ListView.ItemCount	UI.ListView.item_count	wired	-
+C03	api-member	ListView.ItemExitClass	UI.ListView.item_exit_class	wired	-
+C03	api-member	ListView.ItemTemplate	UI.ListView.item_template	wired	-
+C03	api-member	ListView.NotifyInserted	UI.ListView.notify_inserted	wired	-
+C03	api-member	ListView.NotifyMoved	UI.ListView.notify_moved	wired	-
+C03	api-member	ListView.NotifyRemoved	UI.ListView.notify_removed	wired	-
+C03	api-member	ListView.RefreshItem	UI.ListView.refresh_item	wired	-
+C03	api-member	ListView.RefreshItems	UI.ListView.refresh_items	wired	refresh_items() / refresh_items(start, count).
+C03	api-member	ListView.ScrollToItem	UI.ListView.scroll_to_item	wired	scroll_to_item(index[, behavior]); accepts UI.ScrollBehavior or legacy animated bool.
+C03	api-member	ListView.TemplateSelector	UI.ListView.template_selector	wired	-
+H01	api-member	UIContext.LoadPackage	Stage.load_package	wired	load_package(name, PackedByteArray) for the current binary page registry and its asset library.
+H01	api-member	UIContext.Root	Stage.root	wired	-
+H01	api-member	UIContext.UnloadPackage	Stage.unload_package	wired	-
+H01	api-member	UIPackage.Instantiate	UI.UIPackage.instantiate	wired	-
+H01	api-member	UIPackage.Name	UI.UIPackage.name	wired	-
+I01	api-member	Button.Clicked	UI.ActionButton.clicked	wired	-
+I01	api-member	Button.Disabled	UI.ActionButton.disabled	wired	-
+I01	api-member	Node.Blur	UI.Element.blur	wired	-
+I01	api-member	Node.Focus	UI.Element.focus	wired	-
+I01	api-member	Node.Focusable	UI.Element.focusable	wired	-
+I01	api-member	Node.Touchable	UI.Element.touchable	wired	-
+I01	api-member	UIContext.FocusedNode	Stage.focused_node	wired	-
+I01	api-member	UIContext.IsPointerOnUI	Stage.is_pointer_on_ui	wired	-
+I01	api-member	UIContext.Pick	Stage.pick	wired	-
+I02	api-member	TextArea.Disabled	UI.TextArea.disabled	wired	-
+I02	api-member	TextArea.MaxLength	UI.TextArea.max_length	wired	-
+I02	api-member	TextArea.Placeholder	UI.TextArea.placeholder	wired	-
+I02	api-member	TextArea.ReadOnly	UI.TextArea.read_only	wired	-
+I02	api-member	TextArea.Selection	UI.TextArea.selection	wired	-
+I02	api-member	TextArea.Value	UI.TextArea.value	wired	-
+I02	api-member	TextArea.ValueChanged	UI.TextArea.value_changed	wired	-
+I02	api-member	TextField.Disabled	UI.TextField.disabled	wired	-
+I02	api-member	TextField.MaxLength	UI.TextField.max_length	wired	-
+I02	api-member	TextField.Placeholder	UI.TextField.placeholder	wired	-
+I02	api-member	TextField.ReadOnly	UI.TextField.read_only	wired	-
+I02	api-member	TextField.Selection	UI.TextField.selection	wired	-
+I02	api-member	TextField.Submitted	UI.TextField.submitted	wired	-
+I02	api-member	TextField.Value	UI.TextField.value	wired	-
+I02	api-member	TextField.ValueChanged	UI.TextField.value_changed	wired	-
+I03	api-member	NumberField.Disabled	UI.NumberField.disabled	wired	-
+I03	api-member	NumberField.Max	UI.NumberField.max_value	wired	-
+I03	api-member	NumberField.Min	UI.NumberField.min_value	wired	-
+I03	api-member	NumberField.ReadOnly	UI.NumberField.read_only	wired	-
+I03	api-member	NumberField.Step	UI.NumberField.step	wired	-
+I03	api-member	NumberField.Value	UI.NumberField.value	wired	-
+I03	api-member	NumberField.ValueChanged	UI.NumberField.value_changed	wired	-
+I03	api-member	ProgressBar.AnimateValue	UI.YioProgressBar.animate_value	wired	-
+I03	api-member	ProgressBar.IsIndeterminate	UI.YioProgressBar.is_indeterminate	wired	-
+I03	api-member	ProgressBar.Max	UI.YioProgressBar.max_value	wired	-
+I03	api-member	ProgressBar.Min	UI.YioProgressBar.min_value	wired	-
+I03	api-member	ProgressBar.Value	UI.YioProgressBar.value	wired	-
+I03	api-member	Slider.ChangeCommitted	UI.YioSlider.change_committed	wired	-
+I03	api-member	Slider.Disabled	UI.YioSlider.disabled	wired	-
+I03	api-member	Slider.Max	UI.YioSlider.max_value	wired	-
+I03	api-member	Slider.Min	UI.YioSlider.min_value	wired	-
+I03	api-member	Slider.Step	UI.YioSlider.step	wired	-
+I03	api-member	Slider.Value	UI.YioSlider.value	wired	-
+I03	api-member	Slider.ValueChanged	UI.YioSlider.value_changed	wired	-
+I04	api-member	Dropdown.Disabled	UI.Dropdown.disabled	wired	-
+I04	api-member	Dropdown.IsOpen	UI.Dropdown.is_open	wired	-
+I04	api-member	Dropdown.SelectedIndex	UI.Dropdown.selected_index	wired	-
+I04	api-member	Dropdown.SelectedValue	UI.Dropdown.selected_value	wired	-
+I04	api-member	Dropdown.SelectionChanged	UI.Dropdown.selection_changed	wired	-
+I04	api-member	OptionItem.Disabled	UI.OptionItem.disabled	wired	-
+I04	api-member	OptionItem.Index	UI.OptionItem.index	wired	-
+I04	api-member	OptionItem.Selected	UI.OptionItem.selected	wired	-
+I04	api-member	OptionItem.Value	UI.OptionItem.value	wired	-
+I04	api-member	RadioButton.CheckedChanged	UI.RadioButton.checked_changed	wired	-
+I04	api-member	RadioButton.Disabled	UI.RadioButton.disabled	wired	-
+I04	api-member	RadioButton.IsChecked	UI.RadioButton.is_checked	wired	-
+I04	api-member	RadioButton.Name	UI.RadioButton.name	wired	-
+I04	api-member	Toggle.CheckedChanged	UI.Toggle.checked_changed	wired	-
+I04	api-member	Toggle.Disabled	UI.Toggle.disabled	wired	-
+I04	api-member	Toggle.IsChecked	UI.Toggle.is_checked	wired	-
+I05	api-member	ExpandChangedEvent.Expanded	UI.YioTreeItem.expanded_changed	signal-adapted	first argument (bool)
+I05	api-member	ExpandChangedEvent.Item	UI.YioTreeItem.expanded_changed	signal-adapted	item from signal receiver
+I05	api-member	Tab.Disabled	UI.Tab.disabled	wired	-
+I05	api-member	Tab.Selected	UI.Tab.selected	wired	-
+I05	api-member	TabList.Activation	UI.TabList.manual_activation	wired	manual_activation is true for Manual, false for Automatic.
+I05	api-member	TabList.Disabled	UI.TabList.disabled	wired	-
+I05	api-member	TabList.SelectedIndex	UI.TabList.selected_index	wired	-
+I05	api-member	TabList.SelectionChanged	UI.TabList.selection_changed	wired	-
+I05	api-member	Tree.CollapseAll	UI.YioTree.collapse_all	wired	-
+I05	api-member	Tree.ExpandAll	UI.YioTree.expand_all	wired	-
+I05	api-member	Tree.SelectedItem	UI.YioTree.selected_item	wired	Assign an item owned by this tree or null to clear. Programmatic writes emit no selection signal.
+I05	api-member	Tree.SelectionChanged	UI.YioTree.selection_changed	wired	-
+I05	api-member	TreeItem.Expanded	UI.YioTreeItem.expanded	wired	-
+I05	api-member	TreeItem.ExpandedChanged	UI.YioTreeItem.expanded_changed	wired	-
+I05	api-member	TreeItem.IsBranch	UI.YioTreeItem.is_branch	wired	-
+I05	api-member	TreeItem.Level	UI.YioTreeItem.level	wired	-
+I05	api-member	TreeItem.Select	UI.YioTreeItem.select	wired	-
+I05	api-member	TreeItem.Selected	UI.YioTreeItem.selected	wired	-
+I05	api-member	TreeSelectionChangedEvent.SelectedItem	UI.YioTree.selection_changed	signal-adapted	first argument (UI.YioTreeItem)
+I05	api-member	TreeSelectionChangedEvent.Tree	UI.YioTree.selection_changed	signal-adapted	tree from signal receiver
+I06	api-member	Node.CancelClick	UI.Element.cancel_click	wired	-
+I06	api-member	Node.Draggable	UI.Element.draggable	wired	-
+I06	api-member	Node.SetPointerCapture	UI.Element.set_pointer_capture	wired	-
+L01	api-member	NodeStyle.Height	UI.NodeStyle.height	wired	-
+L01	api-member	NodeStyle.Margin	UI.NodeStyle.margin	wired	-
+L01	api-member	NodeStyle.MaxHeight	UI.NodeStyle.max_height	wired	-
+L01	api-member	NodeStyle.MaxWidth	UI.NodeStyle.max_width	wired	-
+L01	api-member	NodeStyle.MinHeight	UI.NodeStyle.min_height	wired	-
+L01	api-member	NodeStyle.MinWidth	UI.NodeStyle.min_width	wired	-
+L01	api-member	NodeStyle.Padding	UI.NodeStyle.padding	wired	-
+L01	api-member	NodeStyle.Width	UI.NodeStyle.width	wired	-
+L02	api-member	NodeStyle.AlignItems	UI.NodeStyle.align_items	wired	-
+L02	api-member	NodeStyle.Display	UI.NodeStyle.display	wired	-
+L02	api-member	NodeStyle.FlexDirection	UI.NodeStyle.flex_direction	wired	-
+L02	api-member	NodeStyle.FlexWrap	UI.NodeStyle.flex_wrap	wired	-
+L02	api-member	NodeStyle.Gap	UI.NodeStyle.gap	wired	-
+L02	api-member	NodeStyle.JustifyContent	UI.NodeStyle.justify_content	wired	-
+L03	api-member	Node.Geometry	UI.Element.geometry	wired	-
+L03	api-member	NodeGeometry.GlobalToLocal	UI.NodeGeometry.global_to_local	wired	global_to_local(Vector2) / global_to_local(Rect2); Rect2 returns an AABB.
+L03	api-member	NodeGeometry.LayoutRect	UI.NodeGeometry.layout_rect	wired	-
+L03	api-member	NodeGeometry.LocalToGlobal	UI.NodeGeometry.local_to_global	wired	local_to_global(Vector2) / local_to_global(Rect2); Rect2 returns an AABB.
+L03	api-member	NodeGeometry.WorldRect	UI.NodeGeometry.world_rect	wired	-
+L03	api-member	NodeStyle.Bottom	UI.NodeStyle.bottom	wired	-
+L03	api-member	NodeStyle.Left	UI.NodeStyle.left	wired	-
+L03	api-member	NodeStyle.Position	UI.NodeStyle.position	wired	-
+L03	api-member	NodeStyle.Right	UI.NodeStyle.right	wired	-
+L03	api-member	NodeStyle.Top	UI.NodeStyle.top	wired	-
+L03	api-member	NodeStyle.ZIndex	UI.NodeStyle.z_index	wired	-
+L05	api-member	Container.PageChanged	UI.YioContainer.page_changed	wired	-
+L05	api-member	Container.PageIndex	UI.YioContainer.page_index	wired	-
+L05	api-member	Container.ScrollPos	UI.YioContainer.scroll_position	wired	-
+L05	api-member	Container.ScrollTo	UI.YioContainer.scroll_to	wired	scroll_to(position) / scroll_to(position, UI.ScrollBehavior.INSTANT or SMOOTH); default smooth.
+L05	api-member	Container.ScrollToPage	UI.YioContainer.scroll_to_page	wired	scroll_to_page(index[, behavior]); accepts UI.ScrollBehavior or legacy animated bool; default smooth.
+L05	api-member	Container.Scrolled	UI.YioContainer.scrolled	wired	-
+L05	api-member	NodeStyle.OverflowX	UI.NodeStyle.overflow_x	wired	-
+L05	api-member	NodeStyle.OverflowY	UI.NodeStyle.overflow_y	wired	-
+P01	api-member	NodeStyle.BackgroundColor	UI.NodeStyle.background_color	wired	-
+P02	api-member	Image.Src	UI.YioImage.set_src	wired	-
+P03	api-member	NodeStyle.BorderWidth	UI.NodeStyle.border_width	wired	-
+S01	api-member	Node.Id	UI.Element.id	wired	-
+S01	api-member	Node.Parent	UI.Element.parent	wired	-
+S02	api-member	ClassList.Add	UI.ClassList.add	wired	-
+S02	api-member	ClassList.Contains	UI.ClassList.contains	wired	-
+S02	api-member	ClassList.Remove	UI.ClassList.remove	wired	-
+S02	api-member	ClassList.Replace	UI.ClassList.replace	wired	-
+S02	api-member	ClassList.Set	UI.ClassList.set_enabled	wired	-
+S02	api-member	ClassList.Toggle	UI.ClassList.toggle	wired	-
+S02	api-member	Node.Classes	UI.Element.classes	wired	-
+S02	api-member	Node.Computed	UI.Element.computed	wired	-
+S02	api-member	Node.Style	UI.Element.style	wired	-
+S02	api-member	NodeComputedStyle.Background	UI.NodeComputedStyle.background	wired	-
+S02	api-member	NodeComputedStyle.Border	UI.NodeComputedStyle.border	wired	-
+S02	api-member	NodeComputedStyle.Color	UI.NodeComputedStyle.color	wired	-
+S02	api-member	NodeComputedStyle.Display	UI.NodeComputedStyle.display	wired	-
+S02	api-member	NodeComputedStyle.FlexDirection	UI.NodeComputedStyle.flex_direction	wired	-
+S02	api-member	NodeComputedStyle.FontSize	UI.NodeComputedStyle.font_size	wired	-
+S02	api-member	NodeComputedStyle.FontWeight	UI.NodeComputedStyle.font_weight	wired	-
+S02	api-member	NodeComputedStyle.LetterSpacing	UI.NodeComputedStyle.letter_spacing	wired	-
+S02	api-member	NodeComputedStyle.LineHeight	UI.NodeComputedStyle.line_height	wired	-
+S02	api-member	NodeComputedStyle.Opacity	UI.NodeComputedStyle.opacity	wired	-
+S02	api-member	NodeComputedStyle.OverflowX	UI.NodeComputedStyle.overflow_x	wired	-
+S02	api-member	NodeComputedStyle.OverflowY	UI.NodeComputedStyle.overflow_y	wired	-
+S02	api-member	NodeComputedStyle.TextAlign	UI.NodeComputedStyle.text_align	wired	-
+S02	api-member	StyleSheet.Add	UI.StyleSheet.add	wired	add(css) -> disposable registration; returns null and sets last_error on invalid CSS.
+S02	api-member	StyleSheet.Clear	UI.StyleSheet.clear	wired	clear() removes injected rules and preserves the rules shipped in the package.
+S02	api-member	UIContext.StyleSheet	Stage.style_sheet	wired	-
+S03	api-member	NodeStyle.RemoveVar	UI.NodeStyle.remove_var	wired	-
+S03	api-member	NodeStyle.SetVar	UI.NodeStyle.set_var	wired	set_var(name, UI.Length.px(value) or UI.Length.pct(value)) / set_var(name, Color) / set_var(name, number) / set_var(name, String).
+T01	api-member	Container.TextContent	UI.YioContainer.text_content	wired	-
+T01	api-member	NodeStyle.TextColor	UI.NodeStyle.text_color	wired	-
+T01	api-member	NodeStyle.YioColor	UI.NodeStyle.yio_color	wired	-
+T01	api-member	TextMetrics.H	UI.TextMetrics.h	wired	-
+T01	api-member	TextMetrics.LineCount	UI.TextMetrics.line_count	wired	-
+T01	api-member	TextMetrics.W	UI.TextMetrics.w	wired	-
+T01	api-member	TextNode.Text	UI.Text.text	wired	-
+T01	api-member	UIContext.MeasureText	Stage.measure_text	wired	measure_text(text, font_family, size_pixels[, max_width]) -> UI.TextMetrics.
+T03	api-member	Link.Clicked	UI.Link.clicked	wired	-
+T03	api-member	Link.Href	UI.Link.href	wired	-

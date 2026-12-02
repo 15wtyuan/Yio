@@ -46,6 +46,8 @@ jobs:
         run: python tools/test_load_check.py
       - name: Replay the recorded entry check through its verdict
         run: python tools/test_entry_points.py
+      - name: Check the GDScript API map against M2
+        run: python tools/catalog/godot_api.py --check
       - name: Test workspace with the pinned Godot engine
         shell: pwsh
         run: |
@@ -63,6 +65,30 @@ jobs:
           python -m pip install pywin32
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tests/consumer/test_godot_capture.py
+      - name: Replay Android editor snapshots and field submissions in headless Godot
+        shell: pwsh
+        run: |
+          $kit = ./tools/package-dev.ps1 -Profile debug
+          $godot = ./tools/install-godot.ps1
+          python tests/consumer/android_editor_model.py $kit $godot target/android-editor-model
+      - name: Replay GDScript API in an installed standard Godot game
+        shell: pwsh
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          $kit = ./tools/package-dev.ps1 -Profile debug
+          $godot = ./tools/install-godot.ps1
+          if ($IsWindows) {
+            python tests/consumer/field_supplies.py $kit $godot
+          } else {
+            python -m pip install pillow
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $fontData = Join-Path $env:RUNNER_TEMP 'field-supplies-fonts'
+            $fontDir = New-Item -ItemType Directory -Force (Join-Path $fontData 'fonts')
+            Copy-Item examples/museum/ui/fonts/wqy-microhei.ttf $fontDir
+            xvfb-run -a env "XDG_DATA_HOME=$fontData" python tests/consumer/field_supplies.py $kit $godot --font-capture target/field-supplies
+          }
+          exit $LASTEXITCODE
       - name: Replay desktop input on a private Windows desktop and compare Chromium
         if: runner.os == 'Windows'
         shell: pwsh
@@ -91,11 +117,6 @@ jobs:
           $kit = ./tools/package-dev.ps1 -Profile debug
           $chrome = (Get-Command google-chrome).Source
           $standard = ./tools/install-godot.ps1
-          $fontData = Join-Path $env:RUNNER_TEMP 'field-supplies-fonts'
-          $fontDir = New-Item -ItemType Directory -Force (Join-Path $fontData 'fonts')
-          Copy-Item examples/museum/ui/fonts/wqy-microhei.ttf $fontDir
-          xvfb-run -a env "XDG_DATA_HOME=$fontData" python tests/consumer/field_supplies.py $kit $standard --font-capture target/field-supplies
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tests/consumer/native_p04.py $kit $standard target/native-p04 --browser $chrome
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           xvfb-run -a python tests/consumer/native_render.py $kit $standard target/native-render --browser $chrome

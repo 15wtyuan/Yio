@@ -9,6 +9,7 @@ const WHEELS := {
 }
 
 var transform := Transform2D.IDENTITY
+var layout_transform := Transform2D.IDENTITY
 var _touches: Dictionary[int, Vector2] = {}
 var _mouse_buttons: Array[int] = []
 var _mouse_position := Vector2.ZERO
@@ -26,6 +27,7 @@ func reset() -> void:
 	_mouse_inside = false
 	_size = Vector2.ZERO
 	transform = Transform2D.IDENTITY
+	layout_transform = Transform2D.IDENTITY
 
 func set_safe_insets(insets: Vector4) -> bool:
 	if not insets.is_finite() or insets != insets.max(Vector4.ZERO):
@@ -72,7 +74,8 @@ func layout(stage: Control, document: RefCounted, manifest: Dictionary) -> Vecto
 		var design_size := Vector2(design.get("w", size.x), design.get("h", size.y))
 		var mode: String = manifest.get("match_mode", "letterbox") if _mode.is_empty() else _mode
 		var mapping: Dictionary = document.configure_viewport(design_size, size, safe, MODES.get(mode, 0))
-		transform = mapping.transform
+		layout_transform = mapping.transform
+		transform = layout_transform
 		_root_size = mapping.root_size
 		_size = size
 		_safe = safe

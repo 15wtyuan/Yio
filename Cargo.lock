@@ -859,6 +859,7 @@ dependencies = [
  "godot",
  "serde_json",
  "yio-core",
+ "yio-fence",
  "yio-runtime",
 ]
 
