@@ -7,7 +7,7 @@ L03	api-type	AbsolutePanel	UI.AbsolutePanel	typed
 L03	api-type	NodeGeometry	UI.NodeGeometry	pending
 L05	event	ScrollChanged	UI.Element.scroll_changed	wired
 L05	event	PageChanged	UI.Element.page_changed	wired
-P02	api-type	Image	UI.Image	typed
+P02	api-type	Image	UI.YioImage	typed
 T01	api-type	TextMetrics	UI.TextMetrics	pending
 T01	api-type	TextNode	UI.Text	typed
 T01	api-type	TextElement	UI.Text	typed
@@ -24,9 +24,9 @@ I02	api-type	TextField	UI.TextField	pending
 I02	api-type	TextArea	UI.TextArea	pending
 I02	event	Submitted	UI.Element.submitted	wired
 I02	event	ChangeCommitted	UI.Element.change_committed	wired
-I03	api-type	Slider	UI.Slider	typed
+I03	api-type	Slider	UI.YioSlider	typed
 I03	api-type	NumberField	UI.NumberField	pending
-I03	api-type	ProgressBar	UI.ProgressBar	typed
+I03	api-type	ProgressBar	UI.YioProgressBar	typed
 I03	event	ValueChanged	UI.Element.value_changed	wired
 I04	api-type	Toggle	UI.Toggle	typed
 I04	api-type	RadioButton	UI.RadioButton	typed
@@ -35,8 +35,8 @@ I04	api-type	OptionItem	UI.OptionItem	typed
 I04	event	CheckedChanged	UI.Element.checked_changed	wired
 I05	api-type	TabList	UI.TabList	typed
 I05	api-type	Tab	UI.Tab	typed
-I05	api-type	Tree	UI.Tree	typed
-I05	api-type	TreeItem	UI.TreeItem	typed
+I05	api-type	Tree	UI.YioTree	typed
+I05	api-type	TreeItem	UI.YioTreeItem	typed
 I05	api-type	TreeSelectionChangedEvent	UI.TreeSelectionChangedEvent	pending
 I05	api-type	ExpandChangedEvent	UI.ExpandChangedEvent	pending
 I05	event	ExpandChanged	UI.Element.expanded_changed	wired
@@ -63,7 +63,7 @@ C01	api-type	UITemplate	UI.UITemplate	pending
 C01	api-type	CustomElement	UI.CustomElement	typed
 C01	api-type	Slot	UI.Slot	typed
 C02	api-type	Node	UI.Element	typed
-C02	api-type	Container	UI.Container	typed
+C02	api-type	Container	UI.YioContainer	typed
 C03	api-type	ListView	UI.ListView	typed
 C03	api-type	ListItem	UI.ListItem	typed
 H01	api-type	UIContext	UI.Stage	typed
@@ -105,25 +105,25 @@ A03	api-member	AnimationHandle.Pause	UI.AnimationHandle.pause	wired
 A03	api-member	AnimationHandle.Resume	UI.AnimationHandle.resume	wired
 A03	api-member	AnimationHandle.Stop	UI.AnimationHandle.stop	wired
 A03	api-member	AnimationHandle.Time	UI.AnimationHandle.time	wired
-A03	api-member	Container.RestartAnimations	UI.Container.restart_animations	pending
+A03	api-member	Container.RestartAnimations	UI.YioContainer.restart_animations	pending
 A03	api-member	Node.Play	UI.Element.play(name) / UI.Element.play(name, duration_seconds)	wired
 A04	api-member	NodeStyle.Opacity	UI.NodeStyle.opacity	pending
-C01	api-member	Container.GetTemplate	UI.Container.get_template	pending
+C01	api-member	Container.GetTemplate	UI.YioContainer.get_template	pending
 C01	api-member	CustomElement.Tag	UI.CustomElement.tag	pending
 C01	api-member	UIContext.RegisterComponent	UI.Stage.register_component	pending
 C01	api-member	UIPackage.GetTemplate	UI.UIPackage.get_template	pending
 C01	api-member	UITemplate.Instantiate	UI.UITemplate.instantiate	pending
 C01	api-member	UITemplate.Name	UI.UITemplate.name	pending
-C02	api-member	Container.AddChild	UI.Container.add_child	wired
-C02	api-member	Container.ChildCount	UI.Container.child_count	wired
-C02	api-member	Container.Children	UI.Container.children	wired
-C02	api-member	Container.GetChildAt	UI.Container.get_child_at	wired
-C02	api-member	Container.GetChildIndex	UI.Container.get_child_index	wired
-C02	api-member	Container.InsertChild	UI.Container.insert_child	wired
-C02	api-member	Container.RemoveChild	UI.Container.remove_child	wired
-C02	api-member	Container.SetChildIndex	UI.Container.set_child_index	wired
-C02	api-member	Container.SwapChildren	UI.Container.swap_children	wired
-C02	api-member	Container.SwapChildrenAt	UI.Container.swap_children_at	wired
+C02	api-member	Container.AddChild	UI.YioContainer.add_child	pending
+C02	api-member	Container.ChildCount	UI.YioContainer.child_count	pending
+C02	api-member	Container.Children	UI.YioContainer.children	pending
+C02	api-member	Container.GetChildAt	UI.YioContainer.get_child_at	wired
+C02	api-member	Container.GetChildIndex	UI.YioContainer.get_child_index	pending
+C02	api-member	Container.InsertChild	UI.YioContainer.insert_child	pending
+C02	api-member	Container.RemoveChild	UI.YioContainer.remove_child	pending
+C02	api-member	Container.SetChildIndex	UI.YioContainer.set_child_index	pending
+C02	api-member	Container.SwapChildren	UI.YioContainer.swap_children	pending
+C02	api-member	Container.SwapChildrenAt	UI.YioContainer.swap_children_at	pending
 C02	api-member	Node.Context	Stage._api (internal registry)	pending
 C02	api-member	Node.Dispose	UI.Element.dispose()	wired
 C02	api-member	Node.Get	UI.Element.find(id) as UI.Type	wired
@@ -188,18 +188,18 @@ I03	api-member	NumberField.ReadOnly	UI.NumberField.read_only	wired
 I03	api-member	NumberField.Step	UI.NumberField.step	wired
 I03	api-member	NumberField.Value	UI.NumberField.value	wired
 I03	api-member	NumberField.ValueChanged	UI.NumberField.value_changed	wired
-I03	api-member	ProgressBar.AnimateValue	UI.ProgressBar.animate_value	pending
-I03	api-member	ProgressBar.IsIndeterminate	UI.ProgressBar.is_indeterminate	wired
+I03	api-member	ProgressBar.AnimateValue	UI.YioProgressBar.animate_value	pending
+I03	api-member	ProgressBar.IsIndeterminate	UI.YioProgressBar.is_indeterminate	wired
 I03	api-member	ProgressBar.Max	UI.ProgressBar.max_value	wired
 I03	api-member	ProgressBar.Min	UI.ProgressBar.min_value	wired
-I03	api-member	ProgressBar.Value	UI.ProgressBar.value	wired
-I03	api-member	Slider.ChangeCommitted	UI.Slider.change_committed	wired
-I03	api-member	Slider.Disabled	UI.Slider.disabled	wired
+I03	api-member	ProgressBar.Value	UI.YioProgressBar.value	wired
+I03	api-member	Slider.ChangeCommitted	UI.YioSlider.change_committed	wired
+I03	api-member	Slider.Disabled	UI.YioSlider.disabled	wired
 I03	api-member	Slider.Max	UI.Slider.max_value	wired
 I03	api-member	Slider.Min	UI.Slider.min_value	wired
-I03	api-member	Slider.Step	UI.Slider.step	wired
-I03	api-member	Slider.Value	UI.Slider.value	wired
-I03	api-member	Slider.ValueChanged	UI.Slider.value_changed	wired
+I03	api-member	Slider.Step	UI.YioSlider.step	wired
+I03	api-member	Slider.Value	UI.YioSlider.value	wired
+I03	api-member	Slider.ValueChanged	UI.YioSlider.value_changed	wired
 I04	api-member	Dropdown.Disabled	UI.Dropdown.disabled	wired
 I04	api-member	Dropdown.IsOpen	UI.Dropdown.is_open	wired
 I04	api-member	Dropdown.SelectedIndex	UI.Dropdown.selected_index	wired
@@ -224,16 +224,16 @@ I05	api-member	TabList.Activation	UI.TabList.activation	wired
 I05	api-member	TabList.Disabled	UI.TabList.disabled	wired
 I05	api-member	TabList.SelectedIndex	UI.TabList.selected_index	wired
 I05	api-member	TabList.SelectionChanged	UI.TabList.selection_changed	wired
-I05	api-member	Tree.CollapseAll	UI.Tree.collapse_all	wired
-I05	api-member	Tree.ExpandAll	UI.Tree.expand_all	wired
-I05	api-member	Tree.SelectedItem	UI.Tree.selected_item	wired
-I05	api-member	Tree.SelectionChanged	UI.Tree.selection_changed	wired
-I05	api-member	TreeItem.Expanded	UI.TreeItem.expanded	wired
-I05	api-member	TreeItem.ExpandedChanged	UI.TreeItem.expanded_changed	wired
-I05	api-member	TreeItem.IsBranch	UI.TreeItem.is_branch	wired
-I05	api-member	TreeItem.Level	UI.TreeItem.level	wired
-I05	api-member	TreeItem.Select	UI.TreeItem.select	wired
-I05	api-member	TreeItem.Selected	UI.TreeItem.selected	wired
+I05	api-member	Tree.CollapseAll	UI.YioTree.collapse_all	wired
+I05	api-member	Tree.ExpandAll	UI.YioTree.expand_all	wired
+I05	api-member	Tree.SelectedItem	UI.YioTree.selected_item	wired
+I05	api-member	Tree.SelectionChanged	UI.YioTree.selection_changed	wired
+I05	api-member	TreeItem.Expanded	UI.YioTreeItem.expanded	wired
+I05	api-member	TreeItem.ExpandedChanged	UI.YioTreeItem.expanded_changed	wired
+I05	api-member	TreeItem.IsBranch	UI.YioTreeItem.is_branch	wired
+I05	api-member	TreeItem.Level	UI.YioTreeItem.level	wired
+I05	api-member	TreeItem.Select	UI.YioTreeItem.select	wired
+I05	api-member	TreeItem.Selected	UI.YioTreeItem.selected	wired
 I05	api-member	TreeSelectionChangedEvent.SelectedItem	UI.TreeSelectionChangedEvent.selected_item	pending
 I05	api-member	TreeSelectionChangedEvent.Tree	UI.TreeSelectionChangedEvent.tree	pending
 I06	api-member	Node.CancelClick	UI.Element.cancel_click(contact)	wired
@@ -265,7 +265,7 @@ L03	api-member	NodeStyle.Right	UI.NodeStyle.right	pending
 L03	api-member	NodeStyle.Top	UI.NodeStyle.top	pending
 L03	api-member	NodeStyle.ZIndex	UI.NodeStyle.z_index	pending
 L05	api-member	Container.PageChanged	UI.Element.page_changed.connect(callable)	wired
-L05	api-member	Container.PageIndex	UI.Container.page_index	wired
+L05	api-member	Container.PageIndex	UI.YioContainer.page_index	wired
 L05	api-member	Container.ScrollPos	UI.Element.scroll_position	wired
 L05	api-member	Container.ScrollTo	UI.Element.scroll_to(position, behavior) (pending)	pending
 L05	api-member	Container.ScrollToPage	UI.Element.scroll_to_page(index, animated)	wired
@@ -281,7 +281,7 @@ S02	api-member	ClassList.Add	UI.ClassList.add	wired
 S02	api-member	ClassList.Contains	UI.ClassList.contains	wired
 S02	api-member	ClassList.Remove	UI.ClassList.remove	wired
 S02	api-member	ClassList.Replace	UI.ClassList.replace	wired
-S02	api-member	ClassList.Set	UI.ClassList.set	wired
+S02	api-member	ClassList.Set	UI.ClassList.set_enabled(css_class, enabled)	wired
 S02	api-member	ClassList.Toggle	UI.ClassList.toggle	wired
 S02	api-member	Node.Classes	UI.Element.classes	wired
 S02	api-member	Node.Computed	UI.Element.computed	pending
@@ -304,7 +304,7 @@ S02	api-member	StyleSheet.Clear	UI.StyleSheet.clear	pending
 S02	api-member	UIContext.StyleSheet	UI.Stage.style_sheet	pending
 S03	api-member	NodeStyle.RemoveVar	UI.NodeStyle.remove_var	pending
 S03	api-member	NodeStyle.SetVar	UI.NodeStyle.set_var(name, value) (four typed overloads pending)	pending
-T01	api-member	Container.TextContent	UI.Container.text_content	pending
+T01	api-member	Container.TextContent	UI.YioContainer.text_content	pending
 T01	api-member	NodeStyle.TextColor	UI.NodeStyle.text_color	pending
 T01	api-member	NodeStyle.YioColor	UI.NodeStyle.yio_color	pending
 T01	api-member	TextMetrics.H	UI.TextMetrics.h	pending

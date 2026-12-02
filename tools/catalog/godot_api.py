@@ -13,7 +13,9 @@ OUT = ROOT / "docs/evidence/m3-gdscript-api/mapping.tsv"
 
 TYPE_MAP = {
     "Button": "ActionButton", "TextNode": "Text", "TextElement": "Text",
-    "Node": "Element", "UIContext": "Stage",
+    "Node": "Element", "UIContext": "Stage", "Container": "YioContainer",
+    "Image": "YioImage", "Slider": "YioSlider", "ProgressBar": "YioProgressBar",
+    "Tree": "YioTree", "TreeItem": "YioTreeItem",
 }
 TYPE_PATH = {"GodotCanvasShader": "Stage.CanvasShader"}
 EVENT_MAP = {
@@ -113,6 +115,7 @@ MEMBER_MAP = {
     "Node.RemoveFromParent": "UI.Element.remove_from_parent()",
     "Node.SetPointerCapture": "UI.Element.set_pointer_capture(contact)",
     "Node.CancelClick": "UI.Element.cancel_click(contact)",
+    "ClassList.Set": "UI.ClassList.set_enabled(css_class, enabled)",
 }
 WIRED_SPECIAL = {
     "Node.Get", "Node.TryGet", "Node.IsDisposed", "Node.Play", "Node.Query",

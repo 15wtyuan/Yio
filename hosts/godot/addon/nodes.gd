@@ -210,7 +210,7 @@ class Text extends Element:
 class ActionButton extends Element:
 	signal clicked
 
-class Container extends Element:
+class YioContainer extends Element:
 	var child_count: int:
 		get: return int(_api().runtime.child_count(_handle)) if is_live() else 0
 
@@ -248,7 +248,7 @@ class Container extends Element:
 		var b := child_at(second)
 		return swap_children(a, b)
 
-class AbsolutePanel extends Container:
+class AbsolutePanel extends YioContainer:
 	pass
 
 class ClassList extends RefCounted:
@@ -269,24 +269,24 @@ class ClassList extends RefCounted:
 		var owner: Element = _owner.get_ref() if _owner else null
 		return owner != null and owner.set_class(css_class, false)
 
-	func set(css_class: String, enabled: bool) -> bool:
+	func set_enabled(css_class: String, enabled: bool) -> bool:
 		return add(css_class) if enabled else remove(css_class)
 
 	func toggle(css_class: String) -> bool:
-		return set(css_class, not contains(css_class))
+		return set_enabled(css_class, not contains(css_class))
 
 	func replace(old_class: String, new_class: String) -> bool:
 		var owner: Element = _owner.get_ref() if _owner else null
 		return owner != null and owner.replace_class(old_class, new_class)
 
-class Slot extends Container:
+class Slot extends YioContainer:
 	pass
 
-class CustomElement extends Container:
+class CustomElement extends YioContainer:
 	var tag: String:
 		get: return String(_control_get(&"tag", ""))
 
-class Image extends Element:
+class YioImage extends Element:
 	func set_src(value: String) -> bool:
 		return set_image(value)
 
@@ -296,7 +296,7 @@ class Link extends Element:
 		get:
 			return _api().runtime.link_href(_handle) if is_live() else ""
 
-class Slider extends Element:
+class YioSlider extends Element:
 	signal value_changed(value: float)
 	signal change_committed(value: float)
 	var value: float:
@@ -322,7 +322,7 @@ class RadioButton extends Toggle:
 	var name: String:
 		get: return String(_control_get(&"name", ""))
 
-class ProgressBar extends Element:
+class YioProgressBar extends Element:
 	var value: float:
 		get: return float(_control_get(&"value", 0.0))
 		set(v): _control_set(&"value", v)
@@ -368,12 +368,13 @@ class Tab extends Element:
 	var selected: bool:
 		get: return bool(_control_get(&"selected", false))
 
-class Tree extends Element:
-	signal selection_changed(item: TreeItem)
-	var selected_item: TreeItem:
+
+class YioTree extends Element:
+	signal selection_changed(item: YioTreeItem)
+	var selected_item: YioTreeItem:
 		get:
 			var handle := int(_control_get(&"selected", -1))
-			return _api().wrap_node(handle) as TreeItem if handle >= 0 else null
+			return _api().wrap_node(handle) as YioTreeItem if handle >= 0 else null
 		set(item):
 			_control_set(&"selected", item._handle if item else -1)
 
@@ -383,7 +384,7 @@ class Tree extends Element:
 	func collapse_all() -> void:
 		if is_live(): _api().runtime.set_tree_expanded(_handle, false)
 
-class TreeItem extends Element:
+class YioTreeItem extends Element:
 	signal expanded_changed(expanded: bool)
 	var is_branch: bool:
 		get: return bool(_control_get(&"is_branch", false))
@@ -460,7 +461,7 @@ class TextField extends Element:
 class TextArea extends TextField:
 	pass
 
-class ListItem extends Container:
+class ListItem extends YioContainer:
 	signal clicked
 	var index: int:
 		get:
@@ -605,19 +606,19 @@ func wrap_node(handle: int) -> Element:
 	match runtime.node_type(handle):
 		"Button": node = ActionButton.new()
 		"Text": node = Text.new()
-		"Image": node = Image.new()
+		"Image": node = YioImage.new()
 		"Link": node = Link.new()
-		"Slider": node = Slider.new()
+		"Slider": node = YioSlider.new()
 		"Toggle": node = Toggle.new()
 		"RadioButton": node = RadioButton.new()
-		"ProgressBar": node = ProgressBar.new()
+		"ProgressBar": node = YioProgressBar.new()
 		"Dropdown": node = Dropdown.new()
 		"OptionItem": node = OptionItem.new()
 		"TabList": node = TabList.new()
 		"Tab": node = Tab.new()
-		"Tree": node = Tree.new()
-		"TreeItem": node = TreeItem.new()
-		"Container": node = Container.new()
+		"Tree": node = YioTree.new()
+		"TreeItem": node = YioTreeItem.new()
+		"Container": node = YioContainer.new()
 		"Slot": node = Slot.new()
 		"CustomElement": node = CustomElement.new()
 		"NumberField": node = NumberField.new()
@@ -753,13 +754,13 @@ func dispatch(event: Dictionary) -> void:
 		"change_committed": node.emit_signal(&"change_committed", event.value)
 		"checked_changed": node.emit_signal(&"checked_changed", event.checked)
 		"selection_changed":
-			if node is Tree:
+			if node is YioTree:
 				node.selection_changed.emit(node.selected_item)
 			elif node is Dropdown:
 				node.selection_changed.emit(event.index, node.selected_value)
 			elif node is TabList:
 				node.selection_changed.emit(event.index)
-		"expanded_changed": (node as TreeItem).expanded_changed.emit(event.expanded)
+		"expanded_changed": (node as YioTreeItem).expanded_changed.emit(event.expanded)
 		"tween_complete":
 			node.tween_complete.emit(event.property, event.tag)
 			node.transition_end.emit(event.property)
