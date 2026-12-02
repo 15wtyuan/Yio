@@ -252,7 +252,7 @@ func check_click_cancellation(stage: Stage, panel: UI.YioContainer) -> void:
 	await _probe.frames()
 	check(log == ["down", "click", "clicked", "activated"], "cancelled press does not consume the next click on the same contact")
 	stage.activated.disconnect(activated)
-	readings.click = log
+	readings.click = log.duplicate()
 
 func check_focus(panel: UI.YioContainer) -> void:
 	var first := panel.find("review-issue") as UI.ActionButton
@@ -401,6 +401,14 @@ func check_layout_and_stage(stage: Stage, panel: UI.YioContainer) -> void:
 	stage.call_later(0.03, func(): queue.append("timer"))
 	await _probe.frames(5)
 	check(queue == ["before", "after", "timer"], "stage schedules each callback once")
+	var issue := panel.find("review-issue") as UI.ActionButton
+	var next_layout: Array[float] = []
+	issue.clicked.connect(func():
+		status.style.width = UI.Length.px(116)
+		stage.call_after_layout(func(): next_layout.append(status.rect.size.x)), CONNECT_ONE_SHOT)
+	_probe.click(issue)
+	await _probe.frames()
+	check(next_layout == [116.0], "after-layout callback queued by input waits for the next layout")
 	status.style.width = null
 	var text := stage.create(UI.Text) as UI.Text
 	var draft := stage.create(UI.AbsolutePanel) as UI.AbsolutePanel
@@ -416,6 +424,7 @@ func check_layout_and_stage(stage: Stage, panel: UI.YioContainer) -> void:
 	var wrapped := stage.measure_text("Rations issued", "Godot theme", 16.0, 26.0)
 	check(measured != null and wrapped != null and measured.line_count == 1 and wrapped.line_count > 1 and wrapped.h > measured.h, "measure_text default and bounded-width forms")
 	readings.stage_callbacks = queue
+	readings.input_after_layout = next_layout
 	readings.geometry = [point_roundtrip.x, point_roundtrip.y, rect_roundtrip.size.x, rect_roundtrip.size.y]
 
 func check_package(stage: Stage, panel: UI.YioContainer) -> void:

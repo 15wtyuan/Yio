@@ -266,13 +266,9 @@ func _process(delta: float) -> void:
 	api.run_before_layout(delta)
 	if api != _api or is_queued_for_deletion():
 		return
-	_advance(delta)
-	if api == _api and not is_queued_for_deletion():
-		api.run_after_layout()
-	if api and api == _api and not is_queued_for_deletion():
-		api.update(delta)
+	_advance(delta, api.take_after_layout())
 
-func _advance(delta: float) -> void:
+func _advance(delta: float, after_layout: Array[Callable] = []) -> void:
 	var document := _document
 	_dirty = false
 	var layout := _pointer.layout(self, document, assets.manifest)
@@ -281,7 +277,7 @@ func _advance(delta: float) -> void:
 		binding.fit_slot()
 	_canvas.apply(self, assets, frame, _pointer.transform)
 	_text_input.sync(self, document, _pointer.transform)
-	_api.dispatch_frame(frame)
+	_api.dispatch_frame(frame, after_layout)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])

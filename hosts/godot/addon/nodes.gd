@@ -1054,14 +1054,16 @@ func retire_node_updates(node_handle: int) -> void:
 	_update_hooks.erase(node_handle)
 
 func update(delta: float) -> void:
-	for node_handle: int in _update_hooks.keys():
-		if runtime == null or runtime.node_type(node_handle).is_empty():
-			retire_node_updates(node_handle)
+	var snapshot: Array[UpdateSubscription] = []
+	for hooks: Array in _update_hooks.values():
+		snapshot.append_array(hooks)
+	for subscription in snapshot:
+		if not _can_dispatch():
+			return
+		if runtime.node_type(subscription._node_handle).is_empty():
+			retire_node_updates(subscription._node_handle)
 			continue
-		for subscription: UpdateSubscription in _update_hooks.get(node_handle, []).duplicate():
-			subscription._invoke(delta)
-			if runtime == null:
-				return
+		subscription._invoke(delta)
 
 func retire_animation(key: int) -> void:
 	var animation: AnimationHandle = _animations.get(key)
@@ -1104,20 +1106,27 @@ func close() -> void:
 func run_before_layout(delta: float) -> void:
 	var due := _next_frame
 	_next_frame = []
+	_run_callbacks(due)
+	if not _can_dispatch():
+		return
+	update(delta)
+	if not _can_dispatch():
+		return
 	var pending := _timers
 	_timers = []
+	var timers_due: Array[Callable] = []
 	for timer in pending:
 		timer.remaining -= delta
 		if timer.remaining <= 0.0:
-			due.append(timer.callback)
+			timers_due.append(timer.callback)
 		else:
 			_timers.append(timer)
-	_run_callbacks(due)
+	_run_callbacks(timers_due)
 
-func run_after_layout() -> void:
+func take_after_layout() -> Array[Callable]:
 	var due := _after_layout
 	_after_layout = []
-	_run_callbacks(due)
+	return due
 
 func _run_callbacks(due: Array[Callable]) -> void:
 	for callback in due:
@@ -1151,8 +1160,8 @@ func _click_cancelled(event: Dictionary) -> bool:
 func _can_dispatch() -> bool:
 	return stage != null and not stage.is_queued_for_deletion()
 
-func dispatch_frame(frame: Dictionary) -> void:
-	_pending_frames.append({"binds": frame.binds, "events": frame.events})
+func dispatch_frame(frame: Dictionary, after_layout: Array[Callable]) -> void:
+	_pending_frames.append({"binds": frame.binds, "events": frame.events, "after_layout": after_layout})
 	if _dispatching:
 		return
 	# Synchronous layout may produce another batch while a callback is running.
@@ -1165,6 +1174,7 @@ func dispatch_frame(frame: Dictionary) -> void:
 
 func _dispatch_batch(frame: Dictionary) -> void:
 	retire_removed()
+	_run_callbacks(frame.after_layout)
 	for bind: Dictionary in frame.binds:
 		if not _can_dispatch():
 			return
