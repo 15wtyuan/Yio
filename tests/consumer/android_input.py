@@ -94,7 +94,6 @@ class Replay:
                                                   f"system keyboard shown={shown}")
 
     def record(self, name, field, shown=None, screenshot=False):
-        keyboard = self.keyboard(shown)
         previous = None
         def settled(state):
             nonlocal previous
@@ -104,6 +103,7 @@ class Replay:
             previous = geometry
             return ready
         state = until(self.game, settled, "settled keyboard height and caret") if shown is not None else self.game()
+        keyboard = self.keyboard(shown)
         node = state["fields"][field]
         events = [e for e in state["events"] if e[0] == field]
         row = dict(step=name, field=field, **node, values=[e[2] for e in events if e[1] == "value"],
@@ -142,7 +142,7 @@ class Replay:
         self.folder = "files/" + until(session, bool, "I02 scene", timeout=35)[-1]
         self.reply()
 
-    def candidate(self, name, field, action):
+    def compose(self, name, field):
         if self.args.mode == "manual":
             input(f"On the system Pinyin keyboard type ni and leave candidates visible ({field}). Press Return here. ")
         else:
@@ -152,6 +152,9 @@ class Replay:
         if self.args.mode == "pinyin":
             from museum_android_ime import is_ni_candidate
             assert is_ni_candidate(self.args.out / row["screenshot"]), "Expected Fcitx's 你 / ni candidate strip"
+        return row
+
+    def choose(self, action):
         if self.args.mode == "manual":
             input(f"{action} the system candidate {'你' if action == 'Confirm' else 'without inserting text'}. Press Return here. ")
         elif action == "Confirm":
@@ -160,7 +163,6 @@ class Replay:
             # Erase both composing letters on Fcitx's keyboard, without choosing a word.
             self.tap(self.layout.point(887, 368))
             self.tap(self.layout.point(887, 368))
-        return row
 
     def edit(self, field, prefix, selected, point):
         self.tap(point)
@@ -187,9 +189,10 @@ class Replay:
                     assert self.layout.glyph(frame, "pinyin-n.png", (447, 414, 607, 454)), (
                         "Select Pinyin on the Fcitx keyboard; its space key must read Pinyin")
             for action in ("Cancel", "Confirm"):
-                before = self.candidate(field + "-ni-before-" + action.lower(), field, action)
+                before = self.compose(field + "-ni-before-" + action.lower(), field)
                 composition = "ni" if self.args.preedit == "inline" else ""
                 expect(before, value, selection, base["values"], base["submitted"], composition)
+                self.choose(action)
                 if action == "Cancel":
                     canceled = self.record(field + "-cancel", field, screenshot=True)
                     expect(canceled, value, selection, base["values"], base["submitted"])
@@ -250,6 +253,10 @@ class Replay:
         value = prefix + "\n"
         line = self.record("multi-enter", "sample", True)
         expect(line, value, len(value.encode()), before["values"] + [value], before["submitted"])
+        if self.args.mode != "keys":
+            pending = self.compose("multi-ni-before-home", "sample")
+            composition = "ni" if self.args.preedit == "inline" else ""
+            expect(pending, value, len(value.encode()), line["values"], line["submitted"], composition)
         self.key("HOME")
         hidden = self.keyboard(False)
         self.report["background"] = dict(keyboard=hidden, pid=self.shell("pidof", PACKAGE))
@@ -267,6 +274,11 @@ def expect(row, value, caret, values=None, submits=None, composition=""):
     selection = caret if isinstance(caret, list) else [caret, caret]
     assert row["focus"] and row["selection"] == selection and row["value"] == value, row
     assert row["composition"] == composition, row
+    native = row["keyboard"]["selection"]
+    if row["keyboard"]["shown"] and not composition and native and min(native) >= 0:
+        # Android exposes UTF-16 indices; the public Yio field exposes UTF-8 byte offsets.
+        utf8 = value.encode()
+        assert native == [len(utf8[:n].decode().encode("utf-16-le")) // 2 for n in selection], row
     if values is not None:
         assert row["values"] == values and row["submitted"] == submits, row
 

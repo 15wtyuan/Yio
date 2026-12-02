@@ -138,7 +138,9 @@ func _open(text: String, selection: Vector2i, kind: String) -> void:
 		_field.setInputType(input_type.TYPE_CLASS_TEXT | input_type.TYPE_TEXT_FLAG_MULTI_LINE)
 	elif kind == "NumberField":
 		_field.setInputType(input_type.TYPE_CLASS_NUMBER | input_type.TYPE_NUMBER_FLAG_SIGNED | input_type.TYPE_NUMBER_FLAG_DECIMAL)
-	_field.setImeOptions(ime.IME_FLAG_NO_EXTRACT_UI | (ime.IME_ACTION_NONE if multi else ime.IME_ACTION_DONE))
+	# TextView dispatches IME_ACTION_GO as an Enter key pair. Its editor-action
+	# listener receives a null KeyEvent on soft Done which Godot 4.7 cannot marshal.
+	_field.setImeOptions(ime.IME_FLAG_NO_EXTRACT_UI | (ime.IME_ACTION_NONE if multi else ime.IME_ACTION_GO))
 	_field.setAlpha(0.0)
 	_field.setFocusableInTouchMode(true)
 	_connection = JavaClassWrapper.wrap("android.view.inputmethod.BaseInputConnection")
@@ -146,8 +148,7 @@ func _open(text: String, selection: Vector2i, kind: String) -> void:
 	_read = _runtime.createRunnableFromGodotCallable(_snapshot)
 	_set_text(text, selection, 0)
 	if not multi:
-		_field.setOnEditorActionListener(JavaClassWrapper.create_sam_callback(
-			"android.widget.TextView$OnEditorActionListener", _editor_action))
+		_field.setOnKeyListener(JavaClassWrapper.create_sam_callback("android.view.View$OnKeyListener", _single_line_key))
 	_parent.addView(_field, 1, 1)
 	_field.requestFocus()
 	_activity.getSystemService("input_method").showSoftInput(_field, 0)
@@ -171,23 +172,24 @@ func close() -> void:
 func _close() -> void:
 	if not _field:
 		return
-	if _field.hasFocus():
-		_activity.getSystemService("input_method").hideSoftInputFromWindow(_field.getWindowToken(), 0)
-		if _original_focus:
-			_original_focus.requestFocus()
+	if _field.hasFocus() and _original_focus:
+		_original_focus.requestFocus()
 	_parent.removeView(_field)
+	# Android can transfer service to the template's EditText during focus traversal.
+	# Hide on the activity token after removing ours, regardless of which view received focus.
+	_activity.getSystemService("input_method").hideSoftInputFromWindow(_parent.getWindowToken(), 0)
 	_field.getEditableText().removeSpan(_watcher)
 	_field.removeCallbacks(_read)
 	_field = null
 	_read = null
 	_watcher = null
 
-func _editor_action(_view, action: int, key) -> bool:
-	if action != 6 and (action != 0 or not key):
+func _single_line_key(_view, code: int, key) -> bool:
+	if code not in [66, 160]: # KEYCODE_ENTER, KEYCODE_NUMPAD_ENTER
 		return false
 	# TextView also offers the release to this listener. Letting it through
 	# advances focus to the template's other EditText and reopens the IME there.
-	if key and (key.getAction() != 0 or key.getRepeatCount() != 0):
+	if key.getAction() != 0 or key.getRepeatCount() != 0:
 		return true
 	_snapshot()
 	submitted.emit.call_deferred()
