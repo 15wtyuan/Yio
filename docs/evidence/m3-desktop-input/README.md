@@ -1,6 +1,6 @@
 # 标准 Godot 的桌面输入
 
-标准版 Godot 4.7.2 在独立游戏里打开博物馆原有的 I02、L05、I07 页面。游戏脚本通过 `stage.page_root().find(id)` 订阅事件。Windows 驱动将鼠标、滚轮和按键消息投递到私有桌面的游戏窗口，GDScript 在 Rust 舞台更新后读取结果。[窗口驱动](../../../tests/consumer/desktop_input.py) · [游戏探针](../../../tests/consumer/desktop_input_probe.gd)
+标准版 Godot 4.7.2 在独立游戏里打开博物馆原有的 I02、L05、I07 页面。游戏脚本通过 `stage.page_root().find(id)` 订阅事件。Windows 驱动将鼠标、滚轮和按键消息投递到私有桌面的游戏窗口，GDScript 在 Rust 舞台更新后读取结果。触摸取消由游戏注入 Godot 触点事件。另有一个只覆盖局部屏幕的 HUD，用于检查窗口里哪些输入到达游戏世界。[窗口驱动](../../../tests/consumer/desktop_input.py) · [游戏探针](../../../tests/consumer/desktop_input_probe.gd)
 
 ## 复跑
 
@@ -45,7 +45,24 @@ Linux 的独立 X11 图形会话使用 Fcitx 5.1.19 拼音。XTEST 向当前窗�
 | 缩放 1.15，letterbox 设置不对称安全区 | 按钮中心 (99.5,218) 的客户区点击点由 (100,218) 移到 (172,243)。按窗口尺寸与边距独立计算得同一点 |
 | 点击按钮内文字，模态期间点背景，再按 Escape | 点击依次冒泡到按钮和页面根，按钮激活一次，背景激活零次，焦点归还发起按钮 |
 
-悬停对照按节点核对手势、目标和次数。从分页轨移入短列时，Rust 舞台先通知短列，再通知父容器。Chromium 先通知父容器，再通知短列。
+进入短列时，父容器和子控件都把自己的名称写入同一提示文字 `#snap-offset`。标准 Godot 与 Chromium 都先收到 `sample.enter`，再收到 `short.enter`，最终显示 `short`。移入长列时依次收到 `short.leave` 和 `long.enter`，最终显示 `long`。移回分页轨时依次收到 `long.leave` 和 `sample.leave`。对照脚本直接比较两端记录的序列。[Chromium 对照](../../../tests/consumer/desktop_input_reference.py)
+
+## HUD 与 Godot 输入分派
+
+在同一私有桌面运行 `desktop_input.py` 时，加 `--only HUD` 可单独复跑。游戏用 `Viewport.push_input` 投递事件，用另一个 Godot Control 记录焦点，用 `_unhandled_input` 记录到达游戏世界的事件。离窗和应用失焦由探针发送 Godot 通知。[HUD 样例](../../../tests/consumer/desktop_hud.html) · [路由探针](../../../tests/consumer/desktop_routing.gd) · [Windows 原始读数](windows.json)
+
+| 操作 | 游戏实测 |
+| --- | --- |
+| 空白处依次投递左键、右键和滚轮 | 游戏收到三对按下和释放，原 Godot 控件保有焦点 |
+| 按住按钮左键，按下并释放右键，再释放左键 | 依次收到左按、右按、右放、右点、左放、左点。另一次从按钮拖到空白后释放，游戏世界收到零次按钮事件 |
+| 指针离窗，光标静止数帧。重新进入，按住中键后令应用失焦 | 首次仅一次 `leave`。中键产生按下和释放，离开后零次点击 |
+| 保持触点 5 时投递鼠标右键，再取消触点 | 按钮只收到触点的按下、释放，游戏世界收到零次鼠标按钮事件 |
+| 只读框按 Ctrl+C、左箭头、Escape，再用方向键操作滑块、单选、页签和下拉框 | 复制得到 `copy`，Escape 后焦点离开只读框。控件导航的按下、释放均未漏给游戏 |
+| 输入框中投递 Shift、Ctrl、F2 和 7 | 游戏只收到 F2（283）和 7（55）各一对按下、释放 |
+| 对 `AB` 的选区注入 `ni`，投递带 Unicode 的物理 N，再投递候选「你」和 Alt+é | 物理 N 后值仍为 `AB`，预编辑仍为 `ni`。提交并输入 Alt 字符后值为 `A你é`，预编辑为空 |
+| 同一帧投递两个 0.2 步滚轮 | 纵向共滚 40 个设计像素 |
+| 将窗口移到非零屏幕位置，在两倍缩放的子控件上换算模拟安全区 | 80 × 40 屏幕像素对应局部矩形 (20,20,40,20) |
+| 舞台入树前加载文档、聚焦输入框后移出场景树，再关闭文档 | 加载成功，最终 `focus_mode` 为 `FOCUS_NONE` |
 
 ## 游戏接线与 Android 复用
 
@@ -64,4 +81,4 @@ func wire(stage: Control) -> void:
 
 `Element.rect` 和指针信号的位置使用设计坐标。`stage.design_to_local()` 与 `stage.local_to_design()` 在设计坐标和 Godot Control 的局部坐标之间换算。鼠标的 contact 为 −1，触摸保留 Godot 的触点索引。滚动容器可订阅 `scrolled(position, delta)`、`page_changed(index)`，并以 `page_index` 和 `scroll_position` 读取结算值。
 
-#48 可以复用同一游戏探针的 `load`、`seed`、`snapshot` 和 `touch` 操作。触摸取消投递带相同索引且 `canceled=true` 的 `InputEventScreenTouch`。实机系统输入法步骤应由设备键盘实际拼写、选词或取消，同时记录系统预编辑、控件 composition、value、selection、focus 和对应游戏信号次数。[M2 输入记录](../input/README.md)
+#48 可以复用同一游戏探针的 `load`、`seed`、`snapshot` 和 `touch` 操作。触摸取消投递带相同索引且 `canceled=true` 的 `InputEventScreenTouch`。实机系统输入法步骤应由设备键盘实际拼写、选词或取消，同时记录系统预编辑、控件 composition、value、selection、focus 和对应游戏信号次数。Android 分屏安全区还需在有非零窗口原点的设备上实测。[M2 输入记录](../input/README.md)

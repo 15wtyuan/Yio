@@ -259,10 +259,12 @@ class Replay:
             self.record(label)
             transitions[field] = [e for e in self.report[label]["events"] if e[1] in ("enter", "leave")]
         assert transitions == {
-            "short": [["short", "enter", True], ["sample", "enter", True]],
+            "short": [["sample", "enter", True], ["short", "enter", True]],
             "long": [["short", "leave", True], ["long", "enter", True]],
             "rail": [["long", "leave", True], ["sample", "leave", True]],
         }, transitions
+        assert self.report["L05-hover-short"]["hoverTip"] == "short", self.report["L05-hover-short"]
+        assert self.report["L05-hover-long"]["hoverTip"] == "long", self.report["L05-hover-long"]
 
     def scrolling(self):
         self.command("load", page="L05")
@@ -333,12 +335,35 @@ class Replay:
         self.record(name)
         return self.state["events"]
 
+    def routing(self):
+        data = self.command("routing")
+        self.report["HUD-routing"] = data
+        assert data["keptGameFocus"] and data["blank"] == [
+            [1, True], [1, False], [2, True], [2, False], [5, True], [5, False],
+        ], data
+        assert data["chord"] == [
+            ["down", -1, 0], ["down", -1, 2], ["up", -1, 2], ["click", -1, 2],
+            ["up", -1, 0], ["click", -1, 0],
+        ], data
+        assert data["leave"] == [["leave", -1, 0]], data
+        assert data["cancel"] == [
+            ["enter", -1, 0], ["down", -1, 1], ["up", -1, 1], ["leave", -1, 0],
+        ], data
+        assert not data["dragToWorld"] and not data["touchToWorld"], data
+        assert data["touchEdges"] == [["down", 5, 0], ["up", 5, 0]], data
+        assert data["readonlyCopy"] and data["escapeBlurred"] and not data["escapedKeys"], data
+        assert data["sliderAdvanced"] and data["radioMoved"] and data["tabMoved"] and data["dropdownLabel"] == "B", data
+        assert data["gameKeys"] == [[283, True], [283, False], [55, True], [55, False]], data
+        assert data["physicalPreedit"] == ["AB", "ni"] and data["commitAndAlt"] == ["A你é", ""], data
+        assert abs(data["wheelY"] - 40) < .1 and data["safe"] == [20, 20, 40, 20], data
+        assert data["detachedLoad"] and data["closedFocusMode"] == 0, data
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("kit", "godot", "output"):
         parser.add_argument(arg, type=lambda s: Path(s).resolve())
-    parser.add_argument("--only", choices=["I02", "L05", "I07"], help="replay a single specimen")
+    parser.add_argument("--only", choices=["I02", "L05", "I07", "HUD"], help="replay a single specimen")
     parser.add_argument("--require-system-ime", action="store_true", help="fail unless pinyin keys produce a system composition and commit")
     args = parser.parse_args()
     if args.require_system_ime and args.only not in (None, "I02"):
@@ -363,6 +388,8 @@ def main():
                 replay.scrolling()
             if args.only in (None, "I07"):
                 replay.modal()
+            if args.only in (None, "HUD"):
+                replay.routing()
             replay.command("quit")
 
         game_log = args.output / "godot.log"

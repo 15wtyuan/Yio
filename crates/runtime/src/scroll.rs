@@ -54,7 +54,7 @@ pub struct ScrollPaneState {
     pub scroll_pos: (f32, f32),
     /// 单位为设计像素/秒。
     pub velocity: (f32, f32),
-    /// 每轴独立。0 表示静止，1 表示程序滚动，2 表示可回弹的惯性滚动。
+    /// 每轴独立。0 表示静止，1 表示程序滚动，2 表示可回弹的惯性滚动，3 表示滚轮滚动。
     pub tweening: [u8; 2],
     pub tween_start: (f32, f32),
     pub tween_change: (f32, f32),
@@ -124,6 +124,7 @@ impl ScrollTable {
 
 const PROGRAMMATIC: u8 = 1;
 const INERTIAL: u8 = 2;
+const WHEEL: u8 = 3;
 
 struct ScrollAxis<'a> {
     position: &'a mut f32,
@@ -390,16 +391,14 @@ impl ScrollPaneState {
             if d == 0.0 {
                 continue;
             }
-            let cur = if ax == 0 {
-                self.scroll_pos.0
+            let axis = usize::from(ax);
+            let motion = self.motion(axis);
+            let cur = if *motion.mode == WHEEL {
+                *motion.start + *motion.distance
             } else {
-                self.scroll_pos.1
+                *motion.position
             };
-            let ov = if ax == 0 {
-                self.overlap.0
-            } else {
-                self.overlap.1
-            };
+            let ov = motion.limit;
             let target = if self.snap_axis == Some(ax) && !self.snap_points.is_empty() {
                 let near = Self::nearest_index(&self.snap_points, cur) as i32;
                 let step = if d > 0.0 { near - 1 } else { near + 1 };
@@ -408,8 +407,7 @@ impl ScrollPaneState {
             } else {
                 (cur - d * SCROLL_STEP).clamp(0.0, ov)
             };
-            self.motion(usize::from(ax))
-                .animate(target, TWEEN_TIME_DEFAULT, PROGRAMMATIC);
+            self.motion(axis).animate(target, TWEEN_TIME_DEFAULT, WHEEL);
         }
     }
 

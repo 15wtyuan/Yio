@@ -67,17 +67,24 @@ def observe(page, urls):
     page.locator("#rail").hover()
     hover_events = page.evaluate_handle("""() => {
         const events = [];
+        const tip = document.getElementById("snap-offset");
         for (const id of ["sample", "short", "long"]) {
             const port = document.getElementById(id);
             for (const gesture of ["enter", "leave"]) {
-                port.addEventListener("pointer" + gesture, e => events.push([id, gesture, e.target === port]));
+                port.addEventListener("pointer" + gesture, e => {
+                    events.push([id, gesture, e.target === port]);
+                    if (gesture === "enter") tip.textContent = id;
+                });
             }
         }
         return events;
     }""")
     for field in ("short", "long", "rail"):
         page.locator("#" + field).hover()
-        observed["L05-hover-" + field] = {"events": hover_events.evaluate("events => events.splice(0)")}
+        observed["L05-hover-" + field] = {
+            "events": hover_events.evaluate("events => events.splice(0)"),
+            "hoverTip": page.locator("#snap-offset").text_content(),
+        }
     long = page.locator("#long")
     scroll = "e => [e.scrollLeft, e.scrollTop]"
     long.hover()
@@ -145,7 +152,8 @@ def main():
     for label, record in result["observed"].items():
         if "events" in record:
             events = [e for e in desktop[label]["events"] if e[1] in ("enter", "leave")]
-            assert sorted(events) == sorted(record["events"]), (label, record, events)
+            assert events == record["events"], (label, record, events)
+            assert desktop[label]["hoverTip"] == record["hoverTip"], (label, record, desktop[label])
             continue
         host = desktop[label]["fields"][record["node"]]
         assert record["state"] == {k: host[k] for k in record["state"]}, (label, record, host)

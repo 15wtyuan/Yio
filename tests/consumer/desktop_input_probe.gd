@@ -36,11 +36,14 @@ func load_specimen(name_: String) -> void:
 			node.clicked.connect(func(): events.append([id, "clicked"]))
 			node.pointer_event.connect(trace_pointer.bind(id))
 	if page == "L05":
+		var tip = stage.page_root().find("snap-offset")
 		for id: String in ["sample", "short", "long"]:
 			var port = stage.page_root().find(id)
 			port.pointer_event.connect(func(gesture, target, _pos, _contact, _button):
 				if gesture in ["enter", "leave"]:
-					events.append([id, gesture, target == port]))
+					events.append([id, gesture, target == port])
+					if gesture == "enter":
+						tip.text = id)
 	stage.page_root().pointer_event.connect(trace_pointer.bind("root"))
 
 func trace_pointer(gesture, target, position_, contact, button, observer) -> void:
@@ -67,7 +70,10 @@ func snapshot() -> Dictionary:
 		elif page == "L05":
 			readout.merge({"scroll": vec(node.scroll_position), "page": node.page_index})
 		result[id] = readout
-	return {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": DisplayServer.ime_get_text()}
+	var report := {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": DisplayServer.ime_get_text()}
+	if page == "L05":
+		report["hoverTip"] = stage.page_root().find("snap-offset").text
+	return report
 
 func save_reply(data: Dictionary) -> void:
 	var target := folder.path_join("reply%d.json" % serial)
@@ -99,6 +105,13 @@ func _process(_delta: float) -> void:
 	busy = true
 	serial += 1
 	match cmd.op:
+		"routing":
+			var probe = preload("res://routing.gd").new()
+			add_child(probe)
+			save_reply(await probe.run(stage))
+			probe.queue_free()
+			busy = false
+			return
 		"load":
 			load_specimen(cmd.page)
 		"seed":

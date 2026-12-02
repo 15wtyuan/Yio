@@ -3407,13 +3407,13 @@ fn scroll_wins_over_drag_when_scroll_threshold_first() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         motion.and_then(Motion::pane) == Some(scroll_id),
         "scroll 达阈值先 → scrolling_pane=容器"
     );
     assert!(
-        !ps.slots[0].press.as_ref().unwrap().click,
+        !ps.slots[0].presses.first().unwrap().click,
         "scroll-start 取消 click"
     );
 }
@@ -3444,7 +3444,7 @@ fn vertical_only_container_yields_on_horizontal_gesture() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         motion.and_then(Motion::pane).is_none(),
         "V-only 容器遇水平更大手势 → 让出（不滚）"
@@ -3578,7 +3578,7 @@ fn nested_innermost_scroll_wins() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert_eq!(
         motion.and_then(Motion::pane),
         Some(inner_id),
@@ -3681,7 +3681,7 @@ fn scroll_up_starts_inertia_and_clears_state() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         motion.and_then(Motion::pane).is_none(),
         "Up 后 scrolling_pane 清空"
@@ -3799,7 +3799,7 @@ fn scroll_start_suppresses_drag() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         out.iter()
             .any(|e| e.kind() == EVT_DRAG_START && e.target.0 == content_id.0),
@@ -3834,7 +3834,7 @@ fn no_scroll_candidate_when_no_effective_ancestor() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(matches!(
         motion,
         Some(Motion::Pending {
@@ -3996,7 +3996,7 @@ fn grip_down_sets_grip_dragging_and_cancels_click() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         matches!(motion, Some(Motion::Grip { .. })),
         "thumb 命中 → grip_dragging=true"
@@ -4007,7 +4007,7 @@ fn grip_down_sets_grip_dragging_and_cancels_click() {
         "scrolling_pane=容器"
     );
     assert!(
-        !ps.slots[0].press.as_ref().unwrap().click,
+        !ps.slots[0].presses.first().unwrap().click,
         "grip down 取消 click"
     );
     assert!(
@@ -4155,7 +4155,7 @@ fn grip_up_clears_state_and_no_inertia() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         !matches!(motion, Some(Motion::Grip { .. })),
         "Up 后 grip_dragging 清"
@@ -4183,7 +4183,7 @@ fn grip_no_hit_on_non_thumb_area() {
             touch_id: -1,
         }],
     );
-    let motion = ps.slots[0].press.as_ref().map(|p| p.motion);
+    let motion = ps.slots[0].presses.first().map(|p| p.motion);
     assert!(
         !matches!(motion, Some(Motion::Grip { .. })),
         "非 thumb 区 → grip_dragging=false"
@@ -5958,6 +5958,116 @@ fn drag_move_delta_and_button_payload() {
     let up = out.iter().find(|e| e.kind() == EVT_UP).unwrap();
     assert_eq!(sample(up).button, 2, "Up 载荷带 button（pad[0]）");
     assert!(out.iter().any(|e| e.kind() == EVT_DRAG_END));
+}
+
+#[test]
+fn canceling_a_mouse_button_preserves_the_other_press() {
+    let mut scene = one_button_scene();
+    let button = scene.get(scene.roots[0]).unwrap().children[0];
+    let mut pointers = PointerState::new();
+    let left = PointerEvent {
+        kind: PointerKind::Down,
+        touch_id: -1,
+        button: 0,
+        pad: [0; 2],
+        x: 20.0,
+        y: 20.0,
+    };
+    let right = PointerEvent { button: 2, ..left };
+    let events = pointers.process(
+        &mut scene,
+        &[
+            left,
+            right,
+            PointerEvent {
+                kind: PointerKind::Canceled,
+                ..right
+            },
+        ],
+    );
+    assert!(scene
+        .get(button)
+        .unwrap()
+        .interaction
+        .flags
+        .contains(NodeFlags::ACTIVE));
+    assert!(events
+        .iter()
+        .any(|e| e.kind() == EVT_UP && sample(e).button == 2));
+    assert!(!events.iter().any(|e| e.kind() == EVT_CLICK));
+    let events = pointers.process(
+        &mut scene,
+        &[PointerEvent {
+            kind: PointerKind::Up,
+            ..left
+        }],
+    );
+    assert!(events
+        .iter()
+        .any(|e| e.kind() == EVT_CLICK && sample(e).button == 0));
+    assert!(!scene
+        .get(button)
+        .unwrap()
+        .interaction
+        .flags
+        .contains(NodeFlags::ACTIVE));
+    let events = pointers.process(
+        &mut scene,
+        &[PointerEvent {
+            kind: PointerKind::Leave,
+            ..left
+        }],
+    );
+    assert!(events
+        .iter()
+        .any(|e| e.kind() == EVT_ROLL_OUT && e.target == button));
+    assert!(pointers.process(&mut scene, &[]).is_empty());
+    assert!(!pointers.is_pointer_on_ui(&scene));
+}
+
+#[test]
+fn hover_enters_outer_to_inner_and_leaves_inner_to_outer() {
+    let mut s = nested_scene();
+    let root_id = s.roots[0];
+    let parent_id = s.get(root_id).unwrap().children[0];
+    let child_id = s.get(parent_id).unwrap().children[0];
+    let mut ps = PointerState::new();
+
+    let entered = ps.process(
+        &mut s,
+        &[PointerEvent {
+            kind: PointerKind::Move,
+            x: 10.0,
+            y: 10.0,
+            button: 0,
+            pad: [0, 0],
+            touch_id: -1,
+        }],
+    );
+    let enter_order: Vec<_> = entered
+        .iter()
+        .filter(|e| e.kind() == EVT_ROLL_OVER)
+        .map(|e| e.target)
+        .collect();
+    assert_eq!(enter_order, vec![root_id, parent_id, child_id]);
+
+    let left = ps.process(
+        &mut s,
+        &[PointerEvent {
+            kind: PointerKind::Move,
+            x: 300.0,
+            y: 300.0,
+            button: 0,
+            pad: [0, 0],
+            touch_id: -1,
+        }],
+    );
+    let leave_order: Vec<_> = left
+        .iter()
+        .filter(|e| e.kind() == EVT_ROLL_OUT)
+        .map(|e| e.target)
+        .collect();
+    assert_eq!(leave_order, vec![child_id, parent_id, root_id]);
 }
 
 fn process_keys(scene: &mut Scene, keys: &[KeyEvent], out: &mut Vec<UiEvent>) {

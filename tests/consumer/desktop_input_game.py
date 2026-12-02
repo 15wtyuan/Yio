@@ -18,8 +18,10 @@ def install(kit, game):
         '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n'
         '[node name="Probe" type="Node"]\nscript=ExtResource("1")\n', encoding="utf-8")
     shutil.copy(Path(__file__).with_name("desktop_input_probe.gd"), game / "probe.gd")
+    shutil.copy(Path(__file__).with_name("desktop_routing.gd"), game / "routing.gd")
     source = REPO / "examples/museum/ui"
     (game / "ui/museum").mkdir(parents=True)
+    shutil.copy(Path(__file__).with_name("desktop_hud.html"), game / "ui/museum/HUD.html")
     for name in ("I02.html", "L05.html", "I07.html", "museum.css"):
         shutil.copy(source / "museum" / name, game / "ui/museum" / name)
     shutil.copytree(source / "fonts", game / "ui/fonts")

@@ -277,6 +277,13 @@ impl YioRuntime {
     }
 
     #[func]
+    fn is_ui_at(&self, point: Vector2) -> bool {
+        self.stage.scene.as_ref().is_some_and(|scene| {
+            yio_runtime::input::PointerState::is_ui_at(scene, (point.x, point.y))
+        })
+    }
+
+    #[func]
     fn find_descendant(&self, parent: i64, id: GString) -> i64 {
         self.stage
             .find_node_by_id_in_subtree(NodeId(parent as u64), &id.to_string())
@@ -483,7 +490,7 @@ impl YioRuntime {
                 pad: [0; 2],
             });
         }
-        if pressed && (unicode >= 32 || (code == 0 && unicode == 10)) && modifiers & 6 == 0 {
+        if pressed && (unicode >= 32 || (code == 0 && unicode == 10)) && modifiers & 2 == 0 {
             self.text.push(unicode);
         }
     }
@@ -552,6 +559,7 @@ impl YioRuntime {
             1 => PointerKind::Up,
             2 => PointerKind::Move,
             3 => PointerKind::Canceled,
+            4 => PointerKind::Leave,
             _ => return,
         };
         self.pointers.push(PointerEvent {

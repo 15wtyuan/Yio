@@ -63,16 +63,17 @@ jobs:
           python -m pip install pywin32
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tests/consumer/test_godot_capture.py
-      - name: Replay nested hover and click routing on a private Windows desktop
+      - name: Replay desktop input on a private Windows desktop and compare Chromium
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $kit = ./tools/package-dev.ps1 -Profile debug
           $godot = ./tools/install-godot.ps1
-          foreach ($page in 'L05', 'I07') {
-            python tests/consumer/desktop_input.py $kit $godot "target/desktop-input/$page" --only $page
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
+          python -m pip install playwright
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/consumer/desktop_input.py $kit $godot target/desktop-input
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/consumer/desktop_input_reference.py $kit target/desktop-input/desktop-input.json --browser "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
       - name: Check the CLI, native ABI, desktop binary and installed consumer documentation
         shell: pwsh
         run: |

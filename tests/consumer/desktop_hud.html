@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><title>Input routing</title><style>
+.hud { width: 300px; display: flex; flex-direction: column; pointer-events: none; }
+button, input, .pane, .slider { width: 160px; height: 36px; pointer-events: auto; }
+.pane { overflow-y: auto; }
+.content { height: 240px; flex-shrink: 0; }
+.thumb { width: 12px; height: 12px; background-color: #fff; }
+.tabs { display: flex; flex-direction: row; }
+.radio, .combo { width: 160px; height: 30px; background-color: #283d31; }
+.combo { display: flex; position: relative; }
+.label, .option { height: 30px; color: #fff; }
+.label { position: relative; z-index: 0; }
+.list { position: absolute; top: 100%; width: 160px; background-color: #283d31; }
+</style></head><body>
+<div class="hud">
+  <button id="fire">Fire</button>
+  <input id="edit" type="text" value="AB">
+  <input id="locked" type="text" value="copy" readonly>
+  <div id="slider" class="slider" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
+    <div data-slot="fill"></div><div id="thumb" class="thumb" data-slot="thumb"></div>
+  </div>
+  <div class="pane" id="pane"><div class="content">Scroll</div></div>
+  <div class="radio" role="radio" id="radio-a" data-name="side" aria-checked="true">A</div>
+  <div class="radio" role="radio" id="radio-b" data-name="side">B</div>
+  <div role="tablist" class="tabs">
+    <button role="tab" id="tab-a" aria-controls="panel-a" aria-selected="true">A</button>
+    <button role="tab" id="tab-b" aria-controls="panel-b">B</button>
+  </div>
+  <div role="tabpanel" id="panel-a">A</div><div role="tabpanel" id="panel-b">B</div>
+  <div>
+    <div class="combo" role="combobox" id="combo"><span class="label" data-slot="value" id="label">A</span>
+      <div class="list" role="listbox"><div class="option" role="option" value="a" aria-selected="true">A</div><div class="option" role="option" value="b">B</div></div>
+    </div>
+  </div>
+</div>
+</body></html>
