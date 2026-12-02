@@ -1,0 +1,147 @@
+extends Node
+
+var game
+var stage
+var report := {}
+var ids: Dictionary
+var frames: String
+
+func _ready() -> void:
+	run.call_deferred()
+
+func settle() -> void:
+	for i in 3:
+		await get_tree().process_frame
+
+func key(code: Key, pressed: bool, shift := false, unicode := 0) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = pressed
+	event.shift_pressed = shift
+	event.unicode = unicode
+	get_viewport().push_input(event, true)
+
+func activate(id: String) -> bool:
+	var node = stage.page_root().find(id)
+	if node == null:
+		return false
+	node.focus()
+	await settle()
+	if not node.focused:
+		return false
+	key(KEY_ENTER, true)
+	key(KEY_ENTER, false)
+	await settle()
+	return true
+
+func point(id: String, offset = null) -> Vector2:
+	var rect: Rect2 = stage.element(id).rect
+	var design: Vector2 = rect.get_center() if offset == null else rect.position + Vector2(offset[0], offset[1])
+	return stage.design_to_local(design)
+
+func pointer(pos: Vector2, button: MouseButton, pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = pos
+	event.pressed = pressed
+	get_viewport().push_input(event, true)
+
+func action(step: Dictionary) -> void:
+	if step.has("click") or step.has("tap"):
+		var pos := point(step.click) if step.has("click") else point(step.tap[0], step.tap.slice(1))
+		pointer(pos, MOUSE_BUTTON_LEFT, true)
+		pointer(pos, MOUSE_BUTTON_LEFT, false)
+	if step.has("key"):
+		var name_: String = step.key[0]
+		var codes := {"Enter": KEY_ENTER, "Tab": KEY_TAB, "Space": KEY_SPACE, "Backspace": KEY_BACKSPACE,
+			"ArrowLeft": KEY_LEFT, "ArrowRight": KEY_RIGHT, "ArrowDown": KEY_DOWN, "ArrowUp": KEY_UP}
+		key(codes.get(name_, OS.find_keycode_from_string(name_)), step.key[1], step.key.size() > 2 and step.key[2])
+	if step.has("text_input"):
+		for letter in step.text_input:
+			key(KEY_NONE, true, false, letter.unicode_at(0))
+	if step.has("touch"):
+		var t: Array = step.touch
+		if t[0] == "move":
+			var drag := InputEventScreenDrag.new()
+			drag.position = point(t[1], t.slice(2))
+			get_viewport().push_input(drag, true)
+		else:
+			var touch := InputEventScreenTouch.new()
+			touch.position = point(t[1], t.slice(2))
+			touch.pressed = t[0] == "start"
+			touch.canceled = t[0] == "cancel"
+			get_viewport().push_input(touch, true)
+	if step.has("wheel"):
+		var count := int(step.wheel[1])
+		for i in absi(count):
+			pointer(point(step.wheel[0]), MOUSE_BUTTON_WHEEL_DOWN if count > 0 else MOUSE_BUTTON_WHEEL_UP, true)
+	await settle()
+	for i in ceili(step.get("wait_ms", 0) * 0.06):
+		await get_tree().process_frame
+
+func observe(checks: Array, index: int) -> Array:
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(frames.path_join("%s-%d.png" % [game.current, index]))
+	var observations := []
+	for p: Dictionary in checks:
+		var reading := {}
+		var node = stage.page_root()
+		var scope = p.get("scope", [])
+		for ancestor in ([scope] if scope is String else scope):
+			node = node.find(ancestor) if node else null
+		if not p.get("pageRoot", false):
+			node = node.find(p.id) if node else null
+		if node:
+			var rect: Rect2 = node.rect
+			if p.has("ink"):
+				reading.inkRect = [rect.position.x, rect.position.y, rect.end.x, rect.end.y]
+			if p.has("size"):
+				reading.size = [rect.size.x, rect.size.y]
+			if p.has("relative"):
+				var rel: Vector2 = rect.position - stage.element(p.relative).rect.position
+				reading.pos = [rel.x, rel.y]
+			if p.has("text"):
+				reading.text = stage.element(p.id).get("text", "")
+			if p.has("focus"):
+				reading.focus = ""
+				for id in ids[game.current]:
+					var candidate = stage.page_root().find(id)
+					if candidate and candidate.focused:
+						reading.focus = id
+						break
+			if p.has("at"):
+				var xy: Vector2i = Vector2i(stage.design_to_local(rect.position + Vector2(p.at[0], p.at[1])))
+				if Rect2i(Vector2i.ZERO, image.get_size()).has_point(xy):
+					reading.color = image.get_pixelv(xy).to_html(false)
+		observations.append(reading)
+	return observations
+
+func run() -> void:
+	game = get_tree().current_scene
+	stage = game.get_node("Stage")
+	ids = JSON.parse_string(FileAccess.get_file_as_string("res://ids.json"))
+	frames = OS.get_cmdline_user_args()[0].path_join("godot")
+	DirAccess.make_dir_recursive_absolute(frames)
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://plan.json"))
+	for id: String in plan:
+		var home = stage.page_root()
+		var entered := await activate("open-" + id)
+		var row := {"entered": entered and game.current == id, "home_released": not home.is_live()}
+		report[id] = row
+		if not row.entered:
+			break
+		var states := []
+		for step: Dictionary in plan[id]:
+			await action(step)
+			states.append(await observe(step.checks, states.size()))
+		row.states = states
+		var page = stage.page_root()
+		var returned := await activate("open-home")
+		row.returned = returned and game.current == "home"
+		row.page_released = not page.is_live()
+		row.resources_after_return = stage.resource_counts()
+		if not row.returned:
+			break
+	print("YIO_BEHAVIOR ", JSON.stringify(report))
+	get_tree().quit()
