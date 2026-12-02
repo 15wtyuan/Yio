@@ -400,8 +400,9 @@ func _advance(delta: float, after_layout: Array[Callable] = []) -> void:
 		binding.fit_slot()
 		if document != _document or is_queued_for_deletion():
 			return
+	_text_input.sync(self, document, _pointer.layout_transform)
+	_pointer.transform = _pointer.layout_transform.translated(_text_input.keyboard_offset(self, _pointer.layout_transform))
 	_canvas.apply(self, assets, frame, _pointer.transform)
-	_text_input.sync(self, document, _pointer.transform)
 	_api.dispatch_frame(frame, after_layout)
 
 func _fail(path: String, reason: String) -> bool:
@@ -506,11 +507,11 @@ func _notification(what: int) -> void:
 		set_preedit(DisplayServer.ime_get_text(), DisplayServer.ime_get_selection().x)
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		_on_mouse_exited()
-	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		_release_input()
 		_accepted_keys.clear()
 		_text_input.window_focus(self, false)
-	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN]:
+	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		_text_input.window_focus(self, true)
 
 func _design_transform() -> Transform2D:

@@ -282,13 +282,38 @@ pub fn set_number_value(state: &mut ControlState, raw: f32) -> Option<bool> {
 }
 
 pub fn emit_edit_changed(out: &mut Vec<UiEvent>, node: NodeId, kind: NodeKind, edit: &EditState) {
+    out.push(edit_changed(node, kind, edit));
+}
+
+fn edit_changed(node: NodeId, kind: NodeKind, edit: &EditState) -> UiEvent {
     let value = if kind == NodeKind::NumberField {
         // An empty buffer or a partial exponent is valid while the user is editing.
         edit.value.parse().unwrap_or(f32::NAN)
     } else {
         0.0
     };
-    out.push(UiEvent::new(node, Signal::ValueChanged(value)));
+    UiEvent::new(node, Signal::ValueChanged(value))
+}
+
+pub(crate) fn replace_editor_selection(
+    node: NodeId,
+    edit: &mut EditState,
+    kind: NodeKind,
+    text: &str,
+) -> Option<UiEvent> {
+    edit.composition = None;
+    let changed = if text.is_empty() {
+        delete_selection(edit)
+    } else {
+        insert_text(edit, kind, text)
+    };
+    changed.then(|| {
+        let mut event = edit_changed(node, kind, edit);
+        if kind != NodeKind::NumberField {
+            event.text_value = Some(edit.value.as_str().into());
+        }
+        event
+    })
 }
 
 pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<UiEvent>, node: NodeId) {
@@ -299,7 +324,7 @@ pub fn line_break(e: &mut EditState, kind: NodeKind, out: &mut Vec<UiEvent>, nod
             }
         }
         _ => {
-            out.push(UiEvent::new(node, Signal::Submitted));
+            out.push(UiEvent::submitted(node, e.value.as_str()));
         }
     }
 }

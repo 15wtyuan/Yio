@@ -1194,6 +1194,8 @@ func _dispatch_batch(frame: Dictionary) -> void:
 				continue
 		_dispatch_contact = event.get("contact", -2)
 		_dispatch_press = event.get("press", 0)
+		if event.signal == "pointer_event" and event.gesture == "click":
+			stage._text_input.touch_editor(stage, event)
 		dispatch(event)
 		_dispatch_contact = -2
 		_dispatch_press = 0

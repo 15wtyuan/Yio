@@ -65,6 +65,12 @@ jobs:
           python -m pip install pywin32
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tests/consumer/test_godot_capture.py
+      - name: Replay Android editor snapshots and field submissions in headless Godot
+        shell: pwsh
+        run: |
+          $kit = ./tools/package-dev.ps1 -Profile debug
+          $godot = ./tools/install-godot.ps1
+          python tests/consumer/android_editor_model.py $kit $godot target/android-editor-model
       - name: Replay GDScript API in an installed standard Godot game
         shell: pwsh
         env:
