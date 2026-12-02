@@ -29,6 +29,8 @@ python tests/consumer/native_stages.py $kit $godot target/native-stages --browse
 
 原生场景的所有权回归使用 `python tests/consumer/native_render.py $kit $godot target/native-render --case shaders --browser $chrome`。旧场景的 `released` 回调和新场景的 `ready` 回调分别触发关页，两次绑定均返回 `null`。新场景返回时都没有父节点，三帧后用同一实例重试，槽位像素 (76, 48) 都是 `#37976f`，绑定数均为 1。
 
+父 Control 启用 Y 排序，两个子舞台的 z 相同。先加入者在 y=4、后加入者在 y=0 时，像素 (252, 235) 显示先加入者的 `#4d7667`，点击也只到该舞台。交换 Y 后显示 `#4d0067` 并只命中后加入者。另有像素吸附产生同 Y、嵌套排序和父子舞台的测量。父页面适配后的绘制原点为 y=16 时，子舞台从 y=12 移到 y=20，在 (252, 265) 的采样与点击从父页切换为子页。11 组读数见记录中的 `H01.ySort`。
+
 游戏暂停时，在相同位置点击两次。第一次命中仍可交互的叠层，提高底层父控件的 `z_index` 后，第二次命中底层。将叠层移回顶部并调用 `queue_free()`，底层按钮在同一帧取得焦点。普通关页回调可以重开，脱树后也能预加载。销毁舞台时，在 `released` 回调中调用 `load_page()` 返回 `false`，三帧后目标上的 Sprite3D 数量为 0。
 
 ### H02 世界投影

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const CanvasTransform := preload("res://addons/yio/canvas_transform.gd")
 # Each Viewport picks GUI targets independently, even when two viewports share a World2D.
 const KEY := &"_yio_stage_stack"
 var stages: Array[Control] = []
@@ -69,9 +70,20 @@ static func _above(a: Control, b: Control) -> bool:
 	# Top-level items and items separated by a plain Node are separate render roots.
 	if path_a.back() != path_b.back():
 		return path_a.back().is_greater_than(path_b.back())
+	var common: CanvasItem
 	while not path_a.is_empty() and not path_b.is_empty() and path_a.back() == path_b.back():
-		path_a.pop_back()
+		common = path_a.pop_back()
 		path_b.pop_back()
+	if common.y_sort_enabled:
+		# Nested Y-sorting items share their outermost sorting ancestor's coordinate system.
+		var root := common
+		var parent := _canvas_parent(root)
+		while parent and parent.y_sort_enabled:
+			root = parent
+			parent = _canvas_parent(root)
+		var y_a := _sort_y(a, path_a, root)
+		var y_b := _sort_y(b, path_b, root)
+		return a.is_greater_than(b) if is_equal_approx(y_a, y_b) else y_a > y_b
 	# At their common parent the renderer visits behind branches, the parent, then front branches.
 	if path_a.is_empty():
 		return path_b.back().show_behind_parent
@@ -82,6 +94,22 @@ static func _above(a: Control, b: Control) -> bool:
 	if branch_a.show_behind_parent != branch_b.show_behind_parent:
 		return not branch_a.show_behind_parent
 	return branch_a.get_index() > branch_b.get_index()
+
+static func _sort_y(stage: Control, path: Array[CanvasItem], root: CanvasItem) -> float:
+	var item: CanvasItem = stage
+	for i in range(path.size() - 1, -1, -1):
+		item = path[i]
+		if not item.y_sort_enabled:
+			break # This whole branch draws at the sort position of its first unsorted item.
+	var snap := stage.get_viewport().snap_2d_transforms_to_pixel
+	var transform := CanvasTransform.to_ancestor(item, root, snap)
+	if item == stage and stage.y_sort_enabled and stage._canvas:
+		# A binary page paints on the stage's first child RID, after viewport adaptation.
+		var origin: Vector2 = stage._canvas._layout.origin
+		if snap:
+			origin = (origin + Vector2(0.5, 0.5)).floor()
+		return (transform * origin).y
+	return transform.origin.y
 
 static func _canvas_z(item: CanvasItem) -> int:
 	var parent := _canvas_parent(item)

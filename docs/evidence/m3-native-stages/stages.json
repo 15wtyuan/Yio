@@ -257,6 +257,118 @@
         "reopenDuringClose": true,
         "reopenDuringExit": false,
         "stageDestroyed": true
+      },
+      "ySort": {
+        "child-above-origin": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "child-above-page": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            265.0
+          ],
+          "rgb": "4d7667"
+        },
+        "child-below-origin": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "child-below-page": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            265.0
+          ],
+          "rgb": "4d0067"
+        },
+        "disabled": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "equal": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "first-lower": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "last-lower": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "nested-four": {
+          "clicks": [
+            "base"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d7667"
+        },
+        "nested-minus-one": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        },
+        "snapped-tie": {
+          "clicks": [
+            "overlay"
+          ],
+          "point": [
+            252.0,
+            235.0
+          ],
+          "rgb": "4d0067"
+        }
       }
     },
     "H02": {

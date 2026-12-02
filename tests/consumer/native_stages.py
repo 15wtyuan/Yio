@@ -80,6 +80,13 @@ def check_game(data, directory):
     for state in ("equal-canvases", "raise-lower-item", "reorder-canvases"):
         row = order[state]
         assert len(row["clicks"]) == 1 and row["rgb"] == colors[row["clicks"][0]], (state, row)
+    y_sort = data["H01"]["ySort"]
+    for state, owner in (("first-lower", "base"), ("last-lower", "overlay"), ("equal", "overlay"),
+                         ("snapped-tie", "overlay"), ("disabled", "overlay"),
+                         ("nested-minus-one", "overlay"), ("nested-four", "base"),
+                         ("child-above-origin", "base"), ("child-below-origin", "overlay"),
+                         ("child-above-page", "base"), ("child-below-page", "overlay")):
+        assert y_sort[state]["rgb"] == colors[owner] and y_sort[state]["clicks"] == [owner], (state, y_sort[state])
     legacy = {r["id"]: r for r in json.loads((BASELINE / "H02.json").read_bytes())}
     assert data["H02"].keys() == legacy.keys() | {"move-target", "adapted"}
     for state, row in data["H02"].items():

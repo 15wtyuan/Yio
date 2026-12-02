@@ -18,6 +18,10 @@ const RETIRED_HOST_FILES: &[&str] = &[
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
     (
+        "canvas_transform.gd",
+        include_bytes!("../../../hosts/godot/addon/canvas_transform.gd"),
+    ),
+    (
         "slot_texture.gd",
         include_bytes!("../../../hosts/godot/addon/slot_texture.gd"),
     ),

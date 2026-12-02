@@ -184,7 +184,8 @@ func stage_stack() -> Dictionary:
 	base.queue_free()
 	secondary.queue_free()
 	await wait_frames()
-	return {"cycles": rows, "transitions": await stack_transitions(), "drawOrder": await draw_order()}
+	return {"cycles": rows, "transitions": await stack_transitions(),
+		"drawOrder": await draw_order(), "ySort": await y_order()}
 
 func colored_stage(parent: Node, label: String):
 	var stage = open_stage(parent, "H01")
@@ -198,6 +199,76 @@ func observe_owner(viewport: Viewport, point: Vector2, state: String) -> Diction
 	hits.clear()
 	await click(viewport, point)
 	return {"rgb": frame.get_pixelv(Vector2i(point)).to_html(false), "clicks": hits.duplicate(), "point": pair(point)}
+
+func y_order() -> Dictionary:
+	var viewport := view(SIZES.wide)
+	var parent := Control.new()
+	parent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.y_sort_enabled = true
+	viewport.add_child(parent)
+	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var base = colored_stage(parent, "base")
+	var overlay = colored_stage(parent, "overlay")
+	var point := hitpoint(base, "stage-hit")
+	var rows := {}
+	base.position.y = 4
+	rows["first-lower"] = await observe_owner(viewport, point, "y-first-lower")
+	base.position.y = 0
+	overlay.position.y = 4
+	rows["last-lower"] = await observe_owner(viewport, point, "y-last-lower")
+	overlay.position.y = 0
+	rows["equal"] = await observe_owner(viewport, point, "y-equal")
+	viewport.gui_snap_controls_to_pixels = true
+	base.position.y = 0.375
+	overlay.position.y = 0.25
+	rows["snapped-tie"] = await observe_owner(viewport, point, "y-snapped-tie")
+	overlay.position.y = 0
+	parent.y_sort_enabled = false
+	base.position.y = 4
+	rows["disabled"] = await observe_owner(viewport, point, "y-disabled")
+	base.queue_free()
+	await wait_frames()
+
+	var nested := Control.new()
+	nested.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nested.y_sort_enabled = true
+	parent.add_child(nested)
+	parent.move_child(nested, 0)
+	nested.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	nested.scale.y = 2
+	base = colored_stage(nested, "base")
+	base.scale.y = 0.5
+	base.position.y = -2
+	parent.y_sort_enabled = true
+	# The inner origin is y + 2 * (-2) in the outer sort, keeping both buttons under the same pixel.
+	nested.position.y = 3
+	rows["nested-minus-one"] = await observe_owner(viewport, point, "y-nested-minus-one")
+	nested.position.y = 8
+	rows["nested-four"] = await observe_owner(viewport, point, "y-nested-four")
+	nested.queue_free()
+	overlay.queue_free()
+	await wait_frames()
+
+	base = colored_stage(parent, "base")
+	base.y_sort_enabled = true
+	overlay = colored_stage(base, "overlay")
+	overlay.position.y = -4
+	rows["child-above-origin"] = await observe_owner(viewport, point, "y-child-above-origin")
+	overlay.position.y = 4
+	rows["child-below-origin"] = await observe_owner(viewport, point, "y-child-below-origin")
+	viewport.size = Vector2i(960, 640)
+	base.set_safe_insets(Vector4(0, 16, 0, 0))
+	base.set_adapt_mode("letterbox")
+	await wait_frames()
+	check(is_equal_approx(base.design_to_viewport(Vector2.ZERO).y, 16.0), "letterbox page origin")
+	point = Vector2(252, 265)
+	overlay.position.y = 12
+	rows["child-above-page"] = await observe_owner(viewport, point, "y-child-above-page")
+	overlay.position.y = 20
+	rows["child-below-page"] = await observe_owner(viewport, point, "y-child-below-page")
+	viewport.queue_free()
+	await wait_frames()
+	return rows
 
 func draw_order() -> Dictionary:
 	var viewport := view(SIZES.wide)

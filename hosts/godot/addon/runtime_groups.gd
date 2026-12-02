@@ -1,5 +1,6 @@
 extends RefCounted
 
+const CanvasTransform := preload("res://addons/yio/canvas_transform.gd")
 const FILTER := preload("res://addons/yio/runtime_group.gdshader")
 const IDENTITY_ROWS := [Vector4(1,0,0,0), Vector4(0,1,0,0), Vector4(0,0,1,0)]
 
@@ -11,7 +12,7 @@ func update(stage: Control, groups: Array, root: RID, layout: Transform2D, mount
 	var viewport := stage.get_viewport()
 	var screen := viewport.get_screen_transform()
 	screen.origin -= screen.origin.floor()
-	var stage_to_screen := screen * stage.get_canvas_transform() * _draw_transform(stage) * layout
+	var stage_to_screen := screen * stage.get_canvas_transform() * CanvasTransform.to_ancestor(stage) * layout
 	var visible := Rect2()
 	if stage_to_screen.determinant() != 0.0 and stage.is_visible_in_tree():
 		visible = screen * viewport.get_visible_rect()
@@ -75,22 +76,6 @@ func update(stage: Control, groups: Array, root: RID, layout: Transform2D, mount
 		if surface.rows != row.rows:
 			_set_rows(surface, row.rows)
 			surface.rows = row.rows
-
-static func _draw_transform(stage: Control) -> Transform2D:
-	if not stage.get_viewport().gui_snap_controls_to_pixels:
-		return stage.get_global_transform()
-	# Control snaps its RID origin at draw time. get_global_transform() retains layout coordinates.
-	var transform := Transform2D.IDENTITY
-	var item: CanvasItem = stage
-	while item != null:
-		var local := item.get_transform()
-		if item is Control and absf(sin(item.rotation * 4.0)) < 0.00001:
-			local.origin = (local.origin + Vector2(0.5, 0.5)).floor()
-		transform = local * transform
-		if item.top_level:
-			break
-		item = item.get_parent() as CanvasItem
-	return transform
 
 func _create() -> Dictionary:
 	var canvas := RenderingServer.canvas_create()
