@@ -51,9 +51,11 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 [标准 Godot 桌面输入回放](docs/evidence/m3-desktop-input/README.md)用 I02、L05 和 I07 核对文本、系统输入法、滚动吸附、焦点和设计坐标，附有 Windows 私有桌面与 Chromium 对照命令。
 
-标准 Godot 的 Android 输入回放使用同一份 I02。准备解压的标准开发包、JDK、Android SDK 和已连接的设备，将 `JAVA_HOME` 和 `ANDROID_HOME` 指向本机安装目录。从 `adb devices -l` 选取设备序列号，按其 ABI 选择 `arm64-v8a` 或 `x86_64`。以下命令在 Android 官方调试模板中打包独立游戏并安装到指定设备。
+标准 Godot 的 [Android 输入回放](docs/evidence/m3-android-input/README.md)使用同一份 I02。准备 JDK 和 Android SDK，将 `JAVA_HOME` 和 `ANDROID_HOME` 指向本机安装目录，从 `adb devices -l` 选取设备序列号赋给 `$serial`。下面从当前源码构建 x86_64 模拟器样例，SDK 需要 NDK 29.0.14206865。测试 ARM64 手机时改用 `aarch64-linux-android` 和 `--abi arm64-v8a`。也可将 `$kit` 设为同一提交的标准发行包解压目录，直接导出包内自带的 Android 原生库。
 
 ```powershell
+rustup target add x86_64-linux-android
+$kit = ./tools/package-dev.ps1 -Profile debug
 $engine = ./tools/install-godot.ps1
 $templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
 python tests/consumer/android_input.py export $kit $engine $templates target/android-ime --abi x86_64

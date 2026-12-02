@@ -27,6 +27,7 @@ class Replay:
         self.args = args
         self.adb = [args.adb, "-s", args.serial]
         self.serial = 0
+        self.inputs = []
         self.report = dict(steps=[], mode=args.mode, serial=args.serial, command=sys.argv[1:],
                            preeditExpectation=args.preedit if args.mode != "keys" else None,
                            driver={"keys": "adb input text/keyevent (no system candidate)",
@@ -39,9 +40,11 @@ class Replay:
                               check=check, timeout=40)
 
     def output(self, *cmd):
-        return self.command(*cmd).stdout.decode("utf-8", errors="replace").strip()
+        return self.command(*cmd).stdout.decode("utf-8", errors="replace").replace("\r\n", "\n").strip()
 
     def shell(self, *cmd):
+        if cmd[0] == "input":
+            self.inputs.append(list(cmd[1:]))
         return self.output("shell", *cmd)
 
     def screen(self, name):
@@ -64,8 +67,19 @@ class Replay:
         self.serial += 1
         path = f"{self.folder}/cmd{self.serial}.json"
         payload = json.dumps(dict(op=op, **values)).encode()
-        self.command("shell", "-T", "run-as", PACKAGE, "tee", path + ".tmp", data=payload)
-        self.shell("run-as", PACKAGE, "mv", path + ".tmp", path)
+        # The app consumes a sequence number once. A disconnected adb can lose
+        # the rename acknowledgement after the complete command became visible.
+        for attempt in range(3):
+            try:
+                self.command("shell", "-T", "run-as", PACKAGE, "tee", path + ".tmp", data=payload)
+                self.shell("run-as", PACKAGE, "mv", path + ".tmp", path)
+                break
+            except subprocess.CalledProcessError:
+                if self.command("shell", "run-as", PACKAGE, "test", "-f", path, check=False).returncode == 0:
+                    break
+                if attempt == 2:
+                    raise
+                time.sleep(.3)
         return self.reply(timeout)
 
     def key(self, code):
@@ -75,34 +89,37 @@ class Replay:
         if self.args.mode == "pinyin":
             self.tap(self.layout.point(888, 435))
         elif self.args.mode == "manual":
-            input(f"Tap {'Done' if field == 'limited' else 'Return'} on the system keyboard. Press Return here. ")
+            input(f"Tap {'Go' if field == 'limited' else 'Return'} on the system keyboard. Press Return here. ")
         else:
             self.key("ENTER")
 
     def tap(self, point):
         self.shell("input", "tap", *map(round, point))
 
-    def keyboard(self, shown=None):
+    def keyboard(self, shown=None, timeout=12):
         def read():
-            text = self.shell("dumpsys", "input_method")
+            result = self.command("shell", "dumpsys", "input_method", check=False)
+            if result.returncode:
+                return dict(shown=None, error=(result.stderr or result.stdout).decode(errors="replace").strip())
+            text = result.stdout.decode("utf-8", errors="replace")
             match = re.search(r"\bmInputShown=(true|false)", text)
             selection = re.search(r"mCursorSelStart=(-?\d+) mCursorSelEnd=(-?\d+)", text)
             return dict(shown=match[1] == "true" if match else None,
                         selection=list(map(int, selection.groups())) if selection else None)
 
-        return read() if shown is None else until(read, lambda state: state["shown"] is shown,
-                                                  f"system keyboard shown={shown}")
+        return until(read, lambda state: state["shown"] is not None and (shown is None or state["shown"] is shown),
+                     f"system keyboard shown={shown}", timeout=timeout)
 
-    def record(self, name, field, shown=None, screenshot=False):
+    def record(self, name, field, shown=None, screenshot=False, preedit=None):
         previous = None
         def settled(state):
             nonlocal previous
             node = state["fields"][field]
             geometry = (state["keyboardHeight"], node.get("caretTop"), node.get("caretBottom"))
-            ready = (geometry[0] > 0) == shown and geometry == previous
+            ready = (shown is None or (geometry[0] > 0) == shown) and geometry == previous
             previous = geometry
-            return ready
-        state = until(self.game, settled, "settled keyboard height and caret") if shown is not None else self.game()
+            return ready and (preedit is None or node["composition"] == preedit)
+        state = until(self.game, settled, f"{name}: settled keyboard, caret and preedit")
         keyboard = self.keyboard(shown)
         node = state["fields"][field]
         events = [e for e in state["events"] if e[0] == field]
@@ -110,7 +127,8 @@ class Replay:
                    submitted=[e[2] for e in events if e[1] == "submitted"], keyboard=keyboard,
                    displayPreedit=state["displayPreedit"], keyboardHeight=state["keyboardHeight"],
                    screenHeight=state["screenHeight"],
-                   rootScroll=state["rootScroll"], lifecycle=state["lifecycle"])
+                   rootScroll=state["rootScroll"], lifecycle=state["lifecycle"], adbInputs=self.inputs)
+        self.inputs = []
         if screenshot:
             row["screenshot"] = self.screen(name).name
         self.report["steps"].append(row)
@@ -142,19 +160,22 @@ class Replay:
         self.folder = "files/" + until(session, bool, "I02 scene", timeout=35)[-1]
         self.reply()
 
+    def wait_candidate(self, name, spelling, visible=True):
+        from museum_android_ime import is_candidate
+        until(lambda: is_candidate(self.screen(name), spelling), lambda shown: shown == visible,
+              f"Fcitx {spelling} candidates visible={visible}")
+
     def compose(self, name, field):
         if self.args.mode == "manual":
             input(f"On the system Pinyin keyboard type ni and leave candidates visible ({field}). Press Return here. ")
         else:
             self.tap(self.layout.point(673, 371))
+            self.wait_candidate(name + "-n", "n")
             self.tap(self.layout.point(720, 235))
-        row = self.record(name, field, True, screenshot=True)
-        if self.args.mode == "pinyin":
-            from museum_android_ime import is_ni_candidate
-            assert is_ni_candidate(self.args.out / row["screenshot"]), "Expected Fcitx's 你 / ni candidate strip"
-        return row
+            self.wait_candidate(name, "ni")
+        return self.record(name, field, True, screenshot=True, preedit="ni" if self.args.preedit == "inline" else "")
 
-    def choose(self, action):
+    def choose(self, action, field):
         if self.args.mode == "manual":
             input(f"{action} the system candidate {'你' if action == 'Confirm' else 'without inserting text'}. Press Return here. ")
         elif action == "Confirm":
@@ -162,7 +183,9 @@ class Replay:
         else:
             # Erase both composing letters on Fcitx's keyboard, without choosing a word.
             self.tap(self.layout.point(887, 368))
+            self.wait_candidate(field + "-cancel-at-n", "n")
             self.tap(self.layout.point(887, 368))
+            self.wait_candidate(field + "-cancel", "n", visible=False)
 
     def edit(self, field, prefix, selected, point):
         self.tap(point)
@@ -192,13 +215,14 @@ class Replay:
                 before = self.compose(field + "-ni-before-" + action.lower(), field)
                 composition = "ni" if self.args.preedit == "inline" else ""
                 expect(before, value, selection, base["values"], base["submitted"], composition)
-                self.choose(action)
+                self.choose(action, field)
                 if action == "Cancel":
-                    canceled = self.record(field + "-cancel", field, screenshot=True)
+                    canceled = self.record(field + "-cancel", field, screenshot=True, preedit="")
                     expect(canceled, value, selection, base["values"], base["submitted"])
                     if self.args.mode == "pinyin":
-                        from museum_android_ime import is_ni_candidate
-                        assert not is_ni_candidate(self.args.out / canceled["screenshot"]), canceled
+                        from museum_android_ime import is_candidate
+                        assert not any(is_candidate(self.args.out / canceled["screenshot"], text)
+                                       for text in ("n", "ni")), canceled
                     if not canceled["keyboard"]["shown"]:
                         self.tap(self.game()["fields"][field]["client"])
                         self.keyboard(True)
@@ -321,10 +345,13 @@ def main():
         run.report["passed"] = True
     except Exception as error:
         run.report["error"] = str(error)
+        if isinstance(error, subprocess.CalledProcessError):
+            run.report["adbError"] = (error.stderr or error.stdout or b"").decode(errors="replace").strip()
+        run.report["pendingAdbInputs"] = run.inputs
         if hasattr(run, "pid"):
             try:
                 run.screen("failure")
-                run.report["failureKeyboard"] = run.keyboard()
+                run.report["failureKeyboard"] = run.keyboard(timeout=2)
                 if hasattr(run, "folder"):
                     run.report["failureSnapshot"] = run.game(timeout=2)
             except (AssertionError, OSError, subprocess.SubprocessError) as capture_error:

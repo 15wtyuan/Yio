@@ -72,10 +72,10 @@ class FcitxKeyboard:
             return min(covered(actual, expected), covered(expected, actual)) >= .96
 
 
-def is_ni_candidate(path):
+def is_candidate(path, spelling):
     with Image.open(path) as frame:
         keyboard = FcitxKeyboard(frame)
-        return all(keyboard.glyph(frame, "pinyin-ni.png", area)
+        return all(keyboard.glyph(frame, "pinyin-" + spelling + ".png", area)
                    for area in ((20, 151, 87, 193), (130, 151, 203, 193)))
 
 
