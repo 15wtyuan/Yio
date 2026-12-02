@@ -11,10 +11,15 @@ func _ready() -> void:
 	open_stage()
 	# Keep I02 scrollable even on a tablet, as in the 960 × 436 desktop specimen.
 	stage.anchor_bottom = 0
-	stage.offset_bottom = minf(get_viewport().get_visible_rect().size.y, stage.size.x * 436 / 960)
+	get_viewport().size_changed.connect(_size_stage)
+	_size_stage()
 	await get_tree().process_frame
 	save_reply(snapshot())
 	print("YIO_I02_SESSION ", session)
+
+func _size_stage() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
+	stage.offset_bottom = minf(viewport_size.y, viewport_size.x * 436 / 960)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED:

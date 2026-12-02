@@ -217,7 +217,8 @@ def accept(args, game):
         adb = sdk / "platform-tools" / ("adb.exe" if WINDOWS else "adb")
         run([adb, "wait-for-device"], game)
         run([adb, "install", "-r", output], game)
-        run([adb, "shell", "monkey", "-p", "org.yio.notebook", "1"], game)
+        run([adb, "shell", "am", "start", "-W", "-a", "android.intent.action.MAIN",
+             "-c", "android.intent.category.LAUNCHER", "-p", "org.yio.notebook"], game)
         for _ in range(60):
             pid = subprocess.run([adb, "shell", "pidof", "org.yio.notebook"],
                                  capture_output=True, text=True, check=False, timeout=10).stdout.strip()
