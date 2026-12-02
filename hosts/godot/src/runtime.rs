@@ -448,7 +448,13 @@ impl YioRuntime {
     }
 
     #[func]
-    fn submit_editor(&mut self, handle: i64, range: Vector2i, replacement: GString) -> bool {
+    fn finish_editor(
+        &mut self,
+        handle: i64,
+        range: Vector2i,
+        replacement: GString,
+        submit: bool,
+    ) -> bool {
         let text = replacement.to_string();
         let edit = (range != Vector2i::new(-1, -1)).then(|| {
             (
@@ -456,7 +462,8 @@ impl YioRuntime {
                 text.as_str(),
             )
         });
-        self.stage.submit_editor(NodeId(handle as u64), edit)
+        self.stage
+            .finish_editor(NodeId(handle as u64), edit, submit)
     }
 
     #[func]

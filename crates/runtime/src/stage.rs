@@ -406,11 +406,12 @@ impl Stage {
         }
     }
 
-    /// A platform action belongs to the single-line editor that accepted it, even after focus moves.
-    pub fn submit_editor(
+    /// Finish an editing session on its original field even if focus has already moved.
+    pub fn finish_editor(
         &mut self,
         node: NodeId,
         replacement: Option<(std::ops::Range<usize>, &str)>,
+        submit: bool,
     ) -> bool {
         use crate::scene::node::ControlState;
         let Some(scene) = &mut self.scene else {
@@ -426,7 +427,7 @@ impl Stage {
         else {
             return false;
         };
-        if kind == NodeKind::TextArea || edit.readonly {
+        if edit.readonly || (submit && kind == NodeKind::TextArea) {
             return false;
         }
         edit.composition = None;
@@ -435,12 +436,15 @@ impl Stage {
             edit.cursor = edit.value.ceil_char_boundary(range.end);
             crate::scene::control::replace_editor_selection(node, edit, kind, text)
         });
-        let value = change
-            .as_ref()
-            .and_then(|event| event.text_value.clone())
-            .unwrap_or_else(|| edit.value.as_str().into());
+        let submitted = submit.then(|| {
+            let value = change
+                .as_ref()
+                .and_then(|event| event.text_value.clone())
+                .unwrap_or_else(|| edit.value.as_str().into());
+            UiEvent::submitted(node, value)
+        });
         self.input.events.extend(change);
-        self.input.events.push(UiEvent::submitted(node, value));
+        self.input.events.extend(submitted);
         true
     }
 

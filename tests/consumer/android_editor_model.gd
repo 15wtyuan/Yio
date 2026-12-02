@@ -160,7 +160,7 @@ func test_native_submit(step: String, native_text: String, reopen: Reopen,
 		"multiSelection": [memo.selection.x, memo.selection.y], "multiComposition": memo.composition,
 		"sessionMatches": input._android == replacement, "passed": matches})
 
-func test_pending_cancel(partial_commit: bool) -> void:
+func test_pending_cancel(partial_commit: bool, watcher_read := false) -> void:
 	var memo = stage.page_root().find("sample")
 	field.value = "A旧"
 	field.focus()
@@ -177,6 +177,8 @@ func test_pending_cancel(partial_commit: bool) -> void:
 		session._snapshot()
 	native.text = "A你" if partial_commit else "A"
 	native.composing = Vector2i(-1, -1)
+	if watcher_read:
+		session._snapshot()
 	var handled := session._single_line_key(native, 66, EnterDown.new())
 	memo.focus()
 	stage._advance(0)
@@ -192,9 +194,44 @@ func test_pending_cancel(partial_commit: bool) -> void:
 		and values == expected_changes and submits == [accepted] and memo.focused and stage._text_input._android == replacement)
 	passed = passed and matches
 	var step := "go-after-partial-commit-and-cancel" if partial_commit else "go-after-cancelled-selection"
+	if watcher_read:
+		step += "-already-read"
 	steps.append({"step": step, "nativeText": native.text, "field": field.value, "selection": [field.selection.x, field.selection.y],
 		"composition": field.composition, "sampleFocused": memo.focused, "newSessionActive": stage._text_input._android == replacement,
 		"values": values.duplicate(), "submitted": submits.duplicate(), "passed": matches})
+
+func test_watcher_blur(step: String, native: NativeText, accepted: String, multiline := false, game_write := "") -> void:
+	var single = stage.page_root().find("limited")
+	var multi = stage.page_root().find("sample")
+	var source = multi if multiline else single
+	var next = single if multiline else multi
+	source.value = "A"
+	source.focus()
+	source.selection = Vector2i(1, 1)
+	next.value = "B"
+	stage._advance(0)
+	var changes: Array = []
+	var sent: Array = []
+	var on_change := func(text): changes.append(text)
+	var on_submit := func(text): sent.append(text)
+	source.value_changed.connect(on_change)
+	source.submitted.connect(on_submit)
+	var session := open_native(native)
+	session._snapshot()
+	if not game_write.is_empty():
+		source.value = game_write
+	next.focus()
+	stage._advance(0)
+	var replacement := open_native(NativeText.new("B", Vector2i(-1, -1)))
+	await get_tree().process_frame
+	stage._advance(0)
+	source.value_changed.disconnect(on_change)
+	source.submitted.disconnect(on_submit)
+	var expected: Array = [] if accepted == "A" else [accepted]
+	var matches: bool = (source.value == accepted and source.composition == "" and changes == expected and sent.is_empty()
+		and next.value == "B" and next.focused and stage._text_input._android == replacement)
+	passed = passed and matches
+	steps.append({"step": step, "value": source.value, "changes": changes, "submitted": sent, "passed": matches})
 
 func test_game_write_after_submit() -> void:
 	field.value = "A"
@@ -296,6 +333,12 @@ func _ready() -> void:
 	await test_native_submit("native-submit-with-unconfirmed-pinyin", "Ani", Reopen.NONE, "A", Vector2i(1, 3))
 	await test_pending_cancel(false)
 	await test_pending_cancel(true)
+	await test_pending_cancel(false, true)
+	await test_pending_cancel(true, true)
+	await test_watcher_blur("watcher-commit-then-blur", NativeText.new("A你", no_span), "A你")
+	await test_watcher_blur("multiline-watcher-commit-then-blur", NativeText.new("A\n你", no_span), "A\n你", true)
+	await test_watcher_blur("watcher-preedit-then-blur", NativeText.new("Ani", Vector2i(1, 3)), "A")
+	await test_watcher_blur("watcher-before-game-write-and-blur", NativeText.new("A你", no_span), "改", false, "改")
 	await test_game_write_after_submit()
 	await test_keyboard_visibility()
 	print("YIO_ANDROID_MODEL ", JSON.stringify({"passed": passed, "driver": "injected Editable snapshots", "steps": steps}))

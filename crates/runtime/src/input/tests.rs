@@ -4534,9 +4534,9 @@ fn submitted_editor_applies_final_edit_after_blur_and_captures_accepted_value() 
     stage.replace_selection(field, "x");
     assert_eq!(tf_edit(stage.scene.as_ref().unwrap(), field).value, "A旧");
     stage.set_node_disabled(next, true);
-    assert!(!stage.submit_editor(field, Some((1..4, "x"))));
+    assert!(!stage.finish_editor(field, Some((1..4, "x")), true));
     stage.set_node_disabled(next, false);
-    assert!(stage.submit_editor(field, Some((1..4, "你们"))));
+    assert!(stage.finish_editor(field, Some((1..4, "你们")), true));
     let scene = stage.scene.as_ref().unwrap();
     assert_eq!(tf_edit(scene, field).value, "A你");
     assert_eq!(scene.focused_node, Some(next));
@@ -4563,7 +4563,7 @@ fn native_text_change_keeps_accepted_value_if_go_and_game_write_follow_in_same_f
     let mut stage = crate::Stage::new_for_test();
     stage.scene = Some(scene);
     stage.replace_selection(field, "你");
-    assert!(stage.submit_editor(field, None));
+    assert!(stage.finish_editor(field, None, true));
     stage.set_control_text(field, "改");
     stage.tick_and_render();
 

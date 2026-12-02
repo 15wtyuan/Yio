@@ -8,7 +8,7 @@ signal keyboard_visibility_changed(shown: bool)
 class NativeEdit:
 	var value: String
 	var selection: Vector2i
-	var cancelled := false
+	var cancelled_buffer: Variant
 	var preedit := ""
 	var caret_byte := 0
 	var span := Vector2i.ZERO
@@ -143,8 +143,9 @@ func _decode(text: String, selection: Vector2i, composing: Vector2i, base: Nativ
 		var caret := clampi(selection.y, composing.x, composing.y)
 		edit.caret_byte = utf16.slice(composing.x * 2, caret * 2).get_string_from_utf16().to_utf8_buffer().size()
 		edit.context = PackedStringArray([left, right])
-	elif continuing and text == context[0] + context[1]:
-		edit.cancelled = true
+	elif (continuing and text == context[0] + context[1]) or (base.cancelled_buffer != null and text == base.cancelled_buffer):
+		# The watcher and Go may both read the buffer left by removing the same span.
+		edit.cancelled_buffer = text
 	else:
 		edit.value = text
 		edit.selection = _from_android_selection(utf16, selection)
@@ -158,7 +159,7 @@ func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: in
 		return
 	var base := _baseline()
 	var edit := _decode(text, selection, composing, base)
-	if edit.cancelled:
+	if edit.cancelled_buffer != null:
 		_reset_from_model()
 		return
 	if edit.value != _value:
@@ -177,25 +178,28 @@ func _apply(text: String, selection: Vector2i, composing: Vector2i, revision: in
 		_stage.get_ref().assets.prepare_text(_document, edit.preedit)
 		_document.write_ranged_composition(_handle, edit.preedit, edit.caret_byte, edit.span)
 
-func _submit_snapshot(reads: Array[Dictionary], go: Dictionary) -> void:
+func _finish_pending(reads: Array[Dictionary], go: Dictionary) -> void:
 	var stage = _stage.get_ref()
 	if not stage or stage._document != _document:
 		return
-	if go.revision != _model_revision or _value != _document.editor_value(_handle) or _selection != _document.editor_selection(_handle):
-		# Game code has already replaced the Android buffer's baseline.
-		_document.submit_editor(_handle, Vector2i(-1, -1), "")
+	var submit := not go.is_empty()
+	if (submit and go.revision != _model_revision) or _value != _document.editor_value(_handle) or _selection != _document.editor_selection(_handle):
+		if submit:
+			# The game replaced the native baseline. Go still belongs to this field.
+			_document.finish_editor(_handle, Vector2i(-1, -1), "", true)
 		return
+	if submit:
+		reads.append(go)
 	var base := _baseline()
 	var edit := base
-	# A just-cancelled native span can leave the same bytes as deleting the old selection.
-	# Replay unread watcher snapshots in order so Go retains the last confirmed text.
 	for snapshot in reads:
-		if snapshot.revision == go.revision:
+		if snapshot.revision == _model_revision:
 			edit = _decode(snapshot.text, snapshot.selection, snapshot.composing, edit)
-	edit = _decode(go.text, go.selection, go.composing, edit)
+	if edit == base:
+		return
 	var change := _replacement(edit.value, base.replacement_context())
 	stage.assets.prepare_text(_document, change.text)
-	if _document.submit_editor(_handle, change.range, change.text) and _document.editor_value(_handle) == edit.value:
+	if _document.finish_editor(_handle, change.range, change.text, submit) and _document.editor_value(_handle) == edit.value:
 		_document.write_selection(_handle, edit.selection)
 
 func _on_ui(callback: Callable) -> void:
@@ -266,8 +270,8 @@ func close() -> void:
 	_pending_go = {}
 	_pending_reads = []
 	_go_lock.unlock()
-	if not go.is_empty():
-		_submit_snapshot(reads, go)
+	if not reads.is_empty() or not go.is_empty():
+		_finish_pending(reads, go)
 	_document = null
 	_on_ui(_close)
 
