@@ -94,18 +94,21 @@ class Replay:
         self.mouse(win32con.WM_LBUTTONDOWN, point, win32con.MK_LBUTTON)
         self.mouse(win32con.WM_LBUTTONUP, point)
 
-    def key(self, vk, modifier=None):
-        def post(code, down):
-            scan = win32api.MapVirtualKey(code, 0) << 16
-            win32gui.PostMessage(self.hwnd, win32con.WM_KEYDOWN if down else win32con.WM_KEYUP,
-                                 code, scan | (1 if down else 0xc0000001))
-            time.sleep(.06)
+    def post_key(self, vk, down):
+        scan = win32api.MapVirtualKey(vk, 0) << 16
+        win32gui.PostMessage(self.hwnd, win32con.WM_KEYDOWN if down else win32con.WM_KEYUP,
+                             vk, scan | (1 if down else 0xc0000001))
+        time.sleep(.06)
 
-        if modifier is None:
-            post(vk, True)
-            post(vk, False)
-            return
-        # Posted modifier messages do not update the target queue keyboard state.
+    def key(self, vk):
+        self.post_key(vk, True)
+        self.post_key(vk, False)
+
+    def modified_key(self, field, modifier, vk, code):
+        # Posted modifiers do not update queue state. Keep it set until Godot consumes key-up.
+        first = len(self.command()["events"])
+        left, mask = {win32con.VK_CONTROL: (win32con.VK_LCONTROL, 2),
+                      win32con.VK_SHIFT: (win32con.VK_LSHIFT, 1)}[modifier]
         caller = win32api.GetCurrentThreadId()
         win32process.AttachThreadInput(caller, self.thread, True)
         user32 = ctypes.windll.user32
@@ -114,16 +117,28 @@ class Replay:
             if not user32.GetKeyboardState(saved):
                 raise ctypes.WinError()
             keys = type(saved).from_buffer_copy(saved)
-            left = {win32con.VK_CONTROL: win32con.VK_LCONTROL, win32con.VK_SHIFT: win32con.VK_LSHIFT}
-            keys[modifier] = keys[left[modifier]] = 0x80
+            keys[modifier] = keys[left] = 0x80
             if not user32.SetKeyboardState(keys):
                 raise ctypes.WinError()
-            post(modifier, True)
-            post(vk, True)
-            post(vk, False)
-            post(modifier, False)
+            try:
+                self.post_key(modifier, True)
+                self.key(vk)
+                deadline = time.monotonic() + 5
+                while True:
+                    events = self.command()["events"][first:]
+                    matching = [e for e in events if e[:2] == [field, "key"] and e[3] == code]
+                    if any(not e[2] for e in matching):
+                        assert all(e[4] & mask for e in matching), (field, vk, modifier, matching)
+                        break
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"No key-up for {vk} on {field}: {events}")
+            finally:
+                try:
+                    self.post_key(modifier, False)
+                finally:
+                    if not user32.SetKeyboardState(saved):
+                        raise ctypes.WinError()
         finally:
-            user32.SetKeyboardState(saved)
             win32process.AttachThreadInput(caller, self.thread, False)
 
     def changes(self, field):
@@ -143,18 +158,18 @@ class Replay:
         self.command("seed", id=field, value=seed, selection=[1, 1])
         selected = seed.encode("utf-8")[1:end].decode("utf-8")
         for _ in selected:
-            self.key(win32con.VK_RIGHT, win32con.VK_SHIFT)
+            self.modified_key(field, win32con.VK_SHIFT, win32con.VK_RIGHT, 275)
         assert self.record(field + "-seed")[field]["selection"] == [1, end]
         prior = self.changes(field)
-        self.key(ord("C"), win32con.VK_CONTROL)
+        self.modified_key(field, win32con.VK_CONTROL, ord("C"), ord("c"))
         self.expect_text(field, "copy", seed, [1, end], "", prior)
         copied = self.command("clipboard_equals", expected=selected)
         self.report[field + "-clipboard"] = copied
         assert copied["matches"], ("system clipboard copy", field, copied)
-        self.key(ord("X"), win32con.VK_CONTROL)
+        self.modified_key(field, win32con.VK_CONTROL, ord("X"), ord("x"))
         cut = "A" if field == "limited" else "AB"
         self.expect_text(field, "cut", cut, [1, 1], "", prior + 1)
-        self.key(ord("V"), win32con.VK_CONTROL)
+        self.modified_key(field, win32con.VK_CONTROL, ord("V"), ord("v"))
         self.expect_text(field, "paste", seed, [end, end], "", prior + 2)
         self.command("seed", id=field, value=seed, selection=[1, end])
         prior = self.changes(field)

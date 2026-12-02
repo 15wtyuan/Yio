@@ -73,6 +73,14 @@ class Probe:
                 assert before[prop] == base[prop], before
             output("xdotool", "key", key)
             after = self.measure(field, key)
+            if key == "space":
+                # XIM can clear preedit before the committed character reaches Godot.
+                deadline = time.monotonic() + 5
+                while after["value"] == base["value"] and after["valueEvents"] == base["valueEvents"]:
+                    assert after["focus"] and after["submittedEvents"] == base["submittedEvents"], after
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"No system candidate committed to {field}: {after}")
+                    after = self.measure(field, key)
             assert after["focus"] and not after["composition"] and not after["displayPreedit"], after
             assert after["submittedEvents"] == base["submittedEvents"], after
             if key == "Escape":
@@ -80,7 +88,7 @@ class Probe:
                     assert after[prop] == base[prop], after
             else:
                 candidate = after["value"][1:2]
-                assert candidate and "\u3400" <= candidate <= "\u9fff", after
+                assert after["value"] != original and candidate and "\u3400" <= candidate <= "\u9fff", after
                 value = "A" + candidate + suffix
                 end = len(("A" + candidate).encode())
                 assert after["value"] == value and after["selection"] == [end, end], after
