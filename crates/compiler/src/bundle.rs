@@ -4,7 +4,7 @@ use crate::{
         pack::{pack_atlas, PackedAtlas},
         validate::assign_and_validate,
     },
-    build::{pack_components_with_css, Component, PackResult},
+    build::{pack_workspace_pages, Component, PackResult},
     diag::{code, BuildFailure, PackDiagnostic, Severity},
     expand::scan_component_registry,
 };
@@ -15,6 +15,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use yio_project::{write_file, Font, Manifest, Project};
+mod generations;
 
 pub const PAGE_DESCRIPTOR_FORMAT: u32 = 2;
 
@@ -38,6 +39,14 @@ fn read_input(root: &Path, relative: &Path) -> Result<Vec<u8>, String> {
         ));
     }
     fs::read(&path).map_err(|e| format!("{}: {e}", relative.display()))
+}
+
+pub fn read_source(root: &Path, relative: &Path) -> Result<String, String> {
+    let root = root
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", root.display()))?;
+    String::from_utf8(read_input(&root, relative)?)
+        .map_err(|e| format!("{}: {e}", relative.display()))
 }
 
 pub struct Resources {
@@ -136,9 +145,16 @@ impl Resources {
         Ok(diagnostics)
     }
 
-    fn catalog(&self) -> Value {
+    fn catalog(&self, manifest: &Manifest) -> Value {
         let fonts: Vec<_> = self.fonts.iter().enumerate().map(|(i,(font,_))| json!({"family":font.family,"file":format!("font-{i}.bytes"),"default":font.default,"fallback":font.fallback})).collect();
-        json!({"version":1, "atlases":self.atlases.iter().map(|(name,_)|name).collect::<Vec<_>>(), "fonts":fonts})
+        let mut catalog = json!({"version":1, "atlases":self.atlases.iter().map(|(name,_)|name).collect::<Vec<_>>(), "fonts":fonts});
+        if let Some(design) = &manifest.design {
+            catalog["design"] = json!(design);
+        }
+        if let Some(mode) = &manifest.match_mode {
+            catalog["match_mode"] = json!(mode);
+        }
+        catalog
     }
 
     fn write(&self, root: &Path) -> Result<(), BuildFailure> {
@@ -167,16 +183,18 @@ impl Resources {
     pub fn publish_page(
         &self,
         project: &Project,
+        manifest: &Manifest,
         pkg: &str,
         name: &str,
         bytes: &[u8],
     ) -> Result<PathBuf, BuildFailure> {
         let stage = generation(&project.game.join("yio_resources"))?;
         self.write(stage.path())?;
+        write_file(&stage.path().join(generations::PAGE_LEASE), b"", false)?;
         write_file(&stage.path().join("page.pkg.bin"), bytes, true)?;
         write_file(
             &stage.path().join("yio.runtime.json"),
-            &serde_json::to_vec(&self.catalog()).map_err(|e| e.to_string())?,
+            &serde_json::to_vec(&self.catalog(manifest)).map_err(|e| e.to_string())?,
             true,
         )?;
         let path = project.game.join("yio").join(page_path(pkg, name));
@@ -190,6 +208,7 @@ impl Resources {
             bytes,
         )?;
         let _published = stage.keep();
+        generations::retire_unused_pages(project);
         Ok(path)
     }
 }
@@ -201,18 +220,11 @@ fn publish_entry(
     descriptor: &[u8],
     bytes: &[u8],
 ) -> Result<(), String> {
-    let previous = match fs::read(binary) {
-        Ok(bytes) => Some(bytes),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(error) => return Err(format!("{}: {error}", binary.display())),
-    };
+    let previous = prior_bytes(binary)?;
     write_file(binary, bytes, true)?;
     if let Err(error) = write_file(entry, descriptor, true) {
-        if let Some(previous) = previous {
-            write_file(binary, &previous, true)?;
-        } else {
-            fs::remove_file(binary).map_err(|e| format!("{}: {e}", binary.display()))?;
-        }
+        let mut error = error;
+        restore(binary, previous.as_deref(), &mut error);
         return Err(error);
     }
     Ok(())
@@ -262,23 +274,23 @@ pub fn analyze(project: &Project) -> Result<Bundle, BuildFailure> {
         paths.sort();
         for (name, path) in paths {
             let html_rel = crate::source_path(&path);
-            let src = String::from_utf8(read_input(&root, &path)?)
-                .map_err(|e| format!("{html_rel}: {e}"))?;
-            if !registry.is_component_file(&html_rel) {
-                diagnostics.extend(crate::missing_simulation(&root, &html_rel, &src, &name));
-            }
+            let src = read_source(&root, &path).map_err(|error| {
+                BuildFailure::config(error).with_prior_diagnostics(&mut diagnostics)
+            })?;
             sources.push(Component {
                 name,
                 src: src.trim_start_matches('\u{feff}').to_owned(),
                 html_rel,
             });
         }
-        match pack_components_with_css(&sources, &registry, &|css| crate::read_css(&root, css)) {
+        match pack_workspace_pages(&root, &sources, &registry) {
             Ok(packed) => {
                 diagnostics.extend(packed.warnings.iter().cloned());
                 packages.push((package.name.clone(), packed));
             }
-            Err(failure) if failure.diagnostics.is_empty() => return Err(failure),
+            Err(failure) if failure.diagnostics.is_empty() => {
+                return Err(failure.with_prior_diagnostics(&mut diagnostics));
+            }
             Err(failure) => diagnostics.extend(failure.diagnostics),
         }
         pages.insert(package.name.clone(), sources);
@@ -312,19 +324,13 @@ impl Bundle {
             .iter()
             .map(|(pkg, sources)| (pkg, sources.iter().map(|s| s.name.as_str()).collect()))
             .collect();
-        let mut catalog = self.resources.catalog();
+        let mut catalog = self.resources.catalog(&self.manifest);
         catalog["packages"] = json!(self
             .packages
             .iter()
             .map(|(name, _)| name)
             .collect::<Vec<_>>());
         catalog["pages"] = json!(templates);
-        if let Some(design) = &self.manifest.design {
-            catalog["design"] = json!(design);
-        }
-        if let Some(mode) = &self.manifest.match_mode {
-            catalog["match_mode"] = json!(mode);
-        }
         catalog
     }
 
@@ -365,33 +371,139 @@ impl Bundle {
             true,
         )?;
         let active = library.join("active.json");
-        // Publish new entry points before the single active-generation switch. Existing readers
-        // keep their generation for all textures, fonts and packages until the next load.
-        for (rel, entry) in entries {
+        let active_bytes =
+            serde_json::to_vec(&json!({"version":1,"root":format!("generations/{generation}")}))
+                .unwrap();
+        let old_active =
+            prior_bytes(&active)?.and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+        let mut planned = Vec::new();
+        for (rel, mut entry) in entries {
             let path = project.game.join("yio").join(rel);
-            let mut entry = entry;
-            if !active.exists() && path.is_file() {
-                if let Ok(previous) = fs::read(&path) {
-                    if let Ok(value) = serde_json::from_slice::<Value>(&previous) {
-                        entry["previous"] = value;
-                    }
-                }
+            let previous = prior_bytes(&path)?;
+            let canonical = serde_json::to_vec(&entry).unwrap();
+            if previous.as_deref() == Some(canonical.as_slice()) {
+                continue;
             }
-            write_file(&path, &serde_json::to_vec(&entry).unwrap(), true)?;
+            // A concurrent loader must keep seeing a pinned page until active.json changes.
+            let cleanup = if let Some(old) = previous
+                .as_deref()
+                .and_then(|v| serde_json::from_slice::<Value>(v).ok())
+            {
+                entry["previous"] = old;
+                entry["previous_active"] = old_active
+                    .as_ref()
+                    .and_then(|a| a.get("root"))
+                    .cloned()
+                    .unwrap_or(Value::Null);
+                Some(canonical)
+            } else {
+                None
+            };
+            planned.push(PlannedEntry {
+                path,
+                previous,
+                bytes: serde_json::to_vec(&entry).unwrap(),
+                cleanup,
+            });
         }
-        write_file(
-            &active,
-            &serde_json::to_vec(&json!({"version":1,"root":format!("generations/{generation}")}))
-                .unwrap(),
-            true,
-        )?;
+        publish_bundle_entries(&planned, &active, &active_bytes)?;
         let _published = stage.keep();
+        generations::retire_unused_pages(project);
         Ok(active)
     }
 }
 
+struct PlannedEntry {
+    path: PathBuf,
+    bytes: Vec<u8>,
+    previous: Option<Vec<u8>>,
+    cleanup: Option<Vec<u8>>,
+}
+
+fn prior_bytes(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    match fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
+fn restore(path: &Path, previous: Option<&[u8]>, error: &mut String) {
+    let result = match previous {
+        Some(bytes) => write_file(path, bytes, true),
+        None => fs::remove_file(path).map_err(|e| format!("{}: {e}", path.display())),
+    };
+    if let Err(cause) = result {
+        error.push_str(&format!(" (rollback failed: {cause})"));
+    }
+}
+
+fn publish_bundle_entries(
+    planned: &[PlannedEntry],
+    active: &Path,
+    active_bytes: &[u8],
+) -> Result<(), String> {
+    let writes = planned
+        .iter()
+        .map(|e| (e.path.as_path(), e.bytes.as_slice()))
+        .chain(std::iter::once((active, active_bytes)));
+    for (index, (path, bytes)) in writes.enumerate() {
+        if let Err(mut error) = write_file(path, bytes, true) {
+            for entry in planned[..index].iter().rev() {
+                restore(&entry.path, entry.previous.as_deref(), &mut error);
+            }
+            return Err(error);
+        }
+    }
+    // The new bundle is now committed. A leftover fallback is inert and can be
+    // stripped on the next publish if a reader has temporarily locked the entry.
+    for entry in planned {
+        if let Some(bytes) = &entry.cleanup {
+            if let Err(error) = write_file(&entry.path, bytes, true) {
+                eprintln!("yio: could not remove previous descriptor after publication: {error}");
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use yio_project::Design;
+
+    #[test]
+    fn workspace_sources_share_a_canonical_read_boundary() {
+        let dir = tempfile::tempdir().unwrap();
+        let ui = dir.path().join("ui");
+        fs::create_dir(&ui).unwrap();
+        fs::write(ui.join("page.html"), "<div></div>").unwrap();
+        fs::write(dir.path().join("fixture.html"), []).unwrap();
+        assert_eq!(
+            read_source(&ui, Path::new("page.html")).unwrap(),
+            "<div></div>"
+        );
+        assert!(read_source(&ui, Path::new("../fixture.html"))
+            .unwrap_err()
+            .contains("outside the UI workspace"));
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("../fixture.html", ui.join("linked.html")).unwrap();
+            assert!(read_source(&ui, Path::new("linked.html"))
+                .unwrap_err()
+                .contains("outside the UI workspace"));
+        }
+    }
+
+    #[test]
+    fn rollback_errors_preserve_the_publication_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut error = String::from("active switch failed");
+        restore(dir.path(), Some(b"old page"), &mut error);
+        assert!(error.starts_with("active switch failed (rollback failed:"));
+        assert!(error.contains(dir.path().to_str().unwrap()));
+    }
+
     #[test]
     fn failed_descriptor_switch_restores_the_legacy_sibling() {
         let dir = tempfile::tempdir().unwrap();
@@ -401,5 +513,54 @@ mod tests {
         std::fs::write(&binary, b"previous").unwrap();
         assert!(super::publish_entry(&entry, &binary, b"new descriptor", b"new").is_err());
         assert_eq!(std::fs::read(binary).unwrap(), b"previous");
+    }
+
+    #[test]
+    fn failed_bundle_entry_or_active_switch_restores_previous_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let main = dir.path().join("yio/main.json");
+        let extra = dir.path().join("yio/zzz.json");
+        let active = dir.path().join("yio_resources/active.json");
+        let pinned = br#"{"format":2,"resource_generation":"build-single","template":"main"}"#;
+        write_file(&main, pinned, true).unwrap();
+        std::fs::create_dir_all(&extra).unwrap();
+        let planned = vec![
+            PlannedEntry {
+                path: main.clone(),
+                bytes: br#"{"format":3,"package":"main","template":"main"}"#.to_vec(),
+                previous: Some(pinned.to_vec()),
+                cleanup: None,
+            },
+            PlannedEntry {
+                path: extra.clone(),
+                bytes: br#"{"format":3,"package":"main","template":"zzz"}"#.to_vec(),
+                previous: None,
+                cleanup: None,
+            },
+        ];
+        assert!(publish_bundle_entries(&planned, &active, b"{}").is_err());
+        assert_eq!(std::fs::read(&main).unwrap(), pinned);
+
+        std::fs::remove_dir(&extra).unwrap();
+        std::fs::create_dir_all(&active).unwrap();
+        assert!(publish_bundle_entries(&planned, &active, b"{}").is_err());
+        assert_eq!(std::fs::read(&main).unwrap(), pinned);
+        assert!(!extra.exists());
+    }
+
+    #[test]
+    fn single_page_catalog_includes_design_and_match_mode() {
+        let resources = Resources {
+            atlases: Vec::new(),
+            fonts: Vec::new(),
+        };
+        let manifest = Manifest {
+            design: Some(Design { w: 320.0, h: 200.0 }),
+            match_mode: Some("fit-width".to_owned()),
+            ..Default::default()
+        };
+        let catalog = resources.catalog(&manifest);
+        assert_eq!(catalog["design"], json!({"w": 320.0, "h": 200.0}));
+        assert_eq!(catalog["match_mode"], json!("fit-width"));
     }
 }

@@ -252,6 +252,9 @@ namespace Yio
 
         /// <summary>从已加载包实例化组件并挂到场景根。compPath 使用去掉 .html 的组件路径。</summary>
         public Container Instantiate(string pkgName, string compPath)
+            => Instantiate(pkgName, compPath, false);
+
+        internal Container Instantiate(string pkgName, string compPath, bool viewportPage)
         {
             if (_stage == null)
                 throw new InvalidOperationException("Instantiate called on disposed YioHost");
@@ -259,7 +262,7 @@ namespace Yio
             if (string.IsNullOrEmpty(compPath)) throw new ArgumentNullException(nameof(compPath));
 
             EnsureSceneRoot();
-            Container inst = UITemplate.DoInstantiate(_ctx, pkgName, compPath);
+            Container inst = UITemplate.DoInstantiate(_ctx, pkgName, compPath, viewportPage);
 
             int rc = Native.yio_stage_append_child(_stage, _ctx._rootId, inst._id);
             if (rc != 0)

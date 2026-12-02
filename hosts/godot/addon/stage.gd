@@ -34,10 +34,11 @@ func load_page(path: String) -> bool:
 		return _fail(path, error_string(FileAccess.get_open_error()))
 	var content := file.get_as_text()
 	var descriptor = JSON.parse_string(content)
-	if descriptor is Dictionary and descriptor.get("format") == 3 and descriptor.has("previous") and not FileAccess.file_exists(Assets.ACTIVE):
-		descriptor = descriptor.previous
+	if descriptor is Dictionary and descriptor.has("previous"):
+		var active = assets._read_json(Assets.ACTIVE)
+		descriptor = Assets.published_entry(descriptor, active.get("root") if active is Dictionary else null)
 		content = JSON.stringify(descriptor)
-	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 3 or descriptor.has("binary"))
+	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 2 or descriptor.get("format") == 3 or descriptor.has("resource_generation") or descriptor.has("binary"))
 	var type := &"YioRuntime" if binary else &"YioDocument"
 	if not ClassDB.class_exists(type):
 		# A fresh game can launch directly, before the editor has scanned extensions.
@@ -101,8 +102,8 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 	if not bundled and descriptor.has("resource_generation"):
 		var generation = descriptor.resource_generation
 		if not generation is String or generation != generation.get_file():
-			return _fail(path, "invalid resource generation")
-		resource_error = library.open_generation("generations/" + generation)
+			return _fail(path, "invalid generation in " + path)
+		resource_error = library.open_generation("generations/" + generation, path)
 	elif bundled or FileAccess.file_exists(Assets.ACTIVE):
 		resource_error = library.open()
 	if not resource_error.is_empty():
@@ -123,7 +124,7 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 	elif descriptor.has("resource_generation"):
 		location = library.root.path_join("page.pkg.bin")
 	else:
-		if not descriptor.binary is String or descriptor.binary != descriptor.binary.get_file():
+		if not descriptor.get("binary") is String or descriptor.binary.is_empty() or descriptor.binary != descriptor.binary.get_file():
 			return _fail(path, "expected a sibling .pkg.bin in page descriptor")
 		location = path.get_base_dir().path_join(descriptor.binary)
 	var file := FileAccess.open(location, FileAccess.READ)

@@ -15,6 +15,7 @@ use yio_fence::schema::tag::SemanticKind;
 use yio_fence::ParsedTemplate;
 
 pub struct ComponentDef {
+    pub(crate) data_fill: Option<yio_fence::diagnostic::SourceLocation>,
     slots: HashSet<Option<String>>,
     pub parsed: ParsedTemplate,
     pub dynamic_rules: DynamicRuleTable,
@@ -211,6 +212,7 @@ impl ComponentRegistry {
         self.defs.insert(
             file_stem,
             ComponentDef {
+                data_fill: crate::data_fill_location(&parsed.tree, src, html_rel),
                 slots,
                 dynamic_rules,
                 keyframes: translate_keyframes(&parsed.keyframes),
@@ -221,7 +223,7 @@ impl ComponentRegistry {
         );
     }
 
-    fn lookup(&self, tag: &str) -> Option<&ComponentDef> {
+    pub(crate) fn lookup(&self, tag: &str) -> Option<&ComponentDef> {
         self.defs.get(tag)
     }
 
@@ -253,24 +255,13 @@ pub fn scan_component_registry(
                 .collect();
             files.sort();
             for (stem, rel) in files {
-                let path = workspace_root.join(&rel);
-                let src = std::fs::read_to_string(&path)
-                    .map_err(|e| format!("read component {}: {e}", path.display()))?;
+                let src = crate::bundle::read_source(workspace_root, Path::new(&rel))?;
                 sources.push((stem, src, rel));
             }
         }
     }
     let load_css = |css_rel: &str| crate::read_css(workspace_root, css_rel);
-    let (registry, mut diagnostics) =
-        ComponentRegistry::from_sources_with_css(&sources, &load_css)?;
-    for (name, source, file) in &sources {
-        diagnostics.extend(crate::missing_simulation(
-            workspace_root,
-            file,
-            source,
-            name,
-        ));
-    }
+    let (registry, diagnostics) = ComponentRegistry::from_sources_with_css(&sources, &load_css)?;
     let mut complete = HashSet::new();
     let mut path = Vec::new();
     let texts: HashMap<_, _> = sources

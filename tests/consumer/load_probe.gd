@@ -28,6 +28,8 @@ func run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
 	var result := {"scene": _request.get("scene", "fresh")}
+	if _request.has("pck"):
+		result.pck_loaded = ProjectSettings.load_resource_pack(_request["pck"])
 	var stage: Control = tree.current_scene as Control
 	if result.scene != "default":
 		stage = load("res://addons/yio/stage.tscn").instantiate()
@@ -49,6 +51,9 @@ func run() -> void:
 	result.failures = _failures
 	result.viewport = [root.get_visible_rect().size.x, root.get_visible_rect().size.y]
 	result.stage = [stage.size.x, stage.size.y]
+	if stage.get("assets") != null and stage.assets.manifest is Dictionary:
+		result.design = stage.assets.manifest.get("design")
+		result.match_mode = stage.assets.manifest.get("match_mode")
 	result.elements = {}
 	for id: String in _request.get("ids", []):
 		var found: Dictionary = stage.element(id)

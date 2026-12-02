@@ -968,6 +968,7 @@ def godot_stage(cli, game, work, variants, base, explicit, capture):
         log_text = run_godot(command, work, 180)
         result = json.loads(out.read_text(encoding="utf-8"))
         reading = {"exit": 0, "loaded": result["loaded"], "reason": result.get("reason", ""),
+                   "design": result.get("design"), "match_mode": result.get("match_mode"),
                    "elements": {key: [round(v, 1) for v in value["rect"]] for key, value in result["elements"].items()},
                    "errors": [line[:200] for line in log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]}
         if render and result["loaded"] and "swatch" in reading["elements"]:
@@ -1055,8 +1056,127 @@ def godot_stage(cli, game, work, variants, base, explicit, capture):
             expected_pixels = dict.fromkeys(("top_left", "top_right", "bottom_left", "bottom_right", "edge", "center"), color)
             if reading.get("pixels") != expected_pixels or reading["errors"]:
                 problems.append(f"单页资源第 {revision + 1} 次构建：预期四角、上边及中心均为 {color}，实测 {reading.get('pixels')}，错误 {reading['errors']}")
+    # Verify single-page design metadata, failed whole-build rollback, and PCK export of single-page generations.
+    publish_checks = {}
+    clear_output(game)
+    (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
+    if yio(cli, game, "design", "320", "200", "fit-width")[0]["exit"]:
+        raise CouldNotFinish("setting non-default design failed")
+    try:
+        design_readings = {}
+        for entry, command in BUILDS:
+            if yio(cli, game, *command)[0]["exit"]:
+                raise CouldNotFinish(f"design parity {entry} build failed")
+            reading = design_readings[entry] = launch(f"design-{entry}")
+            if reading.get("design") != {"w": 320, "h": 200} or reading.get("match_mode") != "fit-width":
+                problems.append(f"非默认设计尺寸 {BUILD_LABELS[entry]}：读到 {reading.get('design')} / {reading.get('match_mode')}")
+        publish_checks["design_parity"] = design_readings
+    finally:
+        yio(cli, game, "design", str(SIZE[0]), str(SIZE[1]), "letterbox")
+
+    clear_output(game)
+    (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
+    if yio(cli, game, "build")[0]["exit"]:
+        raise CouldNotFinish("rollback baseline whole build failed")
+    (game / "ui/main.html").write_text(control, encoding="utf-8", newline="\n")
+    if yio(cli, game, "build", "main")[0]["exit"]:
+        raise CouldNotFinish("rollback single-page build failed")
+    before_fail = launch("rollback-before")
+    zzz_src = game / "ui/zzz.html"
+    zzz_out = game / "yio/zzz.json"
+    zzz_src.write_text('<div id="page" style="display:flex"></div>', encoding="utf-8", newline="\n")
+    zzz_out.mkdir()
+    try:
+        failed_whole = yio(cli, game, "build")[0]["exit"]
+        after_fail = launch("rollback-after")
+    finally:
+        if zzz_out.is_dir():
+            zzz_out.rmdir()
+        else:
+            zzz_out.unlink(missing_ok=True)
+        zzz_src.unlink(missing_ok=True)
+    before_w = (before_fail["elements"].get("swatch") or [None] * 4)[2]
+    after_w = (after_fail["elements"].get("swatch") or [None] * 4)[2]
+    if failed_whole != 2 or before_w != CONTROL_WIDTHS["single"] or after_w != CONTROL_WIDTHS["single"] or after_fail["errors"]:
+        problems.append(f"整包中途写入失败回滚：退出码 {failed_whole}，失败前后宽 {before_w}/{after_w}，预期均为 {CONTROL_WIDTHS['single']}")
+    publish_checks["failed_publish_rollback"] = {"exit": failed_whole, "before": before_fail, "after": after_fail}
+
+    descriptor_path = game / "yio/main.json"
+    pinned_bytes = descriptor_path.read_bytes()
+    pinned = json.loads(pinned_bytes)
+    try:
+        del pinned["binary"]
+        descriptor_path.write_text(json.dumps(pinned), encoding="utf-8")
+        formal = launch("pinned-no-compat")
+        pinned["resource_generation"] = "invalid-generation"
+        descriptor_path.write_text(json.dumps(pinned), encoding="utf-8")
+        invalid = launch("pinned-bad-name")
+    finally:
+        descriptor_path.write_bytes(pinned_bytes)
+    publish_checks["descriptor"] = {"without_binary": formal["loaded"], "invalid_reason": invalid["reason"]}
+    if not formal["loaded"] or invalid["loaded"] or invalid["reason"] != "invalid generation in res://yio/main.json":
+        problems.append(f"单页描述符加载或诊断错误：{publish_checks['descriptor']}")
+
+    generations = game / "yio_resources/generations"
+    active = game / "yio_resources/active.json"
+    whole_root = game / "yio_resources" / json.loads(active.read_bytes())["root"]
+    old = generations / json.loads(pinned_bytes)["resource_generation"]
+    (game / "ui/keeper.html").write_text(base, encoding="utf-8")
+    if yio(cli, game, "build", "keeper")[0]["exit"] or yio(cli, game, "build", "main")[0]["exit"]:
+        raise CouldNotFinish("building two pinned pages failed")
+    keeper = generations / json.loads((game / "yio/keeper.json").read_bytes())["resource_generation"]
+    current = generations / json.loads(descriptor_path.read_bytes())["resource_generation"]
+    retained = {"retired_removed": not old.exists(), "other_page": keeper.is_dir(),
+                "current_page": current.is_dir(), "active": whole_root.is_dir()}
+    publish_checks["collection"] = retained
+    if not all(retained.values()):
+        problems.append(f"单页快照回收结果异常：{retained}")
+
+    # Export a PCK right after whole + single-page build and load it from an isolated runner directory.
+    preset_platform = "Windows Desktop" if os.name == "nt" else "Linux"
+    (game / "export_presets.cfg").write_text(
+        f'[preset.0]\nname="Example"\nplatform="{preset_platform}"\nrunnable=true\n'
+        'export_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\n'
+        'binary_format/architecture="x86_64"\n',
+        encoding="utf-8", newline="\n")
+    pck = work / "single-page.pck"
+    pck.unlink(missing_ok=True)
+    run_godot([godot, "--headless", "--audio-driver", "Dummy", "--path", str(game), "--import", "--frame-delay", "1000"], work, 180)
+    export_log = run_godot([godot, "--headless", "--audio-driver", "Dummy", "--path", str(game), "--export-pack", "Example", str(pck)], work, 180)
+    if "SCRIPT ERROR" in export_log:
+        problems.append("单页导出插件脚本错误")
+    pck_runner = work / "pck-runner"
+    if pck_runner.exists():
+        shutil.rmtree(pck_runner)
+    pck_runner.mkdir()
+    shutil.copytree(game / "addons", pck_runner / "addons")
+    shutil.copy2(ROOT / "tests/consumer/load_probe.gd", pck_runner / "load_probe.gd")
+    shutil.copy2(game / "main.tscn", pck_runner / "main.tscn")
+    (pck_runner / "project.godot").write_text(
+        'config_version=5\n\n[application]\n\nconfig/name="Yio PCK Runner"\nrun/main_scene="res://main.tscn"\n\n'
+        '[autoload]\n\nYioLoadProbe="*res://load_probe.gd"\n', encoding="utf-8", newline="\n")
+    pck_out, pck_log, pck_req = (work / f"pck-load.{suffix}" for suffix in ("json", "log", "request.json"))
+    pck_req.write_text(json.dumps({"scene": "fresh", "path": "res://yio/main.json", "pck": pck.as_posix(),
+                                   "size": list(SIZE), "ids": REQUIRED, "out": pck_out.as_posix()}), encoding="utf-8")
+    pck_log_text = run_godot([godot, "--headless", "--audio-driver", "Dummy", "--resolution", f"{SIZE[0]}x{SIZE[1]}",
+                              "--log-file", str(pck_log), "--path", str(pck_runner), "--quit-after", "600",
+                              "--", pck_req.as_posix()], work, 180)
+    pck_result = json.loads(pck_out.read_text(encoding="utf-8"))
+    pck_w = (pck_result["elements"].get("swatch") or {}).get("rect", [None] * 4)[2]
+    pck_errors = [line[:200] for line in pck_log_text.splitlines() if line.startswith(("ERROR:", "SCRIPT ERROR:"))][:3]
+    if not pck_result.get("pck_loaded") or not pck_result.get("loaded") or round(pck_w or 0, 1) != CONTROL_WIDTHS["single"] or pck_errors:
+        problems.append(f"单页导出 PCK 加载：loaded={pck_result.get('loaded')}，宽 {pck_w}，原因 {pck_result.get('reason')}，错误 {pck_errors}")
+    publish_checks["single_page_pck"] = {"pck_loaded": pck_result.get("pck_loaded"), "loaded": pck_result.get("loaded"),
+                                         "reason": pck_result.get("reason", ""), "swatch_width": pck_w, "errors": pck_errors}
+    if yio(cli, game, "build")[0]["exit"]:
+        raise CouldNotFinish("switching pinned pages back to a whole build failed")
+    compact = all("previous" not in json.loads(path.read_bytes()) for path in (game / "yio").rglob("*.json"))
+    publish_checks["removed_fallbacks"] = compact
+    if not compact:
+        problems.append("整包成功发布后仍含过渡页面描述符")
+    (game / "ui/main.html").write_text(base, encoding="utf-8", newline="\n")
     return {"status": "measured", **described, "launches": rows, "desktop": "private" if os.name == "nt" else "current display",
-            "captured": capture, "single_resources": resources,
+            "captured": capture, "single_resources": resources, "publish_checks": publish_checks,
             "problems": [problem for row in rows for problem in launch_problems(row)] + problems}
 
 
@@ -1118,6 +1238,14 @@ def godot_lines(godot):
             elements = data["elements"]
             lines.append(f"| {name} | {label} | {'成功' if data['loaded'] else '失败：' + data['reason']} | {rect(elements.get('page'))} | "
                          f"{rect(elements.get('title'))} | {rect(elements.get('swatch'))} | {'；'.join(data['errors']) or '—'} |")
+    checks = godot.get("publish_checks")
+    if checks:
+        rollback = checks["failed_publish_rollback"]
+        widths = [rollback[when]["elements"]["swatch"][2] for when in ("before", "after")]
+        exported = checks["single_page_pck"]
+        lines += ["", f"整包发布失败退出 {rollback['exit']}，失败前后色块宽分别为 {widths[0]} / {widths[1]} px。"
+                  f"独立游戏挂载 PCK 后加载为 {exported['loaded']}，色块宽 {exported['swatch_width']} px。",
+                  f"省略兼容字段的加载结果为 {checks['descriptor']['without_binary']}。无效快照的诊断为 `{checks['descriptor']['invalid_reason']}`。"]
     return lines + stage_problems(godot)
 
 

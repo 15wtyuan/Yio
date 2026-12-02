@@ -11,7 +11,7 @@ mod verify;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use std::{
-    env, fs,
+    env,
     path::{Path, PathBuf},
     process::ExitCode,
 };
@@ -168,12 +168,11 @@ fn main() -> ExitCode {
                     json!({"ok":false, "error":error.message,"exit":error.code,"diagnostics":error.diagnostics})
                 );
             }
-            if error.diagnostics.is_empty() {
+            if error.diagnostics.is_empty() || error.code == 2 {
                 eprintln!("yio: {}", error.message);
-            } else {
-                for d in error.diagnostics {
-                    eprintln!("{}", d.render());
-                }
+            }
+            for d in error.diagnostics {
+                eprintln!("{}", d.render());
             }
             ExitCode::from(error.code)
         }
@@ -405,9 +404,6 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
         .get(name)
         .ok_or_else(|| format!("unknown page '{page}' in {}", project.ui.display()))?;
     let source_path = project.ui.join(page_path);
-    let source =
-        fs::read_to_string(&source_path).map_err(|e| format!("{}: {e}", source_path.display()))?;
-    let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
     let source_rel = yio_compiler::source_path(page_path);
     let (registry, mut diagnostics) =
         yio_compiler::expand::scan_component_registry(&project.ui, &manifest.packages)?;
@@ -415,17 +411,13 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
         &project.ui.canonicalize().map_err(|e| e.to_string())?,
         &manifest,
         &mut diagnostics,
-    )?;
-    let compiled =
-        match yio_compiler::compile_page(&project.ui, source, &source_rel, name, &registry) {
-            Ok(page) => page,
-            Err(mut failure) if !failure.diagnostics.is_empty() => {
-                diagnostics.append(&mut failure.diagnostics);
-                failure.diagnostics = resources.validate([], diagnostics)?;
-                return Err(failure.into());
-            }
-            Err(failure) => return Err(failure.into()),
-        };
+    )
+    .map_err(|failure| failure.with_prior_diagnostics(&mut diagnostics))?;
+    let source = yio_compiler::bundle::read_source(&project.ui, page_path)
+        .map_err(|error| BuildFailure::config(error).with_prior_diagnostics(&mut diagnostics))?;
+    let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
+    let compiled = yio_compiler::compile_page(&project.ui, source, &source_rel, name, &registry)
+        .map_err(|failure| failure.with_prior_diagnostics(&mut diagnostics))?;
     diagnostics.extend(compiled.diagnostics);
     let diagnostics = resources.validate(&compiled.referenced_sprites, diagnostics)?;
     for diagnostic in &diagnostics {
@@ -434,7 +426,7 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
     let subdir = if pkg == "main" { "" } else { pkg };
     let path = match action {
         "check" => source_path,
-        "build" => resources.publish_page(&project, pkg, name, &compiled.bytes)?,
+        "build" => resources.publish_page(&project, &manifest, pkg, name, &compiled.bytes)?,
         "preview" => {
             let dir = project.game.join(".yio-preview").join(subdir);
             let path = dir.join(format!("{name}.html"));
@@ -445,11 +437,8 @@ fn page_command(action: &str, root: PathBuf, args: Vec<PathBuf>) -> Result<Value
             if !fonts.is_empty() {
                 head.push_str(&format!("<style>{fonts}</style>"));
             }
-            let script = source_path.with_file_name(format!("{name}.preview.js"));
-            if script.is_file() {
-                head.push_str(&format!(
-                    "<script defer src=\"{name}.preview.js\"></script>\n"
-                ));
+            for script in yio_compiler::simulation_scripts(source_dir, name) {
+                head.push_str(&format!("<script defer src=\"{script}\"></script>\n"));
             }
             let (source, component_css, mut body) =
                 components::render(source, &source_rel, &project.ui, &registry)?;

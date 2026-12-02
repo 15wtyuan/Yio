@@ -5,7 +5,7 @@ pub mod bundle;
 pub mod diag;
 pub mod expand;
 
-use build::{pack_components_with_css, Component};
+use build::{pack_workspace_pages, Component};
 use diag::{BuildFailure, PackDiagnostic};
 use expand::ComponentRegistry;
 use std::{fs, path::Path};
@@ -27,29 +27,22 @@ pub(crate) fn read_css(root: &Path, relative: &str) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
-pub fn missing_simulation(
-    root: &Path,
-    file: &str,
-    source: &str,
-    name: &str,
-) -> Option<PackDiagnostic> {
-    if !source.to_ascii_lowercase().contains("data-fill") {
-        return None;
-    }
-    let dir = root.join(file).parent()?.to_owned();
-    if [
-        format!("{name}.preview.js"),
-        format!("preview/pages/{name}.js"),
+pub fn simulation_scripts<'a>(dir: &'a Path, name: &str) -> impl Iterator<Item = String> + 'a {
+    [
         "preview/main.js".to_owned(),
+        format!("preview/pages/{name}.js"),
+        format!("{name}.preview.js"),
     ]
-    .iter()
-    .any(|s| dir.join(s).is_file())
-    {
-        return None;
-    }
-    let parsed = yio_fence::tree_builder::parse_html_to_ir_named(source, file.to_owned());
-    let attr = parsed
-        .tree
+    .into_iter()
+    .filter(|s| dir.join(s).is_file())
+}
+
+fn data_fill_location(
+    tree: &yio_fence::IrTree,
+    source: &str,
+    file: &str,
+) -> Option<yio_fence::diagnostic::SourceLocation> {
+    let attr = tree
         .nodes
         .iter()
         .filter_map(|n| match &n.kind {
@@ -59,10 +52,7 @@ pub fn missing_simulation(
             _ => None,
         })
         .next()?;
-    let mut diagnostic = PackDiagnostic::synthetic_warning(diag::code::PREVIEW_DATA_FILL_WITHOUT_SIM,name,file,format!("This page declares data-fill. Add {name}.preview.js or preview/pages/{name}.js to show sample rows in the browser."));
-    (diagnostic.line, diagnostic.column) =
-        yio_fence::diagnostic::LineMap::new(source).locate(attr.span.start);
-    Some(diagnostic)
+    Some(yio_fence::diagnostic::LineMap::new(source).source_location(attr.span.start, file.into()))
 }
 
 pub struct CompiledPage {
@@ -92,18 +82,17 @@ pub fn compile_page(
         html_rel: file.to_owned(),
         name: name.to_owned(),
     };
-    let output = pack_components_with_css(&[page], registry, &|css| read_css(root, css))?;
-    let mut diagnostics = output.warnings;
-    diagnostics.extend(missing_simulation(root, file, source, name));
+    let output = pack_workspace_pages(root, &[page], registry)?;
     Ok(CompiledPage {
         bytes: output.bytes,
         referenced_sprites: output.referenced_sprites,
-        diagnostics,
+        diagnostics: output.warnings,
     })
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::build::pack_components_with_css;
     use yio_core::asset::read_package;
 
     #[test]

@@ -16,14 +16,14 @@ function Probe([string]$Name,[string[]]$Arguments,[int]$Expected=0){
 }
 $preview=(& $Cli --json --root $Game preview diag | ConvertFrom-Json).path
 function Browser-Report([string]$Page,[string]$Dir) {
-    $arguments=@((Join-Path $repo 'tools/browser-report.py'),$Page,$Dir,'--size','320x180','--ids','copy','marker')
+    $arguments=@((Join-Path $repo 'tools/browser-report.py'),$Page,$Dir,'--size','320x180','--ids','screen','copy','marker')
     if ($Browser) {$arguments+=@('--browser',$Browser)}
     & python @arguments
     if ($LASTEXITCODE) {throw 'Browser capture failed'}
 }
 $reference=Join-Path $Evidence 'reference'
 Browser-Report $preview $reference
-$headless=Probe 'headless' @('--click','buy','--expect','coins=1')
+$headless=Probe 'headless' @('--click','buy','--expect','coins=1','--browser-report',(Join-Path $reference 'browser.json'))
 if ($headless.mode -ne 'headless' -or $headless.events[0].id -ne 'buy') {throw 'Input did not hit buy'}
 $screen=Probe 'rendered' @('--render','--click','buy','--expect','coins=1','--browser-report',(Join-Path $reference 'browser.json'))
 if($screen.mode -ne 'rendered' -or !(Test-Path (Join-Path $Evidence 'rendered/godot.png'))) {throw 'Missing final rendered frame'}

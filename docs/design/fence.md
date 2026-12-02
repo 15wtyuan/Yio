@@ -152,7 +152,7 @@ Dropdown 选中值显示：**必需** `data-slot=value` 直接子（内嵌 TextN
 
 **组件 @keyframes 两级裁决**：打包期——同名同内容静默去重（同组件多实例必然同名）；同名异内容宿主胜 + warning。运行时——keyframes 全局按名表，后实例化的组件覆盖同名。
 
-**已知降级**：手工 file:// 双击打开 HTML 已退役（预览脚本改由 `yio preview` server 注入，HTML 源零 `<script>` 引用）——一切预览（含组件页）走 `yio preview` 工作台。
+用 `yio preview <页>` 生成可直接打开的预览文件，或用 `yio preview --serve` 打开工作台。两者均展开组件，从使用组件的页面目录依次加载 `preview/main.js`、`preview/pages/<页>.js`、`<页>.preview.js`。文件预览支持普通 DOM 脚本，带 ES 模块导入的模拟逻辑使用工作台。页面及其引用的组件有 `data-fill` 且该页没有模拟脚本时，诊断指向属性并给出应放脚本的页面位置。
 
 ---
 

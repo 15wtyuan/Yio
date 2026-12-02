@@ -191,6 +191,12 @@ pub struct BuildFailure {
 }
 
 impl BuildFailure {
+    pub fn with_prior_diagnostics(mut self, earlier: &mut Vec<PackDiagnostic>) -> Self {
+        earlier.append(&mut self.diagnostics);
+        self.diagnostics = std::mem::take(earlier);
+        self
+    }
+
     pub fn config(message: impl Into<String>) -> Self {
         Self {
             exit_code: 2,

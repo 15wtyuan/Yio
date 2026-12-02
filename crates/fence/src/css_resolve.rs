@@ -7,10 +7,18 @@ use yio_core::style::resolved::{DisplayMode, ResolvedStyle, TextAlign, TextDecor
 use yio_core::style::syntax::DeclarationList;
 
 pub(crate) fn unsupported_hint(prop: &str) -> Option<&'static str> {
-    Some(match prop {
+    let lower = prop.to_ascii_lowercase();
+    Some(match lower.as_str() {
         "border-top-width" | "border-top-style" | "border-top-color" =>
             "use the border-top shorthand, e.g. border-top:2px solid #fff.",
-        _ if find_css_prop(&prop.to_ascii_lowercase()).is_some() => "use the lowercase property name listed in fence.md.",
+        "border-right-width" | "border-right-style" | "border-right-color" =>
+            "use the border-right shorthand, e.g. border-right:2px solid #fff.",
+        "border-bottom-width" | "border-bottom-style" | "border-bottom-color" =>
+            "use the border-bottom shorthand, e.g. border-bottom:2px solid #fff.",
+        "border-left-width" | "border-left-style" | "border-left-color" =>
+            "use the border-left shorthand, e.g. border-left:2px solid #fff.",
+        _ if lower != prop && (find_css_prop(&lower).is_some() || find_shorthand(&lower).is_some()) =>
+            "use the lowercase property name listed in fence.md.",
         "visibility" => "Yio has no visibility:hidden. To hide an element use `display:none` (removes layout space) or `opacity:0` (keeps space).",
         "cursor" | "outline" | "user-select" => {
             "not supported by fence — remove this declaration."
@@ -579,6 +587,22 @@ mod tests {
             "comma list in longhand should error: {:?}",
             bad.diagnostics
         );
+    }
+
+    #[test]
+    fn unsupported_property_hints_cover_all_sides_and_shorthands() {
+        for side in ["top", "right", "bottom", "left"] {
+            for detail in ["width", "style", "color"] {
+                let hint = unsupported_hint(&format!("border-{side}-{detail}")).unwrap();
+                assert!(hint.contains(&format!("border-{side}:")));
+            }
+        }
+        for shorthand in ["PADDING", "MARGIN", "BACKGROUND", "BORDER", "OVERFLOW"] {
+            assert!(
+                unsupported_hint(shorthand).unwrap().contains("lowercase"),
+                "{shorthand}"
+            );
+        }
     }
 
     #[test]

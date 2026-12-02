@@ -15,6 +15,7 @@ namespace Yio
         GodotTextInput _textInput;
         YioHost _host;
         string _root;
+        bool _viewportPages;
         Rid _canvas;
         float _designW, _designH;
         uint _modeU32;
@@ -98,6 +99,7 @@ namespace Yio
             }
 
             float designW = runtime?.design?.w ?? 1920f;
+            _viewportPages = runtime?.page_layout == "viewport";
             float designH = runtime?.design?.h ?? 1080f;
             _materials = new GodotMaterialCache();
             _backend = new GodotYioBackend(_materials);
@@ -268,7 +270,7 @@ namespace Yio
         /// <summary>从已加载的包实例化组件，失败时记录错误并返回 null。</summary>
         public Container Instantiate(string pkgName, string compPath)
         {
-            try { return _host.Instantiate(pkgName, compPath); }
+            try { return _host.Instantiate(pkgName, compPath, _viewportPages); }
             catch (Exception e)
             {
                 GD.PrintErr($"[GodotStageDriver] Instantiate({pkgName},{compPath}) failed: {e.Message}");

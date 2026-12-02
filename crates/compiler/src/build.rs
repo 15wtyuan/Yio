@@ -23,14 +23,14 @@ pub struct PackResult {
 }
 
 pub fn pack_components(components: &[Component]) -> Result<PackResult, BuildFailure> {
-    pack_components_inner(components, &ComponentRegistry::empty(), &|_| None)
+    pack_components_with_registry(components, &ComponentRegistry::empty())
 }
 
 pub fn pack_components_with_registry(
     components: &[Component],
     registry: &ComponentRegistry,
 ) -> Result<PackResult, BuildFailure> {
-    pack_components_inner(components, registry, &|_| None)
+    pack_components_with_css(components, registry, &|_| None)
 }
 
 /// 由调用者提供外链 CSS 的读取方式。
@@ -39,7 +39,20 @@ pub fn pack_components_with_css(
     registry: &ComponentRegistry,
     load_css: &dyn Fn(&str) -> Option<String>,
 ) -> Result<PackResult, BuildFailure> {
-    pack_components_inner(components, registry, load_css)
+    pack_components_inner(components, registry, load_css, None)
+}
+
+pub(crate) fn pack_workspace_pages(
+    root: &Path,
+    components: &[Component],
+    registry: &ComponentRegistry,
+) -> Result<PackResult, BuildFailure> {
+    pack_components_inner(
+        components,
+        registry,
+        &|css| crate::read_css(root, css),
+        Some(root),
+    )
 }
 
 struct BuiltComponent {
@@ -55,6 +68,7 @@ fn pack_components_inner(
     components: &[Component],
     registry: &ComponentRegistry,
     load_css: &dyn Fn(&str) -> Option<String>,
+    workspace: Option<&Path>,
 ) -> Result<PackResult, BuildFailure> {
     let mut built: Vec<BuiltComponent> = Vec::new();
     let mut refs = Vec::new();
@@ -107,6 +121,30 @@ fn pack_components_inner(
                 ));
             }
         };
+        if let Some(root) = workspace {
+            if !registry.is_component_file(html_rel)
+                && crate::simulation_scripts(root.join(html_rel).parent().unwrap(), name)
+                    .next()
+                    .is_none()
+            {
+                let tags: BTreeSet<_> = out
+                    .nodes
+                    .iter()
+                    .filter_map(|node| node.custom_tag.as_deref())
+                    .collect();
+                let locations = tags
+                    .into_iter()
+                    .filter_map(|tag| registry.lookup(tag)?.data_fill.as_ref());
+                let own = crate::data_fill_location(&parsed.tree, src, html_rel);
+                for location in own.iter().chain(locations) {
+                    let mut warning = PackDiagnostic::synthetic_warning(code::PREVIEW_DATA_FILL_WITHOUT_SIM, name, &location.file,
+                        format!("Page {html_rel} uses data-fill. Add preview/main.js, preview/pages/{name}.js or {name}.preview.js beside that page to show sample rows."));
+                    warning.line = location.line;
+                    warning.column = location.column;
+                    diagnostics.push(warning);
+                }
+            }
+        }
         if let Some(tree) = &out.expanded_tree {
             let lines = yio_fence::diagnostic::LineMap::new(src);
             let (rich, mut errors) = yio_fence::rich_text_classify::check_expanded(
