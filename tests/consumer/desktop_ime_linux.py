@@ -117,6 +117,18 @@ def run(kit, godot, evidence):
                 probe.exercise("limited", "旧", "")
                 probe.exercise("sample", "中\né", "\nB")
             finally:
+                output("xdotool", "mousemove", "--window", probe.window, "760", "550", "click", "1")
+                output("fcitx5-remote", "-s", "pinyin")
+                output("fcitx5-remote", "-o")
+                report["native"] = []
+                for key in ("Escape", "space", "space"):
+                    output("xdotool", "key", "--delay", "120", "n", "i")
+                    before = probe.command()
+                    output("xdotool", "key", key)
+                    after = probe.command()
+                    row = [key, before["native"], before["displayPreedit"], after["native"], after["displayPreedit"]]
+                    report["native"].append(row)
+                    print("XIMTRACE native", row, flush=True)
                 probe.command("quit")
             log = process.result()
             assert "SCRIPT ERROR:" not in log and "ERROR:" not in log, log

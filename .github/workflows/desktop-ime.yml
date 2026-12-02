@@ -60,13 +60,14 @@ jobs:
           xvfb-run -a dbus-run-session -- bash -eu -c '
             openbox > /tmp/yio-openbox.log 2>&1 &
             dbus-monitor --session "type=signal,interface=org.kde.kimpanel.inputmethod" > target/system-ime/kimpanel.log 2>&1 &
-            FCITX_LOG_RULES="*=5" fcitx5 -d > target/system-ime/fcitx.log 2>&1
+            FCITX_LOG_RULES="*=5" gdb -q -batch -x tests/consumer/debug-fcitx.gdb --args fcitx5 > target/system-ime/fcitx.log 2>&1 &
             for i in {1..50}; do
               if xprop -root XIM_SERVERS | grep -q "@server=fcitx"; then break; fi
               sleep 0.2
             done
             xprop -root XIM_SERVERS
             for iteration in 1 2 3 4; do
+              echo "XIMTRACE server case $iteration" >> target/system-ime/fcitx.log
               export CANDIDATE_DELAY=0
               if test "$iteration" = 3; then CANDIDATE_DELAY=1.5; fi
               python tests/consumer/desktop_ime_linux.py "$YIO_KIT" "$GODOT_BIN" target/system-ime/case-$iteration || true

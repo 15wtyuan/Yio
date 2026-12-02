@@ -8,6 +8,7 @@ var page: String
 var ids: Array
 var events: Array = []
 var busy := false
+var native_line := LineEdit.new()
 
 func _ready() -> void:
 	get_window().window_input.connect(func(e: InputEvent):
@@ -18,6 +19,10 @@ func _ready() -> void:
 	stage.page_path = ""
 	add_child(stage)
 	load_specimen("I02")
+	native_line.position = Vector2(730, 530)
+	native_line.size = Vector2(140, 40)
+	add_child(native_line)
+	native_line.text_changed.connect(func(value): print("XIMTRACE native_text ", Time.get_ticks_msec(), " ",value))
 	save_reply({ "hwnd": DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE) })
 
 func load_specimen(name_: String) -> void:
@@ -75,6 +80,7 @@ func snapshot() -> Dictionary:
 		result[id] = readout
 	var report := {"fields": result, "stageSize": vec(stage.size), "screenScale": vec(get_viewport().get_screen_transform().get_scale()), "events": events.duplicate(), "displayPreedit": DisplayServer.ime_get_text()}
 	report.time = Time.get_ticks_msec()
+	report.native = [native_line.text, native_line.has_focus(), native_line.caret_column]
 	if page == "L05":
 		report["hoverTip"] = stage.page_root().find("snap-offset").text
 	return report
