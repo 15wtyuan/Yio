@@ -241,6 +241,12 @@ impl Stage {
         }
     }
 
+    pub fn accepts_pointer_click(&self, node: NodeId) -> bool {
+        self.scene
+            .as_ref()
+            .is_some_and(|scene| crate::input::accepts_pointer(scene, node))
+    }
+
     /// 只切换此节点是否参与命中，子节点可独立接收输入。
     pub fn set_node_touchable(&mut self, node_id: NodeId, touchable: bool) {
         if let Some(scene) = self.scene.as_mut() {
@@ -338,6 +344,11 @@ impl Stage {
 
     pub fn cancel_click(&mut self, touch_id: i32) {
         self.pointer_state.cancel_click(touch_id);
+    }
+
+    pub fn cancel_click_for_press(&mut self, touch_id: i32, press_id: u32) {
+        self.pointer_state
+            .cancel_click_for_press(touch_id, Some(press_id));
     }
 
     /// 替换下一次 tick 要处理的键盘事件。
@@ -778,6 +789,34 @@ impl Stage {
         crate::scene::dynamic::remove_child(self.scene.as_mut().ok_or("no scene")?, parent, child)
     }
 
+    pub fn set_child_index(
+        &mut self,
+        parent: NodeId,
+        child: NodeId,
+        index: usize,
+    ) -> Result<(), String> {
+        crate::scene::tree::set_child_index(
+            self.scene.as_mut().ok_or("no scene")?,
+            parent,
+            child,
+            index,
+        )
+    }
+
+    pub fn swap_children(
+        &mut self,
+        parent: NodeId,
+        first: NodeId,
+        second: NodeId,
+    ) -> Result<(), String> {
+        crate::scene::tree::swap_children(
+            self.scene.as_mut().ok_or("no scene")?,
+            parent,
+            first,
+            second,
+        )
+    }
+
     pub fn set_text(&mut self, node: NodeId, text: &str) -> Result<(), String> {
         crate::scene::dynamic::set_text(self.scene.as_mut().ok_or("no scene")?, node, text)
     }
@@ -802,6 +841,24 @@ impl Stage {
             node,
             hidden,
         )
+    }
+
+    /// Pin the local origin after layout, preserving the composed scale, rotation and child transforms.
+    pub fn set_projected_origin(
+        &mut self,
+        node: NodeId,
+        point: Option<[f32; 2]>,
+    ) -> Result<(), String> {
+        let scene = self.scene.as_mut().ok_or("no scene")?;
+        if scene.get(node).is_none() {
+            return Err("node not live".into());
+        }
+        if let Some(point) = point {
+            scene.projected_origins.insert(node, point);
+        } else {
+            scene.projected_origins.remove(&node);
+        }
+        Ok(())
     }
 
     /// 将子树的绘制行交给宿主的空间挂载槽，槽位 0 表示回到屏幕空间。

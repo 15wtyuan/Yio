@@ -117,32 +117,43 @@ pub(crate) fn close(scene: &mut Scene, root: NodeId, out: &mut Vec<UiEvent>) {
     restore(scene, entry.and_then(|d| d.opener), out);
 }
 
-pub(crate) fn activate(scene: &mut Scene, target: NodeId, out: &mut Vec<UiEvent>) {
+pub(crate) enum ButtonAction {
+    Open { root: NodeId, opener: NodeId },
+    Close { root: NodeId },
+}
+
+pub(crate) fn button_action(scene: &Scene, target: NodeId) -> Option<ButtonAction> {
     let button = ancestors(scene, target).find(|&id| {
         scene
             .get(id)
             .is_some_and(|n| n.kind == crate::scene::NodeKind::Button)
-    });
-    let Some(button) = button else { return };
-    let Some(info) = scene.roles.get(button) else {
-        return;
-    };
+    })?;
+    let info = scene.roles.get(button)?;
     if let Some(target_id) = info.attr("data-open-dialog") {
-        let Some(root) = scene.find_node_by_id_in_own_scope(button, target_id) else {
-            return;
-        };
-        if scene.roles.role_of(root) != Some("dialog") {
-            return;
-        }
-        set_hidden(scene, root, false);
-        if stacking::on_screen(scene, root) {
-            enter(scene, root, Some(button), out);
-        }
+        let root = scene.find_node_by_id_in_own_scope(button, target_id)?;
+        (scene.roles.role_of(root) == Some("dialog")).then_some(ButtonAction::Open {
+            root,
+            opener: button,
+        })
     } else if info.attr("data-close-dialog").is_some() {
-        let root = ancestors(scene, button).find(|&id| scene.roles.role_of(id) == Some("dialog"));
-        if let Some(root) = root {
-            close(scene, root, out);
+        let root =
+            ancestors(scene, button).find(|&id| scene.roles.role_of(id) == Some("dialog"))?;
+        Some(ButtonAction::Close { root })
+    } else {
+        None
+    }
+}
+
+pub(crate) fn activate(scene: &mut Scene, target: NodeId, out: &mut Vec<UiEvent>) {
+    match button_action(scene, target) {
+        Some(ButtonAction::Open { root, opener }) => {
+            set_hidden(scene, root, false);
+            if stacking::on_screen(scene, root) {
+                enter(scene, root, Some(opener), out);
+            }
         }
+        Some(ButtonAction::Close { root }) => close(scene, root, out),
+        None => {}
     }
 }
 

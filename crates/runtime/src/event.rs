@@ -23,6 +23,8 @@ pub enum Gesture {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct PointerSample {
     pub contact: i32,
+    /// Zero for events that do not belong to a physical press, including keyboard clicks.
+    pub press_id: u32,
     pub position: [f32; 2],
     pub delta: [f32; 2],
     pub button: u8,

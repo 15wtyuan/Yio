@@ -22,6 +22,18 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/android_editor.gd"),
     ),
     (
+        "canvas_transform.gd",
+        include_bytes!("../../../hosts/godot/addon/canvas_transform.gd"),
+    ),
+    (
+        "slot_texture.gd",
+        include_bytes!("../../../hosts/godot/addon/slot_texture.gd"),
+    ),
+    (
+        "world_bindings.gd",
+        include_bytes!("../../../hosts/godot/addon/world_bindings.gd"),
+    ),
+    (
         "canvas_shader.gd",
         include_bytes!("../../../hosts/godot/addon/canvas_shader.gd"),
     ),
@@ -38,8 +50,24 @@ const ADDON_FILES: &[(&str, &[u8])] = &[
         include_bytes!("../../../hosts/godot/addon/nodes.gd"),
     ),
     (
+        "events.gd",
+        include_bytes!("../../../hosts/godot/addon/events.gd"),
+    ),
+    (
+        "styles.gd",
+        include_bytes!("../../../hosts/godot/addon/styles.gd"),
+    ),
+    (
+        "tween.gd",
+        include_bytes!("../../../hosts/godot/addon/tween.gd"),
+    ),
+    (
         "stage.gd",
         include_bytes!("../../../hosts/godot/addon/stage.gd"),
+    ),
+    (
+        "stage_stack.gd",
+        include_bytes!("../../../hosts/godot/addon/stage_stack.gd"),
     ),
     (
         "pointer_input.gd",

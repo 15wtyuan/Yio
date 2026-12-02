@@ -4,14 +4,27 @@ signal activated(element_id: String)
 signal load_failed(resource_path: String, reason: String)
 
 @export_file("*.json") var page_path := "res://yio/main.json"
+@export_range(-4096, 4096) var stage_order: int:
+	get:
+		return z_index
+	set(value):
+		z_index = value
+		_refresh_input_owner()
+@export var accepts_input := true:
+	set(value):
+		accepts_input = value
+		_refresh_input_owner()
 
 const EXTENSION := "res://addons/yio/yio.gdextension"
 const Assets := preload("res://addons/yio/assets.gd")
 const RuntimeCanvas := preload("res://addons/yio/runtime_canvas.gd")
 const CanvasShader := preload("res://addons/yio/canvas_shader.gd")
+const SlotTexture := preload("res://addons/yio/slot_texture.gd")
+const World := preload("res://addons/yio/world_bindings.gd")
 const Nodes := preload("res://addons/yio/nodes.gd")
 const TextInput := preload("res://addons/yio/text_input.gd")
 const PointerInput := preload("res://addons/yio/pointer_input.gd")
+const StageStack := preload("res://addons/yio/stage_stack.gd")
 const EDIT_KEYS := {KEY_UP: 273, KEY_DOWN: 274, KEY_LEFT: 276, KEY_RIGHT: 275,
 	KEY_HOME: 278, KEY_END: 279, KEY_BACKSPACE: 8, KEY_DELETE: 127, KEY_ENTER: 13,
 	KEY_KP_ENTER: 13, KEY_TAB: 9, KEY_ESCAPE: 27, KEY_SPACE: 32}
@@ -21,14 +34,47 @@ var _accepted_keys: Dictionary = {}
 var _api: Nodes
 var assets := Assets.new()
 var _canvas: RuntimeCanvas
-var _shader_bindings: Dictionary[Nodes.Element, CanvasShader] = {}
+var _textures: Dictionary[Nodes.Element, SlotTexture] = {}
+var _world: Dictionary[Nodes.Element, World.Binding] = {}
+var _next_mount := 0
 var _document: RefCounted
 var _elements: Array[Dictionary] = []
 var _boxes := PackedVector4Array()
 var _dirty := false
 var _pressed_id := ""
+var _component_wrappers: Dictionary[String, GDScript] = {}
+var style_sheet: Nodes.StyleSheet:
+	get: return _api.style_sheet if _api else null
+var focused_node: Nodes.Element:
+	get: return _api.wrap_node(_document.focused_handle()) if _api else null
+var is_pointer_on_ui: bool:
+	get: return _api != null and _document.pointer_on_ui()
+var root: Nodes.YioContainer:
+	get: return _api.wrap_node(_document.root_handle()) as Nodes.YioContainer if _api else null
+var _stack: StageStack
+var _owns_input := false
+var _exiting_tree := false
+
+func _refresh_input_owner() -> void:
+	if _stack:
+		_stack.refresh()
+
+func _set_input_owner(active: bool) -> void:
+	_owns_input = active
+	focus_mode = Control.FOCUS_ALL if active and _canvas else Control.FOCUS_NONE
+	if not active:
+		_release_input()
+		_pressed_id = ""
+
+func _enter_tree() -> void:
+	_exiting_tree = false
+
+func _retiring() -> bool:
+	return is_queued_for_deletion() or (_exiting_tree and is_inside_tree())
 
 func _ready() -> void:
+	_stack = StageStack.join(self)
+	_refresh_input_owner()
 	if not resized.is_connected(_invalidate):
 		resized.connect(_invalidate)
 	if not focus_exited.is_connected(_on_focus_exited):
@@ -44,6 +90,9 @@ func _ready() -> void:
 		load_page(page_path)
 
 func load_page(path: String) -> bool:
+	# released handlers can reopen a page, but a retiring stage cannot own new bindings.
+	if _retiring():
+		return false
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return _fail(path, error_string(FileAccess.get_open_error()))
@@ -83,33 +132,156 @@ func load_page(path: String) -> bool:
 func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
 
+func pick(point: Vector2) -> Nodes.Element:
+	return _api.wrap_node(_document.pick(point)) if _api else null
+
+func measure_text(text: String, font_family: String, size_pixels: float, max_width := 0.0) -> Nodes.TextMetrics:
+	if not _api:
+		return null
+	var result: Dictionary = _document.measure_text(text, font_family, size_pixels, max_width)
+	return Nodes.TextMetrics.new(result) if not result.is_empty() else null
+
+func pump_removed_nodes() -> void:
+	if _api:
+		_api.retire_removed()
+
+func create(wrapper: Script = Nodes.YioContainer) -> Nodes.Element:
+	if not _api:
+		return null
+	var tag: String
+	match wrapper:
+		Nodes.YioContainer, Nodes.AbsolutePanel: tag = "div"
+		Nodes.Text: tag = "span"
+		Nodes.YioImage: tag = "img"
+		_: return null
+	return _api.wrap_node(_document.create_node(tag), wrapper)
+
+func load_package(name: String, bytes: PackedByteArray) -> Nodes.UIPackage:
+	if not _api or not _document.register_package(name, bytes).is_empty():
+		return null
+	return Nodes.UIPackage.new(_api, name)
+
+func unload_package(name: String) -> bool:
+	return _api != null and _document.unregister_package(name)
+
+func register_component(tag: String, wrapper: GDScript) -> bool:
+	if not tag.contains("-") or _component_wrappers.has(tag):
+		return false
+	var base: Script = wrapper
+	while base and base != Nodes.CustomElement:
+		base = base.get_base_script()
+	if base == null:
+		return false
+	_component_wrappers[tag] = wrapper
+	return true
+
+func _create_custom_element(tag: String) -> Nodes.CustomElement:
+	var wrapper: GDScript = _component_wrappers.get(tag)
+	return wrapper.new() as Nodes.CustomElement if wrapper else Nodes.CustomElement.new()
+
+func call_next_frame(callback: Callable) -> void:
+	if _api and callback.is_valid():
+		_api._next_frame.append(callback)
+
+func call_after_layout(callback: Callable) -> void:
+	if _api and callback.is_valid():
+		_api._after_layout.append(callback)
+
+func call_later(seconds: float, callback: Callable) -> void:
+	if not _api or not callback.is_valid() or not is_finite(seconds):
+		return
+	if seconds <= 0.0:
+		call_next_frame(callback)
+	else:
+		_api._timers.append({"remaining": seconds, "callback": callback})
+
+func _owns(slot: Nodes.Element) -> bool:
+	return not _retiring() and slot != null and slot.is_live() and slot._api() == _api
+
+func _focus_node(slot: Nodes.Element) -> void:
+	_refresh_input_owner()
+	if _owns_input and _owns(slot):
+		_document.request_node_focus(slot._handle)
+		grab_focus()
+
+## The slot owns the unparented scene instance (including its camera) upon success.
+func bind_native_scene(slot: Nodes.Element, content: Node3D) -> World.NativeScene:
+	if not _owns(slot) or _document.node_type(slot._handle) != "Image":
+		return null
+	if not is_instance_valid(content) or content.is_queued_for_deletion() or content.get_parent() != null:
+		return null
+	var binding := World.NativeScene.new()
+	if not binding.prepare(slot):
+		return null
+	if _install_texture(slot, binding) and is_instance_valid(content) and binding.adopt(content):
+		return binding
+	binding.release()
+	return null
+
+func follow_world(slot: Nodes.Element, target: Node3D, camera: Camera3D, viewport_offset := Vector2.ZERO) -> World.Follow:
+	if not _owns(slot) or _world.has(slot) or not is_inside_tree():
+		return null
+	if not World.Binding.alive(target) or not World.Binding.alive(camera) or camera.get_viewport() != get_viewport() or not viewport_offset.is_finite():
+		return null
+	var binding := World.Follow.new(slot, target)
+	binding.camera = camera
+	binding.offset = viewport_offset
+	_world[slot] = binding
+	binding.released.connect(_forget_world.bind(slot), CONNECT_ONE_SHOT)
+	return binding
+
+func mount_in_world(slot: Nodes.Element, target: Node3D, pixel_size := 0.01) -> World.Billboard:
+	if not _owns(slot) or _world.has(slot) or not is_inside_tree() or not World.Binding.alive(target):
+		return null
+	if not is_finite(pixel_size) or pixel_size <= 0:
+		return null
+	_next_mount += 1
+	if not _document.set_world_mount(slot._handle, _next_mount):
+		return null
+	var binding := World.Billboard.new(slot, target)
+	_world[slot] = binding
+	binding.released.connect(_forget_world.bind(slot), CONNECT_ONE_SHOT)
+	binding.attach(self, _canvas, _next_mount, pixel_size)
+	return binding if _world.get(slot) == binding else null
+
+func _forget_world(slot: Nodes.Element) -> void:
+	_world.erase(slot)
+
 func bind_canvas_shader(slot: Nodes.Element, shader: Shader, texture: Texture2D = null) -> CanvasShader:
-	if slot == null or not slot.is_live() or slot._api() != _api or _document.node_type(slot._handle) != "Image":
+	if not _owns(slot) or _document.node_type(slot._handle) != "Image":
 		return null
 	if shader == null or shader.get_mode() != Shader.MODE_CANVAS_ITEM:
 		return null
 	if texture != null and (texture.get_width() <= 0 or texture.get_height() <= 0):
 		return null
-	var previous: CanvasShader = _shader_bindings.get(slot)
 	var binding := CanvasShader.new()
 	if not binding.attach(slot, shader, texture):
 		return null
-	_shader_bindings[slot] = binding
-	binding.released.connect(_forget_shader.bind(slot, binding.get_instance_id()), CONNECT_ONE_SHOT)
-	add_child(binding._view)
+	return binding if _install_texture(slot, binding) else null
+
+func _install_texture(slot: Nodes.Element, binding: SlotTexture) -> bool:
+	var previous: SlotTexture = _textures.get(slot)
+	_textures[slot] = binding
+	binding.released.connect(_forget_texture.bind(slot, binding.get_instance_id()), CONNECT_ONE_SHOT)
 	if previous:
 		previous._release(false)
-	return binding if _shader_bindings.get(slot) == binding else null
+	if _textures.get(slot) == binding:
+		add_child(binding._view)
+	return _textures.get(slot) == binding
 
-func _forget_shader(slot: Nodes.Element, id: int) -> void:
-	if _shader_bindings.has(slot) and _shader_bindings[slot].get_instance_id() == id:
-		_shader_bindings.erase(slot)
+func _forget_texture(slot: Nodes.Element, id: int) -> void:
+	if _textures.has(slot) and _textures[slot].get_instance_id() == id:
+		_textures.erase(slot)
 
 func resource_counts() -> Dictionary:
 	var counts := _canvas.resource_counts() if _canvas else {
 		"items": 0, "groups": 0, "materials": 0, "glyph_pages": 0, "mesh_uploads": 0}
+	var shaders := 0
+	for binding: SlotTexture in _textures.values():
+		shaders += int(binding is CanvasShader)
 	counts.merge({"atlas_pages": assets.resident_pages(), "atlas_loads": assets.loads,
-		"atlas_evictions": assets.evictions, "shader_bindings": _shader_bindings.size()})
+		"atlas_evictions": assets.evictions, "shader_bindings": shaders,
+		"world_bindings": _world.size() + _textures.size() - shaders})
 	return counts
 
 func close_page() -> void:
@@ -120,26 +292,35 @@ func _replace_page(document: RefCounted, library: Assets, binary: bool) -> void:
 	_pointer.reset()
 	var previous := _api
 	var previous_canvas := _canvas
-	var previous_bindings := _shader_bindings
-	_shader_bindings = {}
+	var previous_textures := _textures
+	var previous_world := _world
+	_textures = {}
+	_world = {}
 	_document = document
 	assets = library
 	_api = Nodes.new(document, library, self) if binary else null
 	_canvas = RuntimeCanvas.new() if binary else null
-	focus_mode = Control.FOCUS_ALL if binary else Control.FOCUS_NONE
 	_elements.clear()
 	_boxes.clear()
 	_pressed_id = ""
 	set_process(binary)
 	_invalidate()
+	_refresh_input_owner()
+	focus_mode = Control.FOCUS_ALL if _canvas and _owns_input else Control.FOCUS_NONE
 	# Released callbacks may open another page. Retire only resources from this snapshot.
 	if previous:
 		previous.close()
-	previous_bindings.clear()
+	previous_textures.clear()
+	previous_world.clear()
 	if previous_canvas:
 		previous_canvas.clear()
 
 func _exit_tree() -> void:
+	_exiting_tree = true
+	var stack := _stack
+	_stack = null
+	if stack:
+		stack.remove(self)
 	close_page()
 	request_ready()
 
@@ -188,34 +369,41 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary, lib
 	return true
 
 func _process(delta: float) -> void:
-	_advance(delta)
+	var api := _api
+	if not api:
+		return
+	api.run_before_layout(delta)
+	if api != _api or is_queued_for_deletion():
+		return
+	_advance(delta, api.take_after_layout())
 
-func _advance(delta: float) -> void:
+func _advance(delta: float, after_layout: Array[Callable] = []) -> void:
 	var document := _document
 	_dirty = false
 	var layout := _pointer.layout(self, document, assets.manifest)
+	for binding: SlotTexture in _textures.values():
+		if binding is World.NativeScene:
+			binding.check_content()
+			if document != _document or is_queued_for_deletion():
+				return
+	for binding: World.Binding in _world.values():
+		binding.update(self)
+		if document != _document or is_queued_for_deletion():
+			return
 	var frame: Dictionary = document.advance(layout, delta)
-	for binding: CanvasShader in _shader_bindings.values():
+	for binding: World.Binding in _world.values():
+		if binding is World.Billboard:
+			binding.fit_slot()
+			if document != _document or is_queued_for_deletion():
+				return
+	for binding: SlotTexture in _textures.values():
 		binding.fit_slot()
+		if document != _document or is_queued_for_deletion():
+			return
 	_text_input.sync(self, document, _pointer.layout_transform)
 	_pointer.transform = _pointer.layout_transform.translated(_text_input.keyboard_offset(self, _pointer.layout_transform))
 	_canvas.apply(self, assets, frame, _pointer.transform)
-	var api := _api
-	api.retire_removed()
-	for bind: Dictionary in frame.binds:
-		if api != _api or is_queued_for_deletion():
-			return
-		api.bind_row(bind)
-	for event: Dictionary in frame.events:
-		if api != _api or is_queued_for_deletion():
-			return
-		if event.signal == "pointer_event" and event.gesture == "click":
-			_text_input.touch_editor(self, event)
-		api.dispatch(event)
-		if api != _api or is_queued_for_deletion():
-			return
-		if event.signal == "clicked" and not event.button.is_empty() and document.node_type(event.target) != "" and api.bindings_match(event):
-			activated.emit(event.button)
+	_api.dispatch_frame(frame, after_layout)
 
 func _fail(path: String, reason: String) -> bool:
 	push_error("Yio: %s: %s" % [path, reason])
@@ -313,7 +501,9 @@ func _on_mouse_exited() -> void:
 		_pointer.leave_mouse(_document)
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_OS_IME_UPDATE and has_focus():
+	if what in [NOTIFICATION_VISIBILITY_CHANGED, NOTIFICATION_MOVED_IN_PARENT, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]:
+		_refresh_input_owner()
+	elif what == NOTIFICATION_OS_IME_UPDATE and has_focus():
 		set_preedit(DisplayServer.ime_get_text(), DisplayServer.ime_get_selection().x)
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		_on_mouse_exited()
@@ -324,11 +514,23 @@ func _notification(what: int) -> void:
 	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		_text_input.window_focus(self, true)
 
+func _design_transform() -> Transform2D:
+	if _dirty and _canvas != null:
+		# A game can query the new size before the next frame dispatches its queued input.
+		_pointer.layout(self, _document, assets.manifest)
+	return _pointer.transform
+
 func design_to_local(point: Vector2) -> Vector2:
-	return _pointer.transform * point
+	return _design_transform() * point
 
 func local_to_design(point: Vector2) -> Vector2:
-	return _pointer.transform.affine_inverse() * point
+	return _design_transform().affine_inverse() * point
+
+func design_to_viewport(point: Vector2) -> Vector2:
+	return get_global_transform_with_canvas() * design_to_local(point)
+
+func viewport_to_design(point: Vector2) -> Vector2:
+	return local_to_design(get_global_transform_with_canvas().affine_inverse() * point)
 
 func set_safe_insets(insets: Vector4) -> bool:
 	if not _pointer.set_safe_insets(insets):
@@ -359,6 +561,10 @@ func _key_code(key: Key) -> int:
 	return EDIT_KEYS.get(key, 0)
 
 func _input(event: InputEvent) -> void:
+	# Parent z, canvas layers and queued deletion can change without a stage notification.
+	if _stack and (_owns_input or not _stack.owner or not _stack.owner.can_process() or not _stack.owner.is_processing_input()):
+		_stack.refresh()
+	# Finish an accepted key pair even if its key-down opened a higher stage.
 	if event is InputEventKey and not event.pressed and not has_focus() and _accepted_keys.erase(event.keycode):
 		get_viewport().set_input_as_handled()
 
@@ -366,7 +572,7 @@ func _route_key(event: InputEventKey) -> void:
 	var document := _document
 	# A queued click and a key can arrive before the next process frame.
 	_advance(0.0)
-	if document != _document or is_queued_for_deletion():
+	if document != _document or not _owns_input or is_queued_for_deletion():
 		return
 	var code := _key_code(event.keycode)
 	if event.pressed:
@@ -396,14 +602,17 @@ func _route_key(event: InputEventKey) -> void:
 	_advance(0.0)
 
 func _has_point(point: Vector2) -> bool:
-	if not Rect2(Vector2.ZERO, size).has_point(point) or not _document:
+	if not _owns_input or not Rect2(Vector2.ZERO, size).has_point(point):
 		return false
-	return not _canvas or _document.is_ui_at(local_to_design(point))
+	_sync_layout()
+	return _owns_input and (not _canvas or _document.is_ui_at(local_to_design(point)))
 
 func _gui_input(event: InputEvent) -> void:
+	if not _owns_input:
+		return
 	if _canvas != null:
 		_sync_layout()
-		if not _canvas:
+		if not _canvas or not _owns_input:
 			return
 		if event is InputEventKey:
 			_route_key(event)
