@@ -14,6 +14,13 @@ class SnapshotReplay extends "res://addons/yio/android_editor.gd":
 		_value = document.editor_value(handle)
 		_selection = document.editor_selection(handle)
 
+	func read_visibility(shown: bool) -> void:
+		if not _view_compat:
+			_field = RefCounted.new()
+			_view_compat = ImeInsets.new()
+		_view_compat.visible = shown
+		_read_insets()
+
 # The key listener reads these Android methods synchronously on the UI thread.
 class NativeText extends RefCounted:
 	var text: String
@@ -33,6 +40,12 @@ class NativeText extends RefCounted:
 class EnterDown extends RefCounted:
 	func getAction() -> int: return 0
 	func getRepeatCount() -> int: return 0
+
+class ImeInsets extends RefCounted:
+	var visible: bool
+
+	func getRootWindowInsets(_view: Object) -> RefCounted: return self
+	func isVisible(_type: int) -> bool: return visible
 
 var stage
 var field
@@ -205,6 +218,33 @@ func test_game_write_after_submit() -> void:
 	passed = passed and matches
 	steps.append({"step": "game-write-after-native-submit", "handled": handled, "field": field.value, "events": events, "passed": matches})
 
+func test_keyboard_visibility() -> void:
+	var input = stage._text_input
+	var first := SnapshotReplay.new()
+	input._open_keyboard(stage, first)
+	first.keyboard_visibility_changed.emit(false)
+	await get_tree().process_frame
+	var opening: bool = input._android == first and not input._keyboard_visible
+	first.read_visibility(true)
+	await get_tree().process_frame
+	var height := DisplayServer.virtual_keyboard_get_height()
+	var offset: Vector2 = input.keyboard_offset(stage, Transform2D.IDENTITY)
+	var visible_at_zero: bool = height == 0 and offset == Vector2.ZERO and input._android == first and input._keyboard_visible
+	var second := SnapshotReplay.new()
+	input._open_keyboard(stage, second)
+	second.read_visibility(true)
+	# A callback from the first EditText can arrive while its successor owns the keyboard.
+	first.read_visibility(false)
+	await get_tree().process_frame
+	var kept_new: bool = input._android == second and input._keyboard_visible
+	second.read_visibility(false)
+	await get_tree().process_frame
+	var closed: bool = input._android == null and not input._keyboard_visible
+	var matches: bool = opening and visible_at_zero and kept_new and closed
+	passed = passed and matches
+	steps.append({"step": "keyboard-visibility-by-session", "openingAfterHidden": opening, "rawHeight": height,
+		"visibleAtZeroHeight": visible_at_zero, "survivedOldHide": kept_new, "closedOnCurrentHide": closed, "passed": matches})
+
 func _ready() -> void:
 	stage = Stage.instantiate()
 	stage.page_path = ""
@@ -257,5 +297,6 @@ func _ready() -> void:
 	await test_pending_cancel(false)
 	await test_pending_cancel(true)
 	await test_game_write_after_submit()
+	await test_keyboard_visibility()
 	print("YIO_ANDROID_MODEL ", JSON.stringify({"passed": passed, "driver": "injected Editable snapshots", "steps": steps}))
 	get_tree().quit()

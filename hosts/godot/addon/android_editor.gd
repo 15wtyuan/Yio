@@ -3,6 +3,7 @@ extends RefCounted
 # One Android InputConnection per editing session. The stock template's
 # GodotEditText turns composing text into delete/key events, losing the span.
 signal submitted
+signal keyboard_visibility_changed(shown: bool)
 
 class NativeEdit:
 	var value: String
@@ -42,8 +43,11 @@ var _runtime: Object
 var _activity: Object
 var _field: Object
 var _parent: Object
-var _original_focus: Object
 var _watcher: Object
+var _view_compat: Object
+var _layout_listener: Object
+var _ime_inset: int
+var _ime_shown := false
 var _connection: Object
 var _read: Object
 var _posted := false
@@ -201,7 +205,6 @@ func _on_ui(callback: Callable) -> void:
 
 func _open(text: String, selection: Vector2i, kind: String) -> void:
 	_parent = _activity.findViewById(16908290) # android.R.id.content
-	_original_focus = _activity.getCurrentFocus()
 	_field = JavaClassWrapper.wrap("android.widget.EditText").EditText(_activity)
 	var input_type = JavaClassWrapper.wrap("android.text.InputType")
 	var ime = JavaClassWrapper.wrap("android.view.inputmethod.EditorInfo")
@@ -223,8 +226,25 @@ func _open(text: String, selection: Vector2i, kind: String) -> void:
 	if not multi:
 		_field.setOnKeyListener(JavaClassWrapper.create_sam_callback("android.view.View$OnKeyListener", _single_line_key))
 	_parent.addView(_field, 1, 1)
+	_view_compat = JavaClassWrapper.wrap("androidx.core.view.ViewCompat")
+	_ime_inset = JavaClassWrapper.wrap("androidx.core.view.WindowInsetsCompat$Type").ime()
+	# Godot can consume insets on the decor view before they reach our EditText.
+	_layout_listener = JavaClassWrapper.create_sam_callback("android.view.ViewTreeObserver$OnGlobalLayoutListener", _read_insets)
+	_field.getViewTreeObserver().addOnGlobalLayoutListener(_layout_listener)
 	_field.requestFocus()
 	_activity.getSystemService("input_method").showSoftInput(_field, 0)
+	_read_insets()
+
+func _read_insets() -> void:
+	if not _field:
+		return
+	var insets = _view_compat.getRootWindowInsets(_field)
+	if not insets:
+		return
+	var shown: bool = insets.isVisible(_ime_inset)
+	if shown != _ime_shown:
+		_ime_shown = shown
+		keyboard_visibility_changed.emit(shown)
 
 func _set_text(text: String, selection: Vector2i, revision: int) -> void:
 	if not _field:
@@ -254,11 +274,14 @@ func close() -> void:
 func _close() -> void:
 	if not _field:
 		return
-	if _field.hasFocus() and _original_focus:
-		_original_focus.requestFocus()
+	_field.getViewTreeObserver().removeOnGlobalLayoutListener(_layout_listener)
+	_layout_listener = null
+	var restore_game_focus: bool = _field.hasFocus() or not _activity.hasWindowFocus()
 	_parent.removeView(_field)
-	# Android can transfer service to the template's EditText during focus traversal.
-	# Hide on the activity token after removing ours, regardless of which view received focus.
+	# Focus traversal can pick the template's GodotEditText and reopen its IME on resume.
+	# Return to the same surface used by Godot's own keyboard close handler.
+	if restore_game_focus:
+		_activity.getGodot().getRenderView().getView().requestFocus()
 	_activity.getSystemService("input_method").hideSoftInputFromWindow(_parent.getWindowToken(), 0)
 	_field.getEditableText().removeSpan(_watcher)
 	_field.removeCallbacks(_read)

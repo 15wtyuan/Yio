@@ -135,6 +135,8 @@ class Replay:
                     return False
             elif offset != [0, 0]:
                 return False
+            if state.get("imeInsetsVisible", active) != active:
+                return False
             # Android may leave a small nonzero raw inset after the IME and editor close.
             geometry = (active, height if active else None, offset, node.get("caretTop"), node.get("caretBottom"))
             ready = (shown is None or active == shown) and geometry == previous
@@ -149,6 +151,7 @@ class Replay:
                    submitted=[e[2] for e in events if e[1] == "submitted"], keyboard=keyboard,
                    displayPreedit=state["displayPreedit"], keyboardHeight=state["keyboardHeight"],
                    screenHeight=state["screenHeight"], androidEditorActive=state.get("androidEditorActive"),
+                   imeInsetsVisible=state.get("imeInsetsVisible"),
                    keyboardOffset=state.get("keyboardOffset"),
                    rootScroll=state["rootScroll"], lifecycle=state["lifecycle"], adbInputs=self.inputs)
         self.inputs = []

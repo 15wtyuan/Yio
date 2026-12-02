@@ -47,10 +47,19 @@ func _open_keyboard(stage: Control, editor: AndroidEditor) -> void:
 	_close_keyboard()
 	_android = editor
 	_android.submitted.connect(_submit.bind(editor.get_instance_id()), CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	_android.keyboard_visibility_changed.connect(_keyboard_visibility_changed.bind(editor.get_instance_id()), CONNECT_DEFERRED)
 	_android.open(stage, _document, _editing)
 
 func _submit(session: int) -> void:
 	if _android and _android.get_instance_id() == session:
+		_close_keyboard()
+
+func _keyboard_visibility_changed(shown: bool, session: int) -> void:
+	if not _android or _android.get_instance_id() != session:
+		return
+	if shown:
+		_keyboard_visible = true
+	elif _keyboard_visible:
 		_close_keyboard()
 
 func _close_keyboard() -> void:
@@ -61,14 +70,13 @@ func _close_keyboard() -> void:
 	_keyboard_visible = false
 
 func keyboard_offset(stage: Control, layout: Transform2D) -> Vector2:
-	if not _android:
+	if not _keyboard_visible:
 		return Vector2.ZERO
+	# On resume Godot can still report the previous IME animation's height.
+	# Only WindowInsets changes from this editor can close its session.
 	var height := DisplayServer.virtual_keyboard_get_height()
 	if height <= 0:
-		if _keyboard_visible:
-			_close_keyboard()
 		return Vector2.ZERO
-	_keyboard_visible = true
 	var window := stage.get_window()
 	var screen := window.current_screen
 	var keyboard_top := DisplayServer.screen_get_position(screen).y + DisplayServer.screen_get_size(screen).y - window.position.y - height
