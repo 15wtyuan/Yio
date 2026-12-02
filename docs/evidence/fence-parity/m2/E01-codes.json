@@ -1,6 +1,6 @@
 {
   "specimen": "E01",
-  "cli_sha256": "48d31a56981c7369107a4cfd1b804c81c918ea164e90958580bdc5240712014c",
+  "cli_sha256": "e0cf937cba52190ad1463836889c16b6e694d41dac9eaf51ce79bc546971df8f",
   "cases": {
     "FenceUnknownTag": {
       "files": {

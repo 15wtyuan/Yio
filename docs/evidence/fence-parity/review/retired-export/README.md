@@ -1,6 +1,6 @@
 # 改名页面和专用图集的 PCK 复验
 
-用相同脚本分别运行 PR #59 的上版 `36f3279` 和修复版 `4070c05`。先整包构建，再把 `promo` 色块改为 91 px 并单页构建。随后把页面改名为 `renamed`，移除图片引用和 `promo-only` 图集登记，重新整包发布。两版活动清单都只列出 `main`、`other`、`renamed`，图集均为空。每次导出都在只有插件和测试场景的独立标准 Godot 4.7.2 工程挂载 PCK，再调用真实舞台的 `load_page`。[复审原文](https://github.com/15wtyuan/Yio/pull/59#discussion_r4766456066)
+用相同脚本分别运行 PR #59 的上版 `36f3279` 和修复版 `eaba73c`。先整包构建，再把 `promo` 色块改为 91 px 并单页构建。随后把页面改名为 `renamed`，移除图片引用和 `promo-only` 图集登记，重新整包发布。两版活动清单都只列出 `main`、`other`、`renamed`，图集均为空。每次导出都在只有插件和测试场景的独立标准 Godot 4.7.2 工程挂载 PCK，再调用真实舞台的 `load_page`。[复审原文](https://github.com/15wtyuan/Yio/pull/59#discussion_r4766456066)
 
 | 观测 | 修复前 | 修复后 |
 | --- | --- | --- |

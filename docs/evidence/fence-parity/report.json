@@ -2,7 +2,7 @@
  "schema": 2,
  "capture": true,
  "source": {
-  "commit": "fcfbadc2813f0c8b39f867abb0473bc66b8a9cff",
+  "commit": "eaba73cfb5419b6fef35f121b62912206af5167d",
   "branch": "codex/37-fence-parity-fixes",
   "dirty": false,
   "changed_files": [],
@@ -10,7 +10,7 @@
  },
  "cli": {
   "version": "0.2.1",
-  "sha256": "48d31a56981c7369107a4cfd1b804c81c918ea164e90958580bdc5240712014c"
+  "sha256": "e0cf937cba52190ad1463836889c16b6e694d41dac9eaf51ce79bc546971df8f"
  },
  "entries": [
   "check",
@@ -139,9 +139,9 @@
    "addons/yio": "d1676d72e631c3e01c3dd0ecac7a2c7be26c081f3993a39b4de03d2818829529"
   },
   "使用说明.md": {
-   "source": "253c97c98d57e42f26f261dcf884dd9e8da682d7a9f136adc759c83222bf3e3f",
-   ".yio": "253c97c98d57e42f26f261dcf884dd9e8da682d7a9f136adc759c83222bf3e3f",
-   "addons/yio": "253c97c98d57e42f26f261dcf884dd9e8da682d7a9f136adc759c83222bf3e3f"
+   "source": "56bf7b7389b5275e11fc94d8c1369bb3a5d205d8ac56336b7b5f3ae36c9538fc",
+   ".yio": "56bf7b7389b5275e11fc94d8c1369bb3a5d205d8ac56336b7b5f3ae36c9538fc",
+   "addons/yio": "56bf7b7389b5275e11fc94d8c1369bb3a5d205d8ac56336b7b5f3ae36c9538fc"
   }
  },
  "requested": [
@@ -27908,7 +27908,7 @@
      "preview main": 1
     },
     "illegal_kept_output": true,
-    "previous_sha256": "f7cb197dc25100dfd9ba430009f667ac74879e87105b81d0b9ea800444b5f3cb",
+    "previous_sha256": "69e3440c6412438a6abe4ec3bdb6036c21f5a099d821200b37b991fcec63e264",
     "still_loads": {
      "exit": 0,
      "loaded": true,
@@ -27982,7 +27982,7 @@
      "preview main": 1
     },
     "illegal_kept_output": true,
-    "previous_sha256": "a6f7509e2a100d2d2b7f7c27c7731ce90dc00a0bc40354c9192f35e03739fc7c",
+    "previous_sha256": "2165a8a4e0b46d39dcc5730ef3632844603f2eabac854c2cdb14478b8160e2ec",
     "still_loads": {
      "exit": 0,
      "loaded": true,
@@ -28235,6 +28235,7 @@
     "loaded": true,
     "reason": "",
     "swatch_width": 91.0,
+    "files": {},
     "errors": []
    },
    "removed_fallbacks": true
