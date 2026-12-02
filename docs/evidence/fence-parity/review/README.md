@@ -1,6 +1,8 @@
-# PR #59 两轮评审复验
+# PR #59 评审复验
 
-两轮评审共九条，涉及两个 P1 和七个 P2。使用提交 `fcfbadc` 的 Windows 开发包、标准 Godot 4.7.2、Godot .NET 4.7.2 和 Chromium。真实 Godot 帧均来自私有桌面，普通加载使用无头模式。[首次评审](https://github.com/15wtyuan/Yio/pull/59#pullrequestreview-6128560133) · [补充评审](https://github.com/15wtyuan/Yio/pull/59#pullrequestreview-6133524188)
+第三轮复审确认了发布失败后重载、设计坐标命中、混合构建导出三项。新增的改名页面在旧版 PCK 中仍能加载；修复后新页加载成功，旧入口和专用图集均已退役。[修复前后 PCK 对照和复跑命令](retired-export/README.md)
+
+前两轮评审共九条，涉及两个 P1 和七个 P2。使用提交 `fcfbadc` 的 Windows 开发包、标准 Godot 4.7.2、Godot .NET 4.7.2 和 Chromium。真实 Godot 帧均来自私有桌面，普通加载使用无头模式。[首次评审](https://github.com/15wtyuan/Yio/pull/59#pullrequestreview-6128560133) · [补充评审](https://github.com/15wtyuan/Yio/pull/59#pullrequestreview-6133524188)
 
 | 评审项 | 修复与实测判据 |
 | --- | --- |

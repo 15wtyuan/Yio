@@ -23,7 +23,7 @@ R01 默认首屏、R02 加 `border-radius:8px`、R03 加 `letter-spacing:1px` �
 
 单页描述符把二进制、字体及图集固定到同一资源快照。清空输出后，先单独构建使用 `img src` 的页面，再换图并单独构建使用外链 CSS 和 `var(--art)` 的页面。标准宿主两次均加载到对应资源，48×48 色块的采样依次为 `#338855`、`#7755aa`。使用较早开发包的游戏执行 `yio upgrade` 可安装认识新描述符的宿主，已经产出的页面仍可读取。
 
-最新复验使用 `fcfbadc` 的 CLI 和两个原生库。游戏安装后，`.yio/` 和 `addons/yio/` 中的 `fence.md` 与 `使用说明.md` 均与源码逐字节相同，摘要见报告的 `cli.sha256` 和 `installed_docs`。两轮评审增加了发布中途失败、PCK 独立加载、.NET 页面布局和非默认设计尺寸下的真实命中回归。[九条评审和复跑命令](review/README.md)
+最新五入口和 M2 复验使用 `4070c05` 的开发包。游戏安装后，`.yio/` 和 `addons/yio/` 中的 `fence.md` 与 `使用说明.md` 均与源码逐字节相同，摘要见报告的 `cli.sha256` 和 `installed_docs`。评审回归覆盖发布失败、PCK 独立加载、.NET 页面布局、非默认设计尺寸命中以及撤下页面和图集后的导出。[评审与复跑命令](review/README.md) · [改名页面的修复前后对照](review/retired-export/README.md)
 
 ### 26 个待裁决用例的处理
 

@@ -1,0 +1,63 @@
+{
+  "cli_sha256": "fbfeb627e537ed7fcc687764ddcecf4e6b6fcb63d130257acfd735dfb1a6041b",
+  "pages": {
+    "main": [
+      "main",
+      "other",
+      "renamed"
+    ]
+  },
+  "atlases": [],
+  "loose_after_whole": {
+    "promo.json": false,
+    "promo.pkg.bin": false
+  },
+  "mixed": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 91.0,
+    "files": {
+      "res://yio_resources/generations/build-XiMjdS/atlas/promo-only.png": true
+    },
+    "errors": []
+  },
+  "renamed": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 73.0,
+    "files": {
+      "res://ui/promo-art/badge.png": false,
+      "res://yio/promo.json": false,
+      "res://yio/promo.pkg.bin": false,
+      "res://yio_resources/generations/build-QVfDdx/atlas/promo-only.png": false,
+      "res://yio_resources/generations/build-XiMjdS/atlas/promo-only.png": false
+    },
+    "errors": []
+  },
+  "withdrawn": {
+    "pck_loaded": true,
+    "loaded": false,
+    "reason": "File not found",
+    "swatch_width": null,
+    "files": {},
+    "errors": [
+      "ERROR: Yio: res://yio/promo.json: File not found"
+    ]
+  },
+  "added_after_whole": {
+    "pck_loaded": true,
+    "loaded": true,
+    "reason": "",
+    "swatch_width": 115.0,
+    "files": {
+      "res://ui/promo-art/badge.png": false,
+      "res://yio/promo.json": false,
+      "res://yio/promo.pkg.bin": false,
+      "res://yio_resources/generations/build-QVfDdx/atlas/promo-only.png": false,
+      "res://yio_resources/generations/build-XiMjdS/atlas/promo-only.png": false
+    },
+    "errors": []
+  }
+}

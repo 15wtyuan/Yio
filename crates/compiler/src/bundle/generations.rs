@@ -18,6 +18,12 @@ fn visit_entries(
         let kind = entry.file_type()?;
         let path = entry.path();
         if kind.is_dir() && !kind.is_symlink() {
+            if path.canonicalize()? != path {
+                return Err(io::Error::other(format!(
+                    "cannot inspect linked page directory {}",
+                    path.display()
+                )));
+            }
             visit_entries(&path, visit)?;
         } else if kind.is_symlink() || path.extension().is_some_and(|e| e == "json") {
             visit(&path, kind)?;
@@ -47,7 +53,7 @@ pub(super) fn obsolete_entries(game: &Path, new_pages: &Path) -> io::Result<Vec<
         };
         let package = match rel.parent().and_then(Path::to_str) {
             Some("") => "main",
-            Some(package) if yio_project::valid_name(package) => package,
+            Some(package) if package != "main" && yio_project::valid_name(package) => package,
             _ => return Ok(()),
         };
         let Ok(old) = serde_json::from_slice::<Value>(&fs::read(path)?) else {
@@ -162,6 +168,7 @@ mod tests {
         let entries = game.path().join("yio");
         let new_pages = game.path().join("new/pages");
         fs::create_dir_all(entries.join("shop")).unwrap();
+        fs::create_dir_all(entries.join("main")).unwrap();
         fs::create_dir_all(new_pages.join("shop")).unwrap();
         fs::write(new_pages.join("shop/kept.json"), b"{}").unwrap();
         for (path, data) in [
@@ -188,6 +195,10 @@ mod tests {
             (
                 "copy.json",
                 r#"{"format":3,"package":"main","template":"other"}"#,
+            ),
+            (
+                "main/local.json",
+                r#"{"format":3,"package":"main","template":"local"}"#,
             ),
         ] {
             fs::write(entries.join(path), data).unwrap();
