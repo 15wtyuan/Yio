@@ -89,10 +89,30 @@ class Replay:
         time.sleep(.07)
 
     def click(self, field):
-        point = self.command()["fields"][field]["client"]
+        state = self.command()
+        first = len(state["events"])
+        point = state["fields"][field]["client"]
         self.mouse(win32con.WM_MOUSEMOVE, point)
         self.mouse(win32con.WM_LBUTTONDOWN, point, win32con.MK_LBUTTON)
         self.mouse(win32con.WM_LBUTTONUP, point)
+        return first
+
+    def click_text_field(self, field):
+        # A file command can reach Godot before its queued window messages.
+        first = self.click(field)
+        deadline = time.monotonic() + 5
+        while True:
+            state = self.command()
+            events = state["events"][first:]
+            if any(e[:3] == ["root", "click", field] and e[4:] == [-1, 0] for e in events):
+                assert state["fields"][field]["focus"], (field, state["fields"], events)
+                return
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"No new left click reached {field}: {events}")
+
+    def seed_text(self, field, value, selection):
+        actual = self.command("seed", id=field, value=value, selection=selection)["fields"][field]
+        assert (actual["value"], actual["selection"], actual["focus"]) == (value, selection, True), (field, actual)
 
     def post_key(self, vk, down):
         scan = win32api.MapVirtualKey(vk, 0) << 16
@@ -150,12 +170,12 @@ class Replay:
             value, selection, preedit, True, changes), (label, field, actual, self.state["events"])
 
     def text(self, field, seed, end):
-        self.click(field)
+        self.click_text_field(field)
         self.key(win32con.VK_F2)
         self.record(field + "-keyboard")
         keys = [e for e in self.state["events"] if e[:2] == [field, "key"]]
         assert len(keys) == 2 and keys[0][2] and not keys[1][2] and keys[0][3:] == keys[1][3:], keys
-        self.command("seed", id=field, value=seed, selection=[1, 1])
+        self.seed_text(field, seed, [1, 1])
         selected = seed.encode("utf-8")[1:end].decode("utf-8")
         for _ in selected:
             self.modified_key(field, win32con.VK_SHIFT, win32con.VK_RIGHT, 275)
@@ -171,7 +191,7 @@ class Replay:
         self.expect_text(field, "cut", cut, [1, 1], "", prior + 1)
         self.modified_key(field, win32con.VK_CONTROL, ord("V"), ord("v"))
         self.expect_text(field, "paste", seed, [end, end], "", prior + 2)
-        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.seed_text(field, seed, [1, end])
         prior = self.changes(field)
         self.command("preedit", text="ni")
         self.expect_text(field, "injected-preedit", seed, [1, end], "ni", prior)
@@ -183,8 +203,8 @@ class Replay:
         win32gui.PostMessage(self.hwnd, win32con.WM_CHAR, ord("你"), 1)
         self.expect_text(field, "wm-char-commit", "A你" + cut[1:], [4, 4], "", prior + 1)
         self.system_ime(field, seed, end)
-        self.click(field)
-        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.click_text_field(field)
+        self.seed_text(field, seed, [1, end])
         prior = self.changes(field)
         assert not any(e[:2] == [field, "submitted"] for e in self.state["events"]), self.state
         self.key(win32con.VK_RETURN)
@@ -197,7 +217,7 @@ class Replay:
 
     def system_ime(self, field, seed, end):
         # Only actual pinyin keys reach the provider. A WM_CHAR or host preedit would bypass it.
-        self.command("seed", id=field, value=seed, selection=[1, end])
+        self.seed_text(field, seed, [1, end])
         prior = self.changes(field)
         user32 = ctypes.windll.user32
         user32.GetKeyboardLayout.restype = wintypes.HANDLE
