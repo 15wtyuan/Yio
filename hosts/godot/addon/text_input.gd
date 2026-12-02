@@ -23,7 +23,8 @@ func sync(stage: Control, document: RefCounted, layout := Transform2D.IDENTITY) 
 		if anchor != _anchor:
 			# X11's XIM child can lose native focus while the field stays focused.
 			# Like Godot's LineEdit, recheck it when positioning the caret on X11.
-			if _anchor == null or DisplayServer.get_name() == "X11":
+			if _anchor == null or (DisplayServer.get_name() == "X11" and OS.get_environment("YIO_XIM_ACTIVATION") != "focus-only"):
+				print("XIMTRACE activate ",Time.get_ticks_msec()," ",anchor)
 				DisplayServer.window_set_ime_active(true, window.get_window_id())
 			DisplayServer.window_set_ime_position(anchor, window.get_window_id())
 			_anchor = anchor

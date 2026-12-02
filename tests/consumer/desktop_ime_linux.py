@@ -72,9 +72,8 @@ class Probe:
             assert before["composition"] and before["composition"] == before["displayPreedit"], before
             for prop in ("value", "selection", "focus", "valueEvents", "submittedEvents"):
                 assert before[prop] == base[prop], before
-            if key == "space":
+            if key == "space" and float(os.environ.get("CANDIDATE_DELAY", "0")):
                 time.sleep(float(os.environ.get("CANDIDATE_DELAY", "0")))
-                print("XIMTRACE candidate windows", output("xwininfo", "-root", "-tree"), flush=True)
             output("xdotool", "key", key)
             after = self.measure(field, key)
             if key == "space":
@@ -109,7 +108,7 @@ def run(kit, godot, evidence):
             root = Path(tmp)
             game = root / "game"
             install(kit, game)
-            args = [godot, "--display-driver", "x11", "--audio-driver", "Dummy", "--verbose",
+            args = [godot, "--max-fps", os.environ.get("YIO_XIM_FPS", "0"), "--display-driver", "x11", "--audio-driver", "Dummy", "--verbose",
                     "--path", game, "--log-file", evidence / "godot.log", "--", root]
             process = pool.submit(run_godot, args, root, timeout=65)
             probe = Probe(root, process, report["observations"])
