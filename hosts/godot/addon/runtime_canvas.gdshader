@@ -11,12 +11,14 @@ vec4 image_color(sampler2D source, vec2 uv) {
     return pixel;
 }
 varying vec4 yio_vertex_color;
+varying vec4 paint_color;
 varying vec2 yio_design_pos;
 varying vec2 yio_local_pos;
 uniform vec4 design_x;
 uniform vec4 design_y;
 void vertex() {
     yio_vertex_color = COLOR;
+    paint_color = CUSTOM0;
     yio_local_pos = VERTEX;
     yio_design_pos = vec2(dot(design_x.xy, VERTEX) + design_x.z, dot(design_y.xy, VERTEX) + design_y.z);
 }
@@ -101,7 +103,7 @@ float erfc_approx(float x) {
 
 void fragment() {
     if (program == 1) {
-        vec4 vcol = yio_vertex_color;
+        vec4 vcol = paint_color;
         if (glyph_background) {
             vec4 bg = grad_sample(yio_local_pos);
             float behind = bg.a * (1.0 - vcol.a);
@@ -111,7 +113,7 @@ void fragment() {
         float d = texture(TEXTURE, UV).r;
         vec2 uv_dx = dFdx(UV);
         vec2 uv_dy = dFdy(UV);
-        float px_size = inversesqrt(abs(uv_dx.x * uv_dy.y - uv_dx.y * uv_dx.x));
+        float px_size = inversesqrt(max(abs(uv_dx.x * uv_dy.y - uv_dx.y * uv_dx.x), 1e-12));
         float tex_w = 1.0 / TEXTURE_PIXEL_SIZE.x;
         float scale = px_size * (1.3333 * gradient_scale) / tex_w;
         float edge = (d - 0.5) * scale + face_dilate * 0.5 * scale;
@@ -168,10 +170,10 @@ void fragment() {
         }
         COLOR = vec4(rgb, a);
     } else if (program == 2 || program == 4) {
-        vec4 vcol = yio_vertex_color;
+        vec4 bg = paint_color;
         vec4 tex = image_color(TEXTURE, UV);
-        float bg_a = tex.a + vcol.a * (1.0 - tex.a);
-        vec3 bg_rgb = (tex.rgb * tex.a + vcol.rgb * vcol.a * (1.0 - tex.a)) / max(bg_a, 1e-6);
+        float bg_a = tex.a + bg.a * (1.0 - tex.a);
+        vec3 bg_rgb = (tex.rgb * tex.a + bg.rgb * bg.a * (1.0 - tex.a)) / max(bg_a, 1e-6);
         COLOR = vec4(bg_rgb, bg_a);
     } else if (program == 5) {
         vec2 p = UV;
@@ -183,21 +185,24 @@ void fragment() {
         float a_out = (shadow_inset > 0.5) ? (1.0 - ind) : ind;
         COLOR = vec4(yio_vertex_color.rgb, yio_vertex_color.a * a_out);
     } else if (program == 6 || program == 7) {
-        vec4 vcol = yio_vertex_color;
+        vec4 bg = paint_color;
         vec4 gv = grad_sample(UV);
-        float g_a = gv.a + vcol.a * (1.0 - gv.a);
-        vec3 g_rgb = (gv.rgb * gv.a + vcol.rgb * vcol.a * (1.0 - gv.a)) / max(g_a, 1e-6);
+        float g_a = gv.a + bg.a * (1.0 - gv.a);
+        vec3 g_rgb = (gv.rgb * gv.a + bg.rgb * bg.a * (1.0 - gv.a)) / max(g_a, 1e-6);
         COLOR = vec4(g_rgb, g_a);
     } else if (program == 8) {
         COLOR = vec4(yio_vertex_color.rgb, yio_vertex_color.a * edge_coverage(length(UV) - 1.0));
     } else {
-        COLOR = yio_vertex_color * image_color(TEXTURE, UV);
+        COLOR = (program == 3 ? paint_color : yio_vertex_color) * image_color(TEXTURE, UV);
     }
     if (program == 3 || program == 4 || program == 7) {
         COLOR.rgb = vec3(
         dot(cf_m0.xyz, COLOR.rgb) + cf_m0.w,
         dot(cf_m1.xyz, COLOR.rgb) + cf_m1.w,
         dot(cf_m2.xyz, COLOR.rgb) + cf_m2.w);
+    }
+    if ((program >= 1 && program <= 4) || program == 6 || program == 7) {
+        COLOR *= yio_vertex_color;
     }
     vec2 design_pos = yio_design_pos;
     for (int e = 0; e < 4; e++) {

@@ -73,11 +73,18 @@ func retain_sprites(keys: PackedStringArray) -> void:
 			keep[key] = true
 	for key: String in shader_views:
 		# WHEN_VISIBLE starts updating a frame after the slot first appears.
-		shader_views[key].render_target_update_mode = SubViewport.UPDATE_ALWAYS if keep.has(key) else SubViewport.UPDATE_DISABLED
+		if keep.has(key):
+			shader_views[key].render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		else:
+			suspend_view(shader_views[key])
 	for file in _pages.keys():
 		if not keep.has(file):
 			_pages.erase(file)
 			evictions += 1
+
+static func suspend_view(view: SubViewport) -> void:
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	RenderingServer.viewport_set_parent_viewport(view.get_viewport_rid(), RID())
 
 func resident_pages() -> int:
 	return _pages.size()

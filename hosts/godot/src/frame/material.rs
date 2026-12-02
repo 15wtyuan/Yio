@@ -84,6 +84,7 @@ fn corners(a: (f32, f32), b: (f32, f32)) -> Vector4 {
 }
 
 fn clip_chain(entries: &[ClipEntry]) -> VarDictionary {
+    let entries = &entries[..entries.len().min(MAX_CLIP_CHAIN)];
     let mut frame0 = [Vector4::ZERO; MAX_CLIP_CHAIN];
     let mut frame1 = frame0;
     let mut rect = frame0;

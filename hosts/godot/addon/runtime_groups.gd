@@ -5,19 +5,22 @@ const IDENTITY_ROWS := [Vector4(1,0,0,0), Vector4(0,1,0,0), Vector4(0,0,1,0)]
 
 var surfaces: Dictionary = {}
 
-func update(stage: Control, groups: Array) -> void:
+func update(stage: Control, groups: Array, root: RID, layout: Transform2D) -> void:
 	if groups.is_empty():
 		return
 	var viewport := stage.get_viewport()
-	var mapping := stage.get_global_transform_with_canvas()
-	var scale := stage.get_screen_transform().get_scale().abs().max(Vector2(0.001, 0.001))
-	var visible := mapping.affine_inverse() * viewport.get_visible_rect() if mapping.determinant() != 0 else Rect2()
+	var screen := viewport.get_screen_transform()
+	screen.origin -= screen.origin.floor()
+	var to_screen := screen * stage.get_canvas_transform() * _draw_transform(stage) * layout
+	var visible := Rect2()
+	if to_screen.determinant() != 0.0 and stage.is_visible_in_tree():
+		visible = screen * viewport.get_visible_rect()
 	for row: Dictionary in groups:
 		var surface: Dictionary = surfaces.get(row.id, {})
 		if surface.is_empty():
 			surface = _create()
 			surfaces[row.id] = surface
-		var target := stage.get_canvas_item()
+		var target := root
 		var parent_view := viewport.get_viewport_rid()
 		var limit := visible
 		if row.parent != 0:
@@ -34,32 +37,53 @@ func update(stage: Control, groups: Array) -> void:
 		if surface.order != row.order:
 			RenderingServer.canvas_item_set_draw_index(surface.quad, row.order)
 			surface.order = row.order
-		var bounds: Rect2 = row.bounds
-		bounds = bounds.intersection(limit)
+		var bounds := (to_screen * Rect2(row.bounds)).intersection(limit)
 		if surface.visible != bounds.has_area():
 			surface.visible = bounds.has_area()
 			RenderingServer.canvas_item_set_visible(surface.quad, surface.visible)
-		# Snap the offscreen origin to the same device pixel grid as its parent.
-		var origin := (bounds.position * scale).floor() - Vector2.ONE
-		var end := (bounds.end * scale).ceil() + Vector2.ONE
+			RenderingServer.viewport_set_active(surface.viewport, surface.visible)
+		if not surface.visible:
+			surface.rect = Rect2()
+			continue
+		# Every nesting level samples the same screen pixels, including the stage's fractional offset.
+		var origin := bounds.position.floor() - Vector2.ONE
+		var end := bounds.end.ceil() + Vector2.ONE
 		var size_px := Vector2i(end - origin).max(Vector2i(2,2))
-		var rect := Rect2(origin / scale, Vector2(size_px) / scale)
-		if surface.rect != rect or surface.scale != scale:
+		var rect := Rect2(origin, Vector2(size_px))
+		if surface.rect != rect or surface.transform != to_screen:
 			if surface.size != size_px:
 				RenderingServer.viewport_set_size(surface.viewport, size_px.x, size_px.y)
 				surface.size = size_px
-			var transform := Transform2D(Vector2(scale.x, 0), Vector2(0, scale.y), -origin)
+			var transform := to_screen
+			transform.origin -= origin
 			RenderingServer.viewport_set_canvas_transform(surface.viewport, surface.canvas, transform)
+			RenderingServer.canvas_item_set_transform(surface.quad, to_screen.affine_inverse())
 			RenderingServer.canvas_item_clear(surface.quad)
 			RenderingServer.canvas_item_add_texture_rect(surface.quad, rect, RenderingServer.viewport_get_texture(surface.viewport))
 			surface.rect = rect
-			surface.scale = scale
+			surface.transform = to_screen
 		if surface.alpha != row.alpha:
 			surface.material.set_shader_parameter("group_alpha", row.alpha)
 			surface.alpha = row.alpha
 		if surface.rows != row.rows:
 			_set_rows(surface, row.rows)
 			surface.rows = row.rows
+
+static func _draw_transform(stage: Control) -> Transform2D:
+	if not stage.get_viewport().gui_snap_controls_to_pixels:
+		return stage.get_global_transform()
+	# Control snaps its RID origin at draw time. get_global_transform() retains layout coordinates.
+	var transform := Transform2D.IDENTITY
+	var item: CanvasItem = stage
+	while item != null:
+		var local := item.get_transform()
+		if item is Control and absf(sin(item.rotation * 4.0)) < 0.00001:
+			local.origin = (local.origin + Vector2(0.5, 0.5)).floor()
+		transform = local * transform
+		if item.top_level:
+			break
+		item = item.get_parent() as CanvasItem
+	return transform
 
 func _create() -> Dictionary:
 	var canvas := RenderingServer.canvas_create()
@@ -72,10 +96,9 @@ func _create() -> Dictionary:
 	RenderingServer.viewport_set_transparent_background(view, true)
 	RenderingServer.viewport_attach_canvas(view, canvas)
 	RenderingServer.viewport_set_update_mode(view, RenderingServer.VIEWPORT_UPDATE_ALWAYS)
-	RenderingServer.viewport_set_active(view, true)
 	return {"viewport": view, "canvas": canvas, "quad": quad, "material": material,
 		"parent": RID(), "parent_view": RID(), "size": Vector2i.ZERO, "rect": Rect2(),
-		"scale": Vector2.ZERO, "rows": null, "alpha": -1.0, "order": -1, "lookup": null, "visible": true}
+		"transform": Transform2D.IDENTITY, "rows": null, "alpha": -1.0, "order": -1, "lookup": null, "visible": false}
 
 func _set_rows(surface: Dictionary, rows: PackedVector4Array) -> void:
 	var mat: ShaderMaterial = surface.material
@@ -109,15 +132,22 @@ func sweep(groups: Array) -> void:
 	var live: Dictionary = {}
 	for row: Dictionary in groups:
 		live[row.id] = true
+	var retired: Array[Dictionary] = []
 	for id: int in surfaces.keys():
 		if not live.has(id):
-			var surface: Dictionary = surfaces[id]
-			for key in ["quad", "canvas", "viewport"]:
-				RenderingServer.free_rid(surface[key])
+			retired.append(surfaces[id])
 			surfaces.erase(id)
+	_free_surfaces(retired)
+
+static func _free_surfaces(retired: Array) -> void:
+	for surface: Dictionary in retired:
+		RenderingServer.viewport_set_active(surface.viewport, false)
+		RenderingServer.viewport_set_parent_viewport(surface.viewport, RID())
+		RenderingServer.canvas_item_set_parent(surface.quad, RID())
+	for surface in retired:
+		for key in ["quad", "canvas", "viewport"]:
+			RenderingServer.free_rid(surface[key])
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		for surface: Dictionary in surfaces.values():
-			for key in ["quad", "canvas", "viewport"]:
-				RenderingServer.free_rid(surface[key])
+	if what == NOTIFICATION_PREDELETE and not surfaces.is_empty():
+		_free_surfaces(surfaces.values())

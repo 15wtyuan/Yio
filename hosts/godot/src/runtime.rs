@@ -300,8 +300,10 @@ impl YioRuntime {
         let mut parent = node.parent;
         while let Some(ancestor) = parent.and_then(|id| scene.get(id)) {
             if ancestor.rich_text_block
-                && let Some(image) = scene.text_layouts[ancestor.id.index()]
-                    .as_ref()
+                && let Some(image) = scene
+                    .text_layouts
+                    .get(ancestor.id.index())
+                    .and_then(Option::as_ref)
                     .and_then(|line| line.images.iter().find(|image| image.source == id))
             {
                 return Vector2::new(image.w, image.h);

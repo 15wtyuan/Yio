@@ -16,7 +16,7 @@ from museum_type import verify_ink
 from paint_reference import measure_paint
 
 
-CASES = ("paint", "type", "masks", "animation", "shaders")
+CASES = ("paint", "type", "masks", "animation", "compositing", "shaders")
 FIXTURE = Path(__file__).with_name("native_render")
 BASELINE = REPO / "docs/evidence"
 
@@ -40,6 +40,7 @@ def prepare(cli, game):
                                              .replace('class="weight"', 'class="weight changed"'))
     for name in ("compass.png", "frame.png"):
         shutil.copyfile(REPO / "tests/consumer/assets" / name, game / "ui/reference" / name)
+    Image.new("RGBA", (4, 4), (255, 0, 0, 255)).save(game / "ui/reference/red.png")
     for command in ("init", "build"):
         run([cli, "--root", game, command], game.parent)
     library = game / "yio_resources"
@@ -75,6 +76,20 @@ def verify(case, frames, records):
         uploads = lambda key: records[key]["counts"]["mesh_uploads"]
         assert uploads("paint-idle") == uploads("paint-initial")
         assert 0 < uploads("paint") - uploads("paint-idle") < uploads("paint-initial")
+        with Image.open(frames / "opacity-browser.png") as ref:
+            browser_half = ref.convert("RGB")
+            for key in ("solid", "bitmap", "grad", "layered"):
+                full = "7f007f" if key == "layered" else "ff0000"
+                half = "3f003f" if key == "layered" else "7f0000"
+                check("opacity-full", key, (20, 20), full)
+                check("opacity-half", key, (20, 20), half)
+                check("opacity-modulate", key, (20, 20), half)
+                sample = samples["opacity-half"][-1]
+                browser = browser_half.getpixel(tuple(sample["xy"]))
+                sample["chromium_rgb"] = bytes(browser).hex()
+                assert max(abs(c - b) for c, b in zip(bytes.fromhex(sample["rgb"]), browser)) <= 1, sample
+        # Mid-frame opacity transition on an opaque gradient must fall strictly between full red and black.
+        check("opacity-anim-mid", "grad-anim", (20, 20), ("600000", "a00000"))
     elif case == "type":
         report = json.loads((BASELINE / "m2-museum/T01.json").read_bytes())
         font = frame("font")
@@ -135,6 +150,28 @@ def verify(case, frames, records):
                 check(state, probe["id"], probe["at"], probe["color"])
                 if state == "mid":
                     check("reverse-first", probe["id"], probe["at"], probe["color"])
+    elif case == "compositing":
+        assert len({records[s]["counts"]["mesh_uploads"] for s in ("ink-full", "ink-half", "ink-zero")}) == 1
+        for name in ("gradient", "outline", "shadow", "glow"):
+            region = box("ink-full", name)
+            full = frame("ink-full").crop(region)
+            assert full.getbbox(), name
+            expected = full.point(lambda c: round(c * .5))
+            delta = ImageChops.difference(expected, frame("ink-half").crop(region))
+            error = max(hi for _, hi in delta.getextrema())
+            assert error <= 2 and not frame("ink-zero").crop(region).getbbox(), (name, error)
+            samples[name] = {"ink": full.getbbox(), "max_half_error": error}
+        for direct, grouped in (("offset-direct", "offset-nested"), ("offset-direct-half", "offset-nested-half"),
+                                ("offset-direct", "onscreen"), ("unsnapped-direct", "unsnapped-nested")):
+            assert records[direct]["counts"]["groups"] == 0
+            assert records[grouped]["visible_groups"] == records[grouped]["nonempty_groups"] == 2
+            delta = ImageChops.difference(frame(direct), frame(grouped))
+            error = max(hi for _, hi in delta.getextrema())
+            assert error <= 2, (direct, grouped, delta.getbbox(), error)
+            samples[grouped] = {"max_channel_error": error}
+        assert records["offscreen"]["counts"]["groups"] == 2
+        assert records["offscreen"]["visible_groups"] == records["offscreen"]["nonempty_groups"] == 0
+        assert not frame("offscreen").getbbox()
     elif case == "shaders":
         ref = json.loads((BASELINE / "m2-host/H03.json").read_bytes())["godotShader"]
         points = ((60, 40), (24, 20), (1, 1))
@@ -146,6 +183,7 @@ def verify(case, frames, records):
                             ("unmounted", "1f322d")):
             colors_a[name] = [color, color, "1f322d"]
         colors_a["shader-shown"] = colors_a["tinted"]
+        colors_a["invalid-source"] = colors_a["tinted"]
         colors_a["remounted"] = colors_a["initial"]
         for state, colors in colors_a.items():
             for point, a, b in zip(points, colors, ref["initial"]["b"]):
@@ -154,16 +192,24 @@ def verify(case, frames, records):
             bound = 1 if state in ("released", "atlas-a", "atlas-b", "hidden", "shown", "unmounted") else 2
             counts = records[state]["counts"]
             assert counts["shader_bindings"] == bound, (state, counts)
-        for state, a_ref in (("group-shader", "initial"), ("group-tint", "tinted")):
+        assert records["invalid-source"]["rejected"] and records["invalid-source"]["native_rejected"]
+        assert records["supplied"]["view_size"] == [2, 2]
+        for state, a_ref in (("group-shader", "initial"), ("group-tint", "tinted"), ("group-shown", "tinted")):
             assert records[state]["counts"]["groups"] > 0
             for key, style in (("a", a_ref), ("b", "initial")):
                 for point, color in zip(points, ref[style][key]):
                     inverted = bytes(255 - c for c in bytes.fromhex(color)).hex()
                     check(state, key, point, inverted)
         counts = lambda state: records[state]["counts"]
+        assert records["group-hidden"]["disabled"] and counts("group-hidden")["groups"] == 0
+        assert records["closed"]["stopped"] and counts("before-switch")["groups"] > 0
+        assert records["switched"]["callback"] == {"bindings": 0, "disabled": True, "retired": True}
+        assert counts("switched")["shader_bindings"] == 0
+        check("switched", "grad", (20, 20), "ff0000")
         assert counts("initial")["mesh_uploads"] == counts("tinted")["mesh_uploads"]
         assert counts("atlas-b")["atlas_evictions"] > counts("atlas-a")["atlas_evictions"]
         assert counts("shown")["atlas_loads"] > counts("hidden")["atlas_loads"]
+        assert [counts(s)["atlas_pages"] for s in ("atlas-b", "hidden", "shown")] == [1, 0, 1]
         assert counts("unmounted")["items"] < counts("remounted")["items"]
         assert counts("unmounted")["materials"] < counts("remounted")["materials"]
         for key in ("items", "groups", "glyph_pages", "materials", "atlas_pages", "shader_bindings"):
@@ -183,7 +229,8 @@ def main():
     out = args.output
     out.mkdir(parents=True, exist_ok=True)
     version = run([args.godot, "--headless", "--version"], REPO).strip()
-    assert version.startswith("4.7.2.stable.") and "mono" not in version, version
+    pinned = (REPO / ".godot-version").read_text().strip()
+    assert version.startswith(f"{pinned}.stable.") and "mono" not in version, version
     with tempfile.TemporaryDirectory(prefix="yio-native-render-") as temp:
         game = Path(temp) / "game"
         game.mkdir()
@@ -191,6 +238,7 @@ def main():
         browser_version = None
         if "paint" in cases:
             preview = json.loads(run([cli, "--root", game, "--json", "preview", "museum/paint"], game.parent))
+            opacity_preview = json.loads(run([cli, "--root", game, "--json", "preview", "museum/opacity"], game.parent))
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=args.browser, headless=True)
                 browser_version = browser.version
@@ -199,6 +247,10 @@ def main():
                 for node in ("#patch", "#weight"):
                     page.locator(node).evaluate("el => el.classList.add('changed')")
                 page.screenshot(path=out / "paint-browser.png", clip={"x": 0, "y": 0, "width": 320, "height": 180})
+                page.goto(Path(opacity_preview["path"]).as_uri(), wait_until="networkidle")
+                for node in ("#solid", "#bitmap", "#grad", "#layered"):
+                    page.locator(node).evaluate("el => el.classList.add('half')")
+                page.screenshot(path=out / "opacity-browser.png", clip={"x": 0, "y": 0, "width": 320, "height": 120})
                 browser.close()
         log = run_godot([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
                          "--audio-driver", "Dummy", "--log-file", out / "godot.log", "--quit-after", "1200",

@@ -92,11 +92,17 @@ impl CanvasFrame {
                     .collect();
                 let uvs: PackedVector2Array =
                     uvs.into_iter().map(|[x, y]| Vector2::new(x, y)).collect();
-                let colors: PackedColorArray = colors.into_iter().map(color).collect();
+                if matches!(program, 1..=4 | 6 | 7) {
+                    // Keep authored colors independent of CanvasItem modulation until paints are composited.
+                    let paint: PackedFloat32Array = colors.into_iter().flatten().collect();
+                    row.set("paint_colors", &paint);
+                } else {
+                    let colors: PackedColorArray = colors.into_iter().map(color).collect();
+                    row.set("colors", &colors);
+                }
                 let indices: PackedInt32Array = indices.into_iter().map(|i| i as i32).collect();
                 row.set("points", &points);
                 row.set("uvs", &uvs);
-                row.set("colors", &colors);
                 row.set("indices", &indices);
                 row.set("texture", image_path.as_deref().unwrap_or(""));
             }

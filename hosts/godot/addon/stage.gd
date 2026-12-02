@@ -52,26 +52,18 @@ func load_page(path: String) -> bool:
 		var installed = JSON.parse_string(FileAccess.get_file_as_string(metadata))
 		if not installed is Dictionary or not document.has_method("runtime_version") or installed.get("version") != document.runtime_version():
 			return _fail(metadata, "Yio runtime version mismatch; close the game and run yio upgrade")
+	var library := Assets.new()
 	if binary:
-		if not _load_binary(document, path, descriptor):
+		if not _load_binary(document, path, descriptor, library):
 			return false
 	else:
 		var reason: String = document.open_package(content)
 		if not reason.is_empty():
 			return _fail(path, reason)
-		_canvas = null
-		assets = Assets.new()
-	_document = document
-	var previous := _api
-	_api = Nodes.new(document, assets) if binary else null
-	set_process(_canvas != null)
 	page_path = path
-	_pressed_id = ""
-	_invalidate()
-	if _canvas != null:
+	_replace_page(document, library, binary)
+	if _document == document and _canvas != null:
 		_advance(0.0)
-	if previous:
-		previous.close()
 	return true
 
 func page_root() -> Nodes.Element:
@@ -82,16 +74,22 @@ func bind_canvas_shader(slot: Nodes.Element, shader: Shader, texture: Texture2D 
 		return null
 	if shader == null or shader.get_mode() != Shader.MODE_CANVAS_ITEM:
 		return null
-	if _shader_bindings.has(slot):
-		_shader_bindings[slot].release()
+	if texture != null and (texture.get_width() <= 0 or texture.get_height() <= 0):
+		return null
+	var previous: CanvasShader = _shader_bindings.get(slot)
 	var binding := CanvasShader.new()
-	binding.attach(self, slot, shader, texture)
+	if not binding.attach(slot, shader, texture):
+		return null
 	_shader_bindings[slot] = binding
-	binding.released.connect(_forget_shader.bind(slot), CONNECT_ONE_SHOT)
-	return binding
+	binding.released.connect(_forget_shader.bind(slot, binding.get_instance_id()), CONNECT_ONE_SHOT)
+	add_child(binding._view)
+	if previous:
+		previous._release(false)
+	return binding if _shader_bindings.get(slot) == binding else null
 
-func _forget_shader(slot: Nodes.Element) -> void:
-	_shader_bindings.erase(slot)
+func _forget_shader(slot: Nodes.Element, id: int) -> void:
+	if _shader_bindings.has(slot) and _shader_bindings[slot].get_instance_id() == id:
+		_shader_bindings.erase(slot)
 
 func resource_counts() -> Dictionary:
 	var counts := _canvas.resource_counts() if _canvas else {
@@ -101,26 +99,34 @@ func resource_counts() -> Dictionary:
 	return counts
 
 func close_page() -> void:
+	_replace_page(null, Assets.new(), false)
+
+func _replace_page(document: RefCounted, library: Assets, binary: bool) -> void:
 	var previous := _api
-	_api = null
-	_document = null
-	_canvas = null
+	var previous_canvas := _canvas
+	var previous_bindings := _shader_bindings
+	_shader_bindings = {}
+	_document = document
+	assets = library
+	_api = Nodes.new(document, library) if binary else null
+	_canvas = RuntimeCanvas.new() if binary else null
 	_elements.clear()
 	_boxes.clear()
-	assets = Assets.new()
 	_pressed_id = ""
-	set_process(false)
-	queue_redraw()
+	set_process(binary)
+	_invalidate()
+	# Released callbacks may open another page. Retire only resources from this snapshot.
 	if previous:
 		previous.close()
+	previous_bindings.clear()
+	if previous_canvas:
+		previous_canvas.clear()
 
 func _exit_tree() -> void:
 	close_page()
 	request_ready()
 
-func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> bool:
-	# Keep the displayed page and its textures together if the new generation fails to open.
-	var library := Assets.new()
+func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary, library: Assets) -> bool:
 	var bundled: bool = descriptor.get("format") == 3
 	if bundled or FileAccess.file_exists(Assets.ACTIVE):
 		var error := library.open()
@@ -150,8 +156,6 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary) -> 
 	if not reason.is_empty():
 		return _fail(location, reason)
 	library.prepare_subtree(runtime, runtime.page_handle())
-	assets = library
-	_canvas = RuntimeCanvas.new()
 	return true
 
 func _process(delta: float) -> void:

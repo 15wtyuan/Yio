@@ -9,8 +9,16 @@ var _shared: Dictionary = {}
 var _clips: Dictionary = {}
 var _groups := Groups.new()
 var _mesh_uploads := 0
+var _root := RID()
+var _layout := Transform2D.IDENTITY
 
-func apply(stage: Control, assets: RefCounted, frame: Dictionary) -> void:
+func apply(stage: Control, assets: RefCounted, frame: Dictionary, layout := Transform2D.IDENTITY) -> void:
+	if not _root.is_valid():
+		_root = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(_root, stage.get_canvas_item())
+	if _layout != layout:
+		_layout = layout
+		RenderingServer.canvas_item_set_transform(_root, layout)
 	for path: String in frame.removed_glyphs:
 		_glyphs.erase(path)
 	for page: Dictionary in frame.glyphs:
@@ -25,14 +33,13 @@ func apply(stage: Control, assets: RefCounted, frame: Dictionary) -> void:
 		_release_shared(item)
 		RenderingServer.free_rid(item.rid)
 		_items.erase(id)
-	_groups.update(stage, frame.groups)
-	var root := stage.get_canvas_item()
+	_groups.update(stage, frame.groups, _root, layout)
 	for row: Dictionary in frame.rows:
 		if not _items.has(row.id):
 			_items[row.id] = {"rid": RenderingServer.canvas_item_create(), "texture": null,
 				"path": "", "shared": -1, "material": null, "clip": 0, "params": {}, "parent": RID()}
 		var item: Dictionary = _items[row.id]
-		var parent: RID = root if row.group == 0 else _groups.surfaces[row.group].canvas
+		var parent: RID = _root if row.group == 0 else _groups.surfaces[row.group].canvas
 		if item.parent != parent:
 			RenderingServer.canvas_item_set_parent(item.rid, parent)
 			item.parent = parent
@@ -55,13 +62,13 @@ func apply(stage: Control, assets: RefCounted, frame: Dictionary) -> void:
 			if item.clip != 0 and _clips.get(item.clip) != frame.clips.get(item.clip):
 				_set_clip(item.material, frame.clips.get(item.clip, {}))
 		_clips = frame.clips
-	_groups.sweep(frame.groups)
 	if not frame.rows.is_empty() or not frame.removed.is_empty():
 		var keys := PackedStringArray()
 		for item: Dictionary in _items.values():
 			if not item.path.is_empty():
 				keys.append(item.path)
 		assets.retain_sprites(keys)
+	_groups.sweep(frame.groups)
 
 func _upload(item: Dictionary, row: Dictionary, assets: RefCounted) -> void:
 	var uvs: PackedVector2Array = row.uvs
@@ -83,8 +90,23 @@ func _upload(item: Dictionary, row: Dictionary, assets: RefCounted) -> void:
 	RenderingServer.canvas_item_clear(item.rid)
 	item.texture = texture
 	item.path = row.texture
-	RenderingServer.canvas_item_add_triangle_array(item.rid, row.indices, row.points, row.colors, uvs,
-		PackedInt32Array(), PackedFloat32Array(), texture.get_rid() if texture != null else RID())
+	var texture_rid := texture.get_rid() if texture != null else RID()
+	if row.has("paint_colors"):
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = row.points
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_INDEX] = row.indices
+		arrays[Mesh.ARRAY_CUSTOM0] = row.paint_colors
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		item.mesh = mesh
+		RenderingServer.canvas_item_add_mesh(item.rid, mesh.get_rid(), Transform2D.IDENTITY, Color.WHITE, texture_rid)
+	else:
+		item.erase("mesh")
+		RenderingServer.canvas_item_add_triangle_array(item.rid, row.indices, row.points, row.colors, uvs,
+			PackedInt32Array(), PackedFloat32Array(), texture_rid)
 	_mesh_uploads += 1
 
 func _material(item: Dictionary, row: Dictionary, clips: Dictionary) -> void:
@@ -155,7 +177,23 @@ func resource_counts() -> Dictionary:
 	return {"items": _items.size(), "groups": _groups.surfaces.size(), "materials": materials,
 		"glyph_pages": _glyphs.size(), "mesh_uploads": _mesh_uploads}
 
+func clear() -> void:
+	_free_canvas(_items, _groups, _root)
+	_root = RID()
+	_layout = Transform2D.IDENTITY
+	_items.clear()
+	_shared.clear()
+	_glyphs.clear()
+	_clips = {}
+	_mesh_uploads = 0
+
+static func _free_canvas(items: Dictionary, groups: Groups, root: RID) -> void:
+	for item: Dictionary in items.values():
+		RenderingServer.free_rid(item.rid)
+	groups.sweep([])
+	if root.is_valid():
+		RenderingServer.free_rid(root)
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE:
-		for item: Dictionary in _items.values():
-			RenderingServer.free_rid(item.rid)
+	if what == NOTIFICATION_PREDELETE and _root.is_valid():
+		_free_canvas(_items, _groups, _root)
