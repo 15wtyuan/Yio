@@ -1,0 +1,20 @@
+{
+  "provider": "Fcitx 5 Pinyin over XIM",
+  "input": "xdotool XTEST n i, Escape / space",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "fcitx": "5.1.19",
+  "passed": true,
+  "source_run": "https://github.com/15wtyuan/Yio/actions/runs/46609222969",
+  "observations": [
+    {"field":"limited","action":"seed","value":"A旧","selection":[1,4],"focus":true,"composition":"","displayPreedit":"","valueEvents":["A旧"],"submittedEvents":[]},
+    {"field":"limited","action":"n i before Escape","value":"A旧","selection":[1,4],"focus":true,"composition":"ni","displayPreedit":"ni","valueEvents":["A旧"],"submittedEvents":[]},
+    {"field":"limited","action":"Escape","value":"A旧","selection":[1,4],"focus":true,"composition":"","displayPreedit":"","valueEvents":["A旧"],"submittedEvents":[]},
+    {"field":"limited","action":"n i before space","value":"A旧","selection":[1,4],"focus":true,"composition":"ni","displayPreedit":"ni","valueEvents":["A旧"],"submittedEvents":[]},
+    {"field":"limited","action":"space","value":"A你","selection":[4,4],"focus":true,"composition":"","displayPreedit":"","valueEvents":["A旧","A你"],"submittedEvents":[]},
+    {"field":"sample","action":"seed","value":"A中\né\nB","selection":[1,7],"focus":true,"composition":"","displayPreedit":"","valueEvents":["A中\né\nB"],"submittedEvents":[]},
+    {"field":"sample","action":"n i before Escape","value":"A中\né\nB","selection":[1,7],"focus":true,"composition":"ni","displayPreedit":"ni","valueEvents":["A中\né\nB"],"submittedEvents":[]},
+    {"field":"sample","action":"Escape","value":"A中\né\nB","selection":[1,7],"focus":true,"composition":"","displayPreedit":"","valueEvents":["A中\né\nB"],"submittedEvents":[]},
+    {"field":"sample","action":"n i before space","value":"A中\né\nB","selection":[1,7],"focus":true,"composition":"ni","displayPreedit":"ni","valueEvents":["A中\né\nB"],"submittedEvents":[]},
+    {"field":"sample","action":"space","value":"A你\nB","selection":[4,4],"focus":true,"composition":"","displayPreedit":"","valueEvents":["A中\né\nB","A你\nB"],"submittedEvents":[]}
+  ]
+}

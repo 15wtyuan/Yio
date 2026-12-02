@@ -46,6 +46,8 @@ pub enum PointerKind {
     Up = 1,
     Move = 2,
     Canceled = 3,
+    /// The mouse left the host surface. Its buttons can still have pointer capture.
+    Leave = 4,
 }
 
 /// Key codes and modifier bits are part of the host input ABI.

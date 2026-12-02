@@ -521,6 +521,7 @@ fn event_record_and_pointer_event_sizes_unchanged() {
     );
     assert_eq!(size_of::<PointerEvent>(), 16, "PointerEvent 16B 不变");
     assert_eq!(PointerKind::Canceled as u8, 3, "Canceled=3");
+    assert_eq!(PointerKind::Leave as u8, 4, "Leave=4");
 }
 
 #[test]

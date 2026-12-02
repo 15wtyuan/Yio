@@ -43,6 +43,7 @@ impl Motion {
 }
 
 struct Press {
+    button: u8,
     origin: Point,
     path: Vec<NodeId>,
     control: Option<NodeId>,
@@ -65,9 +66,10 @@ struct Contact {
     finger: Option<i32>,
     position: Point,
     hit: Option<NodeId>,
+    outside: bool,
     hover: Vec<NodeId>,
     capture: Vec<NodeId>,
-    press: Option<Press>,
+    presses: Vec<Press>,
     click: Option<Click>,
 }
 
@@ -109,14 +111,23 @@ impl Contact {
             .retain(|&id| crate::scene::dialog::permits(scene, id));
         self.hover
             .retain(|&id| crate::scene::dialog::permits(scene, id));
-        let outside = self.press.as_ref().is_some_and(|p| {
+        let sample = self.sample();
+        self.presses.retain(|p| {
             let owner = p.path.first().copied().or_else(|| p.motion.pane());
-            owner.is_some_and(|id| !crate::scene::dialog::permits(scene, id))
+            let outside = owner.is_some_and(|id| !crate::scene::dialog::permits(scene, id));
+            if outside {
+                p.finish(
+                    scene,
+                    PointerSample {
+                        button: p.button,
+                        ..sample
+                    },
+                    true,
+                    &mut Vec::new(),
+                );
+            }
+            !outside
         });
-        if outside {
-            let press = self.press.take().unwrap();
-            press.finish(scene, self.sample(), true, &mut Vec::new());
-        }
     }
 
     fn update_hover(&mut self, scene: &Scene, out: &mut Vec<UiEvent>) {
@@ -131,7 +142,8 @@ impl Contact {
         for &id in &self.hover[..self.hover.len() - common] {
             emit(out, id, Gesture::Leave, sample);
         }
-        for &id in &next[..next.len() - common] {
+        // Enter fires outer-to-inner to match DOM pointerenter; Leave stays inner-to-outer.
+        for &id in next[..next.len() - common].iter().rev() {
             emit(out, id, Gesture::Enter, sample);
         }
         self.hover = next;
@@ -139,25 +151,42 @@ impl Contact {
 
     fn hold(&mut self, scene: &Scene, now: f32, out: &mut Vec<UiEvent>) {
         let sample = self.sample();
-        let Some(press) = &mut self.press else { return };
-        if press.long_press_at.is_some_and(|deadline| now >= deadline) {
-            press.long_press_at = None;
-            if let Some(&id) = press.path.first().filter(|&&id| accepts_pointer(scene, id)) {
-                emit(out, id, Gesture::LongPress, sample);
+        for press in &mut self.presses {
+            if press.long_press_at.is_some_and(|deadline| now >= deadline) {
+                press.long_press_at = None;
+                if let Some(&id) = press.path.first().filter(|&&id| accepts_pointer(scene, id)) {
+                    emit(
+                        out,
+                        id,
+                        Gesture::LongPress,
+                        PointerSample {
+                            button: press.button,
+                            ..sample
+                        },
+                    );
+                }
             }
         }
     }
 
     fn down(&mut self, scene: &mut Scene, event: &PointerEvent, time: f32, out: &mut Vec<UiEvent>) {
-        let sample = self.sample();
-        if let Some(prior) = self.press.take() {
+        let sample = PointerSample {
+            button: event.button,
+            ..self.sample()
+        };
+        if let Some(i) = self.presses.iter().position(|p| p.button == event.button) {
+            let prior = self.presses.remove(i);
             prior.finish(scene, sample, true, out);
-            self.capture.clear();
+            if self.presses.is_empty() {
+                self.capture.clear();
+            }
         }
         if self.hit.is_none() && crate::scene::dialog::active(scene).is_some() {
             return;
         }
-        if let Some((id, vertical)) = self.hit.and_then(thumb) {
+        // One physical mouse can drive only one drag or scrollbar at a time.
+        let owns_motion = self.presses.is_empty();
+        if let Some((id, vertical)) = self.hit.and_then(thumb).filter(|_| owns_motion) {
             let rect = if vertical {
                 scroll::v_thumb_rect(scene, id)
             } else {
@@ -170,7 +199,8 @@ impl Contact {
                 } else {
                     event.x - rect.x
                 };
-                self.press = Some(Press {
+                self.presses.push(Press {
+                    button: event.button,
                     origin: self.position,
                     path: Vec::new(),
                     control: None,
@@ -205,34 +235,34 @@ impl Contact {
             } else {
                 nearest_pane(scene, hit)
             };
-        self.press = Some(Press {
+        self.presses.push(Press {
+            button: event.button,
             origin: self.position,
             path,
             control: owner,
             long_press_at: Some(time + LONGPRESS_TRIGGER),
             click: true,
-            motion: Motion::Pending { drag, pan },
+            motion: Motion::Pending {
+                drag: drag.filter(|_| owns_motion),
+                pan: pan.filter(|_| owns_motion),
+            },
         });
         if let Some(id) = owner {
             out.extend(control::on_pointer_down(scene, id, sample.position));
         }
         focus_node(scene, focus, out);
         if let Some(id) = hit {
-            emit(
-                out,
-                id,
-                Gesture::Down,
-                PointerSample {
-                    button: event.button,
-                    ..sample
-                },
-            );
+            emit(out, id, Gesture::Down, sample);
         }
     }
 
     fn moved(&mut self, scene: &mut Scene, previous: Point, dt: f32, out: &mut Vec<UiEvent>) {
         let sample = self.sample();
-        if let Some(press) = &mut self.press {
+        for press in &mut self.presses {
+            let sample = PointerSample {
+                button: press.button,
+                ..sample
+            };
             if distance(self.position, press.origin) > MOVE_CANCEL_PX {
                 press.click = false;
                 press.long_press_at = None;
@@ -262,10 +292,17 @@ impl Contact {
         now: f32,
         out: &mut Vec<UiEvent>,
     ) {
-        let sample = self.sample();
+        let sample = PointerSample {
+            button: event.button,
+            ..self.sample()
+        };
         let canceled = event.kind == PointerKind::Canceled;
         let hit = self.hit.filter(|&id| accepts_pointer(scene, id));
-        let press = self.press.take();
+        let press = self
+            .presses
+            .iter()
+            .position(|p| p.button == event.button)
+            .map(|i| self.presses.remove(i));
         if let Some(press) = &press {
             press.finish(scene, sample, canceled, out);
         }
@@ -273,11 +310,7 @@ impl Contact {
             .as_ref()
             .is_some_and(|p| matches!(p.motion, Motion::Grip { .. }));
         if let Some(id) = hit.filter(|_| !grip) {
-            let button = PointerSample {
-                button: event.button,
-                ..sample
-            };
-            emit(out, id, Gesture::Up, button);
+            emit(out, id, Gesture::Up, sample);
             let target = press
                 .as_ref()
                 .filter(|p| {
@@ -304,7 +337,7 @@ impl Contact {
                     Gesture::Click,
                     PointerSample {
                         clicks: count,
-                        ..button
+                        ..sample
                     },
                 );
                 if event.button == 0 {
@@ -317,10 +350,13 @@ impl Contact {
         if canceled {
             self.click = None;
         }
-        for id in self.capture.drain(..) {
+        for &id in &self.capture {
             if scene.get(id).is_some() && !ancestors(scene, hit).any(|n| n.id == id) {
                 emit(out, id, Gesture::Up, sample);
             }
+        }
+        if self.presses.is_empty() {
+            self.capture.clear();
         }
         if event.touch_id >= 0 {
             self.hit = None;
@@ -504,6 +540,7 @@ impl Default for PointerState {
     fn default() -> Self {
         let mut slots: [Contact; 5] = std::array::from_fn(|_| Contact::default());
         slots[0].finger = Some(-1);
+        slots[0].outside = true;
         Self {
             slots,
             time_s: 0.0,
@@ -521,6 +558,15 @@ impl PointerState {
         self.slots[0].position
     }
 
+    fn ui_target(scene: &Scene, id: NodeId) -> bool {
+        thumb(id).is_some() || scene.get(id).is_some_and(|n| n.parent.is_some())
+    }
+
+    pub fn is_ui_at(scene: &Scene, position: (f32, f32)) -> bool {
+        crate::scene::dialog::active(scene).is_some()
+            || hit_test(scene, position).is_some_and(|id| Self::ui_target(scene, id))
+    }
+
     pub fn is_pointer_on_ui(&self, scene: &Scene) -> bool {
         crate::scene::dialog::active(scene).is_some()
             || self
@@ -528,7 +574,7 @@ impl PointerState {
                 .iter()
                 .filter(|s| s.finger.is_some())
                 .filter_map(|s| s.hit)
-                .any(|id| thumb(id).is_some() || scene.get(id).is_some_and(|n| n.parent.is_some()))
+                .any(|id| Self::ui_target(scene, id))
     }
 
     pub fn cursor_intent(&self, scene: &Scene) -> CursorIntent {
@@ -587,11 +633,10 @@ impl PointerState {
     }
 
     pub fn cancel_click(&mut self, finger: i32) {
-        if let Some(p) = self
-            .existing(finger)
-            .and_then(|i| self.slots[i].press.as_mut())
-        {
-            p.click = false;
+        if let Some(i) = self.existing(finger) {
+            for press in &mut self.slots[i].presses {
+                press.click = false;
+            }
         }
     }
 
@@ -612,20 +657,29 @@ impl PointerState {
         for slot in &mut self.slots {
             let Some(finger) = slot.finger else { continue };
             slot.isolate_modal(scene);
-            if !events.iter().any(|e| e.touch_id == finger) {
+            if !slot.outside && !events.iter().any(|e| e.touch_id == finger) {
                 slot.hit = hit_test(scene, slot.position);
                 slot.update_hover(scene, out);
             }
             slot.hold(scene, now, out);
         }
         for event in events {
+            if event.kind == PointerKind::Leave && event.touch_id != -1 {
+                continue;
+            }
             let Some(slot) = self.acquire(event.touch_id) else {
                 continue;
             };
             slot.isolate_modal(scene);
             let previous = slot.position;
-            slot.position = (event.x, event.y);
-            slot.hit = hit_test(scene, slot.position);
+            if event.kind == PointerKind::Leave {
+                slot.hit = None;
+                slot.outside = true;
+            } else if event.kind != PointerKind::Canceled || !slot.outside {
+                slot.position = (event.x, event.y);
+                slot.outside = false;
+                slot.hit = hit_test(scene, slot.position);
+            }
             match event.kind {
                 PointerKind::Move => slot.moved(scene, previous, dt, out),
                 PointerKind::Down => {
@@ -633,6 +687,7 @@ impl PointerState {
                     slot.update_hover(scene, out);
                 }
                 PointerKind::Up | PointerKind::Canceled => slot.release(scene, event, now, out),
+                PointerKind::Leave => slot.update_hover(scene, out),
             }
         }
         let flags = NodeFlags::HOVERED | NodeFlags::ACTIVE;
@@ -648,7 +703,7 @@ impl PointerState {
                     self.styled.push(id);
                 }
             }
-            if let Some(press) = &slot.press {
+            for press in &slot.presses {
                 let mut next = press.path.first().copied();
                 while let Some(node) = next.and_then(|id| scene.get_mut(id)) {
                     if node.interaction.flags.contains(NodeFlags::DISABLED) {

@@ -463,6 +463,18 @@ fn wheel_steps_and_clamps() {
 }
 
 #[test]
+fn wheel_pulses_accumulate_on_each_axis_before_advance() {
+    let mut pane = ScrollPaneState {
+        overlap: (200.0, 200.0),
+        ..Default::default()
+    };
+    pane.apply_wheel((-0.5, -0.2));
+    pane.apply_wheel((0.0, -0.3));
+    pane.advance(1.0);
+    assert_eq!(pane.scroll_pos, (50.0, 50.0));
+}
+
+#[test]
 fn set_pos_snap_when_not_animated() {
     let mut st = ScrollPaneState::default();
     st.overlap = (0.0, 100.0);

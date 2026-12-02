@@ -1,0 +1,24 @@
+{
+  "chromium": "158.0.8127.89",
+  "observed": {
+    "limited-copy": {"node":"limited","state":{"value":"A中","selection":[1,4],"focus":true}},
+    "limited-cut": {"node":"limited","state":{"value":"A","selection":[1,1],"focus":true}},
+    "limited-paste": {"node":"limited","state":{"value":"A中","selection":[4,4],"focus":true}},
+    "limited-wm-char-commit": {"node":"limited","state":{"value":"A你","selection":[4,4],"focus":true}},
+    "limited-enter": {"node":"limited","state":{"value":"A中","selection":[1,4],"focus":true}},
+    "sample-copy": {"node":"sample","state":{"value":"A中\néB","selection":[1,7],"focus":true}},
+    "sample-cut": {"node":"sample","state":{"value":"AB","selection":[1,1],"focus":true}},
+    "sample-paste": {"node":"sample","state":{"value":"A中\néB","selection":[7,7],"focus":true}},
+    "sample-wm-char-commit": {"node":"sample","state":{"value":"A你B","selection":[4,4],"focus":true}},
+    "sample-enter": {"node":"sample","state":{"value":"A\nB","selection":[2,2],"focus":true}},
+    "L05-hover-short": {"events":[["sample","enter",true],["short","enter",true]],"hoverTip":"short"},
+    "L05-hover-long": {"events":[["short","leave",true],["long","enter",true]],"hoverTip":"long"},
+    "L05-hover-rail": {"events":[["long","leave",true],["sample","leave",true]],"hoverTip":"long"},
+    "L05-block-horizontal": {"node":"long","state":{"scroll":[0,0]}},
+    "L05-wheel": {"node":"long","state":{"scroll":[0,96]}},
+    "L05-block-horizontal-drag": {"node":"short","state":{"scroll":[0,0]}},
+    "L05-drag-rail": {"node":"rail","state":{"scroll":[180,0],"page":1}},
+    "I07-open": {"node":"cancel","state":{"focus":true}},
+    "I07-close": {"node":"launch","state":{"focus":true}}
+  }
+}

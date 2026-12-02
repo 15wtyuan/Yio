@@ -7,6 +7,7 @@ use yio_runtime::scene::node::{ControlState, NodeId, NodeKind, Scene, kind_to_ht
 use yio_runtime::{list, scroll::WheelEvent};
 
 mod events;
+mod text_input;
 
 #[derive(GodotClass)]
 #[class(base=RefCounted)]
@@ -20,6 +21,7 @@ struct YioRuntime {
     package: String,
     page: NodeId,
     has_default_font: bool,
+    clipboard: text_input::GodotClipboard,
 }
 
 #[godot_api]
@@ -35,6 +37,7 @@ impl IRefCounted for YioRuntime {
             package: String::new(),
             page: NodeId::INVALID,
             has_default_font: false,
+            clipboard: Default::default(),
         }
     }
 }
@@ -253,6 +256,40 @@ impl YioRuntime {
     }
 
     #[func]
+    fn focused_handle(&self) -> i64 {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| scene.focused_node)
+            .map_or(-1, |id| id.0 as i64)
+    }
+
+    #[func]
+    fn request_node_focus(&mut self, handle: i64) {
+        if handle < 0 {
+            self.stage.blur();
+        } else {
+            self.stage.request_focus(NodeId(handle as u64));
+        }
+    }
+
+    #[func]
+    fn has_modal(&self) -> bool {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(yio_runtime::scene::dialog::active)
+            .is_some()
+    }
+
+    #[func]
+    fn is_ui_at(&self, point: Vector2) -> bool {
+        self.stage.scene.as_ref().is_some_and(|scene| {
+            yio_runtime::input::PointerState::is_ui_at(scene, (point.x, point.y))
+        })
+    }
+
+    #[func]
     fn find_descendant(&self, parent: i64, id: GString) -> i64 {
         self.stage
             .find_node_by_id_in_subtree(NodeId(parent as u64), &id.to_string())
@@ -265,6 +302,8 @@ impl YioRuntime {
             Some(NodeKind::Button) => "Button",
             Some(NodeKind::Image) => "Image",
             Some(NodeKind::NumberField) => "NumberField",
+            Some(NodeKind::TextField) => "TextField",
+            Some(NodeKind::TextArea) => "TextArea",
             Some(NodeKind::ListView) => "ListView",
             Some(NodeKind::ListItem) => "ListItem",
             Some(NodeKind::TextElement | NodeKind::TextNode) => "Text",
@@ -350,6 +389,95 @@ impl YioRuntime {
     }
 
     #[func]
+    fn set_clipboard(&mut self, display_server: Gd<Object>) {
+        self.clipboard = text_input::GodotClipboard(Some(display_server));
+    }
+
+    #[func]
+    fn editor_value(&self, handle: i64) -> GString {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| text_input::editor(scene, NodeId(handle as u64)))
+            .map_or_else(GString::new, |edit| edit.value.as_str().into())
+    }
+
+    #[func]
+    fn write_editor_value(&mut self, handle: i64, value: GString) -> bool {
+        self.stage
+            .set_control_text(NodeId(handle as u64), &value.to_string())
+    }
+
+    #[func]
+    fn editor_selection(&self, handle: i64) -> Vector2i {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| text_input::editor(scene, NodeId(handle as u64)))
+            .map_or(Vector2i::ZERO, |e| {
+                Vector2i::new(e.anchor as i32, e.cursor as i32)
+            })
+    }
+
+    #[func]
+    fn write_selection(&mut self, handle: i64, selection: Vector2i) {
+        let Some(ControlState::TextField(e) | ControlState::TextArea(e)) = self
+            .stage
+            .scene
+            .as_mut()
+            .and_then(|scene| scene.controls.get_mut(NodeId(handle as u64)))
+        else {
+            return;
+        };
+        e.anchor = e.value.ceil_char_boundary(selection.x.max(0) as usize);
+        e.cursor = e.value.ceil_char_boundary(selection.y.max(0) as usize);
+        e.composition = None;
+        e.ideal_cursor_valid = false;
+        e.cursor_visible = true;
+        e.cursor_timer = 0.0;
+    }
+
+    #[func]
+    fn editor_composition(&self, handle: i64) -> GString {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| text_input::editor(scene, NodeId(handle as u64)))
+            .and_then(|e| e.composition.as_ref())
+            .map_or_else(GString::new, |comp| comp.text.as_str().into())
+    }
+
+    #[func]
+    fn focused_editor(&self) -> i64 {
+        let Some(scene) = self.stage.scene.as_ref() else {
+            return -1;
+        };
+        scene
+            .focused_node
+            .filter(|id| text_input::editor(scene, *id).is_some_and(|e| !e.readonly))
+            .map_or(-1, |id| id.0 as i64)
+    }
+
+    #[func]
+    fn write_composition(&mut self, handle: i64, text: GString, caret: i32) {
+        let text = text.to_string();
+        let offset = text
+            .char_indices()
+            .nth(caret.max(0) as usize)
+            .map_or(text.len(), |(offset, _)| offset);
+        self.stage
+            .set_composition(NodeId(handle as u64), &text, offset);
+    }
+
+    #[func]
+    fn editor_caret(&self, handle: i64) -> Rect2 {
+        self.stage.cursor_rect(NodeId(handle as u64)).map_or_else(
+            || self.node_rect(handle),
+            |r| Rect2::from_components(r.x, r.y, r.w, r.h),
+        )
+    }
+
+    #[func]
     fn number_value(&self, handle: i64) -> f32 {
         match self
             .stage
@@ -405,36 +533,65 @@ impl YioRuntime {
     }
 
     #[func]
-    fn number_at(&self, point: Vector2) -> bool {
-        self.stage
-            .scene
-            .as_ref()
-            .and_then(|scene| yio_runtime::hit::hit_test(scene, (point.x, point.y)))
-            .and_then(|node| self.stage.get_node_kind(node))
-            == Some(NodeKind::NumberField)
-    }
-
-    #[func]
-    fn editing_number(&self) -> bool {
-        self.stage
-            .scene
-            .as_ref()
-            .and_then(|scene| scene.focused_node)
-            .and_then(|node| self.stage.get_node_kind(node))
-            == Some(NodeKind::NumberField)
-    }
-
-    #[func]
     fn key_input(&mut self, code: u32, modifiers: u8, pressed: bool, unicode: u32) {
-        self.keys.push(KeyEvent {
-            key_code: code,
-            modifiers,
-            is_down: pressed,
-            pad: [0; 2],
-        });
-        if pressed && unicode >= 32 && modifiers & 6 == 0 {
+        if code != 0 {
+            self.keys.push(KeyEvent {
+                key_code: code,
+                modifiers,
+                is_down: pressed,
+                pad: [0; 2],
+            });
+        }
+        if pressed && (unicode >= 32 || (code == 0 && unicode == 10)) && modifiers & 2 == 0 {
             self.text.push(unicode);
         }
+    }
+
+    #[func]
+    fn scroll_position(&self, handle: i64) -> Vector2 {
+        let (x, y) = self
+            .stage
+            .get_scroll_pos(NodeId(handle as u64))
+            .unwrap_or_default();
+        Vector2::new(x, y)
+    }
+
+    #[func]
+    fn page_index(&self, handle: i64) -> i32 {
+        self.stage
+            .get_page_index(NodeId(handle as u64))
+            .unwrap_or(-1)
+    }
+
+    #[func]
+    fn scroll_to_page(&mut self, handle: i64, index: i32, animated: bool) {
+        self.stage
+            .scroll_to_page(NodeId(handle as u64), index, animated);
+    }
+
+    #[func]
+    fn configure_viewport(
+        &mut self,
+        design: Vector2,
+        size: Vector2,
+        safe: Rect2,
+        mode: u32,
+    ) -> VarDictionary {
+        use yio_runtime::adapt::{AdaptMode, compute};
+        let safe = (safe.position.x, safe.position.y, safe.size.x, safe.size.y);
+        let layout = compute(
+            (design.x, design.y),
+            (size.x, size.y),
+            safe,
+            AdaptMode::from_u32(mode).unwrap_or(AdaptMode::Letterbox),
+        );
+        let _ = self.stage.set_safe_insets(layout.safe_insets(safe));
+        let transform = Transform2D::from_cols(
+            Vector2::new(layout.scale, 0.0),
+            Vector2::new(0.0, layout.scale),
+            Vector2::new(layout.offset_x, layout.offset_y),
+        );
+        vdict! { "root_size" => Vector2::new(layout.root_w,layout.root_h), "transform" => transform }
     }
 
     #[func]
@@ -448,28 +605,20 @@ impl YioRuntime {
     }
 
     #[func]
-    fn mouse_motion(&mut self, position: Vector2) {
-        self.queue_pointer(position, PointerKind::Move);
-    }
-
-    #[func]
-    fn mouse_button(&mut self, position: Vector2, pressed: bool) {
-        self.queue_pointer(
-            position,
-            if pressed {
-                PointerKind::Down
-            } else {
-                PointerKind::Up
-            },
-        );
-    }
-
-    fn queue_pointer(&mut self, position: Vector2, kind: PointerKind) {
+    fn pointer_input(&mut self, position: Vector2, kind: u8, touch_id: i32, button: u8) {
+        let kind = match kind {
+            0 => PointerKind::Down,
+            1 => PointerKind::Up,
+            2 => PointerKind::Move,
+            3 => PointerKind::Canceled,
+            4 => PointerKind::Leave,
+            _ => return,
+        };
         self.pointers.push(PointerEvent {
             kind,
-            button: 0,
+            button,
             pad: [0; 2],
-            touch_id: -1,
+            touch_id,
             x: position.x,
             y: position.y,
         });
@@ -484,12 +633,7 @@ impl YioRuntime {
         self.stage.set_key_input(&self.keys);
         self.stage.set_text_input(&self.text);
         self.stage.set_wheel_input(&self.wheels);
-        let hit_rows = if !self.keys.is_empty()
-            || self
-                .pointers
-                .iter()
-                .any(|event| event.kind == PointerKind::Up)
-        {
+        let hit_rows = if !self.keys.is_empty() || !self.pointers.is_empty() {
             events::active_rows(&self.stage)
         } else {
             Default::default()
@@ -499,7 +643,7 @@ impl YioRuntime {
         self.wheels.clear();
         self.pointers.clear();
         self.stage.advance_time(elapsed);
-        let data = self.stage.tick_and_render();
+        let data = self.stage.tick_with_clipboard(&self.clipboard);
         if let Some(scene) = &mut self.stage.scene {
             for message in scene.warnings.drain(..) {
                 godot_warn!("Yio: {message}");

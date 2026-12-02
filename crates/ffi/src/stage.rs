@@ -96,13 +96,14 @@ pub extern "C" fn yio_stage_set_safe_area(
         }
         let sh = unsafe { &mut *h };
         let (root_w, root_h) = sh.stage.root_size;
-        let clamp = |v: f32| v.max(0.0) / scale;
-        let insets = [
-            clamp(safe_y - adapt_off_y),
-            clamp((adapt_off_x + root_w * scale) - (safe_x + safe_w)),
-            clamp((adapt_off_y + root_h * scale) - (safe_y + safe_h)),
-            clamp(safe_x - adapt_off_x),
-        ];
+        let insets = yio_core::adapt::AdaptResult {
+            scale,
+            root_w,
+            root_h,
+            offset_x: adapt_off_x,
+            offset_y: adapt_off_y,
+        }
+        .safe_insets((safe_x, safe_y, safe_w, safe_h));
         match sh.stage.set_safe_insets(insets) {
             Ok(()) => 0,
             Err(_) => -1,
