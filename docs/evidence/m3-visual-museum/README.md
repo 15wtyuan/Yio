@@ -6,20 +6,23 @@
 
 ## 实测
 
-测试提交 `7228b6f` 包含 main 的 `7e7555a`。29 项的 museum.pkg.bin SHA-256 均为 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。引擎为 Godot 4.7.2 标准版，浏览器为 Chromium 158.0.8127.89，视口为 960 × 640。
+测试提交 `71edaca` 包含 main 的 `97b19fc`。标准 Godot 4.7.2 与 Chromium 158.0.8127.89 在 960 × 640 视口各重放 202 步。29 项均完成目录往返并通过两端的预期。Godot 另核对了每次离开目录或标本时旧页面的释放。各项 museum.pkg.bin 的 SHA-256 均为 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。
 
-| 组别 | 双端通过 | 已往返，游戏行为待接线 |
-| --- | --- | --- |
-| S | S02、S03、S04 | S01、S05 |
-| P | P01–P09 | P10 |
-| T | T02、T04、T05 | T01、T03 |
-| A | A01、A02、A04、A05、A08 | A03、A06、A07、A09 |
+| 组别 | 双端通过的逐项记录 |
+| --- | --- |
+| 结构与样式 | [S01](S01.json) · [S02](S02.json) · [S03](S03.json) · [S04](S04.json) · [S05](S05.json) |
+| 图像与绘制 | [P01](P01.json) · [P02](P02.json) · [P03](P03.json) · [P04](P04.json) · [P05](P05.json) · [P06](P06.json) · [P07](P07.json) · [P08](P08.json) · [P09](P09.json) · [P10](P10.json) |
+| 文字 | [T01](T01.json) · [T02](T02.json) · [T03](T03.json) · [T04](T04.json) · [T05](T05.json) |
+| 动画 | [A01](A01.json) · [A02](A02.json) · [A03](A03.json) · [A04](A04.json) · [A05](A05.json) · [A06](A06.json) · [A07](A07.json) · [A08](A08.json) · [A09](A09.json) |
 
 | 标本与步骤 | Godot | Chromium |
 | --- | --- | --- |
 | P04，加宽、加高并填心 | [320 × 152，中心 597f63](godot/P04-6.png) | [320 × 152，中心 597f63](chromium/P04-6.png) |
+| S05，在珊瑚色规则上覆盖 A 的局部变量 | [A 为 b6a6c9，B 为 ef896b](godot/S05-4.png) | [A 为 b6a6c9，B 为 ef896b](chromium/S05-4.png) |
 | T02，硬换行 | [第一、三行着墨，第二行空白](godot/T02-0.png) | [第一、三行着墨，第二行空白](chromium/T02-0.png) |
-| A04，开始变灰后 1000 ms | [底板 aa4f4f，插画 5c8e6e，文字 dfbb6f](godot/A04-1.png) | [底板 ab4e4e，插画 5c8e6e，文字 dfbb6e](chromium/A04-1.png) |
+| A04，变灰过渡的 1000 ms 采样 | [底板 aa4f4f，插画 5c8e6e，文字 dfbb6f](godot/A04-1.png) | [底板 a74f4f，插画 5d8e6f，文字 ddbb72](chromium/A04-1.png) |
+
+P04 的按钮偏移和尺寸取自 M2 六态记录。新回放还在四个固定角外侧取样，核对放大后的四条拉伸边。T01 两端都将「山川」测为 48 px、一行。T03 从三行变为一行后再次点击，仍能分别读回地图和物资链接的 href。A09 暂停并跳到 1.5 秒后，两端均在距轨道起点 90 px 处读到运动块。[M2 九宫格记录](../m2-museum/P04.json) · [T01 度量](T01.json) · [T03 着墨与命中](T03.json) · [A09 播放](A09.json)
 
 ## 重放
 
@@ -33,21 +36,27 @@ python tests/consumer/visual_museum.py $kit $engine target/visual-museum
 
 本机已有 Chrome 时可追加 `--browser 'C:/Program Files/Google/Chrome/Application/chrome.exe'`。追加 `--only S02,P04,T02,A04` 可单独核对选择器、九宫格、换行和整组滤镜。出现偏差时运行器保留读数、继续后续 ID，最终返回 1。
 
-## 等待标准 SDK 接线的用例
+## 在游戏里操作
 
-| ID | 单页最短复现 | 待接入能力 |
-| --- | --- | --- |
-| S01 | 点击「读取节点树」，检查 tree-reading | 遍历实际子节点与父节点 |
-| S05 | 添加第一条运行时规则，检查 rules-reading | 样式表注册、撤销与局部变量 |
-| P10 | 点击 change-masks，采样 runtime 与 variable | 动态遮罩规则、局部变量 |
-| T01 | 点击 measure-type，读取“山川”的宽度与行数 | 标准宿主字体测量 |
-| T03 | 点击跨行地图链接，检查 link-reading | 链接点击信号与 href |
-| A03 | 点击 play-events，读取事件顺序 | 关键帧、循环与回调 |
-| A06 | 点击 tween-long，420 ms 后读取 manual 宽度 | 脚本宽度补间、接管与完成回调 |
-| A07 | 点击 height-tween，300 ms 后读取 manual 高度 | 高度补间与完成回调 |
-| A09 | 点击 handle-start，检查 handle-reading，再暂停并跳时 | 命名动画的播放句柄 |
+验收直接启动 `res://visual.tscn`。要保留一份可在标准 Godot 编辑器中运行的游戏，从仓库根目录使用上面的 `$kit` 执行以下命令，然后在生成的游戏中打开该场景。从目录点击标本编号，完成操作后点「返回目录」。
 
-以上九项保留完整动作和失败读数。待 #43 合入后，在实际标准插件上补齐游戏侧绑定并重跑。
+```powershell
+$game = Join-Path ([IO.Directory]::CreateTempSubdirectory('yio-visual-').FullName) 'game'
+Copy-Item -LiteralPath examples/native-p04 -Destination $game -Recurse
+Copy-Item -Path examples/native-museum/visual*.gd,examples/native-museum/visual.tscn -Destination $game
+Copy-Item -LiteralPath examples/museum/ui -Destination (Join-Path $game 'ui') -Recurse
+& (Join-Path $kit 'yio') --root $game init
+& (Join-Path $kit 'yio') --root $game build
+$game
+```
+
+目录处理打开、返回、复位和通用样式切换。每次成功打开页面，游戏保存一个新的 `VisualPages.new(stage, page)` 实例，为该页连接实际节点、样式表、链接和动画回调。共享标本馆可以在同一位置挂接这份脚本。[游戏入口](../../../examples/native-museum/visual.gd) · [逐页 GDScript](../../../examples/native-museum/visual_pages.gd) · [标准 SDK 映射](../m3-gdscript-api/mapping.tsv)
+
+## A03 循环次数的最小复现
+
+从目录打开 A03，只点一次「播放事件」，等待 1100 ms。动画时长 420 ms，播放两轮。初次接线直接显示 `animation_iteration` 的第二个参数，Godot 读到「重复 0」，Chromium 读到「重复 1」。这个参数是最后一轮的零基序号。游戏改为在每次播放时清零，并在收到循环事件时加一，与 M2 的计数行为一致。
+
+用同一次点击重跑，两端均读到「重复 1」、「开始 / 25% / half / 结束」，事件方块位于轨道内 (160, 3)。完整用例还验证暂停、逐段缓动、反向和填充。[M2 游戏行为](../../../examples/museum/MuseumAnimation.cs) · [完整 A03 读数](A03.json)
 
 ## Chromium 动画采样修正
 
