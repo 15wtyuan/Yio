@@ -91,6 +91,9 @@ def _browser_steps(page, specimen, steps, modules, evidence, freeze_measurements
                 id_, x, y = step["tap"]
                 box = page.locator("#" + id_).bounding_box()
                 page.mouse.click(box["x"] + x, box["y"] + y)
+            if timeline:
+                # Newly toggled CSS transitions acquire their start time on the next rendered frame.
+                page.evaluate("async () => { await Promise.all(document.getAnimations().map(a => a.ready)); }")
             if "wait_ms" in step:
                 page.wait_for_timeout(step["wait_ms"])
             if timeline:
