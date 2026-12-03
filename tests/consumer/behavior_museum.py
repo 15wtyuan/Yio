@@ -316,9 +316,9 @@ def main():
                             errors.append("godot: atlas residency during M2's 0.8 s grace period differs")
                         if [s["after_900ms"]["atlas_pages"] for s in cache] != [2, 2, 1, 0, 1, 2]:
                             errors.append("godot: atlas residency after the grace period differs")
-                        if row["godot"]["short_grace"] != {"before": 2, "first_hidden_frame": 2,
-                                                          "next_frame": 1, "reshown": 2}:
-                            errors.append("godot: atlas with a sub-frame grace period must survive its first hidden frame")
+                        short_grace = row["godot"].get("short_grace")
+                        if short_grace != {"before": 2, "first_hidden_frame": 2, "next_frame": 1, "reshown": 2}:
+                            errors.append(f"godot: E07 atlas page counts with a sub-frame grace period: {short_grace}")
                     if i in ("E05", "E08", "C03"):
                         errors.extend(engineering_errors(i, row["godot"]))
                     for platform, states, steps in (("godot", row["godot"].get("states", []), plan[i]),
