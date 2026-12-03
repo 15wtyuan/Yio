@@ -46,6 +46,7 @@ def inventory(cli, engine, game, managed, previous):
     (game / "inventory.tscn").write_text(scene.replace("GameProbe.cs", script), encoding="utf-8")
     for name in (script, "lifetime.gd"):
         shutil.copyfile(FIXTURE / name, game / name)
+    shutil.copyfile(FIXTURE.parent / "android_editor_model.gd", game / "editor_model.gd")
     run([previous or cli, "--root", game, "init", *(["--dotnet"] if managed else [])], game.parent)
     owned = [game / script, game / "project.godot", game / "inventory.tscn"]
     if managed:
@@ -54,6 +55,7 @@ def inventory(cli, engine, game, managed, previous):
     run([cli, "--root", game, "upgrade"], game.parent)
     assert original == [p.read_bytes() for p in owned]
     shutil.copyfile(REPO / "tests/consumer/managed/main.html", game / "ui/main.html")
+    shutil.copyfile(FIXTURE / "editor.html", game / "ui/editor.html")
     icons = game / "ui/icons"
     icons.mkdir(exist_ok=True)
     shutil.copyfile(REPO / "tests/consumer/assets/moss.png", icons / "a.png")
@@ -82,7 +84,22 @@ def inventory(cli, engine, game, managed, previous):
         assert row["before"]["items"] > 0 and row["before"]["mesh_uploads"] > 0, row
         assert all(count == 0 for count in row["after"].values()), row
         assert row["runtime_freed"] and row["canvas_freed"] and row["remaining_click_subscribers"] == 0, row
-    return result
+    lifecycle = marker(log, "YIO_PAGE_EDITS ")
+    assert lifecycle["detach"] == [
+        {"split": split, "detached": True, "clicks": 0, "activated": 0, "reattached": True,
+         "fresh_clicks": 1, "fresh_activated": 1} for split in (False, True)
+    ], lifecycle
+    assert lifecycle["reopen"] == {
+        "clicks": 1, "activated": 0, "root_released": 1, "button_released": 1, "runtime_freed": True,
+        "old_subscribers": 0, "new_subscribers": 1, "label": "Items 0", "next_clicks": 1, "next_activated": 1
+    }, lifecycle
+    assert lifecycle["edits"] == {
+        "class_replaced": True, "button_disposed": True, "label_disposed": True, "text": "Inventory closed",
+        "disposed_clicks": 0, "retired_clicks": 0, "rich_child_disposed": True
+    }, lifecycle
+    editor = marker(log, "YIO_ANDROID_MODEL ")
+    assert editor["passed"], [step for step in editor["steps"] if not step["passed"]]
+    return {"inventory": result, "lifecycle": lifecycle, "editor": editor}
 
 
 def p04(cli, engine, game, output, managed):
@@ -128,9 +145,16 @@ def main():
             version = run([engine, "--version"], tmp).strip()
             managed = name == "csharp"
             assert ("mono" in version) == managed and version.startswith("4.7.2.stable."), version
-            result[name] = {"engine": version, "inventory": inventory(cli, engine, Path(tmp) / name, managed, previous),
+            result[name] = {"engine": version, **inventory(cli, engine, Path(tmp) / name, managed, previous),
                             "p04": p04(cli, engine, Path(tmp) / (name + "-museum"), args.output / name, managed)}
     assert result["gdscript"]["p04"] == result["csharp"]["p04"], result
+    editor = result["gdscript"].pop("editor")
+    managed_editor = result["csharp"].pop("editor")
+    assert managed_editor == editor, "Editor snapshots differ across hosts"
+    result["shared_editor"] = {"driver": editor["driver"], "passed_steps": len(editor["steps"]),
+                               "session_end": [step for step in editor["steps"] if step["step"] in
+                                               ("native-submit", "go-after-cancelled-selection",
+                                                "watcher-commit-then-blur", "watcher-preedit-then-blur")]}
     result["upgrade"] = {"from_cli_sha256": hashlib.sha256((previous or cli).read_bytes()).hexdigest(),
                          "to_cli_sha256": hashlib.sha256(cli.read_bytes()).hexdigest()}
     args.output.mkdir(parents=True, exist_ok=True)

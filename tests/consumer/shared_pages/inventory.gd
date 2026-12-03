@@ -2,10 +2,11 @@ extends Node
 
 const UI := preload("res://addons/yio/nodes.gd")
 @onready var stage := $Stage
-var page: UI.Element
+var page: UI.YioContainer
 var button: UI.ActionButton
 var inventory := 0
 var retired_clicks := 0
+var reopen := false
 
 func _ready() -> void:
 	Open()
@@ -23,6 +24,9 @@ func Open() -> void:
 		button.set_class("selected", not button.has_class("selected"))
 		inventory += 1
 		count.text = "Items " + str(inventory)
+		if reopen:
+			reopen = false
+			Open()
 	button.clicked.connect(collect)
 	button.clicked.disconnect(collect)
 	button.clicked.connect(collect)
@@ -44,6 +48,27 @@ func Label() -> String:
 
 func Selected() -> bool:
 	return button.has_class("selected")
+
+func ReopenOnClick() -> void:
+	reopen = true
+
+func EditNodes() -> Dictionary:
+	button.classes.replace("selected", "confirmed")
+	var replaced := not button.has_class("selected") and page.query("button.confirmed") == [button]
+	button.dispose()
+	button.dispose()
+	var removed := button.is_disposed and page.find("collect") == null
+	var count := page.find("count")
+	page.text_content = "Inventory closed"
+	return {"class_replaced": replaced, "button_disposed": removed,
+		"label_disposed": count.is_disposed, "text": page.text_content}
+
+func OpenEditor() -> bool:
+	page = stage.instantiate_page("main", "editor")
+	var rich := page.find("rich") as UI.Text
+	var emphasis := rich.find("emphasis")
+	rich.text = "Updated"
+	return emphasis.is_disposed and rich.text == "Updated"
 
 func Point() -> Vector2:
 	return stage.design_to_local(button.rect.get_center())

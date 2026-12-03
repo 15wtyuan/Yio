@@ -57,7 +57,16 @@ namespace Yio
                 owner = null;
             }
 
+            public string Id => Live.Get("id").AsString();
             public Node Find(string id) => owner.Wrap(Live.Call("find", id).AsGodotObject());
+            public IReadOnlyList<Node> Query(string selector)
+            {
+                var matches = (selector == null ? Live.Call("query") : Live.Call("query", selector)).AsGodotArray();
+                var result = new List<Node>(matches.Count);
+                foreach (var match in matches)
+                    result.Add(owner.Wrap(match.AsGodotObject()));
+                return result;
+            }
 
             public YioRect WorldRect
             {
@@ -76,7 +85,7 @@ namespace Yio
 
             string TextProperty => kind == NodeKind.TextElement ? "text" :
                 Live.HasMethod("child_at") ? "text_content" :
-                throw new NotSupportedException("Container text requires the standard container binding.");
+                throw new NotSupportedException($"TextContent on {kind} requires the managed stage.");
 
             public bool HasClass(string name) => Live.Call("has_class", name).AsBool();
             public void SetClass(string name, bool enabled)
@@ -87,8 +96,6 @@ namespace Yio
 
             public void ReplaceClass(string oldName, string newName)
             {
-                if (!Live.HasMethod("replace_class"))
-                    throw new NotSupportedException("Class replacement requires the standard class-list binding.");
                 if (!Live.Call("replace_class", oldName, newName).AsBool())
                     throw new ArgumentException("Invalid CSS class replacement.");
             }
@@ -105,10 +112,8 @@ namespace Yio
             {
                 if (owner.stage.Call("page_root").AsGodotObject() == Live)
                     owner.stage.Call("close_page");
-                else if (Live.HasMethod("dispose"))
-                    Live.Call("dispose");
                 else
-                    throw new NotSupportedException("Child disposal requires the standard node lifecycle binding.");
+                    Live.Call("dispose");
             }
         }
     }

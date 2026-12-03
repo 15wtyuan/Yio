@@ -65,6 +65,7 @@ namespace Yio
             get
             {
                 ThrowIfDisposed();
+                if (PageElement != null) return PageElement.Id;
                 StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
                 return TextControlFFI.ReadText(h, _id,
                     (hp, buf, cap, len) => Native.yio_stage_get_node_id_attr(hp, _id, buf, cap, len));
@@ -231,6 +232,7 @@ namespace Yio
         public IReadOnlyList<T> Query<T>() where T : Node
         {
             ThrowIfDisposed();
+            if (PageElement != null) return PageElement.Query(null).OfType<T>().ToArray();
             var result = new List<T>();
             DfsPreOrder(n => { if (n is T t) result.Add(t); });
             return result;
@@ -242,6 +244,7 @@ namespace Yio
             ThrowIfDisposed();
             var (tag, cls) = ParseSelector(selector);
             if (tag == null && cls == null) return Array.Empty<Node>();
+            if (PageElement != null) return PageElement.Query(selector);
             var result = new List<Node>();
             DfsPreOrder(n =>
             {

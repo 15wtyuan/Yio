@@ -8,6 +8,7 @@ public partial class Inventory : Godot.Node
     Yio.Container page;
     Yio.Button button;
     int inventory, retiredClicks;
+    bool reopen;
 
     public override void _Ready()
     {
@@ -31,6 +32,11 @@ public partial class Inventory : Godot.Node
             if (owner.IsDisposed) retiredClicks++;
             button.Classes.Toggle("selected");
             count.TextContent = "Items " + (++inventory);
+            if (reopen)
+            {
+                reopen = false;
+                Open();
+            }
         }
         button.Clicked += Collect;
         button.Clicked += Collect;
@@ -45,6 +51,34 @@ public partial class Inventory : Godot.Node
     public bool Released() => page.IsDisposed && button.IsDisposed;
     public string Label() => page.Get<TextElement>("count").TextContent;
     public bool Selected() => button.Classes.Contains("selected");
+    public void ReopenOnClick() => reopen = true;
+
+    public Godot.Collections.Dictionary EditNodes()
+    {
+        button.Classes.Replace("selected", "confirmed");
+        var confirmed = page.Query("button.confirmed");
+        bool replaced = !button.Classes.Contains("selected") && confirmed.Count == 1 && confirmed[0] == button;
+        button.Dispose();
+        button.Dispose();
+        bool removed = button.IsDisposed && !page.TryGet<Yio.Button>("collect", out _);
+        var count = page.Get<TextElement>("count");
+        page.TextContent = "Inventory closed";
+        return new Godot.Collections.Dictionary
+        {
+            ["class_replaced"] = replaced, ["button_disposed"] = removed,
+            ["label_disposed"] = count.IsDisposed, ["text"] = page.TextContent
+        };
+    }
+
+    public bool OpenEditor()
+    {
+        page = stage.Instantiate("main", "editor");
+        var rich = page.Get<TextElement>("rich");
+        var emphasis = rich.Get<TextElement>("emphasis");
+        rich.TextContent = "Updated";
+        return emphasis.IsDisposed && rich.TextContent == "Updated";
+    }
+
     public Vector2 Point()
     {
         var rect = button.Geometry.WorldRect;

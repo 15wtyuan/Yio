@@ -9,6 +9,8 @@ var target = new Element(button);
 owner.Child = button;
 if (!ReferenceEquals(page.Get<Button>("button"), button) || page.TryGet<TextElement>("button", out _))
     throw new Exception("Scoped lookup lost type or identity");
+if (page.Query<Button>()[0] != button || page.Query("button")[0].Id != "button" || page.Query<TextElement>().Count != 0)
+    throw new Exception("Scoped queries lost identity or type");
 
 int count = 0;
 void Click() => count++;
@@ -39,7 +41,10 @@ sealed class Element : IPageElement
     public Node Child;
     public int Subscriptions;
     public Element(Node node) { this.node = node; node.AttachPageElement(this); }
+    public string Id => node is Button ? "button" : "";
     public Node Find(string id) => id == "button" ? Child : null;
+    public IReadOnlyList<Node> Query(string selector) =>
+        Child != null && (selector == null || selector == "button") ? new[] { Child } : Array.Empty<Node>();
     public YioRect WorldRect => default;
     public string Text { get; set; }
     public bool HasClass(string name) => classes.Contains(name);

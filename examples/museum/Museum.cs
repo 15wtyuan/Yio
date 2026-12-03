@@ -25,9 +25,8 @@ public partial class Museum : Godot.Node
             page.Get<TextElement>("host-keys").TextContent = (++dialogHostKeys).ToString();
         if (current != "home" && ev is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false })
         {
-            if (pageStage == null)
-                foreach (var dropdown in page.Query<Dropdown>())
-                    if (dropdown.IsOpen) return;
+            foreach (var dropdown in page.Query<Dropdown>())
+                if (dropdown.IsOpen) return;
             Open("home");
         }
     }
@@ -59,19 +58,17 @@ public partial class Museum : Godot.Node
         page?.Dispose();
         page = next;
         current = name;
-        if (name == "P04")
+        if (name != "P04")
         {
-            if (stage != null)
-            {
-                stage.AcceptsInput = false;
-                stage.QueueFree();
-                stage = null;
-            }
-            BindP04();
-            return;
+            pageStage?.QueueFree();
+            pageStage = null;
         }
-        pageStage?.QueueFree();
-        pageStage = null;
+        else if (stage != null)
+        {
+            stage.AcceptsInput = false;
+            stage.QueueFree();
+            stage = null;
+        }
         if (name == "home") BindCatalog();
         if (name == "C04") BindGaugeLifecycle();
         if (name == "C05") BindListComponents();

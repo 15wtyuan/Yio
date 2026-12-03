@@ -111,6 +111,49 @@
         "runtime_freed": true
       }
     ],
+    "lifecycle": {
+      "detach": [
+        {
+          "activated": 0,
+          "clicks": 0,
+          "detached": true,
+          "fresh_activated": 1,
+          "fresh_clicks": 1,
+          "reattached": true,
+          "split": false
+        },
+        {
+          "activated": 0,
+          "clicks": 0,
+          "detached": true,
+          "fresh_activated": 1,
+          "fresh_clicks": 1,
+          "reattached": true,
+          "split": true
+        }
+      ],
+      "edits": {
+        "button_disposed": true,
+        "class_replaced": true,
+        "disposed_clicks": 0,
+        "label_disposed": true,
+        "retired_clicks": 0,
+        "rich_child_disposed": true,
+        "text": "Inventory closed"
+      },
+      "reopen": {
+        "activated": 0,
+        "button_released": 1,
+        "clicks": 1,
+        "label": "Items 0",
+        "new_subscribers": 1,
+        "next_activated": 1,
+        "next_clicks": 1,
+        "old_subscribers": 0,
+        "root_released": 1,
+        "runtime_freed": true
+      }
+    },
     "p04": {
       "sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
       "states": {
@@ -365,6 +408,49 @@
         "runtime_freed": true
       }
     ],
+    "lifecycle": {
+      "detach": [
+        {
+          "activated": 0,
+          "clicks": 0,
+          "detached": true,
+          "fresh_activated": 1,
+          "fresh_clicks": 1,
+          "reattached": true,
+          "split": false
+        },
+        {
+          "activated": 0,
+          "clicks": 0,
+          "detached": true,
+          "fresh_activated": 1,
+          "fresh_clicks": 1,
+          "reattached": true,
+          "split": true
+        }
+      ],
+      "edits": {
+        "button_disposed": true,
+        "class_replaced": true,
+        "disposed_clicks": 0,
+        "label_disposed": true,
+        "retired_clicks": 0,
+        "rich_child_disposed": true,
+        "text": "Inventory closed"
+      },
+      "reopen": {
+        "activated": 0,
+        "button_released": 1,
+        "clicks": 1,
+        "label": "Items 0",
+        "new_subscribers": 1,
+        "next_activated": 1,
+        "next_clicks": 1,
+        "old_subscribers": 0,
+        "root_released": 1,
+        "runtime_freed": true
+      }
+    },
     "p04": {
       "sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
       "states": {
@@ -507,8 +593,85 @@
       }
     }
   },
+  "shared_editor": {
+    "driver": "injected Editable snapshots",
+    "passed_steps": 29,
+    "session_end": [
+      {
+        "events": [
+          [
+            "limited",
+            "value_changed",
+            "A\u4f60"
+          ],
+          [
+            "limited",
+            "submitted",
+            "A\u4f60"
+          ]
+        ],
+        "handled": true,
+        "multiComposition": "",
+        "multiFocused": false,
+        "multiSelection": [
+          1,
+          1
+        ],
+        "multiValue": "B",
+        "nativeSpan": [
+          -1,
+          -1
+        ],
+        "nativeText": "A\u4f60",
+        "passed": true,
+        "pendingWatcher": true,
+        "sessionMatches": true,
+        "singleComposition": "",
+        "singleFocused": true,
+        "singleSelection": [
+          4,
+          4
+        ],
+        "singleValue": "A\u4f60",
+        "step": "native-submit"
+      },
+      {
+        "composition": "",
+        "field": "A\u65e7",
+        "nativeText": "A",
+        "newSessionActive": true,
+        "passed": true,
+        "sampleFocused": true,
+        "selection": [
+          1,
+          4
+        ],
+        "step": "go-after-cancelled-selection",
+        "submitted": [
+          "A\u65e7"
+        ],
+        "values": []
+      },
+      {
+        "changes": [
+          "A\u4f60"
+        ],
+        "passed": true,
+        "step": "watcher-commit-then-blur",
+        "submitted": [],
+        "value": "A\u4f60"
+      },
+      {
+        "changes": [],
+        "passed": true,
+        "step": "watcher-preedit-then-blur",
+        "submitted": [],
+        "value": "A"
+      }
+    ]
+  },
   "upgrade": {
     "from_cli_sha256": "5735f71c7e819d4fc4aedbaf383b1b225520f6b4d00cc0750354fadde1bd7a3b",
-    "to_cli_sha256": "649caaaccb2c07f7647babf440ae84ed55a4c37925ce9b5158d7c0eea12a378f"
+    "to_cli_sha256": "b185fd6ee97f99206daa5082af5369c79b98ef0c0568639fc69811ece778b910"
   }
 }

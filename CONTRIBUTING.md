@@ -45,7 +45,7 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 标准版 Godot 的 P04 验收会在仓库外安装插件并构建标本馆，重开两次游戏，与 Chromium 比较六组面板尺寸、按钮位置、计数和像素。运行命令和 GDScript 接线见 [P04 独立游戏示例](examples/native-p04/README.md)。
 
-验证 C# 与标准版共用舞台时，按[共享页面回放](docs/evidence/m3-shared-pages/README.md)运行两端 P04、库存点击与释放、旧包升级和引擎外绑定测试。
+验证 C# 与标准版共用舞台时，运行两端 P04、库存关闭与回调内换页、输入法会话结束、旧包升级和引擎外绑定测试。[共享页面回放](docs/evidence/m3-shared-pages/README.md)
 
 标准版绘制后端另有一组[运行时帧验收](docs/evidence/m3-native-render/README.md)。它在真实视口比较 Chromium 绘制区域与 M2 标本读数，并记录每次修改 shader、切图、显隐和重挂后的第一帧像素与资源计数。
 

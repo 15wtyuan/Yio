@@ -283,12 +283,13 @@ func test_keyboard_visibility() -> void:
 		"visibleAtZeroHeight": visible_at_zero, "survivedOldHide": kept_new, "closedOnCurrentHide": closed, "passed": matches})
 
 func _ready() -> void:
-	stage = Stage.instantiate()
-	stage.page_path = ""
-	add_child(stage)
-	if not stage.load_page("res://yio/museum/I02.json"):
-		get_tree().quit(1)
-		return
+	if stage == null:
+		stage = Stage.instantiate()
+		stage.page_path = ""
+		add_child(stage)
+		if not stage.load_page("res://yio/museum/I02.json"):
+			get_tree().quit(1)
+			return
 	field = stage.page_root().find("sample")
 	field.value = "😀中\nB"
 	field.focus()
