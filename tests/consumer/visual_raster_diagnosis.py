@@ -7,6 +7,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 from museum_cases import ends_with_ellipsis
 from museum_type import measure_paint
+from visual_museum import CHROMIUM_RASTER_ARGS
 
 ROOT = Path(__file__).resolve().parents[2]
 FONT = (ROOT / "examples/museum/ui/fonts/wqy-microhei.ttf").as_uri()
@@ -27,20 +28,19 @@ body { margin:0; font-family:museum; background:#edf2e7; color:#18382b; }
 <div class="printed" id="name">远行者的星图手抄本</div><div class="printed" id="marker">…</div>
 <div class="ink" id="plain">MO</div><div class="ink" id="gradient">MO</div>"""
 
-with tempfile.TemporaryDirectory() as scratch, sync_playwright() as web:
-    file = Path(scratch) / "render.html"
-    file.write_text(HTML.replace("FONT", FONT), encoding="utf-8")
-    seen = set()
-    for backend in ([], ["--disable-gpu"], ["--enable-gpu-rasterization", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
-                    ["--disable-gpu-rasterization"], ["--disable-skia-runtime-opts"]):
-        for font_args in ([], ["--disable-lcd-text", "--disable-font-subpixel-positioning"]):
-            args = backend + font_args
-            browser = web.chromium.launch(executable_path=sys.argv[1], args=args)
+def main(browser_path):
+    with tempfile.TemporaryDirectory() as scratch, sync_playwright() as web:
+        file = Path(scratch) / "render.html"
+        file.write_text(HTML.replace("FONT", FONT), encoding="utf-8")
+        for profile, args in (("default", []), ("CPU", ["--disable-gpu-rasterization"]),
+                              ("museum", CHROMIUM_RASTER_ARGS)):
+            browser = web.chromium.launch(executable_path=browser_path, args=args)
             page = browser.new_page(viewport={"width":960, "height":640})
             page.goto(file.as_uri())
             page.evaluate("document.fonts.ready")
+            assert page.evaluate("document.fonts.check('18px museum')")
             image = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
-            shadow = image.getpixel((106, 42))[0]
+            shadow = bytes(image.getpixel((106, 42))).hex()
             dots = ends_with_ellipsis(image, [[202,100,128,24],[583.203125,100,128,24]])
             plain = image.crop((50,142,154,198))
             grad = image.crop((290,142,394,198))
@@ -49,9 +49,11 @@ with tempfile.TemporaryDirectory() as scratch, sync_playwright() as web:
             except AssertionError as exc:
                 gradient = str(exc)
             gpu = browser.new_browser_cdp_session().send("SystemInfo.getInfo")["gpu"]
-            summary = (gpu["featureStatus"].get("rasterization"),gpu["auxAttributes"].get("glRenderer"))
-            if summary not in seen:
-                print("GPU", summary)
-                seen.add(summary)
-            print("RASTER", args, hex(shadow), dots, gradient, flush=True)
+            print(profile, gpu["featureStatus"].get("rasterization"), shadow, dots, gradient, flush=True)
             browser.close()
+            if profile == "museum":
+                assert all(18 <= c <= 23 for c in bytes.fromhex(shadow)) and dots and gradient == "gradient"
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else None)

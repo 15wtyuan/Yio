@@ -116,8 +116,6 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $kit = ./tools/package-dev.ps1 -Profile debug
           $chrome = (Get-Command google-chrome).Source
-          python tests/consumer/visual_raster_diagnosis.py $chrome
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $standard = ./tools/install-godot.ps1
           python tests/consumer/native_p04.py $kit $standard target/native-p04 --browser $chrome
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

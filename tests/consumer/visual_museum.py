@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import tempfile
 from urllib.request import urlopen
@@ -13,6 +14,10 @@ from playwright.sync_api import sync_playwright
 from godot_capture import run_godot
 from museum import CASES, EXPECTED, REPO, run
 from museum_cases import browser_cases, verify_cases
+
+# Keep shadow kernels and glyph masks reproducible on workers without a physical GPU or LCD.
+CHROMIUM_RASTER_ARGS = ["--enable-gpu-rasterization", "--use-angle=swiftshader",
+                        "--disable-lcd-text", "--disable-font-subpixel-positioning"]
 
 
 def border_steps():
@@ -83,11 +88,11 @@ def replay(args, game, rows):
             museum = next(p for p in json.load(response)["packages"] if p["name"] == "museum")
         home = base + next(p for p in museum["pages"] if p["name"] == "home")["url"]
         with sync_playwright() as web:
-            browser = web.chromium.launch(executable_path=args.browser)
+            browser = web.chromium.launch(executable_path=args.browser, args=CHROMIUM_RASTER_ARGS)
             for row in rows:
                 id_ = row["id"]
                 cases = {id_: specimen_steps(id_)}
-                report = {"id": id_, "legacy": row["legacy"], "commit": commit,
+                report = {"id": id_, "legacy": row["legacy"], "commit": commit, "os": platform.system(),
                           "package_sha256": digest, "viewport": [960, 640],
                           "steps": cases[id_], "action": row["action"], "expected": row["expected"]}
                 (game / "steps.json").write_text(json.dumps(cases[id_]), encoding="utf-8")
@@ -95,6 +100,8 @@ def replay(args, game, rows):
                     directory = args.evidence / host
                     directory.mkdir(parents=True, exist_ok=True)
                     result = report[host] = {"version": version}
+                    if host == "chromium":
+                        result["raster_args"] = CHROMIUM_RASTER_ARGS
                     try:
                         if host == "godot":
                             log = run_godot([args.godot, "--path", game, "res://visual.tscn", "--fixed-fps", "60",
