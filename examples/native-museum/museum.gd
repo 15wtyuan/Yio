@@ -56,6 +56,8 @@ func open(page: String) -> void:
 func bind_page() -> void:
 	var root: UI.Element = stage.page_root()
 	controls = null
+	if current.left(1) in ["S", "P", "T", "A"] and ResourceLoader.exists("res://visual_pages.gd"):
+		controls = load("res://visual_pages.gd").new(stage, current)
 	if current == "home":
 		bind_catalog(root)
 	if current == "H01":
