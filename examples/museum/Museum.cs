@@ -6,14 +6,12 @@ using Page = Yio.Container;
 public partial class Museum : Godot.Node
 {
     GodotStageDriver stage;
+    GodotPageStage pageStage;
     Page page;
     string current;
 
     public override void _Ready()
     {
-        stage = new GodotStageDriver();
-        AddChild(stage);
-        RegisterGauge();
         string[] args = OS.GetCmdlineUserArgs();
         Open(args.Length >= 2 && args[0] == "--page" ? args[1] : "home");
         StartAudit(args);
@@ -40,11 +38,37 @@ public partial class Museum : Godot.Node
             catalogQuery = page.Get<TextField>("search").Value;
             catalogScroll = page.ScrollPos;
         }
-        var next = stage.Instantiate("museum", name) ?? throw new InvalidOperationException(name);
+        Page next;
+        if (name == "P04")
+        {
+            if (pageStage == null) AddChild(pageStage = new GodotPageStage());
+            next = pageStage.Instantiate("museum", name);
+        }
+        else
+        {
+            if (stage == null)
+            {
+                AddChild(stage = new GodotStageDriver());
+                RegisterGauge();
+            }
+            next = stage.Instantiate("museum", name);
+        }
+        if (next == null) throw new InvalidOperationException(name);
         CloseSpecimen();
         page?.Dispose();
         page = next;
         current = name;
+        if (name != "P04")
+        {
+            pageStage?.QueueFree();
+            pageStage = null;
+        }
+        else if (stage != null)
+        {
+            stage.AcceptsInput = false;
+            stage.QueueFree();
+            stage = null;
+        }
         if (name == "home") BindCatalog();
         if (name == "C04") BindGaugeLifecycle();
         if (name == "C05") BindListComponents();

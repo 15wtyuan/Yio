@@ -12,14 +12,43 @@ namespace Yio
     public abstract unsafe class Node
     {
         internal readonly ulong _id;
-        internal readonly UIContext _ctx;
+        readonly UIContext _context;
+        internal UIContext _ctx => _context ?? throw new NotSupportedException(
+            "This SDK operation requires the managed stage. See the shared Godot page migration table.");
+        internal IPageElement PageElement { get; private set; }
         internal bool _disposed;
 
         internal Node(UIContext ctx, ulong id)
         {
-            _ctx = ctx;
+            _context = ctx;
             _id = id;
         }
+
+        internal void AttachPageElement(IPageElement element) => PageElement = element;
+
+        internal void RetirePageElement()
+        {
+            PageElement = null;
+            Retire();
+        }
+
+        internal void Retire()
+        {
+            _disposed = true;
+            _clicks?.Forget();
+        }
+
+        [NonSerialized] ClickSubscriptions _clicks;
+        internal void AddClick(Action handler)
+        {
+            if (handler == null) return;
+            ThrowIfDisposed();
+            (_clicks ??= new ClickSubscriptions()).Add(handler, SubscribeClick);
+        }
+        internal void RemoveClick(Action handler) => _clicks?.Remove(handler);
+        IDisposable SubscribeClick(Action callback) => PageElement != null
+            ? PageElement.SubscribeClick(callback)
+            : On<ClickEvent>(e => callback(), useCapture: false);
 
         public UIContext Context
         {
@@ -36,6 +65,7 @@ namespace Yio
             get
             {
                 ThrowIfDisposed();
+                if (PageElement != null) return PageElement.Id;
                 StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
                 return TextControlFFI.ReadText(h, _id,
                     (hp, buf, cap, len) => Native.yio_stage_get_node_id_attr(hp, _id, buf, cap, len));
@@ -87,7 +117,7 @@ namespace Yio
             get
             {
                 ThrowIfDisposed();
-                return new NodeGeometry(_ctx, _id);
+                return new NodeGeometry(_context, _id, PageElement);
             }
         }
 
@@ -152,6 +182,11 @@ namespace Yio
         public void Dispose()
         {
             if (_disposed) return;
+            if (PageElement != null)
+            {
+                PageElement.Dispose();
+                return;
+            }
             Native.yio_stage_remove_node((StageHandle*)_ctx._stage, _id);
             _ctx.PumpRemovedNodes();
         }
@@ -172,6 +207,11 @@ namespace Yio
             node = default;
             ThrowIfDisposed();
             if (string.IsNullOrEmpty(id)) return false;
+            if (PageElement != null)
+            {
+                node = PageElement.Find(id) as T;
+                return node != null;
+            }
 
             StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
             byte[] idb = Encoding.UTF8.GetBytes(id);
@@ -192,6 +232,7 @@ namespace Yio
         public IReadOnlyList<T> Query<T>() where T : Node
         {
             ThrowIfDisposed();
+            if (PageElement != null) return PageElement.Query(null).OfType<T>().ToArray();
             var result = new List<T>();
             DfsPreOrder(n => { if (n is T t) result.Add(t); });
             return result;
@@ -203,6 +244,7 @@ namespace Yio
             ThrowIfDisposed();
             var (tag, cls) = ParseSelector(selector);
             if (tag == null && cls == null) return Array.Empty<Node>();
+            if (PageElement != null) return PageElement.Query(selector);
             var result = new List<Node>();
             DfsPreOrder(n =>
             {
@@ -307,7 +349,8 @@ namespace Yio
 
         internal void ThrowIfDisposed()
         {
-            if (_disposed || _ctx._stage == IntPtr.Zero) throw new ObjectDisposedException(GetType().Name);
+            if (_disposed || (_context != null && _context._stage == IntPtr.Zero))
+                throw new ObjectDisposedException(GetType().Name);
         }
 
         private bool IsInSubtree(StageHandle* h, ulong candidateId)
@@ -755,9 +798,16 @@ namespace Yio
 
     public readonly unsafe struct NodeGeometry
     {
-        internal readonly UIContext _ctx;
+        readonly UIContext _context;
+        UIContext _ctx => _context ?? throw new NotSupportedException("Only WorldRect is bound on the shared page stage.");
+        readonly IPageElement _pageElement;
         internal readonly ulong _id;
-        internal NodeGeometry(UIContext ctx, ulong id) { _ctx = ctx; _id = id; }
+        internal NodeGeometry(UIContext ctx, ulong id, IPageElement pageElement = null)
+        {
+            _context = ctx;
+            _id = id;
+            _pageElement = pageElement;
+        }
 
         /// <summary>节点在根布局坐标系中的矩形，以设计像素计，取应用绘制变换前的边界。</summary>
         public YioRect LayoutRect
@@ -776,6 +826,7 @@ namespace Yio
         {
             get
             {
+                if (_pageElement != null) return _pageElement.WorldRect;
                 YioRect lr = LayoutRect;
                 return LocalToGlobal(new YioRect(0, 0, lr.Width, lr.Height));
             }
@@ -893,6 +944,7 @@ namespace Yio
             get
             {
                 ThrowIfDisposed();
+                if (PageElement != null) return PageElement.Text;
                 var sb = new StringBuilder();
                 AppendDescendantText(this, sb);
                 return sb.ToString();
@@ -900,6 +952,11 @@ namespace Yio
             set
             {
                 ThrowIfDisposed();
+                if (PageElement != null)
+                {
+                    PageElement.Text = value ?? "";
+                    return;
+                }
                 StageHandle* h = (StageHandle*)_ctx._stage.ToPointer();
                 string text = value ?? "";
 
@@ -1322,26 +1379,10 @@ namespace Yio
             }
         }
 
-        [NonSerialized] Dictionary<Action, EventRegistration> _clickedBacking;
         public event Action Clicked
         {
-            add
-            {
-                if (value == null) return;
-                if (_clickedBacking == null)
-                    _clickedBacking = new Dictionary<Action, EventRegistration>();
-                if (_clickedBacking.ContainsKey(value)) return;
-                var reg = On<ClickEvent>(e => value(), useCapture: false);
-                _clickedBacking[value] = reg;
-            }
-            remove
-            {
-                if (_clickedBacking != null && _clickedBacking.TryGetValue(value, out var reg))
-                {
-                    _clickedBacking.Remove(value);
-                    reg.Dispose();
-                }
-            }
+            add => AddClick(value);
+            remove => RemoveClick(value);
         }
     }
 
@@ -1361,26 +1402,10 @@ namespace Yio
         void SetNodeDisabled(bool v) { StageHandle* h = (StageHandle*)_ctx._stage.ToPointer(); Native.yio_stage_set_node_disabled(h, _id, v); }
         bool GetNodeDisabled() { StageHandle* h = (StageHandle*)_ctx._stage.ToPointer(); byte b = 0; Native.yio_stage_get_node_disabled(h, _id, &b); return b != 0; }
 
-        [NonSerialized] System.Collections.Generic.Dictionary<Action, EventRegistration> _clickedBacking;
         public event Action Clicked
         {
-            add
-            {
-                if (value == null) return;
-                if (_clickedBacking == null)
-                    _clickedBacking = new System.Collections.Generic.Dictionary<Action, EventRegistration>();
-                if (_clickedBacking.ContainsKey(value)) return;
-                var reg = On<ClickEvent>(e => value(), useCapture: false);
-                _clickedBacking[value] = reg;
-            }
-            remove
-            {
-                if (_clickedBacking != null && _clickedBacking.TryGetValue(value, out var reg))
-                {
-                    _clickedBacking.Remove(value);
-                    reg.Dispose();
-                }
-            }
+            add => AddClick(value);
+            remove => RemoveClick(value);
         }
     }
 
@@ -3092,6 +3117,7 @@ namespace Yio
         public bool Contains(string name)
         {
             _owner.ThrowIfDisposed();
+            if (_owner.PageElement != null) return _owner.PageElement.HasClass(name);
             int rc = CallHas(name);
             if (rc < 0) throw new InvalidOperationException("has_class FFI returned error (stale node / null stage / non-UTF-8).");
             return rc == 1;
@@ -3105,6 +3131,13 @@ namespace Yio
         public void Replace(string oldName, string newName)
         {
             _owner.ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(oldName);
+            ArgumentNullException.ThrowIfNull(newName);
+            if (_owner.PageElement != null)
+            {
+                _owner.PageElement.ReplaceClass(oldName, newName);
+                return;
+            }
             var stage = (StageHandle*)_owner._ctx._stage.ToPointer();
             byte[] oldToken = Encoding.UTF8.GetBytes(oldName), newToken = Encoding.UTF8.GetBytes(newName);
             fixed (byte* oldPtr = oldToken, newPtr = newToken)
@@ -3114,6 +3147,7 @@ namespace Yio
 
         void CallAdd(string name)
         {
+            if (_owner.PageElement != null) { _owner.PageElement.SetClass(name, true); return; }
             StageHandle* h = (StageHandle*)_owner._ctx._stage.ToPointer();
             byte[] b = Encoding.UTF8.GetBytes(name);
             fixed (byte* p = b)
@@ -3122,6 +3156,7 @@ namespace Yio
 
         void CallRemove(string name)
         {
+            if (_owner.PageElement != null) { _owner.PageElement.SetClass(name, false); return; }
             StageHandle* h = (StageHandle*)_owner._ctx._stage.ToPointer();
             byte[] b = Encoding.UTF8.GetBytes(name);
             fixed (byte* p = b)

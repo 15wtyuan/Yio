@@ -24,15 +24,25 @@ func click(stage: Control, id: String) -> void:
 	await get_tree().process_frame
 
 func run() -> void:
-	var stage: Control = get_tree().current_scene.get_node("Stage")
-	var directory := OS.get_cmdline_user_args()[0]
+	var stages: Array = get_viewport().get_meta(&"_yio_stage_stack").stages
+	if stages.size() != 1:
+		push_error("P04 expected exactly one registered page stage")
+		get_tree().quit(2)
+		return
+	var stage: Control = stages[0]
+	var directory := OS.get_cmdline_user_args()[-1]
 	var states := {}
+	var runtimes := {}
+	var subscribers := []
 	for state: String in ["initial", "wide", "tall", "filled", "empty", "reset"]:
 		if state == "reset":
 			await click(stage, "reset")
 		elif state != "initial":
 			await click(stage, "toggle-" + ("filled" if state == "empty" else state))
 		await click(stage, "count")
+		runtimes[stage._document.get_instance_id()] = true
+		var count_button = stage.page_root().find("count")
+		subscribers.append(count_button.get_signal_connection_list(&"clicked").size())
 		await RenderingServer.frame_post_draw
 		var frame := get_viewport().get_texture().get_image()
 		var box: Rect2 = stage.element("sample").rect
@@ -49,4 +59,8 @@ func run() -> void:
 			get_tree().quit(3)
 			return
 	print("YIO_P04 ", JSON.stringify(states))
+	print("YIO_P04_HOST ", JSON.stringify({"stages": stages.size(), "runtimes": runtimes.size(),
+		"page": stage.page_path, "stage": stage.get_script().resource_path,
+		"runtime": stage._document.get_class(), "canvas": stage._canvas.get_script().resource_path,
+		"count_subscribers": subscribers}))
 	get_tree().quit()

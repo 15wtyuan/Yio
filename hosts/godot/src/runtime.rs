@@ -573,6 +573,13 @@ impl YioRuntime {
     }
 
     #[func]
+    fn node_kind_code(&self, handle: i64) -> i32 {
+        self.stage
+            .get_node_kind(NodeId(handle as u64))
+            .map_or(-1, |kind| i32::from(kind as u8))
+    }
+
+    #[func]
     fn query_descendants(&self, parent: i64, selector: GString) -> PackedInt64Array {
         let Some(scene) = self.stage.scene.as_ref() else {
             return PackedInt64Array::new();

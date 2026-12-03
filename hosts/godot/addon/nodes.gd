@@ -116,7 +116,11 @@ class Element:
 		var api := _api()
 		return api.wrap_node(api.runtime.find_descendant(_handle, id)) if is_live() else null
 
-	func query(selector: Variant) -> Array[Element]:
+	## The SDK distinguishes TextNode from TextElement even though both expose UI.Text here.
+	func node_kind_code() -> int:
+		return _api().runtime.node_kind_code(_handle) if is_live() else -1
+
+	func query(selector: Variant = Element) -> Array[Element]:
 		var result: Array[Element] = []
 		if not is_live():
 			return result
@@ -279,6 +283,13 @@ class Element:
 			api.runtime.remove_subtree(_handle)
 			api.retire_removed()
 
+	func _write_text(value: String) -> void:
+		if is_live():
+			var api := _api()
+			if api.runtime.write_text(_handle, value):
+				api.assets.prepare_text(api.runtime, value)
+				api.retire_removed()
+
 	func _release() -> void:
 		_tween_jobs.clear()
 		var api := _api()
@@ -297,9 +308,7 @@ class Text extends Element:
 	var text: String:
 		get:
 			return _api().runtime.read_text(_handle) if is_live() else ""
-		set(value):
-			if is_live() and _api().runtime.write_text(_handle, value):
-				_api().assets.prepare_text(_api().runtime, value)
+		set(value): _write_text(value)
 
 class YioContainer extends Element:
 	var child_count: int:
@@ -318,12 +327,7 @@ class YioContainer extends Element:
 
 	var text_content: String:
 		get: return _api().runtime.read_text(_handle) if is_live() else ""
-		set(value):
-			if is_live():
-				var api := _api()
-				if api.runtime.write_text(_handle, value):
-					api.assets.prepare_text(api.runtime, value)
-					api.retire_removed()
+		set(value): _write_text(value)
 
 	func restart_animations() -> bool:
 		return is_live() and _api().runtime.restart_animations(_handle)
