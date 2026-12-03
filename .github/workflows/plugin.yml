@@ -107,6 +107,51 @@ jobs:
           path: target/notebook
           if-no-files-found: error
 
+  behavior-museum:
+    needs: kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yio-linux-x64-${{ env.REVISION }}
+          path: target/releases
+      - name: Replay all 41 behavior and engineering specimens in the released kit
+        shell: pwsh
+        run: |
+          python -m pip install playwright pillow
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
+          New-Item -ItemType Directory -Path target/museum-kit | Out-Null
+          tar xf $archive -C target/museum-kit
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $kit = (Get-ChildItem target/museum-kit -Directory).FullName
+          $engine = ./tools/install-godot.ps1
+          xvfb-run -a python tests/consumer/behavior_museum.py $kit $engine target/behavior-museum --browser (Get-Command google-chrome).Source
+          exit $LASTEXITCODE
+      - name: Save behavior museum readings and logs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: behavior-museum-${{ env.REVISION }}
+          path: |
+            target/behavior-museum/**/*.json
+            target/behavior-museum/**/*.log
+          if-no-files-found: error
+      - name: Save behavior museum frames on failure
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: behavior-museum-failure-${{ env.REVISION }}
+          path: target/behavior-museum
+          if-no-files-found: warn
+
   android:
     needs: kit
     runs-on: ubuntu-latest

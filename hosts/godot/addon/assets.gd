@@ -6,6 +6,8 @@ var root := ""
 var manifest: Dictionary = {}
 var loads := 0
 var evictions := 0
+var atlas_idle_seconds := 0.0
+var _idle: Dictionary[String, float] = {}
 var _sprites: Dictionary = {}
 var _pages: Dictionary = {}
 var texture_views: Dictionary[String, SubViewport] = {}
@@ -56,6 +58,7 @@ func open_generation(generation: Variant, source: String = ACTIVE) -> String:
 	manifest = catalog
 	_sprites = sprites
 	_pages.clear()
+	_idle.clear()
 	_fonts.clear()
 	return ""
 
@@ -93,7 +96,22 @@ func retain_sprites(keys: PackedStringArray) -> void:
 		else:
 			suspend_view(texture_views[key])
 	for file in _pages.keys():
-		if not keep.has(file):
+		if keep.has(file):
+			_idle.erase(file)
+		elif atlas_idle_seconds <= 0.0:
+			_idle.erase(file)
+			_pages.erase(file)
+			evictions += 1
+		elif not _idle.has(file):
+			_idle[file] = 0.0
+
+func advance_idle(delta: float) -> void:
+	if _idle.is_empty() or delta <= 0.0:
+		return
+	for file: String in _idle.keys():
+		_idle[file] += delta
+		if _idle[file] >= atlas_idle_seconds:
+			_idle.erase(file)
 			_pages.erase(file)
 			evictions += 1
 

@@ -1,0 +1,633 @@
+{
+  "passed": true,
+  "commit": "9259b51d54abc7b3381d13adca2989abf3d94600",
+  "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+  "apk_sha256": "61a1a31e2d3e10726ac3e2269492c66c92c1fb0c5e9c3fa5d2374cf0e8fc5472",
+  "abi": "x86_64",
+  "library_sha256": "416783d33ecaa016609bcfccb6d0057f957b6072d94406d8a1d7432e8444a82e",
+  "template_sha256": "59e0073f0fa59f552684a861d8f4266b0b34b488a140d6657eac7dd70d1a0a0d",
+  "fonts": [
+    {
+      "default": true,
+      "fallback": true,
+      "family": "Museum Sans",
+      "file": "font-0.bytes"
+    },
+    {
+      "default": false,
+      "fallback": true,
+      "family": "Museum Symbols",
+      "file": "font-1.bytes"
+    }
+  ],
+  "addon": {
+    "dotnet": false,
+    "godot": "4.7.2",
+    "name": "yio-godot",
+    "page_format": 2,
+    "version": "0.2.1"
+  },
+  "device": {
+    "ro.product.model": "Android SDK built for x86_64",
+    "ro.build.version.release": "11",
+    "ro.build.version.sdk": "30",
+    "ro.product.cpu.abi": "x86_64"
+  },
+  "ime": "org.fcitx.fcitx5.android/.input.FcitxInputMethodService",
+  "steps": {
+    "cold-home": {
+      "centers": {
+        "group-E": [
+          652,
+          224
+        ],
+        "group-I": [
+          388,
+          224
+        ],
+        "open-E04": [
+          480,
+          3837
+        ],
+        "open-I02": [
+          480,
+          1954
+        ],
+        "search": [
+          211,
+          177
+        ]
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "home",
+      "paused": 0,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 0,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "c1f43495bff37a72fed692ebfa4848196f5f47a140580083e883c4c9f2db3231"
+    },
+    "catalog-scroll": {
+      "centers": {
+        "group-E": [
+          652,
+          -69
+        ],
+        "group-I": [
+          388,
+          -69
+        ],
+        "open-E04": [
+          480,
+          3543
+        ],
+        "open-I02": [
+          480,
+          1660
+        ],
+        "search": [
+          211,
+          -116
+        ]
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "home",
+      "paused": 0,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 0,
+      "scroll_y": 293.12548828125,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "02d9f459fa7b290a2bfbaf3b6fafbc60c6cef08d2508c83676c29795f697c6de"
+    },
+    "catalog-top": {
+      "centers": {
+        "group-E": [
+          652,
+          224
+        ],
+        "group-I": [
+          388,
+          224
+        ],
+        "open-E04": [
+          480,
+          3837
+        ],
+        "open-I02": [
+          480,
+          1954
+        ],
+        "search": [
+          211,
+          177
+        ]
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "home",
+      "paused": 0,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 0,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "38cc34583e7670daf46b2a6bf9a94555dfbdd7c3e2cf5f6ecba3beec53ae6624"
+    },
+    "device": {
+      "centers": {
+        "device-mark": [
+          78,
+          415
+        ],
+        "device-refresh": [
+          189,
+          415
+        ],
+        "open-home": [
+          79,
+          36
+        ]
+      },
+      "device": {
+        "host": "Godot 4.7.2-stable (official)",
+        "life": "退后台 0  /  恢复 0  /  标记 0",
+        "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+        "platform": "Android 30.10067904 · x86_64",
+        "window": "960 × 540 · [P: (0, 0), S: (960, 540)]"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "E04",
+      "paused": 0,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 0,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "9f72773a8adc93c4608acbb2a3e8cbf3e27fd9f052516a8db0d7b2c796455dd9"
+    },
+    "marked": {
+      "centers": {
+        "device-mark": [
+          78,
+          415
+        ],
+        "device-refresh": [
+          189,
+          415
+        ],
+        "open-home": [
+          79,
+          36
+        ]
+      },
+      "device": {
+        "host": "Godot 4.7.2-stable (official)",
+        "life": "退后台 0  /  恢复 0  /  标记 1",
+        "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+        "platform": "Android 30.10067904 · x86_64",
+        "window": "960 × 540 · [P: (0, 0), S: (960, 540)]"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "E04",
+      "paused": 0,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 0,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "bab25b9c0f4ce85921a990ee6828973019aa027d44980964d6d44f3bfa5d8adf"
+    },
+    "resume": {
+      "centers": {
+        "device-mark": [
+          44,
+          233
+        ],
+        "device-refresh": [
+          106,
+          233
+        ],
+        "open-home": [
+          44,
+          20
+        ]
+      },
+      "device": {
+        "host": "Godot 4.7.2-stable (official)",
+        "life": "退后台 1  /  恢复 1  /  标记 1",
+        "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+        "platform": "Android 30.10067904 · x86_64",
+        "window": "960 × 540 · [P: (0, 0), S: (540, 960)]"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "E04",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        540.0,
+        960.0
+      ],
+      "screenshot_sha256": "5b32a7938480552a7a872b2a054461da04f7ba3793c24412e76fdc621eb55156"
+    },
+    "portrait": {
+      "centers": {
+        "device-mark": [
+          44,
+          233
+        ],
+        "device-refresh": [
+          106,
+          233
+        ],
+        "open-home": [
+          44,
+          20
+        ]
+      },
+      "device": {
+        "host": "Godot 4.7.2-stable (official)",
+        "life": "退后台 1  /  恢复 1  /  标记 1",
+        "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+        "platform": "Android 30.10067904 · x86_64",
+        "window": "960 × 540 · [P: (0, 0), S: (540, 960)]"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "E04",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        540.0,
+        960.0
+      ],
+      "screenshot_sha256": "5b32a7938480552a7a872b2a054461da04f7ba3793c24412e76fdc621eb55156"
+    },
+    "portrait-refresh": {
+      "centers": {
+        "device-mark": [
+          44,
+          233
+        ],
+        "device-refresh": [
+          106,
+          233
+        ],
+        "open-home": [
+          44,
+          20
+        ]
+      },
+      "device": {
+        "host": "Godot 4.7.2-stable (official)",
+        "life": "退后台 1  /  恢复 1  /  标记 1",
+        "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+        "platform": "Android 30.10067904 · x86_64",
+        "window": "540 × 960 · [P: (0, 0), S: (540, 960)]"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "E04",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        540.0,
+        960.0
+      ],
+      "screenshot_sha256": "3845bf95d0ee94484b8e0601142bd21b2ecd6234221cb6bd6e43c86a7fc37242"
+    },
+    "landscape": {
+      "centers": {
+        "device-mark": [
+          78,
+          415
+        ],
+        "device-refresh": [
+          189,
+          415
+        ],
+        "open-home": [
+          79,
+          36
+        ]
+      },
+      "device": {
+        "host": "Godot 4.7.2-stable (official)",
+        "life": "退后台 1  /  恢复 1  /  标记 1",
+        "package": "SHA-256 d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+        "platform": "Android 30.10067904 · x86_64",
+        "window": "540 × 960 · [P: (0, 0), S: (540, 960)]"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "E04",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "21ca6cea502ff8a26d6dff13ddc99fcaf2fb21fe18d20b07215fe9cf04436c21"
+    },
+    "editors": {
+      "centers": {
+        "limited": [
+          148,
+          245
+        ],
+        "open-home": [
+          79,
+          36
+        ],
+        "sample": [
+          230,
+          347
+        ]
+      },
+      "editor": {
+        "changes": [],
+        "composition": "",
+        "focus": false,
+        "keyboard": 0,
+        "selection": [
+          0,
+          0
+        ],
+        "submitted": [],
+        "value": ""
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "I02",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "69c332233c696439b4f659648e8cf319347130c3cf62955210d1466540d15dea"
+    },
+    "keyboard": {
+      "centers": {
+        "limited": [
+          148,
+          245
+        ],
+        "open-home": [
+          79,
+          36
+        ],
+        "sample": [
+          230,
+          347
+        ]
+      },
+      "editor": {
+        "changes": [],
+        "composition": "",
+        "focus": true,
+        "keyboard": 72,
+        "selection": [
+          0,
+          0
+        ],
+        "submitted": [],
+        "value": ""
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "I02",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "ed9ceaaaef1793d85400ca8a6c79b22bd999cfe7c1ac0dbbab719c53c93c96b0"
+    },
+    "pinyin-n": {
+      "centers": {
+        "limited": [
+          148,
+          245
+        ],
+        "open-home": [
+          79,
+          36
+        ],
+        "sample": [
+          230,
+          347
+        ]
+      },
+      "editor": {
+        "changes": [],
+        "composition": "n",
+        "focus": true,
+        "keyboard": 72,
+        "selection": [
+          0,
+          0
+        ],
+        "submitted": [],
+        "value": ""
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "I02",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "1b1128d27cee4694f7d6d3b2b8d8da544a6e80b430569959a6a2d26b056898ad"
+    },
+    "pinyin-ni": {
+      "centers": {
+        "limited": [
+          148,
+          245
+        ],
+        "open-home": [
+          79,
+          36
+        ],
+        "sample": [
+          230,
+          347
+        ]
+      },
+      "editor": {
+        "changes": [],
+        "composition": "ni",
+        "focus": true,
+        "keyboard": 72,
+        "selection": [
+          0,
+          0
+        ],
+        "submitted": [],
+        "value": ""
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "I02",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "30f9ea35eac15adeb9585ce26850f9e7210cbd1626a7e4d6cbed092b50ae3354"
+    },
+    "entered": {
+      "centers": {
+        "limited": [
+          148,
+          245
+        ],
+        "open-home": [
+          79,
+          36
+        ],
+        "sample": [
+          230,
+          347
+        ]
+      },
+      "editor": {
+        "changes": [
+          "你"
+        ],
+        "composition": "",
+        "focus": true,
+        "keyboard": 72,
+        "selection": [
+          3,
+          3
+        ],
+        "submitted": [],
+        "value": "你"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "I02",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "230b85e98e5181dca642c194a3462f6fe65539ca8792a4fa21dc278da9e81692"
+    },
+    "submitted": {
+      "centers": {
+        "limited": [
+          148,
+          245
+        ],
+        "open-home": [
+          79,
+          36
+        ],
+        "sample": [
+          230,
+          347
+        ]
+      },
+      "editor": {
+        "changes": [
+          "你"
+        ],
+        "composition": "",
+        "focus": true,
+        "keyboard": 0,
+        "selection": [
+          3,
+          3
+        ],
+        "submitted": [
+          "你"
+        ],
+        "value": "你"
+      },
+      "gpu": "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3060/PCIe/SSE2)",
+      "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "page": "I02",
+      "paused": 1,
+      "pid": 4874,
+      "platform": "Android",
+      "renderer": "gl_compatibility",
+      "resumed": 1,
+      "scroll_y": 0.0,
+      "viewport": [
+        960.0,
+        540.0
+      ],
+      "screenshot_sha256": "56b6e240355b424fbc3a99a6f4aa9d270152f984d6559ad328bbdd5ef760291e"
+    }
+  }
+}

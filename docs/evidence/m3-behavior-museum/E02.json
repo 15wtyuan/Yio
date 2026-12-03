@@ -1,0 +1,88 @@
+{
+  "specimen": "E02",
+  "frames": {
+    "first": {
+      "fallbacks": 1,
+      "font": "DejaVu Sans",
+      "root": "res://yio_resources/generations/build-4DnAlx",
+      "samples": [
+        {
+          "evictions": 0,
+          "loads": 1,
+          "pixel": "38734d",
+          "resident": 1,
+          "sprite": "icons/a.png"
+        },
+        {
+          "evictions": 1,
+          "loads": 2,
+          "pixel": "ddb05c",
+          "resident": 1,
+          "sprite": "icons/b.png"
+        },
+        {
+          "evictions": 2,
+          "loads": 3,
+          "pixel": "38734d",
+          "resident": 1,
+          "sprite": "icons/a.png"
+        }
+      ],
+      "active_sha256": "2456EAE647867294F63579F77CBFE69FE3ED667D043D3CA92A8059ED366D0DDA",
+      "image_sha256": "B7EB3E064B523782FC6CB44ECEA9BB7F51FC74BDD346ADB66ECF80057DE3B887"
+    },
+    "revised": {
+      "fallbacks": 0,
+      "font": "WenQuanYi Micro Hei",
+      "root": "res://yio_resources/generations/build-R6DAsQ",
+      "samples": [
+        {
+          "evictions": 0,
+          "loads": 1,
+          "pixel": "66b6c9",
+          "resident": 1,
+          "sprite": "icons/a.png"
+        },
+        {
+          "evictions": 1,
+          "loads": 2,
+          "pixel": "ddb05c",
+          "resident": 1,
+          "sprite": "icons/b.png"
+        },
+        {
+          "evictions": 2,
+          "loads": 3,
+          "pixel": "66b6c9",
+          "resident": 1,
+          "sprite": "icons/a.png"
+        }
+      ],
+      "active_sha256": "DC7728A0326E37B2DE203D6FD08EFA89D59F99826B0A2FD7EE628867E9DB1022",
+      "image_sha256": "772342255929944CBA34DC155754AB80A7361E05771108EA12511752747733A2"
+    }
+  },
+  "rejections": {
+    "AtlasImageOverflow": "2456EAE647867294F63579F77CBFE69FE3ED667D043D3CA92A8059ED366D0DDA",
+    "SpriteAtlasConflict": "2456EAE647867294F63579F77CBFE69FE3ED667D043D3CA92A8059ED366D0DDA",
+    "FontFileMissing": "2456EAE647867294F63579F77CBFE69FE3ED667D043D3CA92A8059ED366D0DDA",
+    "SpriteMissingFromAtlas": "2456EAE647867294F63579F77CBFE69FE3ED667D043D3CA92A8059ED366D0DDA"
+  },
+  "hotReload": [
+    {
+      "after": 1,
+      "before": 0,
+      "font": "DejaVu Sans",
+      "pixel": "38734d"
+    },
+    {
+      "after": 1,
+      "before": 0,
+      "font": "WenQuanYi Micro Hei",
+      "pixel": "66b6c9"
+    }
+  ],
+  "revision": "e4dac8fcb0ca267e2ce01bce0b35c1cd359c29cb",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "cli_sha256": "6D439E2A12735BB057F2EC17767BDA20B4914E6F6526799B6C5EBD7612D83D87"
+}

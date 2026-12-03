@@ -72,12 +72,28 @@ def _browser_steps(page, specimen, steps, modules, evidence, freeze_measurements
                 points = [] if action in ("end","cancel") else [
                     {"x":box["x"]+x, "y":box["y"]+y, "id":1}]
                 touch.send("Input.dispatchTouchEvent", {"type":"touch"+action.title(), "touchPoints":points})
+            click_text = {}
             if "click" in step:
                 button = page.locator("#" + step["click"])
                 if step["click"] == "reset":
                     with page.expect_navigation(wait_until="networkidle"):
                         button.click()
                     wait_for_controls(page, modules)
+                elif specimen == "I10":
+                    # The progress bar reverses in rAF. Read both labels after the click handler,
+                    # before screenshot encoding or a second Playwright round trip advances it.
+                    ids = [check["id"] for check in step["checks"] if "text" in check]
+                    snapshot = button.evaluate_handle("""(button, ids) => {
+                        const values = {};
+                        button.addEventListener('click', () => {
+                            for (const id of ids) values[id] = document.getElementById(id).innerText;
+                        }, {once: true});
+                        return values;
+                    }""", ids)
+                    button.click()
+                    click_text = snapshot.json_value()
+                    snapshot.dispose()
+                    assert click_text.keys() == set(ids)
                 else:
                     button.click()
             if "key" in step:
@@ -139,7 +155,7 @@ def _browser_steps(page, specimen, steps, modules, evidence, freeze_measurements
                     x, y = probe["at"]
                     reading["color"] = bytes(image.getpixel((int(rect["x"] + x), int(rect["y"] + y)))).hex()
                 if "text" in probe:
-                    reading["text"] = node.inner_text()
+                    reading["text"] = click_text[probe["id"]] if probe["id"] in click_text else node.inner_text()
                 observations.append(reading)
             states.append(observations)
         return states
