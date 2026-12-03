@@ -1,15 +1,29 @@
 from itertools import groupby
+from math import ceil, floor
 from PIL import Image, ImageChops
 
 
+def design_crop(frame, rect, scale):
+    if scale == 1:
+        return frame.crop(tuple(round(v) for v in rect))
+    # Filter the full physical pixel footprint before comparing at M2's design resolution.
+    x, y, right, bottom = rect
+    left, top = floor(x), floor(y)
+    tile = frame.crop((left, top, ceil(right), ceil(bottom)))
+    size = (round((right - x) / scale), round((bottom - y) / scale))
+    return tile.resize(size, Image.Resampling.BILINEAR, box=(x - left, y - top, right - left, bottom - top))
+
+
 def verify_ink(frames, specimen, step, probe, result, results, cases):
-    def mask_at(step_index, node):
+    def color_crop(step_index, node):
         checks = cases[specimen][step_index]["checks"]
         records = results[specimen][step_index]
         reading = next(row for check, row in zip(checks, records, strict=True) if check["id"] == node)
         with Image.open(frames / f"{specimen}-{step_index}.png") as frame:
-            crop = frame.crop(tuple(round(v) for v in reading["inkRect"]))
-            return crop.convert("L").point(lambda value: 255 if value < 120 else 0)
+            return design_crop(frame, reading["inkRect"], reading.get("rasterScale", 1)).convert("RGB")
+
+    def mask_at(step_index, node):
+        return color_crop(step_index, node).convert("L").point(lambda value: 255 if value < 120 else 0)
 
     name = probe["id"]
     mask = mask_at(step, name)
@@ -17,9 +31,19 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
     assert box, (specimen, step, name, "no visible ink")
     result["inkBounds"] = list(box)
     params = probe["ink"]
+    if "lines" in params:
+        height = params["line_height"]
+        count = len(params["lines"])
+        # Rounding the two crop edges can add or remove a pixel from the final line.
+        assert abs(mask.height - count * height) <= 1, (specimen, step, name, "line box", mask.height, count, height)
+        result["inkLines"] = [bool(mask.crop((0, i * height, mask.width, min(mask.height, (i + 1) * height))).getbbox())
+                              for i in range(count)]
+        assert result["inkLines"] == params["lines"], (specimen, step, name, result["inkLines"])
     if "link" in params:
         link = params["link"]
         target = bytes.fromhex(link["color"])
+        # Sample the physical pixels before filtering can blend a thin underline into the background.
+        scale = result.get("rasterScale", 1)
         with Image.open(frames / f"{specimen}-{step}.png") as frame:
             crop = frame.convert("RGB").crop(tuple(round(v) for v in result["inkRect"]))
         lengths = []
@@ -29,23 +53,18 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
             lengths.extend(sum(1 for _ in run) for matches, run in groupby(painted) if matches)
         result["linkColorPixels"] = sum(lengths)
         result["linkLongestStroke"] = max(lengths, default=0)
-        assert sum(lengths) >= 20, (specimen, step, name, link["color"], result)
-        assert (max(lengths) >= 25) == link["underline"], (specimen, step, name, link, result)
+        assert result["linkColorPixels"] >= 20 * scale**2, (specimen, step, name, link["color"], result)
+        assert (result["linkLongestStroke"] >= 25 * scale) == link["underline"], (specimen, step, name, link, result)
     if "baselineWith" in params:
         other = params["baselineWith"]
         reference = next(row for check, row in zip(cases[specimen][step]["checks"], results[specimen][step], strict=True) if check["id"] == other)
         reference_box = mask_at(step, other).getbbox()
         assert reference_box, (specimen, step, other, "no visible ink")
-        bottom = round(result["inkRect"][1]) + box[3]
-        reference_bottom = round(reference["inkRect"][1]) + reference_box[3]
+        bottom = round(result["inkRect"][1] / result.get("rasterScale", 1)) + box[3]
+        reference_bottom = round(reference["inkRect"][1] / reference.get("rasterScale", 1)) + reference_box[3]
         result["inkBottomDelta"] = bottom - reference_bottom
         assert abs(bottom - reference_bottom) <= 1, (specimen, step, name, "glyph baseline", bottom, reference_bottom)
     if "paint" in params:
-        def color_crop(index, node):
-            checks = cases[specimen][index]["checks"]
-            row = next(row for check, row in zip(checks, results[specimen][index], strict=True) if check["id"] == node)
-            with Image.open(frames / f"{specimen}-{index}.png") as frame:
-                return frame.convert("RGB").crop(tuple(round(v) for v in row["inkRect"]))
         actual = color_crop(step, name)
         plain = color_crop(0, "plain")
         result["paint"] = measure_paint(actual, plain, params["paint"])

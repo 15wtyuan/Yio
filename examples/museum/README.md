@@ -4,6 +4,8 @@
 
 每件标本可从目录直接打开。在「结构」里点 S04，或搜索「属性选择器」「[attr=value]」，都能直接验属性匹配。点「返回目录」会回到刚才的分类、搜索词和滚动位置。
 
+标准 Godot 的 S、P、T、A 四组使用 GDScript 接收游戏输入。按 ID 重放及逐步读数见[视觉标本验收](../../docs/evidence/m3-visual-museum/README.md)。
+
 ## 怎么验
 
 1. 两端打开“能力目录”，选同一分类或搜索作者写法。搜 `border-image-slice` 可到 P04 验九宫格，搜 `dotted` 可到 E01 查构建反例。
