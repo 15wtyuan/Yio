@@ -1,6 +1,8 @@
 import io
+from contextlib import ExitStack
 from pathlib import Path
 from PIL import Image
+from museum_type import design_crop, verify_ink
 
 
 def probe_node(page, probe):
@@ -30,9 +32,17 @@ def browser_cases(page, home, cases, evidence, *, freeze_measurements=False):
             page.locator("#open-" + specimen).click()
         modules = [path for path in (f"preview/pages/{specimen}.js", f"{specimen}.preview.js") if (museum / path).is_file()]
         wait_for_controls(page, modules)
+        results[specimen] = _browser_steps(page, specimen, steps, modules, evidence, freeze_measurements)
+    return results
+
+
+def _browser_steps(page, specimen, steps, modules, evidence, freeze_measurements):
+    with ExitStack() as sessions:
         timeline = page.context.new_cdp_session(page) if freeze_measurements else None
         if timeline:
+            sessions.callback(timeline.detach)
             timeline.send("Animation.enable")
+            sessions.callback(timeline.send, "Animation.setPlaybackRate", {"playbackRate": 1})
         touch = None
         states = []
         for step in steps:
@@ -54,7 +64,9 @@ def browser_cases(page, home, cases, evidence, *, freeze_measurements=False):
             if "touch" in step:
                 if touch is None:
                     touch = page.context.new_cdp_session(page)
+                    sessions.callback(touch.detach)
                     touch.send("Emulation.setTouchEmulationEnabled", {"enabled":True})
+                    sessions.callback(touch.send, "Emulation.setTouchEmulationEnabled", {"enabled":False})
                 action, id_, x, y = step["touch"]
                 box = page.locator("#"+id_).bounding_box()
                 points = [] if action in ("end","cancel") else [
@@ -127,20 +139,13 @@ def browser_cases(page, home, cases, evidence, *, freeze_measurements=False):
                     reading["text"] = node.inner_text()
                 observations.append(reading)
             states.append(observations)
-        if timeline:
-            timeline.send("Animation.setPlaybackRate", {"playbackRate": 1})
-            timeline.detach()
-        results[specimen] = states
-        if touch is not None:
-            touch.send("Emulation.setTouchEmulationEnabled", {"enabled":False})
-            touch.detach()
-    return results
+        return states
 
 
-def ends_with_ellipsis(png, boxes):
+def ends_with_ellipsis(png, boxes, scale=1):
     def ink(rect):
         x, y, w, h = rect
-        row = png.crop((round(x), round(y), round(x + w), round(y + h)))
+        row = design_crop(png, (x, y, x + w, y + h), scale)
         mask = row.convert("L").point(lambda level: 255 if level < 110 else 0)
         return mask.crop(mask.getbbox()) if mask.getbbox() else mask
 
@@ -168,11 +173,10 @@ def verify_cases(cases, results, platform, frames):
         for index, (step, observations) in enumerate(zip(steps, results[id_], strict=True)):
             for probe, result in zip(step["checks"], observations, strict=True):
                 if "ink" in probe:
-                    from museum_type import verify_ink
                     verify_ink(frames, id_, index, probe, result, results, cases)
                 if "ellipsis" in probe:
                     with Image.open(frames / f"{id_}-{index}.png") as image:
-                        found = ends_with_ellipsis(image, result["glyphBoxes"])
+                        found = ends_with_ellipsis(image, result["glyphBoxes"], result.get("rasterScale", 1))
                     assert found == probe["ellipsis"], f"{platform} {id_} #{probe['id']} ellipsis: {found}"
                     result["ellipsis"] = found
                 for key in ("color", "size", "pos", "text", "focus"):

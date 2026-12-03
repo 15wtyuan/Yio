@@ -131,14 +131,18 @@ func read_link(link: UI.Link) -> void:
 	stage.set_text("link-reading", "%d / %s" % [link_clicks, link.href])
 
 func play_events() -> void:
+	if playback:
+		playback.stop()
 	events.clear()
 	iterations = 0
 	stage.set_text("iteration-reading", "重复 0")
-	var animation := root.find("event-target").play("markers", 0.8)
-	animation.on_start(note_event.bind("开始"))
-	animation.on_key(0.25, note_event.bind("25%"))
-	animation.on_hook("half", note_event.bind("half"))
-	animation.on_end(note_event.bind("结束"))
+	playback = root.find("event-target").play("markers", 0.8)
+	playback.on_start(note_event.bind("开始"))
+	playback.on_key(0.25, note_event.bind("25%"))
+	playback.on_hook("half", note_event.bind("half"))
+	playback.on_end(func():
+		note_event("结束")
+		playback = null)
 	var repeat_target := root.find("iteration-target") as UI.YioContainer
 	repeat_target.classes.add("iterating")
 	repeat_target.restart_animations()

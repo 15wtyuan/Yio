@@ -105,14 +105,15 @@ jobs:
         run: |
           python -m pip install -r tools/packer/requirements-build.txt
           ./tools/release.ps1 -Profile debug
-      - name: Compare standard Godot museum specimens and Godot .NET input with Chromium
+      - name: Compare standard Godot museum specimens with Chromium
         if: runner.os == 'Linux'
         shell: pwsh
         env:
-          YIO_TEST_SYSTEM_CLIPBOARD: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           python -m pip install playwright pillow
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/consumer/test_visual_probes.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $kit = ./tools/package-dev.ps1 -Profile debug
           $chrome = (Get-Command google-chrome).Source
@@ -124,9 +125,6 @@ jobs:
           xvfb-run -a python tests/consumer/native_stages.py $kit $standard target/native-stages --browser $chrome
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           xvfb-run -a python tests/consumer/visual_museum.py $kit $standard target/visual-museum --browser $chrome
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $godot = ./tools/install-godot.ps1 -DotNet
-          xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
           exit $LASTEXITCODE
       - name: Save per-ID visual readings and include frames on failure
         if: ${{ !cancelled() && runner.os == 'Linux' }}
@@ -135,3 +133,15 @@ jobs:
           name: visual-museum-linux
           path: ${{ job.status == 'failure' && 'target/visual-museum' || 'target/visual-museum/*.json' }}
           if-no-files-found: ignore
+      - name: Compare Godot .NET input with Chromium
+        if: runner.os == 'Linux'
+        shell: pwsh
+        env:
+          YIO_TEST_SYSTEM_CLIPBOARD: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          $kit = ./tools/package-dev.ps1 -Profile debug
+          $chrome = (Get-Command google-chrome).Source
+          $godot = ./tools/install-godot.ps1 -DotNet
+          xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
+          exit $LASTEXITCODE

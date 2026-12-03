@@ -11,7 +11,7 @@ func frames(count := 2) -> void:
 
 func button(point: Vector2, index: MouseButton, down: bool) -> void:
 	var event := InputEventMouseButton.new()
-	event.position = point
+	event.position = stage.design_to_viewport(point)
 	event.button_index = index
 	event.pressed = down
 	if index == MOUSE_BUTTON_LEFT:
@@ -21,7 +21,7 @@ func button(point: Vector2, index: MouseButton, down: bool) -> void:
 
 func motion(point: Vector2) -> void:
 	var event := InputEventMouseMotion.new()
-	event.position = point
+	event.position = stage.design_to_viewport(point)
 	event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	get_viewport().push_input(event, true)
 
@@ -30,14 +30,19 @@ func rect(id: String) -> Rect2:
 	assert(element.has("rect"), "Missing element " + id)
 	return element.rect
 
+func viewport_rect(design: Rect2) -> Rect2:
+	var origin: Vector2 = stage.design_to_viewport(design.position)
+	return Rect2(origin, stage.design_to_viewport(design.end) - origin)
+
 func reveal(id: String) -> void:
+	var visible := viewport_rect(stage.page_root().rect).intersection(get_viewport().get_visible_rect()).grow(-5)
 	var last := INF
 	for i in 150:
-		var y := rect(id).get_center().y
-		if (y >= 5 and y < 635) or y == last:
+		var y: float = stage.design_to_viewport(rect(id).get_center()).y
+		if (y >= visible.position.y and y < visible.end.y) or y == last:
 			return
 		last = y
-		wheel(Vector2(460,320), 1 if y > 635 else -1)
+		wheel(stage.viewport_to_design(visible.get_center()), 1 if y >= visible.end.y else -1)
 		await frames()
 
 func wheel(point: Vector2, turns: int) -> void:
@@ -89,13 +94,17 @@ func read_probe(check: Dictionary, frame: Image) -> Dictionary:
 	if check.has("relative"):
 		var delta := r.position - rect(check.relative).position
 		result.pos = [delta.x, delta.y]
-	if check.has("ink"):
-		result.inkRect = [r.position.x, r.position.y, r.end.x, r.end.y]
-	if check.has("ellipsis"):
-		result.glyphBoxes = [box(r), box(rect("ellipsis-reference"))]
+	if check.has("ink") or check.has("ellipsis"):
+		var pixels := viewport_rect(r)
+		var next_pixel: Vector2 = stage.design_to_viewport(r.position + Vector2.RIGHT)
+		result.rasterScale = pixels.position.distance_to(next_pixel)
+		if check.has("ink"):
+			result.inkRect = [pixels.position.x, pixels.position.y, pixels.end.x, pixels.end.y]
+		if check.has("ellipsis"):
+			result.glyphBoxes = [box(pixels), box(viewport_rect(rect("ellipsis-reference")))]
 	if check.has("at"):
 		var pt := r.position + Vector2(check.at[0], check.at[1])
-		result.color = frame.get_pixelv(Vector2i(pt)).to_html(false)
+		result.color = frame.get_pixelv(Vector2i(stage.design_to_viewport(pt))).to_html(false)
 	if check.has("text"):
 		result.text = stage.element(check.id).text
 	return result

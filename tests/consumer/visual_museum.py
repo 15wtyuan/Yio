@@ -56,6 +56,9 @@ def specimen_steps(id_):
             for probe in step["checks"]:
                 if probe["id"] == "passage" and "size" in probe:
                     probe["ink"] = {"lines": [True] * (probe["size"][1] // 32), "line_height": 32}
+    if id_ == "A03":
+        completed = next(step for step in steps if step.get("click") == "play-events")
+        steps.extend([{"click": "play-events", "wait_ms": 100, "checks": []}, completed])
     if id_ == "S02":
         for state, colors in EXPECTED.items():
             step = {"checks": [{"id": node, "at": [5, 5], "color": color}
