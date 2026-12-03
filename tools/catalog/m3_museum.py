@@ -95,7 +95,7 @@ def main():
         raise ValueError(f"M2 version 8 catalog/scenarios/steps/observations mismatch: {counts}")
     totals = dict(zip(("catalog", "m2_scenarios", "m2_steps", "m2_observations"), counts, strict=True))
     args.output.write_text(json.dumps({"package_sha256": digest, "totals": totals, "specimens": rows}, ensure_ascii=False, indent=2)
-                           + "\n", encoding="utf-8")
+                           + "\n", encoding="utf-8", newline="\n")
     return int(any(r[h] != "pass" for r in rows.values() for h in ("godot", "chromium")))
 
 

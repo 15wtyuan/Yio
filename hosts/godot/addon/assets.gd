@@ -99,6 +99,7 @@ func retain_sprites(keys: PackedStringArray) -> void:
 		if keep.has(file):
 			_idle.erase(file)
 		elif atlas_idle_seconds <= 0.0:
+			_idle.erase(file)
 			_pages.erase(file)
 			evictions += 1
 		elif not _idle.has(file):

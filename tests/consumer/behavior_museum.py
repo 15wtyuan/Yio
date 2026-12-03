@@ -128,6 +128,14 @@ def engineering_errors(id_, native):
     return []
 
 
+def run_checked_godot(command, cwd, **options):
+    log = run_godot(command, cwd, **options)
+    for line in log.splitlines():
+        if "ERROR:" in line or "native panic" in line.lower() or "panicked at" in line:
+            raise RuntimeError(f"{Path(command[0]).name}: {line}")
+    return log
+
+
 def desktop_editors(game, engine, output):
     from desktop_input import Replay
 
@@ -146,8 +154,8 @@ def desktop_editors(game, engine, output):
             replay.text("sample", "A中\néB", 7)
             replay.command("quit")
 
-        run_godot([engine, "--path", game, "res://editors.tscn", "--audio-driver", "Dummy",
-                   "--log-file", output / "editors.log", "--", folder], folder, interact=interact)
+        run_checked_godot([engine, "--path", game, "res://editors.tscn", "--audio-driver", "Dummy",
+                           "--log-file", output / "editors.log", "--", folder], folder, interact=interact)
     return report
 
 
@@ -163,9 +171,9 @@ def export_museum(game, engine, template, directory, package_sha256):
         'application/modify_resources=false\n', encoding="utf-8")
     (game / "plan.json").write_text('{"E04":[]}', encoding="utf-8")
     flags = [engine, "--headless", "--path", game, "--audio-driver", "Dummy"]
-    run_godot([*flags, "--import", "--frame-delay", "1000"], game.parent)
-    run_godot([*flags, "--export-debug", "Museum", product], game.parent)
-    log = run_godot([product, "--headless", "--quit-after", "300", "--", directory], game.parent)
+    run_checked_godot([*flags, "--import", "--frame-delay", "1000"], game.parent)
+    run_checked_godot([*flags, "--export-debug", "Museum", product], game.parent)
+    log = run_checked_godot([product, "--headless", "--quit-after", "300", "--", directory], game.parent)
     data = json.loads(next(l.removeprefix("YIO_BEHAVIOR ") for l in log.splitlines() if l.startswith("YIO_BEHAVIOR ")))
     row = data["E04"]
     assert all(row[k] for k in ("entered", "returned", "home_released", "page_released")), row
@@ -220,7 +228,8 @@ def main():
                                "legacy": row["legacy"]} for i, row in catalog.items()},
               "specimens": {}}
     engine = run([args.godot, "--version"], REPO).strip()
-    assert engine.startswith("4.7.2.stable.") and "mono" not in engine, engine
+    pinned = (REPO / ".godot-version").read_text(encoding="utf-8").strip()
+    assert engine.startswith(f"{pinned}.stable.") and "mono" not in engine, engine
     report["godot"] = engine
     with tempfile.TemporaryDirectory(prefix="yio-behavior-") as scratch:
         game = Path(scratch) / "game"
@@ -248,13 +257,13 @@ def main():
             plan["C03"] = [*plan["C03"], *({"click": action, "checks": [{"id": "list-total", "text": f"数据 {count}"}]}
                                            for action, count in mutations)]
         (game / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
-        log = run_godot([args.godot, "--path", game, "--fixed-fps", "60", "--audio-driver", "Dummy",
-                         "--quit-after", "15000", "--log-file", args.output / "game.log", "--", args.output], Path(scratch),
-                        timeout=1200)
+        log = run_checked_godot([args.godot, "--path", game, "--fixed-fps", "60", "--audio-driver", "Dummy",
+                                 "--quit-after", "15000", "--log-file", args.output / "game.log", "--", args.output],
+                                Path(scratch), timeout=1200)
         lines = [line[13:] for line in log.splitlines() if line.startswith("YIO_BEHAVIOR ")]
-        if not lines or "SCRIPT ERROR:" in log:
+        if len(lines) != 1:
             raise RuntimeError(log[-6000:])
-        native = json.loads(lines[-1])
+        native = json.loads(lines[0])
         if args.export_template:
             report["desktop_export"] = export_museum(game, args.godot, args.export_template, args.output / "export",
                                                       report["package_sha256"])
@@ -307,6 +316,9 @@ def main():
                             errors.append("godot: atlas residency during M2's 0.8 s grace period differs")
                         if [s["after_900ms"]["atlas_pages"] for s in cache] != [2, 2, 1, 0, 1, 2]:
                             errors.append("godot: atlas residency after the grace period differs")
+                        if row["godot"]["short_grace"] != {"before": 2, "first_hidden_frame": 2,
+                                                          "next_frame": 1, "reshown": 2}:
+                            errors.append("godot: atlas with a sub-frame grace period must survive its first hidden frame")
                     if i in ("E05", "E08", "C03"):
                         errors.extend(engineering_errors(i, row["godot"]))
                     for platform, states, steps in (("godot", row["godot"].get("states", []), plan[i]),

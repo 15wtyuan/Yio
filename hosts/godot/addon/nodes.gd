@@ -1,6 +1,8 @@
 extends RefCounted
 
 enum ScrollBehavior { INSTANT, SMOOTH }
+# The native runtime returns these CursorIntent discriminants across the extension boundary.
+enum CursorIntent { ARROW = 0, HAND = 1, HIDDEN = 2 }
 
 const Styles := preload("res://addons/yio/styles.gd")
 const Length := Styles.Length

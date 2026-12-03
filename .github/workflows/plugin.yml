@@ -135,10 +135,20 @@ jobs:
           $engine = ./tools/install-godot.ps1
           xvfb-run -a python tests/consumer/behavior_museum.py $kit $engine target/behavior-museum --browser (Get-Command google-chrome).Source
           exit $LASTEXITCODE
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+      - name: Save behavior museum readings and logs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
         with:
           name: behavior-museum-${{ env.REVISION }}
+          path: |
+            target/behavior-museum/**/*.json
+            target/behavior-museum/**/*.log
+          if-no-files-found: error
+      - name: Save behavior museum frames on failure
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: behavior-museum-failure-${{ env.REVISION }}
           path: target/behavior-museum
           if-no-files-found: warn
 

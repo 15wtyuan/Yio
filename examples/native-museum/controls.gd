@@ -1,6 +1,7 @@
 extends RefCounted
 
 const UI := preload("res://addons/yio/nodes.gd")
+const CURSOR_LABELS := {UI.CursorIntent.ARROW: "箭头", UI.CursorIntent.HAND: "手形", UI.CursorIntent.HIDDEN: "自绘"}
 var stage
 var root
 var changes := {}
@@ -194,16 +195,17 @@ func bind_cursor() -> void:
 	var original_mode := Input.mouse_mode
 	var original_shape: int = stage.mouse_default_cursor_shape
 	root.on_update(func(_delta):
-		var intent: int = stage.cursor_intent
-		if intent == 2:
+		var intent: UI.CursorIntent = stage.cursor_intent
+		var hidden := intent == UI.CursorIntent.HIDDEN
+		if hidden:
 			mark.transform.position = zone.geometry.global_to_local(cursor_position) - Vector2(4, 4)
-		if intent == changes.get("cursor", -1):
+		if intent == changes.get("cursor"):
 			return
 		changes.cursor = intent
-		root.find("cursor-reading").text = ["箭头", "手形", "自绘"][intent]
-		mark.set_class("shown", intent == 2)
-		stage.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if intent == 1 else Control.CURSOR_ARROW
-		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if intent == 2 else original_mode)
+		root.find("cursor-reading").text = CURSOR_LABELS[intent]
+		mark.set_class("shown", hidden)
+		stage.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if intent == UI.CursorIntent.HAND else Control.CURSOR_ARROW
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if hidden else original_mode)
 	root.released.connect(func():
 		Input.mouse_mode = original_mode
 		stage.mouse_default_cursor_shape = original_shape)

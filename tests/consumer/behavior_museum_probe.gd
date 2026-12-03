@@ -166,6 +166,24 @@ func interaction_state(id: String) -> Dictionary:
 		data.ticks = game.controls.ticks
 	return data
 
+func short_atlas_grace() -> Dictionary:
+	var image = stage.page_root().find("image-only-b")
+	var grace: float = stage.assets.atlas_idle_seconds
+	stage.assets.atlas_idle_seconds = 1.0 / 120.0
+	var counts := {"before": stage.assets.resident_pages()}
+	# Change visibility inside the stage tick so the next process_frame observes its first hidden frame.
+	await get_tree().process_frame
+	stage.call_next_frame(func(): image.set_class("off", true))
+	await get_tree().process_frame
+	counts.first_hidden_frame = stage.assets.resident_pages()
+	await get_tree().process_frame
+	counts.next_frame = stage.assets.resident_pages()
+	stage.assets.atlas_idle_seconds = grace
+	image.set_class("off", false)
+	await get_tree().process_frame
+	counts.reshown = stage.assets.resident_pages()
+	return counts
+
 func run() -> void:
 	game = get_tree().current_scene
 	stage = game.get_node("Stage")
@@ -201,6 +219,8 @@ func run() -> void:
 				for frame in 54:
 					await get_tree().process_frame
 				row.cache.append({"after_input": immediate, "after_900ms": stage.resource_counts()})
+		if id == "E07":
+			row.short_grace = await short_atlas_grace()
 		row.states = states
 		row.resources_before_return = stage.resource_counts()
 		if id == "E04":

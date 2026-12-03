@@ -2,7 +2,7 @@
 
 L、I、C、H、E 共 41 项，均在独立标准 Godot 4.7.2 游戏和 Chromium 中从目录进入、操作并返回。#46 的 S、P、T、A 共 29 项。双端结果按原 ID 和 `museum.pkg.bin` 的 SHA-256 汇合，桌面游戏、Windows 导出成品与 Android 完整标本馆均读到 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。[41 项原始读数](report.json) · [70 项索引](catalog-70.json) · [#46 视觉标本](https://github.com/15wtyuan/Yio/pull/66)
 
-桌面行为回放的源码为 `c87ab56`，完整 Android 游戏为 `9259b51`，视觉回放为 `71edaca`，均包含主线 `97b19fc`。实际运行的 CLI、引擎、浏览器与 APK 信息见各自报告。
+桌面行为回放的源码为 `c87ab56`，完整 Android 游戏为 `9259b51`，视觉回放为 `7e35ad7`，均包含主线 `97b19fc`。实际运行的 CLI、引擎、浏览器与 APK 信息见各自报告。
 
 | 归属 | 编号 | M2 逐步场景 | M2 原始步数 | 单独驱动的编号 |
 | --- | --- | ---: | ---: | --- |
@@ -37,7 +37,9 @@ Windows 私有桌面检查了系统剪贴板、值更新、取消与提交。向
 
 ## 复跑
 
-从仓库根目录运行。Windows 图形验收使用私有桌面，Chromium 无头运行。安装 Python 3.11+、Playwright、Pillow 和 pywin32。图形打包器的窗口截图使用 Pillow 11.2.1 以上版本。主回放可通过 `--only L05,H01` 限定编号。每步截图保存在输出目录下。
+从仓库根目录运行。Windows 图形验收使用私有桌面，Chromium 无头运行。安装 Python 3.11+、Playwright、Pillow 和 pywin32。图形打包器的窗口截图使用 Pillow 11.2.1 以上版本。主回放可通过 `--only L05,H01` 限定编号。每步截图保存在输出目录下。CI 成功时上传 JSON 和日志，失败时上传含截图的完整输出。
+
+单独复跑 `--only E07` 可在报告的 `short_grace` 中查看 60 fps 下、冷却时间为 1/120 秒时的图集页数。隐藏前和隐藏首帧均应为 2，下一帧为 1，重新显示后恢复为 2。
 
 ```powershell
 $kit = ./tools/package-dev.ps1 -Profile release

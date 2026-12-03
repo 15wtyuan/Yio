@@ -39,6 +39,7 @@ func open(page: String) -> void:
 	if current == "home" and stage.page_root():
 		catalog_scroll = stage.page_root().scroll_position
 	if stage.load_page("res://yio/museum/%s.json" % page):
+		shader_a = null
 		if stages:
 			stages.release()
 			stages = null
@@ -121,8 +122,11 @@ func bind_page() -> void:
 		coral = false
 		hits = [0, 0]
 		bind_foil()
-		var b = stage.bind_canvas_shader(root.find("foil-b"), load("res://effects/foil.gdshader"))
-		b.material.set_shader_parameter("ink", Color("#e5af57"))
+		var foil_b = stage.bind_canvas_shader(root.find("foil-b"), load("res://effects/foil.gdshader"))
+		if foil_b:
+			foil_b.material.set_shader_parameter("ink", Color("#e5af57"))
+		else:
+			push_error("H03: could not bind shader to foil-b")
 	if current == "E06":
 		all_codes = JSON.parse_string(FileAccess.get_file_as_string("res://diagnostic-codes.json"))
 		var search := root.find("diagnostic-query") as UI.TextField
@@ -285,7 +289,11 @@ func bind_catalog(root) -> void:
 
 func bind_foil() -> void:
 	var texture = load("res://effects/source-texture.tres") if sampling else null
-	shader_a = stage.bind_canvas_shader(stage.page_root().find("foil-a"), load("res://effects/foil.gdshader"), texture)
+	var binding = stage.bind_canvas_shader(stage.page_root().find("foil-a"), load("res://effects/foil.gdshader"), texture)
+	if not binding:
+		push_error("H03: could not bind shader to foil-a")
+		return
+	shader_a = binding
 	shader_a.material.set_shader_parameter("sample_source", sampling)
 	shader_a.material.set_shader_parameter("ink", Color("#e3836e" if coral else "#80b6a0"))
 
