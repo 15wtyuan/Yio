@@ -109,10 +109,8 @@ if retired_source is not None:
 cli(new,"build")
 broken=scratch/"incomplete";broken.mkdir(exist_ok=True)
 shutil.copy(new,broken/exe)
-lib="yio_godot.dll" if windows else "libyio_godot.so"
-shutil.copy(arg.kit/lib,broken/lib)
 missing=cli(broken/exe,"upgrade",expect=2)["error"]
-assert "yio_ffi_c" in missing and digest(preserved)==prior
+assert "yio_godot" in missing and digest(preserved)==prior
 feed=arg.godot.parent/"GodotSharp/Tools/nupkgs"
 (game/"NuGet.Config").write_text(f'<configuration><packageSources><clear/><add key="Godot" value="{escape(str(feed))}"/><add key="nuget.org" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>')
 platform="Windows Desktop" if windows else "Linux"
@@ -133,10 +131,11 @@ application/modify_resources=false
 ''')
 cmd(["dotnet","build","YioGame.csproj","--nologo","-v:q"])
 # Give Godot's editor documentation thread time to finish on a cold extension scan.
-cmd([arg.godot,"--headless","--path",game,"--import","--frame-delay","1000","--log-file",scratch/"import.log"])
+run_godot([arg.godot,"--headless","--path",game,"--import","--frame-delay","1000","--log-file",scratch/"import.log"],game)
 gamebin=dest/("Harbor.exe" if windows else "Harbor.x86_64")
-cmd([arg.godot,"--headless","--path",game,"--log-file",scratch/"export.log","--export-debug","Desktop",gamebin])
-assert gamebin.is_file() and (dest/("yio_ffi_c.dll" if windows else "libyio_ffi_c.so")).is_file()
+run_godot([arg.godot,"--headless","--path",game,"--log-file",scratch/"export.log","--export-debug","Desktop",gamebin],game)
+assert gamebin.is_file() and (dest/("yio_godot.dll" if windows else "libyio_godot.so")).is_file()
+assert not (dest/("yio_ffi_c.dll" if windows else "libyio_ffi_c.so")).exists()
 ready=run/"ready.json";ready.unlink(missing_ok=True)
 args=[gamebin,"--rendering-method","gl_compatibility","--log-file",scratch/"game.log","--",run]
 
@@ -178,7 +177,7 @@ if arg.designer_browser:
         assert frame.convert("RGB").getpixel((20,22))==(212,164,78)
     report["designerRevision"]={"initial":"#477a62","revised":"#d4a44e","gameLabel":"Items 1"}
 report.update(previous=old_version,version=new_version,preservedFiles=len(prior),
-              missingRuntimeDiagnostic="yio_ffi_c" in missing,input="Windows mouse messages" if windows else "Godot input events")
+              missingRuntimeDiagnostic="yio_godot" in missing,input="Windows mouse messages" if windows else "Godot input events")
 (out/"release.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
 print("YIO_EXPORT_OK",report)
 if not arg.work:shutil.rmtree(scratch)

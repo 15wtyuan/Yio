@@ -246,7 +246,7 @@ def describe_godot(source, executable):
 def build_kit(source, destination, profile):
     """Mirror tools/package-dev.ps1, which needs PowerShell 7."""
     destination.mkdir(parents=True)
-    command = ["cargo", "build", "--locked", "-p", "yio", "-p", "yio-godot", "-p", "yio_ffi_c",
+    command = ["cargo", "build", "--locked", "-p", "yio", "-p", "yio-godot",
                "--message-format=json-render-diagnostics"]
     if profile == "release":
         command.append("--release")
@@ -260,8 +260,7 @@ def build_kit(source, destination, profile):
         if record.get("reason") == "compiler-artifact":
             artifacts[record["target"]["name"]] = record
     files = [Path(artifacts["yio"]["executable"])]
-    for crate in ("yio_godot", "yio_ffi_c"):
-        files += [Path(name) for name in artifacts[crate]["filenames"] if Path(name).suffix in (".dll", ".so")]
+    files += [Path(name) for name in artifacts["yio_godot"]["filenames"] if Path(name).suffix in (".dll", ".so")]
     files += [source / name for name in ("crates/cli/templates/使用说明.md", "docs/design/fence.md",
                                          "tools/browser-report.py", "LICENSE")]
     for path in files:

@@ -12,8 +12,66 @@ const FENCE: &[u8] = include_bytes!("../../../docs/design/fence.md");
 
 // These paths belonged to shipped kits. Games may keep their own files next to them.
 const RETIRED_HOST_FILES: &[&str] = &[
+    "bin/yio_ffi_c.dll",
+    "bin/libyio_ffi_c.so",
+    "bin/android/arm64-v8a/libyio_ffi_c.so",
+    "bin/android/x86_64/libyio_ffi_c.so",
+    "dotnet/shared/core/Boot/YioBootstrapper.cs",
+    "dotnet/shared/core/Boot/YioBootstrapper.cs.uid",
+    "dotnet/shared/core/FrameBlob.cs",
+    "dotnet/shared/core/FrameBlob.cs.uid",
+    "dotnet/shared/core/Host/YioBackend.cs",
+    "dotnet/shared/core/Host/YioBackend.cs.uid",
+    "dotnet/shared/core/Host/YioHost.cs",
+    "dotnet/shared/core/Host/YioHost.cs.uid",
+    "dotnet/shared/core/Projection/EventBus.cs",
+    "dotnet/shared/core/Projection/EventBus.cs.uid",
+    "dotnet/shared/core/Projection/EventDemuxer.cs",
+    "dotnet/shared/core/Projection/EventDemuxer.cs.uid",
+    "dotnet/shared/core/Projection/NodeRegistry.cs",
+    "dotnet/shared/core/Projection/NodeRegistry.cs.uid",
     "dotnet/shared/core/Projection/RouteEventCore.cs",
     "dotnet/shared/core/Projection/RouteEventCore.cs.uid",
+    "dotnet/shared/core/Render/FontAtlasSync.cs",
+    "dotnet/shared/core/Render/FontAtlasSync.cs.uid",
+    "dotnet/shared/core/Render/IMirror.cs",
+    "dotnet/shared/core/Render/IMirror.cs.uid",
+    "dotnet/shared/core/Render/MirrorPool.cs",
+    "dotnet/shared/core/Render/MirrorPool.cs.uid",
+    "dotnet/shared/core/YioManifests.cs",
+    "dotnet/shared/core/YioManifests.cs.uid",
+    "dotnet/shared/native/YioAdapt.cs",
+    "dotnet/shared/native/YioAdapt.cs.uid",
+    "dotnet/shared/native/YioBindings.cs",
+    "dotnet/shared/native/YioBindings.cs.uid",
+    "dotnet/shared/native/YioKeyEvent.cs",
+    "dotnet/shared/native/YioKeyEvent.cs.uid",
+    "dotnet/shared/native/YioPointerEvent.cs",
+    "dotnet/shared/native/YioPointerEvent.cs.uid",
+    "dotnet/shared/native/YioWheelEvent.cs",
+    "dotnet/shared/native/YioWheelEvent.cs.uid",
+    "dotnet/godot/GodotCanvasShader.cs",
+    "dotnet/godot/GodotCanvasShader.cs.uid",
+    "dotnet/godot/GodotClipboard.cs",
+    "dotnet/godot/GodotClipboard.cs.uid",
+    "dotnet/godot/GodotCompositeGroups.cs",
+    "dotnet/godot/GodotCompositeGroups.cs.uid",
+    "dotnet/godot/GodotInputCollector.cs",
+    "dotnet/godot/GodotInputCollector.cs.uid",
+    "dotnet/godot/GodotMaterialCache.cs",
+    "dotnet/godot/GodotMaterialCache.cs.uid",
+    "dotnet/godot/GodotMirrorHost.cs",
+    "dotnet/godot/GodotMirrorHost.cs.uid",
+    "dotnet/godot/GodotNativeRuntime.cs",
+    "dotnet/godot/GodotNativeRuntime.cs.uid",
+    "dotnet/godot/GodotSpriteResolver.cs",
+    "dotnet/godot/GodotSpriteResolver.cs.uid",
+    "dotnet/godot/GodotTextInput.cs",
+    "dotnet/godot/GodotTextInput.cs.uid",
+    "dotnet/godot/GodotWorld.cs",
+    "dotnet/godot/GodotWorld.cs.uid",
+    "dotnet/godot/GodotYioBackend.cs",
+    "dotnet/godot/GodotYioBackend.cs.uid",
 ];
 
 const ADDON_FILES: &[(&str, &[u8])] = &[
@@ -303,8 +361,6 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         }
         let meta = serde_json::to_vec_pretty(&metadata).unwrap();
         let libpath = format!("bin/{libname}");
-        let native_name = desktop_library("yio_ffi_c");
-        let native_path = format!("bin/{native_name}");
         let mut files: Vec<(&str, &[u8])> = ADDON_FILES.to_vec();
         let plugin =
             include_str!("../../../hosts/godot/addon/plugin.cfg").replace("@VERSION@", VERSION);
@@ -325,10 +381,7 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
             ("package.json", meta.as_slice()),
             (libpath.as_str(), binary.as_slice()),
         ]);
-        let native;
         if managed {
-            native = kit.read(&native_name)?;
-            files.push((&native_path, &native));
             for (name, bytes) in crate::managed::sources() {
                 files.push((name, bytes));
             }

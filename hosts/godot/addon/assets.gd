@@ -126,12 +126,7 @@ func external_texture(key: String) -> Texture2D:
 	return texture_views[key].get_texture() if texture_views.has(key) else null
 
 func fits_viewport(package: String, template: String) -> bool:
-	if manifest.has("viewport_pages"):
-		return template in manifest.viewport_pages.get(package, [])
-	# Older generations recorded the page layout convention only in the optional JSON copy.
-	var folder := "" if package == "main" else package
-	var previous = _read_json(root.path_join("pages").path_join(folder).path_join(template + ".json"))
-	return previous is Dictionary and previous.has("elements")
+	return manifest.has("viewport_pages") and template in manifest.viewport_pages.get(package, [])
 
 func configure_runtime(runtime: RefCounted, theme_font: Font) -> String:
 	_system_faces.clear()

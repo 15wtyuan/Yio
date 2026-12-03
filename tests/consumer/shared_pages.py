@@ -67,9 +67,8 @@ def inventory(cli, engine, game, managed, previous):
     run([cli, "--root", game, "design", "960", "640", "letterbox"], game)
     run([cli, "--root", game, "build"], game)
     if managed:
-        # The form deliberately runs without the old host library, including the MSBuild copy.
-        ffi, = (game / "addons/yio/bin").glob("*yio_ffi_c.*")
-        ffi.unlink()
+        # The unified Godot host no longer ships or loads yio_ffi_c.
+        assert not list((game / "addons/yio/bin").glob("*yio_ffi_c.*")), list((game / "addons/yio/bin").glob("*"))
         build_managed(game, engine)
     log = run_godot([engine, "--headless", "--path", game, "--fixed-fps", "60", "--quit-after", "240"], game.parent)
     result = marker(log, "YIO_PAGE_LIFETIME ")
@@ -124,7 +123,7 @@ def p04(cli, engine, game, output, managed):
     resources = game / "yio_resources"
     generation = resources / json.loads((resources / "active.json").read_bytes())["root"]
     package_hash = hashlib.sha256((generation / "ui/museum.pkg.bin").read_bytes()).hexdigest()
-    (generation / "pages/museum/P04.json").unlink()
+    assert not (generation / "pages").exists(), list((generation / "pages").rglob("*"))
     if managed:
         build_managed(game, engine)
     output.mkdir(parents=True, exist_ok=True)
