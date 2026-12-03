@@ -22,12 +22,14 @@ from museum_cases import browser_cases, verify_cases
 from museum_input import browser_inputs, expected_inputs
 from museum_meters import verify_meter_comparison
 
-# The remaining scenarios need their page-specific game bindings or a dedicated host probe.
-REPLAY = {"L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "I01", "C01", "C08",
-          "C02", "E02", "E06", "E07", "H03", "I07", "I09"}
-
 # These pages had dedicated M2 probes outside the 60 entries in CASES.
 EXTRA = {
+    "I02": [{"click": "limited", "checks": []}, {"text_input": "😀Z", "checks": []},
+            {"click": "variant", "checks": [{"id": "sample", "size": [194, 88]}]},
+            {"click": "inspect-input", "checks": [{"id": "input-reading", "text": "单行长度 2　手动换行 1　只读值 校对本"}]}],
+    "E05": [{"click": "start-profile", "checks": []}],
+    "E08": [{"checks": []}, *({"click": id_, "checks": []} for id_ in
+                             ("toggle-half", "cycle-follow", "toggle-half", "cycle-follow", "cycle-follow"))],
     "H02": [
         {"checks": [{"id": "world-pin", "at": [6, 6], "color": "d06648"}]},
         {"click": "move-camera", "checks": [{"id": "world-pin", "at": [6, 6], "color": "d06648"}]},
@@ -44,11 +46,22 @@ EXTRA = {
                                           {"id": "pin-b", "at": [3, 3], "color": "d06648"}]},
         {"click": "shift-view", "checks": [{"id": "pin-b", "size": [52, 10]}]},
         {"click": "change-depth", "checks": [{"id": "pin-a", "size": [52, 10]}]},
+        {"click": "shift-targets", "checks": [{"id": "fill-a", "size": [44, 10]},
+                                            {"id": "fill-b", "size": [20, 10]}, {"id": "fill-c", "size": [32, 10]}]},
         {"click": "burst", "checks": [{"id": "depth-reading", "text": "临时标记 3  ·  绑定 9"}]},
         {"wait_ms": 950, "checks": [{"id": "depth-reading", "text": "临时标记 0  ·  绑定 6"}]},
     ],
 }
 CARD_STEPS = [{"checks": []}, {"click": "variant", "checks": []}, {"click": "variant", "checks": []}]
+EXTRA["H01"] = [{"click": row["state"], "checks": [{"id": "stage-reading", "text":
+    row["reading"].replace(" / ", "  /  ").replace(" · ", "  ·  ")}]}
+    for row in json.loads((REPO / "docs/evidence/m2-host/browser/H01.json").read_bytes())["observed"]]
+for button, state in (("pause-world", "世界已暂停  ·  原生点击 0  ·  子包已卸载"),
+                      ("host-control", "世界已暂停  ·  原生点击 1  ·  子包已卸载"),
+                      ("pause-world", "世界运行中  ·  原生点击 1  ·  子包已卸载"),
+                      ("switch-package", "世界运行中  ·  原生点击 1  ·  host-swatch 已载入 · 新模板 1"),
+                      ("switch-package", "世界运行中  ·  原生点击 1  ·  子包已卸载 · 旧实例可修改 / 旧模板已拒绝")):
+    EXTRA["H01"].append({"click": button, "checks": [{"id": "host-reading", "text": state}]})
 EXTRA.update({i: CARD_STEPS for i in ("E01", "E03")})
 
 
@@ -84,6 +97,41 @@ def browser_engineering(page, id_, directory):
     return None
 
 
+def engineering_errors(id_, native):
+    if id_ == "C03":
+        rows = [step["list"] for step in native["interaction"]]
+        for row, (count, index, record, version) in zip(rows[-5:], [
+            (10001, 0, 10000, 1), (10001, 0, 10000, 2), (10000, 0, 0, 2),
+            (10000, 8000, 8000, 1), (10000, 0, 0, 2)], strict=True):
+            label = f"[{index}]  记录 {record:05d}  /  v{version}"
+            if (row["count"] != count or not 0 < row["slots"] < 18 or not row["visible"]
+                    or row["visible"][0]["label"] != label or row["visible"][0]["picked"] != (record == 0)):
+                return [f"godot: C03 row identity or pool after mutation differs: {row}"]
+        return [] if rows[-1]["reused"] > 0 else ["godot: C03 did not reuse rows"]
+    samples = native["engineering"]
+    if id_ == "E05":
+        profile = samples[0]
+        for key in ("nodes", "items", "materials", "groups", "atlas_pages", "world_bindings"):
+            if profile["before"][key] != profile["after"][key]:
+                return [f"godot: E05 retained {key} after returning to the idle page"]
+        samples = profile["readings"]
+        if [s["workload"] for s in samples] != ["500-bars", "C03", "A04"] or samples[0]["active"]["world_bindings"] != 500:
+            return ["godot: E05 workloads or projected meter population differ"]
+    else:
+        pairs = [(s["visible"], s["active"]["world_bindings"]) for s in samples]
+        if pairs != [(500, 500), (250, 500), (250, 250), (500, 250), (500, 0), (500, 500)]:
+            return [f"godot: E08 visible and follow counts: {pairs}"]
+        for sample, (visible, follows) in zip(samples, pairs):
+            if visible == 500 and [x > 1 for x in sample["travel_x"]] != [follows > 0, follows == 500]:
+                return ["godot: E08 released or rebound meter did not follow the expected camera path"]
+    for row in samples:
+        measured = sorted(row["frames_ms"])
+        if (row["warmup_ms"] < 1000 or len(measured) != 120
+                or [row["p50"], row["p95"], row["p99"]] != [measured[p] for p in (59, 113, 118)]):
+            return [f"godot: invalid frame distribution for {row['workload']}"]
+    return []
+
+
 def desktop_editors(game, engine, output):
     from desktop_input import Replay
 
@@ -114,7 +162,7 @@ def export_museum(game, engine, template, directory, package_sha256):
     product = directory / ("Museum.exe" if windows else "Museum.x86_64")
     (game / "export_presets.cfg").write_text(
         f'[preset.0]\nname="Museum"\nplatform="{platform}"\nrunnable=true\nexport_filter="all_resources"\n'
-        'include_filter="ids.json,plan.json,diagnostic-codes.json"\nexclude_filter=""\n[preset.0.options]\n'
+        'include_filter="plan.json,diagnostic-codes.json"\nexclude_filter=""\n[preset.0.options]\n'
         f'custom_template/debug="{template.as_posix()}"\nbinary_format/architecture="x86_64"\n'
         'application/modify_resources=false\n', encoding="utf-8")
     (game / "plan.json").write_text('{"E04":[]}', encoding="utf-8")
@@ -181,12 +229,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="yio-behavior-") as scratch:
         game = Path(scratch) / "game"
         run([sys.executable, REPO / "examples/native-museum/install.py", args.kit, game], scratch)
-        sources = game / "ui/museum"
         if args.previous_kit:
             report["upgrade"] = upgrade_game(game, args.previous_kit, args.kit)
-        elements = {i: re.findall(r'\bid="([^"]+)"', (sources / f"{i}.html").read_text(encoding="utf-8"))
-                    for i in ids}
-        (game / "ids.json").write_text(json.dumps(elements), encoding="utf-8")
         shutil.copy(Path(__file__).with_name("behavior_museum_probe.gd"), game / "probe.gd")
         report["cli_sha256"] = hashlib.sha256(cli.read_bytes()).hexdigest()
         report["installed_plugin"] = json.loads((game / "addons/yio/package.json").read_bytes())
@@ -201,7 +245,12 @@ def main():
             report["windows_input"] = desktop_editors(game, args.godot, args.output)
         with (game / "project.godot").open("a", encoding="utf-8") as f:
             f.write('\n[autoload]\nBehaviorProbe="*res://probe.gd"\n')
-        plan = {i: CASES[i] if i in REPLAY else EXTRA.get(i, []) for i in ids}
+        plan = {i: CASES.get(i, EXTRA.get(i, [])) for i in ids}
+        if "C03" in plan:
+            mutations = [("list-insert", 10001), ("list-update", 10001), ("list-delete", 10000),
+                         ("list-jump", 10000), ("list-home", 10000)]
+            plan["C03"] = [*plan["C03"], *({"click": action, "checks": [{"id": "list-total", "text": f"数据 {count}"}]}
+                                           for action, count in mutations)]
         (game / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
         log = run_godot([args.godot, "--path", game, "--fixed-fps", "60", "--audio-driver", "Dummy",
                          "--quit-after", "15000", "--log-file", args.output / "game.log", "--", args.output], Path(scratch),
@@ -224,12 +273,12 @@ def main():
                 page = browser.new_page(viewport={"width": 960, "height": 640})
                 for i in ids:
                     row = report["specimens"][i] = {"godot": native.get(i, {})}
-                    browser_steps = copy.deepcopy(CASES.get(i, EXTRA.get(i, [])))
+                    browser_steps = [] if i in ("E05", "E08") else copy.deepcopy(plan[i])
                     if i in EXTRA:
                         for step in browser_steps:
                             for check in step["checks"]:
                                 if "text" in check:
-                                    check["text"] = " ".join(check["text"].split())
+                                    check["text"] = re.sub(r" +", " ", check["text"])
                     row["browser"] = browser_cases(page, home, {i: browser_steps}, args.output)[i]
                     if i == "I02":
                         browser_inputs(page, page.url, args.output)
@@ -262,6 +311,8 @@ def main():
                             errors.append("godot: atlas residency during M2's 0.8 s grace period differs")
                         if [s["after_900ms"]["atlas_pages"] for s in cache] != [2, 2, 1, 0, 1, 2]:
                             errors.append("godot: atlas residency after the grace period differs")
+                    if i in ("E05", "E08", "C03"):
+                        errors.extend(engineering_errors(i, row["godot"]))
                     for platform, states, steps in (("godot", row["godot"].get("states", []), plan[i]),
                                                      ("browser", row["browser"], browser_steps)):
                         try:
@@ -279,8 +330,6 @@ def main():
                                            else "pass" if plan[i] else "navigation-only")
                     row["chromium_status"] = ("fail" if any(e.startswith("browser") for e in errors)
                                               else "pass" if browser_steps or "browser_editors" in row or "browser_engineering" in row else "navigation-only")
-                    if i == "I02" and "windows_input" in report and not errors:
-                        row["godot_status"] = "desktop-input"
                     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
                 browser.close()
         finally:

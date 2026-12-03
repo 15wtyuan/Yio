@@ -1,5 +1,7 @@
 extends Node3D
 
+const UI := preload("res://addons/yio/nodes.gd")
+
 var stage
 var page: String
 var camera := Camera3D.new()
@@ -64,6 +66,7 @@ func setup(ui, id: String) -> void:
 func place() -> void:
 	for i in anchors.size():
 		anchors[i].position = HOME[i] + (SHIFT[i] if shifted else Vector3.ZERO)
+		stage.page_root().find("fill-" + ["a", "b", "c"][i]).style.width = UI.Length.px(([44, 20, 32] if shifted else [15, 29, 43])[i])
 	if distant:
 		anchors[0].position.z -= 4
 	wall.global_position = camera.project_position(camera.unproject_position(anchors[1].global_position), 2.5)
@@ -98,16 +101,20 @@ func action(id: String) -> void:
 		place()
 
 func burst(anchor: Node3D) -> void:
-	var mark = stage.page_root().mount("burst-template")
-	if not mark:
+	var root = stage.page_root()
+	var mark = root.get_template("burst-template").instantiate()
+	if not root.add_child(mark):
 		return
 	var follow = stage.follow_world(mark, anchor, camera, Vector2(-6, -48))
 	if follow:
 		marks += 1
+		var spark = mark.find("spark")
+		spark.tween(UI.TweenChannel.TRANSLATE).from_values([0, 0]).to_values([0, -28]).duration(.8).start()
+		spark.tween(UI.TweenChannel.OPACITY).from_values([1]).to_values([0]).duration(.8).start()
 		await get_tree().create_timer(.8).timeout
 		if mark.is_live():
 			follow.release()
-			mark.unmount()
+			mark.dispose()
 			marks -= 1
 
 func _process(_delta: float) -> void:

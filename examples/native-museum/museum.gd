@@ -18,17 +18,31 @@ var submits := 0
 var paused := 0
 var resumed := 0
 var world
+var controls
+var stages
+var performance := preload("res://performance.gd").new()
 var rows := []
 var next_serial := 0
 var host_keys := 0
+var catalog_group := "all"
+var catalog_query := ""
+var catalog_scroll := Vector2.ZERO
 const MASKS := ["none", "disc", "circle", "square"]
 
 func _ready() -> void:
+	add_child(performance)
+	stage.register_component("museum-gauge", preload("res://gauge.gd"))
 	stage.activated.connect(_activated)
 	bind_page()
 
 func open(page: String) -> void:
+	if current == "home" and stage.page_root():
+		catalog_scroll = stage.page_root().scroll_position
 	if stage.load_page("res://yio/museum/%s.json" % page):
+		if stages:
+			stages.release()
+			stages = null
+		performance.leave()
 		if is_instance_valid(world):
 			world.queue_free()
 			world = null
@@ -41,6 +55,32 @@ func open(page: String) -> void:
 
 func bind_page() -> void:
 	var root: UI.Element = stage.page_root()
+	controls = null
+	if current == "home":
+		bind_catalog(root)
+	if current == "H01":
+		stages = preload("res://stages.gd").new()
+		add_child(stages)
+		stages.bind(self)
+	if current in ["E05", "E08"]:
+		performance.bind(self, current)
+	if current == "C03":
+		controls = preload("res://inventory.gd").new()
+		controls.bind(stage)
+	if current in ["C04", "C05", "C06", "C07"]:
+		controls = preload("res://components.gd").new()
+		controls.bind(stage, current)
+	if current in ["I03", "I04", "I05", "I06", "I08", "I10", "I11", "I12"]:
+		controls = preload("res://controls.gd").new()
+		controls.bind(stage, current)
+	if current == "E07":
+		stage.assets.atlas_idle_seconds = 0.8
+		root.on_update(func(_delta):
+			var resources = stage.resource_counts()
+			var label = root.find("cache-reading")
+			var value := "宿主驻留 %d 页 / 累计逐出 %d" % [resources.atlas_pages, resources.atlas_evictions]
+			if label.text != value:
+				label.text = value)
 	if current == "I07":
 		host_keys = 0
 		root.key_event.connect(func(pressed: bool, code: int, _mods: int):
@@ -110,12 +150,14 @@ func _activated(id: String) -> void:
 		open(id.trim_prefix("open-"))
 	elif id == "reset":
 		open(current)
+	elif current == "H01":
+		stages.action(id, false)
 	elif is_instance_valid(world):
 		world.action(id)
 	elif current == "C02" and id in ["clone-row", "remove-row"]:
 		if id == "clone-row":
-			var row := root.find("rack").mount("blueprint")
-			if row:
+			var row = root.get_template("blueprint").instantiate()
+			if root.find("rack").add_child(row):
 				next_serial += 1
 				var number := str(next_serial)
 				(row.find("serial") as UI.Text).text = number
@@ -125,12 +167,12 @@ func _activated(id: String) -> void:
 					stage.set_text("readout", "点击 %d · %s" % [count, number]))
 				rows.append(row)
 		elif not rows.is_empty():
-			rows.pop_front().unmount()
+			rows.pop_front().dispose()
 		var numbers := PackedStringArray()
-		for row in rows:
+		for row in root.find("rack").query(".clone"):
 			numbers.append(row.find("serial").text)
 		stage.set_text("order", " · ".join(numbers) if not rows.is_empty() else "无实例")
-	elif id == "variant" or id.begins_with("toggle-"):
+	elif (id == "variant" or id.begins_with("toggle-")) and root.find("sample"):
 		var name_to_toggle := id.trim_prefix("toggle-")
 		var sample := root.find("sample")
 		sample.set_class(name_to_toggle, not sample.has_class(name_to_toggle))
@@ -205,6 +247,40 @@ func _activated(id: String) -> void:
 		card_index = posmod(card_index + (1 if id == "next-code" else -1), codes.size())
 		show_card()
 
+func bind_catalog(root) -> void:
+	var search = root.find("search")
+	var entries := []
+	for row in root.query(".entry"):
+		var id: String = row.id.trim_prefix("open-")
+		entries.append([row, id.left(1), row.find("terms-" + id).text])
+	var families = root.query(".family")
+	var filters = root.query(".filter")
+	var refresh := func():
+		var visible := {}
+		var matches := 0
+		for entry in entries:
+			var show: bool = (catalog_group == "all" or entry[1] == catalog_group) and (catalog_query.is_empty() or entry[2].containsn(catalog_query.strip_edges()))
+			entry[0].style.display = "flex" if show else "none"
+			if show:
+				visible[entry[1]] = true
+				matches += 1
+		for family in families:
+			family.style.display = "flex" if visible.has(family.id.trim_prefix("family-")) else "none"
+		for tab in filters:
+			tab.set_class("chosen", tab.id == "group-" + catalog_group)
+		root.find("matches").text = "%d 项" % matches if matches else "无匹配标本"
+	search.value = catalog_query
+	search.value_changed.connect(func(value):
+		catalog_query = value
+		refresh.call())
+	for tab in filters:
+		tab.clicked.connect(func():
+			catalog_group = tab.id.trim_prefix("group-")
+			refresh.call())
+	refresh.call()
+	if catalog_scroll.y > 0:
+		stage.call_after_layout(func(): root.scroll_to(catalog_scroll, UI.ScrollBehavior.INSTANT))
+
 func bind_foil() -> void:
 	var texture = load("res://effects/source-texture.tres") if sampling else null
 	shader_a = stage.bind_canvas_shader(stage.page_root().find("foil-a"), load("res://effects/foil.gdshader"), texture)
@@ -215,6 +291,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if current == "I07" and event is InputEventKey and event.keycode == KEY_M and event.pressed and not event.echo:
 		host_keys += 1
 		stage.set_text("host-keys", str(host_keys))
+
+func _input(event: InputEvent) -> void:
+	if current == "I08" and controls and event is InputEventMouseMotion:
+		controls.cursor_position = stage.viewport_to_design(event.position)
 
 func show_line() -> void:
 	stage.set_text("line-reading", "%s　原文 %s　变化 %d　提交 %d" % [

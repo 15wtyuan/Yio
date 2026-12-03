@@ -49,6 +49,8 @@ var focused_node: Nodes.Element:
 	get: return _api.wrap_node(_document.focused_handle()) if _api else null
 var is_pointer_on_ui: bool:
 	get: return _api != null and _document.pointer_on_ui()
+var cursor_intent: int:
+	get: return _document.cursor_intent() if _api and _owns_input else 0
 var root: Nodes.YioContainer:
 	get: return _api.wrap_node(_document.root_handle()) as Nodes.YioContainer if _api else null
 var _stack: StageStack
@@ -403,6 +405,7 @@ func _advance(delta: float, after_layout: Array[Callable] = []) -> void:
 	_text_input.sync(self, document, _pointer.layout_transform)
 	_pointer.transform = _pointer.layout_transform.translated(_text_input.keyboard_offset(self, _pointer.layout_transform))
 	_canvas.apply(self, assets, frame, _pointer.transform)
+	assets.advance_idle(delta)
 	_api.dispatch_frame(frame, after_layout)
 
 func _fail(path: String, reason: String) -> bool:

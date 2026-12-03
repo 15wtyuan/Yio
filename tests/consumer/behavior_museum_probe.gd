@@ -3,7 +3,6 @@ extends Node
 var game
 var stage
 var report := {}
-var ids: Dictionary
 var frames: String
 
 func _ready() -> void:
@@ -23,6 +22,8 @@ func key(code: Key, pressed: bool, shift := false, unicode := 0) -> void:
 
 func activate(id: String) -> bool:
 	var node = stage.page_root().find(id)
+	if game.stages and game.stages.overlay.accepts_input:
+		node = game.stages.overlay.page_root().find("overlay-" + id)
 	if node == null:
 		return false
 	node.focus()
@@ -115,12 +116,7 @@ func observe(checks: Array, index: int) -> Array:
 			if p.has("text"):
 				reading.text = stage.element(p.id).get("text", "")
 			if p.has("focus"):
-				reading.focus = ""
-				for id in ids[game.current]:
-					var candidate = stage.page_root().find(id)
-					if candidate and candidate.focused:
-						reading.focus = id
-						break
+				reading.focus = stage.focused_node.id if stage.focused_node else ""
 			if p.has("at"):
 				var xy: Vector2i = Vector2i(stage.design_to_local(rect.position + Vector2(p.at[0], p.at[1])))
 				if Rect2i(Vector2i.ZERO, image.get_size()).has_point(xy):
@@ -128,15 +124,43 @@ func observe(checks: Array, index: int) -> Array:
 		observations.append(reading)
 	return observations
 
+func interaction_state(id: String) -> Dictionary:
+	var root = stage.page_root()
+	var focused = stage.focused_node
+	var data := {"focus": focused.id if focused else "", "scroll": [root.scroll_position.x, root.scroll_position.y]}
+	if id in ["I02", "I09"]:
+		var editors := {}
+		for name_ in (["limited", "sample", "locked"] if id == "I02" else ["mask", "memo"]):
+			var editor = root.find(name_)
+			editors[name_] = {"value": editor.value, "selection": [editor.selection.x, editor.selection.y],
+				"composition": editor.composition}
+		data.editors = editors
+	elif id in ["L05", "L09"]:
+		var rail = root.find("rail")
+		data.rail = [rail.scroll_position.x, rail.scroll_position.y, rail.page_index]
+	elif id == "C03":
+		var inventory = game.controls
+		var visible := []
+		for row in inventory.visible_rows():
+			visible.append({"index": row.index, "label": row.query(preload("res://addons/yio/nodes.gd").Text)[0].text,
+				"picked": row.has_class("picked")})
+		data.list = {"count": inventory.list.item_count, "slots": inventory.list.child_count,
+			"reused": inventory.reused, "selected": inventory.selected, "visible": visible}
+	elif id in ["C04", "C05"]:
+		data.ticks = game.controls.gauge_ticks()
+	elif id == "C06":
+		data.ticks = game.controls.ticks
+	return data
+
 func run() -> void:
 	game = get_tree().current_scene
 	stage = game.get_node("Stage")
-	ids = JSON.parse_string(FileAccess.get_file_as_string("res://ids.json"))
 	frames = OS.get_cmdline_user_args()[0].path_join("godot")
 	DirAccess.make_dir_recursive_absolute(frames)
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://plan.json"))
 	for id: String in plan:
 		var home = stage.page_root()
+		await activate("group-" + id.left(1))
 		var entered := await activate("open-" + id)
 		var row := {"entered": entered and game.current == id, "home_released": not home.is_live()}
 		report[id] = row
@@ -149,7 +173,12 @@ func run() -> void:
 			row.projection = []
 		for step: Dictionary in plan[id]:
 			await action(step)
+			if id == "E05" or id == "E08":
+				while (game.performance.profile if id == "E05" else game.performance.comparison).is_empty():
+					await get_tree().process_frame
+				row.get_or_add("engineering", []).append((game.performance.profile if id == "E05" else game.performance.comparison).duplicate(true))
 			states.append(await observe(step.checks, states.size()))
+			row.get_or_add("interaction", []).append(interaction_state(id))
 			if id == "H02":
 				var xy: Vector2 = stage.page_root().find("world-pin").rect.position
 				row.projection.append({"x": xy.x, "y": xy.y, "bindings": stage.resource_counts().world_bindings})

@@ -535,6 +535,11 @@ impl YioRuntime {
     }
 
     #[func]
+    fn cursor_intent(&self) -> i64 {
+        i64::from(self.stage.cursor_intent().as_u32())
+    }
+
+    #[func]
     fn pick(&self, point: Vector2) -> i64 {
         self.stage
             .scene
