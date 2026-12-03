@@ -1,7 +1,6 @@
 extends Node
 
 var stage: Control
-var game: Node
 var directory: String
 var specimen: String
 var pressed := false
@@ -105,14 +104,14 @@ func _ready() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	game = get_tree().current_scene
-	stage = game.get_node("Stage")
+	stage = get_tree().current_scene.get_node("Stage")
 	var args := OS.get_cmdline_user_args()
 	directory = args[0]
 	specimen = args[1]
 	await frames()
+	var catalog = stage.page_root()
 	await click("open-" + specimen)
-	if game.current != specimen:
+	if stage.page_path != "res://yio/museum/%s.json" % specimen or catalog.is_live():
 		push_error("Catalog did not open " + specimen)
 		get_tree().quit(2)
 		return
@@ -129,8 +128,9 @@ func run() -> void:
 			get_tree().quit(3)
 			return
 		states.append(readings)
+	var specimen_root = stage.page_root()
 	await click("open-home")
-	if game.current != "home":
+	if stage.page_path != "res://yio/museum/home.json" or specimen_root.is_live():
 		push_error("Return failed " + specimen)
 		get_tree().quit(2)
 		return

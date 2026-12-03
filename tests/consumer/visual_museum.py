@@ -16,18 +16,23 @@ from museum_cases import browser_cases, verify_cases
 
 
 def border_steps():
+    baseline = json.loads((REPO / "docs/evidence/m2-museum/P04.json").read_bytes())["godot"]["observed"]
     steps = []
-    for index, (action, w, h) in enumerate([
-        (None, 240, 116), ("toggle-wide", 320, 116), ("toggle-tall", 320, 152),
-        ("toggle-filled", 320, 152), ("toggle-filled", 320, 152), ("reset", 240, 116),
-    ]):
+    for state, action in [("initial", None), ("wide", "toggle-wide"), ("tall", "toggle-tall"),
+                          ("filled", "toggle-filled"), ("empty", "toggle-filled"), ("reset", "reset")]:
         if action:
             steps.append({"click": action, "checks": []})
-        checks = [{"id": "sample", "size": [w, h]}, {"id": "count", "relative": "sample", "size": [100, 42]},
-                  {"id": "readout", "text": str(1 if index == 5 else index + 1)}]
-        for x, y, color in [(2, 2, "f4bd54"), (w-2, 2, "ef896b"), (2, h-2, "aba7dc"),
-                            (w-2, h-2, "70aed4"), (10, 24, "597f63" if index == 3 else "364b59")]:
-            checks.append({"id": "sample", "at": [x, y], "color": color})
+        expected = baseline[state]
+        w, h = expected["size"]
+        checks = [{"id": "sample", "size": [w, h]}, {"id": "readout", "text": expected["count"]},
+                  {"id": "count", "relative": "sample", "pos": expected["button"][:2], "size": expected["button"][2:]}]
+        points = [[2, 2], [w-2, 2], [2, h-2], [w-2, h-2], [10, 24]]
+        checks.extend({"id": "sample", "at": point, "color": color}
+                      for point, color in zip(points, expected["colors"], strict=True))
+        # Sample each stretched edge just past a fixed corner of the 96 x 96 source image.
+        for point, color in [([w-14, 5], "519579"), ([14, h-7], "a97851"),
+                             ([4, h-20], "4ca9ae"), ([w-4, 16], "88799e")]:
+            checks.append({"id": "sample", "at": point, "color": color})
         steps.append({"click": "count", "checks": checks})
     return steps
 
@@ -41,6 +46,11 @@ def specimen_steps(id_):
                                    (3, "soft", [True])]:
             probe = next(p for p in steps[index]["checks"] if p["id"] == name)
             probe["ink"] = {"lines": lines, "line_height": 24}
+    if id_ == "T03":
+        for step in steps:
+            for probe in step["checks"]:
+                if probe["id"] == "passage" and "size" in probe:
+                    probe["ink"] = {"lines": [True] * (probe["size"][1] // 32), "line_height": 32}
     if id_ == "S02":
         for state, colors in EXPECTED.items():
             step = {"checks": [{"id": node, "at": [5, 5], "color": color}
@@ -63,10 +73,11 @@ def replay(args, game, rows):
     generation = library / json.loads((library / "active.json").read_bytes())["root"]
     digest = hashlib.sha256((generation / "ui/museum.pkg.bin").read_bytes()).hexdigest()
     commit = run(["git", "-c", f"safe.directory={REPO.as_posix()}", "rev-parse", "HEAD"], REPO).strip()
-    engine = run([args.godot, "--version"], game.parent).strip()
-    assert engine.startswith("4.7.2.stable.") and "mono" not in engine, engine
+    engine = run([args.godot, "--headless", "--version"], game.parent).strip()
+    pinned = (REPO / ".godot-version").read_text().strip()
+    assert engine.startswith(f"{pinned}.stable.") and "mono" not in engine, engine
     base = yio("preview", "--serve", "--port", "0")["url"]
-    failures = []
+    failed = False
     try:
         with urlopen(base + "/api/workspace.json") as response:
             museum = next(p for p in json.load(response)["packages"] if p["name"] == "museum")
@@ -76,7 +87,8 @@ def replay(args, game, rows):
             for row in rows:
                 id_ = row["id"]
                 cases = {id_: specimen_steps(id_)}
-                report = {"id": id_, "legacy": row["legacy"], "commit": commit, "package_sha256": digest,
+                report = {"id": id_, "legacy": row["legacy"], "commit": commit,
+                          "package_sha256": digest, "viewport": [960, 640],
                           "steps": cases[id_], "action": row["action"], "expected": row["expected"]}
                 (game / "steps.json").write_text(json.dumps(cases[id_]), encoding="utf-8")
                 for host, version in [("godot", engine), ("chromium", browser.version)]:
@@ -85,11 +97,11 @@ def replay(args, game, rows):
                     result = report[host] = {"version": version}
                     try:
                         if host == "godot":
-                            log = run_godot([args.godot, "--path", game, "--fixed-fps", "60",
+                            log = run_godot([args.godot, "--path", game, "res://visual.tscn", "--fixed-fps", "60",
                                              "--audio-driver", "Dummy", "--log-file", directory / f"{id_}.log",
                                              "--quit-after", "1800", "--", directory, id_], game.parent)
                             marker = next((s for s in log.splitlines() if s.startswith("YIO_VISUAL ")), None)
-                            if not marker or "SCRIPT ERROR" in log:
+                            if not marker or "ERROR:" in log:
                                 raise RuntimeError(log[-2400:])
                             states = json.loads(marker.removeprefix("YIO_VISUAL "))
                         else:
@@ -106,16 +118,18 @@ def replay(args, game, rows):
                         result["status"] = "pass"
                     except Exception as error:
                         result.update(status="fail", error=str(error))
-                        failures.append((id_, host))
                     print(id_, host, result["status"], result.get("error", "")[:200], flush=True)
-                if id_ == "P04" and all(report[h]["status"] == "pass" for h in ("godot", "chromium")):
-                    if report["godot"]["observed"] != report["chromium"]["observed"]:
-                        failures.append((id_, "cross-host geometry"))
-                        report["difference"] = "cross-host geometry"
+                passed = all(report[h]["status"] == "pass" for h in ("godot", "chromium"))
+                if passed and id_ == "P04" and report["godot"]["observed"] != report["chromium"]["observed"]:
+                    passed = False
+                    report["difference"] = "P04 cross-host geometry or pixels"
+                    print(report["difference"], flush=True)
+                report["status"] = "pass" if passed else "fail"
+                failed |= not passed
                 (args.evidence / f"{id_}.json").write_text(json.dumps(report, ensure_ascii=False) + "\n", encoding="utf-8")
     finally:
         yio("preview", "--stop")
-    return int(bool(failures))
+    return int(failed)
 
 
 def main():
@@ -136,10 +150,9 @@ def main():
         game = Path(scratch) / "game"
         shutil.copytree(REPO / "examples/native-p04", game)
         shutil.copytree(REPO / "examples/museum/ui", game / "ui")
-        shutil.copyfile(REPO / "examples/museum/visual.gd", game / "visual.gd")
+        for filename in ("visual.tscn", "visual.gd", "visual_pages.gd"):
+            shutil.copyfile(REPO / "examples/native-museum" / filename, game / filename)
         shutil.copyfile(REPO / "tests/consumer/visual_probe.gd", game / "probe.gd")
-        scene = game / "p04.tscn"
-        scene.write_text(scene.read_text().replace("p04.gd", "visual.gd").replace("/P04.json", "/home.json"))
         with (game / "project.godot").open("a", encoding="utf-8") as project:
             project.write('\n[autoload]\nVisualProbe="*res://probe.gd"\n')
         return replay(args, game, rows)

@@ -105,7 +105,7 @@ jobs:
         run: |
           python -m pip install -r tools/packer/requirements-build.txt
           ./tools/release.ps1 -Profile debug
-      - name: Compare standard Godot P04 and Godot .NET input with Chromium
+      - name: Compare standard Godot museum specimens and Godot .NET input with Chromium
         if: runner.os == 'Linux'
         shell: pwsh
         env:
@@ -123,6 +123,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           xvfb-run -a python tests/consumer/native_stages.py $kit $standard target/native-stages --browser $chrome
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          xvfb-run -a python tests/consumer/visual_museum.py $kit $standard target/visual-museum --browser $chrome
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $godot = ./tools/install-godot.ps1 -DotNet
           xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
           exit $LASTEXITCODE
+      - name: Save visual museum readings and frames on failure
+        if: failure() && runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-museum-linux
+          path: target/visual-museum
+          if-no-files-found: ignore
