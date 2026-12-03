@@ -1,20 +1,55 @@
 # 标准 Godot 行为标本馆
 
-#47 负责 L 9、I 12、C 8、H 4、E 8，共 41 项。#46 负责 S/P/T/A 的 29 项。M2 的 60 组逐步场景按相同编号关联，#47 占 32 组、368 步，#46 占 28 组、188 步。另有 P04、I02、H01、H02、H04、E01、E03、E04、E05、E08 十项原本使用专项驱动。分组依据见[目录](../../../tools/catalog/specimens.tsv)、[场景入口](../../../tests/consumer/museum.py)和[M2 version 8 汇总](../m2-museum/version8.json)。
+L、I、C、H、E 共 41 项，均在独立标准 Godot 4.7.2 游戏和 Chromium 中从目录进入、操作并返回。#46 的 S、P、T、A 共 29 项。双端结果按原 ID 和 `museum.pkg.bin` 的 SHA-256 汇合，桌面游戏、Windows 导出成品与 Android 完整标本馆均读到 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。[41 项原始读数](report.json) · [70 项索引](catalog-70.json) · [#46 视觉标本](https://github.com/15wtyuan/Yio/pull/66)
+
+桌面行为回放的源码为 `c87ab56`，完整 Android 游戏为 `9259b51`，视觉回放为 `71edaca`，均包含主线 `97b19fc`。实际运行的 CLI、引擎、浏览器与 APK 信息见各自报告。
+
+| 归属 | 编号 | M2 逐步场景 | M2 原始步数 | 单独驱动的编号 |
+| --- | --- | ---: | ---: | --- |
+| #47 | L01–09、I01–12、C01–08、H01–04、E01–08 | 32 | 368 | I02、H01、H02、H04、E01、E03、E04、E05、E08 |
+| #46 | S01–05、P01–10、T01–05、A01–09 | 28 | 188 | P04 |
+| 合计 | 70 项 | 60 | 556 | 10 项 |
+
+60 组原场景共 1249 个观测。索引逐 ID 列出原操作、预期、legacy 场景、原始步数、观测数和两端实测提交。#47 的 Godot 回放含专项输入，共 415 步。原始报告中 `actions[i]` 对应 `godot.interaction[i]` 的焦点、滚动、编辑器或列表读数。`godot.states[i][j]` 与 `browser[i][j]` 按该步原有 `checks` 排列。独立驱动还输出编辑器读数、资源计数、像素变化与帧时。每项都检查离开目录和返回时旧页面的释放。[目录](../../../tools/catalog/specimens.tsv) · [M2 场景](../../../tests/consumer/museum.py) · [M2 version 8](../m2-museum/version8.json) · [本次回放](../../../tests/consumer/behavior_museum.py)
+
+## 布局、输入与组件
+
+| 范围 | 游戏中的观测与浏览器对照 |
+| --- | --- |
+| L01–L09 | 回放盒模型、排列、叠放、适配、裁剪与吸附。L05/L09 的滚轮和手指划动读取实际滚动位置、页码和结算次数。复位按钮立即返回首页。L04 另以九组视口和适配方式对照设计坐标、窗口坐标和命中点。[舞台专项](stages.json) |
+| I01–I12 | 按下、松开、移动、触摸取消、Tab 和 Enter 走 Godot 输入路由。读取按钮焦点、控件值、选中项、变化/提交次数、拖放顺序与光标形状。I02 中 `😀Z` 触及 UTF-16 长度上限后保留 `😀`，Yio 的 UTF-8 字节选区为 `[4,4]`。Chromium 用 DOM 编辑器与 CDP 组合输入。[桌面输入与平台差异](../m3-desktop-input/README.md) |
+| C01–C08 | C03 从一万条带 ID 的记录插入、更新、删除，往返索引 8000 和 0，逐步读取行文本、选中状态与复用数。在索引 8000 时绑定了 13 个实例，首行是 08000。C04–C07 读取组件连接、销毁后的更新数、回调顺序和实例身份。浏览器在 DOM 模拟上执行同组操作。[两端观测](report.json) |
+| H01–H04 | H01 的叠放舞台交替响应点击，暂停时 Godot Button 收到一次点击。卸载子包后可改旧实例，旧模板的实例化失败。三轮重挂各留下 0 个旧订阅和 0 个场景。H02 相机平移后投影横坐标由 474 变为 371.6，销毁目标后绑定由 2 降为 0。H04 同时测墙体遮挡、HUD 像素和临时标记的 3→0、绑定的 9→6。浏览器用 DOM 位置与参考图表示场景和材质。H03 宿主另用作者 shader 和独立纹理实测解绑。材质专项加了渲染夹具，有独立的包散列。[舞台与投影](stages.json) · [材质专项](H03-render.json) |
+
+## 工程与平台读数
+
+E01 和 E02 的专项另外建立最小工程，用各自生成的包散列检查合法输入、失败回滚与资源替换。标本馆主回放仍通过同一份页面包访问工程卡片。
+
+| 编号 | 实际操作与结果 |
+| --- | --- |
+| E01、E06 | 用当前 CLI 对 199 条合法声明的行内、规则、状态三种写法执行 check/build。101 个反例逐次检查诊断并复核上一次成功构建的清单与包。E06 对照 50 个登记诊断码的命令输出。浏览器与馆内卡片负责切换、筛选和查看。[合法构建](E01-accepted.json) · [非法构建和回滚](E01.json) · [诊断码](E01-codes.json) |
+| E02、E03 | 更换图像与字体后，运行画面的取样从 38734d 变为 66b6c9，四种资源错误保留上一次成功输出。Windows 图形打包器与 CLI 的 8 个产物一致。旧工具包 `56a29c0` 的页面格式 1 升至格式 2，153 份游戏文件逐一保持字节相同。[资源与热更新](E02.json) · [打包器](E03-packer.json) · [升级与 Windows 导出](report.json) |
+| E04、I02 | Android 11 / API 30 x86_64 模拟器安装完整 APK，冷启动后滑动目录约 293 px 并返回顶部。切后台后原进程和标记保留，实际视口在 960×540、540×960 间切换。两份字体和原生库从 APK 核验。I02 点击 Fcitx 的 n、i，候选出现时正文为空。点击“你”后选区为 `[3,3]`，Go 后只提交一次。设备平台、渲染器、全过程 PID、截图摘要、APK 和库摘要在设备记录。浏览器 E04 只读取浏览器环境。[设备记录](android/result.json) · [竖屏](android/portrait-refresh.png) · [拼音候选](android/pinyin-ni.png) · [提交后](android/submitted.png) |
+| E05 | 960×640 游戏运行 500 条世界血条、一万行虚拟列表和滤镜工作负载，每组按单调时钟预热至少一秒再采 120 帧，保留原始时长、P50/P95/P99 和节点、网格、材质计数。结束后回到 38 个节点、0 个世界绑定。浏览器独立记录 DOM 数量和 requestAnimationFrame 时长。[逐帧原始数据](report.json) |
+| E07、E08 | E07 在输入后测到图集页 2/2/2/1/1/2，经过 0.9 秒后为 2/2/1/0/1/2。浏览器核对显隐与颜色。E08 的可见数/跟随数依次是 500/500、250/500、250/250、500/250、500/0、500/500。冻结条横向位移为 0，世界绑定恢复后两条抽样血条都移动约 16 px。Chromium 测自己的可见条数、运动与六组帧时。[宿主和浏览器读数](report.json) |
+
+Windows 私有桌面检查了系统剪贴板、值更新、取消与提交。向系统发送 N、I 后未读到 Windows 拼音候选，原始记录将此项标为 `unverified`。Linux X11 的 Fcitx 候选浮窗已通过，内联模式有单独的丢字记录。#48 的 Android 按键、候选栏和内联三组回放使用其 I02 专用 APK。70 项索引保留该 APK 自己的提交和散列，以及完整标本馆的 APK 散列。[Linux 与 Windows 输入记录](../m3-desktop-input/README.md) · [Android 三组专项](../m3-android-input/README.md)
 
 ## 复跑
 
-在 Windows 的仓库根目录运行。准备 Python 3.11、Playwright、Pillow 和 pywin32。游戏装在临时独立工程里。Windows 上的窗口由共享启动器放在私有桌面，Chromium 无头运行。I02 使用 Windows 系统剪贴板复制、剪切和粘贴样本文字。
+从仓库根目录运行。Windows 图形验收使用私有桌面，Chromium 无头运行。安装 Python 3.11+、Playwright、Pillow 和 pywin32。图形打包器的窗口截图使用 Pillow 11.2.1 以上版本。主回放可通过 `--only L05,H01` 限定编号。每步截图保存在输出目录下。
 
 ```powershell
-$kit = ./tools/package-dev.ps1 -Profile debug
+$kit = ./tools/package-dev.ps1 -Profile release
 $engine = ./tools/install-godot.ps1
 $chrome = "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
-python tests/consumer/behavior_museum.py $kit $engine target/m3-47 --browser $chrome
+$templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
+python tests/consumer/behavior_museum.py $kit $engine target/m3-47 --browser $chrome --export-template "$templates/windows_debug_x86_64.exe"
 python tests/consumer/native_stages.py $kit $engine target/stages --browser $chrome
+python tests/consumer/native_render.py $kit $engine target/materials --browser $chrome --case shaders
 ```
 
-第一条 Python 命令接受 `--only L05,I01`。返回 1 表示实测与预期有差异，2 表示所选标本尚有仅完成导航的用例。报告逐项保存 Godot 的进入、返回、旧页释放、资源计数，以及两端的各步观测。检查顺序与 M2 同 ID 的 `checks` 一致。图像在运行输出目录中。浏览器根据同一源工程预览 HTML/CSS，Godot 读取本次构建的二进制页面包。
+E03 升级验收在主回放命令末尾追加 `--previous-kit $previousKit`，指向在 `56a29c0` 构建并解压的标准工具包。工程专项使用新建的临时游戏目录。
 
 ```powershell
 $cli = Join-Path $kit yio.exe
@@ -26,41 +61,20 @@ $scratch = (New-Item -ItemType Directory -Force target/engineering).FullName
 ./tests/consumer/resources.ps1 -Cli $cli -Scratch $scratch -Godot $engine -CaptureDirectory target/resources
 ./tools/package-packer.ps1 -OutputDirectory $kit
 python tests/consumer/packer_windows.py $kit $engine target/packer
-$templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
-python tests/consumer/behavior_museum.py $kit $engine target/museum-export --browser $chrome --only E03,E04 --export-template "$templates/windows_debug_x86_64.exe"
 ```
 
-打包器的窗口截图需要 Pillow 11.2.1 或更新版本。导出验收用标准桌面模板生成可执行文件、PCK 和动态库，从工程外目录启动成品，并从 E04 读回运行中实际加载的包摘要。
-
-两组回放完成后可把 #46 的结果目录与本报告合并。汇总器检查 70 个 ID、32+28 个 M2 场景及每份视觉报告的资源包摘要。两端未全通过时会写出汇总并返回非零。
+Android 回放使用已配置 SDK/NDK、`JAVA_HOME`、`ANDROID_HOME` 和选定的 adb 设备。默认流使用系统拉丁键盘注入数字并提交。复现本次拼音输入时，按 #48 配置 960×540 的 Fcitx 专用模拟器。如果先用过硬件键注入，可切至 LatinIME、停止 Fcitx、重新选中 Fcitx 恢复软键盘。驱动等实际键帽显示后才触摸。[设备配置](../m3-android-input/README.md)
 
 ```powershell
-python tools/catalog/m3_museum.py target/m3-47/report.json target/visual target/museum-70.json --supplement docs/evidence/m3-behavior-museum/supplement.json --stages docs/evidence/m3-behavior-museum/stages.json
+$templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
+$serial = 'emulator-5582'
+python tests/consumer/behavior_museum_android.py $kit $engine $templates target/museum-android --serial $serial --abi x86_64 --pinyin
 ```
 
-## 专项读数与预期
+`--library` 可以指定同版源码构建的原生库。APK 打包后会再次检查 ELF 的 ABI、库字节、字体文件和页面包摘要。汇总时将下例的 `$visual` 指向 #46 的逐 ID JSON 目录。汇总器校验原目录与场景计数、每项提交和同包摘要，并在任一端未通过时返回非零。
 
-- I02 单行和多行编辑器均读到正确的系统剪贴板内容，原始记录包含 UTF-8 字节选区、焦点、组合串、值和事件。Chromium 使用 CDP 组合输入。Windows 拼音键 N I 未产生可读取的系统候选，记录为 unverified。
-- L04、H01、H02 在 #42 合入后复跑。L04 有九组视口与适配模式。H01 的三轮重挂检查点击收件人、旧订阅与槽资源释放。H02 使用 Camera3D、Sprite3D 和屏幕投影，浏览器通过 DOM 位置及参考图模拟。H04 另以中心像素核对真实墙体遮挡及屏幕计量条。
-- H03 的两张卡使用不同的 ShaderMaterial。浏览器用参考图对照采样，Godot 使用作者 shader、独立纹理和真实解绑。
-- E01 的 199 条合法声明各走三种写法。101 个反例经 check、build 拒绝，并逐次核对活动清单与包摘要。E06 的数据来自 50 个登记诊断码的实际命令输出。浏览器和游戏中的卡片用于检索这些结果。
-- E02 在两次构建中采样资源与字体。E03 的桌面打包器与 CLI 生成的 8 个文件一致，换图前后采样依次为 38734d、66b6c9。workspace.ps1 另外验证升级保留 ART.md、修改过的页面和自建插件配置。
-- E04 的 Windows 回放读平台、窗口、生命周期和 SHA-256。浏览器只读自身环境。Android 的安装、后台恢复、系统 IME 和转屏需要同版 APK 与设备，M2 version 8 的旧 APK 摘要单列在原报告。
-- E05、E08 的浏览器计时分别基于自身的 DOM 和 requestAnimationFrame。Godot 的节点、实际世界绑定和 120 帧时长需在宿主独立测量。E07 的 Chromium 只对照显隐与颜色，宿主另采样隐藏后及 0.9 秒后的驻留数。
-
-## 本次读数
-
-两个工单的 70 项均指向 museum.pkg.bin，SHA-256 为 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。Windows 导出成品也读回此摘要。按 ID 核对了 M2 的 60 组场景、556 步和 1249 个原始观测。各行保留实测提交、两端状态和 M2 步数。[70 项索引](catalog-70.json)
-
-标准游戏内通过目录按钮进入并返回全部 41 个页面，逐页核对了旧引用释放。21 项主回放通过（L01–L09、I01、I07、I09、C01、C08、H02、H03、E01–E04、E06）。I02 有桌面输入实测，系统拼音组合待复验。另有 3 项实测差异，16 项主回放仅验证了导航。Chromium 主回放通过 40 项，H01 有独立的双端舞台记录。[完整回放](report.json) · [分项复跑](supplement.json) · [舞台读数](stages.json)
-
-| 待验范围 | 已测结果与后续判据 |
-| --- | --- |
-| C02、H04 | 当前宿主挂载页面内具名模板失败。H04 已测墙体中心像素从 eab356 变为 586478，HUD 保持 d06648。临时组件与绑定实测 0 / 6，预期 3 / 9。#43 合入后重测模板挂载及释放。 |
-| E07 | 六步的即时纹理页驻留数为 2、2、1、0、1、2。等待 0.9 秒后读数相同。M2 的即时预期为 2、2、2、1、1、2，含 0.8 秒宽限期。需维护者确认宿主释放语义。 |
-| I03–I06、I08、I10–I12 | 逐 ID 补齐原场景的指针、控件和时序输入，并读取交互后的状态。 |
-| C03–C07、E05、E08 | 用 #43 合入后的组件 API 验证查询、列表增删和销毁；在宿主重测性能场景的节点、绑定数和帧时。 |
-| H01 | 独立探针完成三轮重挂和释放。馆内页面的舞台重挂交互仍需接入。 |
-| I02、E04 | 复验 Windows 系统拼音组合。E04 已测 Windows 导出，Android 同包安装、转屏、生命周期和 IME 待设备实测。 |
-
-E03 的升级专项从提交 `56a29c0` 的旧工具包升级，页面格式从 1 升到 2，核对了 147 个游戏文件。复跑时在导出命令追加 `--previous-kit $previousKit`，指向从该版本生成的工具包。H02 世界投影从 (474,294) 移至 (371.6,294)，退出后世界绑定从 2 降至 0。[升级与导出详情](supplement.json) · [H03 材质专项](H03-render.json)
+```powershell
+$proof = 'docs/evidence/m3-behavior-museum'
+$visual = 'docs/evidence/m3-visual-museum'
+python tools/catalog/m3_museum.py "$proof/report.json" $visual target/museum-70.json --stages "$proof/stages.json" --android "$proof/android/result.json"
+```

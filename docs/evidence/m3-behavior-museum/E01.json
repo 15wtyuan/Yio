@@ -1,6 +1,6 @@
 {
   "specimen": "E01",
-  "cli_sha256": "c40d42292d16b8a75125d6425c2ed360eceb8701e352430b8d94dbb351e88d56",
+  "cli_sha256": "6d439e2a12735bb057f2ec17767bda20b4914e6f6526799b6c5ebd7612d83d87",
   "accepted_package_sha256": "0b7792afd49ce5ac0175cf2dbe6bb0c515a6207773fe8ff41416c52f7121b460",
   "cycle_diagnostics": [
     {
