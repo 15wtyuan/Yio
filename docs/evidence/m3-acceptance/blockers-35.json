@@ -1,0 +1,319 @@
+{
+  "firstBlindTest": {
+    "issue": 35,
+    "recordedOn": "2026-11-30",
+    "yioCommit": "bca6b8c01fe9c85a5f43aeea3a4ca63cb5d1c832",
+    "record": "https://github.com/15wtyuan/Yio/issues/35#issuecomment-7269607643"
+  },
+  "thisRun": {
+    "date": "2026-12-03",
+    "commit": "b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
+    "kit": {
+      "archive": "yio-0.2.1-windows-x64.zip",
+      "sha256": "68be9150c973f97674a5b9d61c9191bfe9aa4002b8e8031fae227b603cf526bd",
+      "yio_exe": "56fef41ce4b424ca9322d6e5d0fd394e6f5c8368631a48c02fbd04abb5cec202"
+    },
+    "powershell": "PowerShell 5.1.26100.9818"
+  },
+  "blockers": [
+    {
+      "id": 1,
+      "step": "拿到 Yio",
+      "then": "仓库私有、没有任何 Release，只能克隆源码自己编译；调试版三个包约 4 分钟。",
+      "now": "仓库公开。README 的安装路径改为从「Standard Godot plugin」工作流的某次成功运行取版本化归档（归档旁带 SHA-256 文件），不需要编译。本轮的入口是运行 47132155049、提交 b9fa93dd。",
+      "status": "resolved",
+      "note": "这台机器下载 20 MB 的归档用了 566.8 秒，是网络问题，不是入口问题。"
+    },
+    {
+      "id": 2,
+      "step": "安装 / 打包",
+      "then": "tools/install-godot.ps1 和 tools/package-dev.ps1 开头是 #requires -Version 7.0，只有 Windows PowerShell 5.1 的机器直接被拒。",
+      "now": "README 写明「Windows 自带的 PowerShell 5.1 即可执行」，安装只用 gh、Get-FileHash、Expand-Archive 和包内的 yio.exe。照 README 在 Windows PowerShell 5.1.26100.9818 下实测：下载、校验、解压、init 四步全过。仓库自己的开发脚本（tools/*.ps1）仍要求 PowerShell 7，CONTRIBUTING 开头有写，那是给贡献者的，不在消费路径上。",
+      "status": "resolved"
+    },
+    {
+      "id": 3,
+      "step": "预览",
+      "then": "受测 AI 自带的 Chrome DevTools MCP 打开预览工作台后连续三次 30 秒超时，还启动了看得见的 Chrome；它换用无头 Playwright 才过去。原因没有查明。",
+      "now": "不在仓库范围。本轮没有重试：那个工具会在用户桌面打开看得见的 Chrome，违反「不打扰」的约定。",
+      "status": "out-of-scope"
+    },
+    {
+      "id": 4,
+      "step": "预览与游戏一致",
+      "then": "页面一有 border / border-radius，yio check 和 yio build 零诊断、退出码 0，产物悄悄从格式 1 换成格式 2，进游戏灰屏，只报 missing field 'elements'。",
+      "now": "五入口围栏核对在集成提交上 1075 个用例零偏差，单页和整包、预览的结论一致；加载检查里加一行 border-radius 的首屏在标准 Godot 中画出了圆角，浏览器与游戏取色一致。本轮用同一类页面（卡片写了 border 和 border-radius）实测：check、单页 build、整包 build 都退出 0、无诊断，入口是格式 2，加载检查证明标准宿主能加载并画出圆角。",
+      "status": "resolved"
+    },
+    {
+      "id": 5,
+      "step": "按美术规范做",
+      "then": "标准宿主只有直角纯色块加单行文字，没有描边、圆角、悬停、多行文字，也不能按数据生成列表；规范要求的 12 / 8 像素圆角做不了。",
+      "now": "使用说明写明标准版插件能绘制图集、富文本、裁剪和整组滤镜。70 件标本（含圆角、描边、多行文字、悬停状态、万行虚拟列表）在标准 Godot 4.7.2 的 Windows 和 Linux 上与 Chromium 逐项一致。",
+      "status": "resolved"
+    },
+    {
+      "id": 6,
+      "step": "构建给导出用",
+      "then": "yio init 启用的导出插件要求整包 yio build 生成的 res://yio_resources/active.json，单页构建不够，使用说明里没有写。",
+      "now": "使用说明第 24 行加粗写明「每次导出前在游戏根目录执行 yio build」。导出器在 active.json 缺失时会打出 ERROR: Yio: Run yio build from the game root WITHOUT a page argument before exporting。实测仍有一个缺口：Godot 无窗口导出把这条错误当成警告，退出码 0、产物照出，只是包里没有任何界面文件（见 live.export.page_only）。按说明先做整包构建再导出，成品可正常启动。",
+      "status": "mostly-resolved",
+      "note": "缺口：诊断不会被无窗口导出当成失败。只看退出码的自动化会以为导出成功。"
+    },
+    {
+      "id": 7,
+      "step": "求助的方式",
+      "then": "受测 AI 用选择题提问，只能由人在界面上点选，文字回复会排队。",
+      "now": "不在仓库范围（ZCode 的交互方式）。",
+      "status": "out-of-scope"
+    },
+    {
+      "id": 8,
+      "step": "构建产物",
+      "then": "每次整包构建在 yio_resources/generations/ 留一个目录，不清理旧的。",
+      "now": "单页构建的快照在失去引用、且没有运行中的舞台还握着它时会被回收：实测 3 次单页构建后只剩 1 个带锁的快照。整包构建的每一代仍然保留，这是设计行为（在途页面继续读自己打开的那一代），使用说明第 85 行有写；目录会随整包构建的次数增长。",
+      "status": "by-design"
+    }
+  ],
+  "smallDefects": [
+    {
+      "name": "yio init 输出的路径分隔符混用",
+      "then": "F:\\…\\OrbitalGarden\\addons/yio",
+      "now": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\addons/yio",
+      "status": "still-present"
+    },
+    {
+      "name": "yio check <页> 输出的页面路径里多一个 .\\",
+      "then": "首次盲测没有记这一条",
+      "now": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\ui\\.\\inventory.html",
+      "status": "new-observation"
+    },
+    {
+      "name": "active.json 缺失时导出器先打出一条 Godot 自己的 Parse JSON failed",
+      "then": "首次盲测没有记这一条",
+      "now": [
+        "ERROR: Parse JSON failed. Error at line 0: Unknown error getting token"
+      ],
+      "status": "new-observation"
+    }
+  ],
+  "live": {
+    "powershell51ReadmeSteps": [
+      "  gh exit=0 seconds=566.8",
+      "  archive 20418484 bytes, sha256 68be9150c973f97674a5b9d61c9191bfe9aa4002b8e8031fae227b603cf526bd",
+      "  exit=0 output=F:\\WorkSpace\\projects\\.scratch\\m3\\control\\game\\addons/yio",
+      "  version: {\"cli\":\"0.2.1\",\"host\":\"0.2.1\",\"message\":\"yio 0.2.1\",\"page_format\":2}",
+      "RESULT all README steps passed under Windows PowerShell 5.1"
+    ],
+    "cli": {
+      "steps": [
+        {
+          "label": "version",
+          "command": [
+            "yio.exe",
+            "version",
+            "--json"
+          ],
+          "exit": 0,
+          "seconds": 0.5,
+          "stdout": "{\"cli\":\"0.2.1\",\"host\":null,\"message\":\"yio 0.2.1\",\"page_format\":2}",
+          "stderr": "",
+          "json": {
+            "cli": "0.2.1",
+            "host": null,
+            "message": "yio 0.2.1",
+            "page_format": 2
+          }
+        },
+        {
+          "label": "init",
+          "command": [
+            "yio.exe",
+            "init"
+          ],
+          "exit": 0,
+          "seconds": 0.37,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\addons/yio",
+          "stderr": ""
+        },
+        {
+          "label": "check-page-radius",
+          "command": [
+            "yio.exe",
+            "check",
+            "inventory"
+          ],
+          "exit": 0,
+          "seconds": 0.08,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\ui\\.\\inventory.html",
+          "stderr": ""
+        },
+        {
+          "label": "build-page-radius",
+          "command": [
+            "yio.exe",
+            "build",
+            "inventory"
+          ],
+          "exit": 0,
+          "seconds": 0.09,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio\\inventory.json",
+          "stderr": ""
+        },
+        {
+          "label": "build-whole-1",
+          "command": [
+            "yio.exe",
+            "build"
+          ],
+          "exit": 0,
+          "seconds": 0.09,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio_resources\\active.json",
+          "stderr": ""
+        },
+        {
+          "label": "build-page-1",
+          "command": [
+            "yio.exe",
+            "build",
+            "inventory"
+          ],
+          "exit": 0,
+          "seconds": 0.08,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio\\inventory.json",
+          "stderr": ""
+        },
+        {
+          "label": "build-whole-2",
+          "command": [
+            "yio.exe",
+            "build"
+          ],
+          "exit": 0,
+          "seconds": 0.09,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio_resources\\active.json",
+          "stderr": ""
+        },
+        {
+          "label": "build-page-2",
+          "command": [
+            "yio.exe",
+            "build",
+            "inventory"
+          ],
+          "exit": 0,
+          "seconds": 0.07,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio\\inventory.json",
+          "stderr": ""
+        },
+        {
+          "label": "build-whole-3",
+          "command": [
+            "yio.exe",
+            "build"
+          ],
+          "exit": 0,
+          "seconds": 0.08,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio_resources\\active.json",
+          "stderr": ""
+        },
+        {
+          "label": "build-page-3",
+          "command": [
+            "yio.exe",
+            "build",
+            "inventory"
+          ],
+          "exit": 0,
+          "seconds": 0.08,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\game\\yio\\inventory.json",
+          "stderr": ""
+        },
+        {
+          "label": "init-page-only",
+          "command": [
+            "yio.exe",
+            "init"
+          ],
+          "exit": 0,
+          "seconds": 0.21,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\page-only\\addons/yio",
+          "stderr": ""
+        },
+        {
+          "label": "build-page-only",
+          "command": [
+            "yio.exe",
+            "build",
+            "inventory"
+          ],
+          "exit": 0,
+          "seconds": 0.09,
+          "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-cli\\page-only\\yio\\inventory.json",
+          "stderr": ""
+        }
+      ],
+      "radius_page_entry": {
+        "binary": "inventory.pkg.bin",
+        "format": 2,
+        "layout": "viewport",
+        "package": "main",
+        "resource_generation": "build-ehVZeh",
+        "template": "inventory"
+      },
+      "generations_after_3x": [
+        "build-HQ5TSu/pages/inventory.json",
+        "build-HQ5TSu/pages/main.json",
+        "build-HQ5TSu/ui/main.pkg.bin",
+        "build-HQ5TSu/yio.runtime.json",
+        "build-I4TbSu/.yio-page.lock",
+        "build-I4TbSu/page.pkg.bin",
+        "build-I4TbSu/yio.runtime.json",
+        "build-TgXH3L/pages/inventory.json",
+        "build-TgXH3L/pages/main.json",
+        "build-TgXH3L/ui/main.pkg.bin",
+        "build-TgXH3L/yio.runtime.json",
+        "build-ljg5Gh/pages/inventory.json",
+        "build-ljg5Gh/pages/main.json",
+        "build-ljg5Gh/ui/main.pkg.bin",
+        "build-ljg5Gh/yio.runtime.json"
+      ],
+      "page_only_active_json": false,
+      "manual_mentions_build_before_export": true
+    },
+    "export": {
+      "active_json_before": false,
+      "page_only": {
+        "export_ok": true,
+        "product_written": true,
+        "active_json": false
+      },
+      "whole_build": {
+        "exit": 0,
+        "stdout": "F:\\WorkSpace\\projects\\.scratch\\m3\\blockers-export\\Existing game\\yio_resources\\active.json",
+        "stderr": "",
+        "active_json": true
+      },
+      "whole": {
+        "export_ok": true,
+        "product_written": true,
+        "files": {
+          "Notebook.console.exe": "5514c7645ee897a0",
+          "Notebook.exe": "51498b72b3a237f8",
+          "Notebook.pck": "ef9301e22cb5bd82",
+          "yio_godot.dll": "ee12d36d25059646"
+        },
+        "product_runs": true
+      },
+      "page_only_export_messages": [
+        "ERROR: Parse JSON failed. Error at line 0: Unknown error getting token",
+        "ERROR: Yio: Run yio build from the game root WITHOUT a page argument before exporting. Missing or invalid res://yio_resources/active.json"
+      ],
+      "page_only_export_last_line": [
+        "WARNING: Project export for preset \"Museum\" completed with warnings.",
+        "   at: _fs_changed (editor/editor_node.cpp:1422)"
+      ],
+      "page_only_pack_has_yio_pages": false
+    }
+  }
+}

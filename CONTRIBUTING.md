@@ -119,6 +119,10 @@ python tools/catalog/entry_points.py target/debug/yio.exe target/fence-parity --
 
 改动了判定逻辑后运行 `python tools/test_entry_points.py`。它把入库的报告重放过一遍汇总，并检查判定规则，不需要启动 Godot，CI 也会运行。
 
+## M3 验收读数
+
+`python tools/catalog/m3_museum.py <行为回放的 report.json> <视觉逐 ID 目录> <输出> --stages <舞台报告>` 把标准 Godot 标本馆的两次回放按编号和页面包摘要合成 70 项索引，核对 M2 的 60 组场景、556 步和 1,249 个观测点，任一端未通过时退出码为 1。`python tools/catalog/m3_acceptance.py <输出> windows=<索引> linux=<索引> --table <表>` 把各平台的索引合成一份双端记录，要求同一提交、同一页面包和同一份 M2 基线。CI 的视觉标本步骤只在 Linux 上运行，Windows 的 29 项要在本机跑。[M3 验收记录](docs/evidence/M3.md) · [各平台来源与复跑命令](docs/evidence/m3-acceptance/README.md)
+
 ## 桌面打包器
 
 准备带 Tk 的 Python 3.11+，执行 `python -m pip install -r tools/packer/requirements-build.txt`。先用 `./tools/package-dev.ps1 -OutputDirectory ./target/kit` 构建工具，再用 `./tools/package-packer.ps1 -OutputDirectory ./target/kit` 生成同目录的独立桌面程序。Windows 实机回归命令为 `python tests/consumer/packer_windows.py target/kit $env:GODOT_BIN target/desktop-evidence`。安装前述 pywin32 和 Pillow 后，打包器窗口、快捷键和截图都在私有桌面内验证。
