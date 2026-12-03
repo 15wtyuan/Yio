@@ -9,7 +9,7 @@
 | [load-check/](load-check/summary.md) | 标准 Godot 加载检查：默认首屏、圆角页和 70 件标本 | `load-check.py --capture`，用版本化插件包 |
 | [blockers-35.json](blockers-35.json) | 对照 #35 的八个卡点逐条写现状，附命令行、导出和 PowerShell 5.1 的原始读数 | 见下文「对照首次盲测」 |
 | [ci-runs.json](ci-runs.json) | 集成提交上两次 CI 运行的作业、步骤结论、工件名称、大小与散列 | `gh run view`、`gh api` |
-| first-contact/ | 陌生 AI 从安装到桌面导出的原始材料、时间线和截图 | 待补，见 M3 验收记录 |
+| [first-contact/](first-contact/README.md) | 陌生 AI 从安装到桌面导出：游戏基线、第一条消息、取证方法，以及 2026-12-04 预演的 64 步记录 | 预演半途叫停，正式一轮待跑 |
 
 ## 各平台的来源
 
