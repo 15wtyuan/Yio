@@ -237,9 +237,9 @@ public partial class ShowcaseMain
                 Assert(idleUploads == 0, "static mesh upload");
                 await Tap("btn-st-follow");
                 Assert(tracking.Count == 500, "tracking count");
-                float initialX = bars[200].Transform.Position.X;
+                float initialX = bars[200].Geometry.WorldRect.X;
                 var followTiming = await SampleFrames(frameSamples);
-                Assert(Math.Abs(initialX - bars[200].Transform.Position.X) > .1, "projected motion");
+                Assert(Math.Abs(initialX - bars[200].Geometry.WorldRect.X) > .1, "projected motion");
                 await Tap("btn-st-hide");
                 int visible = bars.Count(bar => bar.Style.Display != DisplayMode.None);
                 Assert(visible == 250, "stress hide");
@@ -343,7 +343,7 @@ public partial class ShowcaseMain
                 for (int frame = 0; frame < 360 && !returned; frame++)
                 {
                     await Frames(1);
-                    bool culled = bars[2].Transform.Position.X < -5000;
+                    bool culled = bars[2].Geometry.WorldRect.X < -5000;
                     if (culled) leftScreen = true;
                     else if (leftScreen) returned = true;
                 }

@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 public partial class Museum
 {
-    Vector2 PagePoint(Vector2 point) => pageStage?.ToViewport(point) ?? stage.ToViewport(point);
+    Vector2 PagePoint(Vector2 point) => stage.ToViewport(point);
 
     async Task Frames(int count = 4)
     {
