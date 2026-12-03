@@ -38,6 +38,7 @@ func bind_row(row, index: int) -> void:
 	var record: int = records[index]
 	if not bound.has(row):
 		row.on("click", func(_event): pick(row))
+		row.released.connect(func(): bound.erase(row), CONNECT_ONE_SHOT)
 	elif bound[row] != record:
 		reused += 1
 	bound[row] = record
@@ -65,20 +66,23 @@ func show_identity() -> void:
 func visible_rows() -> Array:
 	var visible := []
 	for row in list.query(UI.ListItem):
-		if row.index >= 0 and pane.rect.intersects(row.rect):
+		if row.index >= 0 and row.rect.end.y > pane.rect.position.y + .1 and row.rect.position.y < pane.rect.end.y - .1:
 			visible.append(row)
 	visible.sort_custom(func(a, b): return a.index < b.index)
 	return visible
 
+func live_instances() -> int:
+	return bound.size()
+
 func show_window() -> void:
-	var stamp := "%d/%d/%d/%d/%d" % [roundi(pane.scroll_position.y), records.size(), bound.size(), reused, list.child_count]
+	var stamp := "%d/%d/%d/%d" % [roundi(pane.scroll_position.y), records.size(), live_instances(), reused]
 	if stamp == previous_range:
 		return
 	previous_range = stamp
 	var visible := visible_rows()
 	if not visible.is_empty():
 		root.find("list-range").text = "可见索引 %d – %d" % [visible.front().index, visible.back().index]
-	root.find("list-pool").text = "实例 %d  /  复用 %d" % [list.child_count, reused]
+	root.find("list-pool").text = "实例 %d  /  复用 %d" % [live_instances(), reused]
 	root.find("list-total").text = "数据 %d" % records.size()
 
 func home() -> void:

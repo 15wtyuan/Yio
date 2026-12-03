@@ -188,7 +188,7 @@ func _activated(id: String) -> void:
 		if id == "next-page":
 			rail.scroll_to_page(rail.page_index + 1, true)
 		else:
-			rail.scroll_to_page(0)
+			rail.scroll_to_page(0, UI.ScrollBehavior.INSTANT)
 			if id == "calibrate":
 				rail.set_class("calibrated", not rail.has_class("calibrated"))
 	elif id == "inspect-input":

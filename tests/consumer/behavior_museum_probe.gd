@@ -43,6 +43,7 @@ func point(id: String, offset = null) -> Vector2:
 func pointer(pos: Vector2, button: MouseButton, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = button
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed and button == MOUSE_BUTTON_LEFT else 0
 	event.position = pos
 	event.pressed = pressed
 	get_viewport().push_input(event, true)
@@ -61,6 +62,11 @@ func action(step: Dictionary) -> void:
 		if step.has("click") and not get_viewport().get_visible_rect().has_point(pos):
 			await activate(step.click)
 		else:
+			if game.current == "H01":
+				var motion := InputEventMouseMotion.new()
+				motion.position = pos
+				get_viewport().push_input(motion, true)
+				await settle()
 			pointer(pos, MOUSE_BUTTON_LEFT, true)
 			pointer(pos, MOUSE_BUTTON_LEFT, false)
 	if step.has("key"):
@@ -143,9 +149,14 @@ func interaction_state(id: String) -> Dictionary:
 		var visible := []
 		for row in inventory.visible_rows():
 			visible.append({"index": row.index, "label": row.query(preload("res://addons/yio/nodes.gd").Text)[0].text,
-				"picked": row.has_class("picked")})
-		data.list = {"count": inventory.list.item_count, "slots": inventory.list.child_count,
+				"top": row.rect.position.y - inventory.pane.rect.position.y, "picked": row.has_class("picked")})
+		data.list = {"count": inventory.list.item_count, "slots": inventory.live_instances(),
 			"reused": inventory.reused, "selected": inventory.selected, "visible": visible}
+	elif id == "H01":
+		var upper = game.stages.overlay
+		data.overlay_accepts_input = upper.accepts_input
+		data.overlay_focus = upper.focused_node.id if upper.focused_node else ""
+		data.scene_bindings = stage.resource_counts().world_bindings
 	elif id in ["C04", "C05"]:
 		data.ticks = game.controls.gauge_ticks()
 	elif id == "C06":

@@ -76,7 +76,7 @@ def card_changes(directory, id_):
     return {"changed_bounds": change, "restored": restored}
 
 
-def browser_engineering(page, id_, directory):
+def browser_engineering(page, id_, directory, native):
     if id_ == "E05":
         page.locator("#start-profile").click()
         page.wait_for_function("window.museumProfile", timeout=90000)
@@ -86,14 +86,10 @@ def browser_engineering(page, id_, directory):
             assert len(sample["framesMs"]) == 120 and sample["p50"] <= sample["p95"] <= sample["p99"], sample
         return data
     if id_ == "E08":
-        transitions = [
-            ("initial", 500, 500), ("toggle-half", 250, 500), ("cycle-follow", 250, 250),
-            ("toggle-half", 500, 250), ("cycle-follow", 500, 0), ("cycle-follow", 500, 500),
-        ]
-        (directory / "E08.json").write_text(json.dumps([
-            {"action": a, "visible": v, "follows": n} for a, v, n in transitions]), encoding="utf-8")
-        verify_meter_comparison(page, directory)
-        return json.loads((directory / "E08-browser.json").read_bytes())
+        states = [{"action": step.get("click", "initial"), "visible": sample["visible"],
+                   "follows": sample["active"]["world_bindings"]}
+                  for step, sample in zip(EXTRA[id_], native["engineering"], strict=True)]
+        return verify_meter_comparison(page, directory, states)
     return None
 
 
@@ -284,7 +280,7 @@ def main():
                         browser_inputs(page, page.url, args.output)
                         row["browser_editors"] = json.loads((args.output / "I02.json").read_bytes())
                     if i in ("E05", "E08"):
-                        row["browser_engineering"] = browser_engineering(page, i, args.output)
+                        row["browser_engineering"] = browser_engineering(page, i, args.output, row["godot"])
                     with page.expect_navigation(wait_until="networkidle"):
                         page.locator("#open-home").click()
                     page.locator("#search").wait_for()
@@ -324,6 +320,7 @@ def main():
                         errors.append("Godot catalog round trip or page release failed")
                     row["errors"] = errors
                     row["godot_steps"] = len(plan[i])
+                    row["actions"] = [{k: v for k, v in step.items() if k != "checks"} for step in plan[i]]
                     row["id"] = i
                     row["m2_case"] = i if i in CASES else None
                     row["godot_status"] = ("fail" if any(e.startswith(("godot", "Godot")) for e in errors)

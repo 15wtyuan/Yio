@@ -14,6 +14,8 @@ import tempfile
 import time
 from zipfile import ZipFile
 
+from PIL import Image
+
 from android_input import until
 from android_input_export import sha
 from godot_capture import run_godot
@@ -108,6 +110,11 @@ def replay(args, apk, evidence):
     def rotate(setting):
         shell("settings", "put", "system", "user_rotation", str(setting))
 
+    def rotated(wide):
+        # WindowManager animates a snapshot of the old screen after Godot receives the new size.
+        until(snapshot, lambda s: (s["viewport"][0] > s["viewport"][1]) == wide, "Godot rotation")
+        time.sleep(1.0)
+
     def restore(name, value):
         if value == "null":
             shell("settings", "delete", "system", name)
@@ -117,6 +124,7 @@ def replay(args, apk, evidence):
     saved = {k: shell("settings", "get", "system", k) for k in ("accelerometer_rotation", "user_rotation")}
     output("install", "-r", apk)
     evidence["device"] = {k: shell("getprop", k) for k in ("ro.product.model", "ro.build.version.release", "ro.build.version.sdk", "ro.product.cpu.abi")}
+    evidence["ime"] = shell("settings", "get", "secure", "default_input_method")
     evidence["steps"] = {}
     try:
         shell("settings", "put", "system", "accelerometer_rotation", "0")
@@ -131,6 +139,16 @@ def replay(args, apk, evidence):
         landscape = lambda s: s["viewport"][0] > s["viewport"][1]
         home = observe("cold-home", lambda s: s["page"] == "home" and landscape(s))
         assert home["package_sha256"] == evidence["package_sha256"]
+        w, h = map(int, home["viewport"])
+        x, top, bottom = str(w // 2), str(h // 3), str(9 * h // 10)
+        shell("input", "swipe", x, bottom, x, top, "450")
+        observe("catalog-scroll", lambda s: s["scroll_y"] > 20)
+        for _ in range(5):
+            shell("input", "swipe", x, top, x, bottom, "300")
+            time.sleep(.3)
+            if snapshot()["scroll_y"] <= 1:
+                break
+        home = observe("catalog-top", lambda s: s["scroll_y"] <= 1)
         tap(home, "group-E")
         group = until(snapshot, lambda s: s["centers"]["open-E04"][1] > 0 and s["centers"]["open-E04"] != home["centers"]["open-E04"], "engineering group")
         tap(group, "open-E04")
@@ -143,10 +161,12 @@ def replay(args, apk, evidence):
         resumed = observe("resume", lambda s: s["paused"] > marked["paused"] and s["resumed"] > marked["resumed"])
         assert marked["pid"] == resumed["pid"] and "标记 1" in resumed["device"]["life"]
         rotate(0)
+        rotated(False)
         portrait = observe("portrait", lambda s: not landscape(s))
         tap(portrait, "device-refresh")
         observe("portrait-refresh", lambda s: s["device"]["window"] != marked["device"]["window"])
         rotate(1)
+        rotated(True)
         device = observe("landscape", landscape)
         tap(device, "open-home")
         home = until(snapshot, lambda s: s["page"] == "home", "catalog return")
@@ -156,10 +176,42 @@ def replay(args, apk, evidence):
         editor = observe("editors", lambda s: s["page"] == "I02")
         tap(editor, "limited")
         observe("keyboard", lambda s: s["editor"]["focus"] and s["editor"]["keyboard"] > 0)
-        shell("input", "text", "A")
-        observe("entered", lambda s: s["editor"]["value"] == "A" and s["editor"]["selection"] == [1, 1])
-        shell("input", "keyevent", "KEYCODE_ENTER")
-        observe("submitted", lambda s: s["editor"]["submitted"] == ["A"])
+        if args.pinyin:
+            from museum_android_ime import FcitxKeyboard, is_candidate
+            assert "fcitx" in evidence["ime"] and (w, h) == (960, 540)
+            with Image.open(args.out / "keyboard.png") as frame:
+                layout = FcitxKeyboard(frame)
+
+            def keycap(x, y):
+                shell("input", "tap", *map(str, layout.point(x, y)))
+
+            def candidate(spelling):
+                path = args.out / ("pinyin-" + spelling + ".png")
+                def visible():
+                    path.write_bytes(subprocess.check_output([*adb, "exec-out", "screencap", "-p"], timeout=15))
+                    return is_candidate(path, spelling)
+                until(visible, bool, spelling + " candidate strip")
+                state = snapshot()
+                assert state["editor"]["value"] == "" and state["editor"]["changes"] == []
+                evidence["steps"]["pinyin-" + spelling] = {**state, "screenshot_sha256": sha(path)}
+
+            keycap(673, 371)
+            candidate("n")
+            keycap(720, 235)
+            candidate("ni")
+            keycap(57, 173)
+            expected = "你"
+        else:
+            shell("input", "text", "7")
+            expected = "7"
+        end = len(expected.encode("utf-8"))
+        observe("entered", lambda s: s["editor"]["value"] == expected and s["editor"]["selection"] == [end, end]
+                and s["editor"]["changes"] == [expected])
+        if args.pinyin:
+            keycap(888, 435)
+        else:
+            shell("input", "keyevent", "KEYCODE_ENTER")
+        observe("submitted", lambda s: s["editor"]["submitted"] == [expected])
         evidence["passed"] = True
     finally:
         for key, value in saved.items():
@@ -174,6 +226,7 @@ def main():
     parser.add_argument("--serial", required=True)
     parser.add_argument("--abi", choices=("x86_64", "arm64-v8a"), default="x86_64")
     parser.add_argument("--library", type=Path)
+    parser.add_argument("--pinyin", action="store_true", help="Touch the 960×540 Fcitx candidate-bar fixture from #48")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     evidence = {"passed": False, "commit": run(["git", "-c", f"safe.directory={REPO.as_posix()}", "rev-parse", "HEAD"], REPO).strip()}

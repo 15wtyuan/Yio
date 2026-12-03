@@ -60,5 +60,6 @@ func snapshot() -> Dictionary:
 	elif page == "I02":
 		var line = root.find("limited")
 		data.editor = {"value": line.value, "selection": [line.selection.x, line.selection.y], "focus": line.focused,
-			"keyboard": DisplayServer.virtual_keyboard_get_height(), "submitted": submitted.duplicate(), "changes": changes.duplicate()}
+			"composition": line.composition, "keyboard": DisplayServer.virtual_keyboard_get_height(),
+			"submitted": submitted.duplicate(), "changes": changes.duplicate()}
 	return data
