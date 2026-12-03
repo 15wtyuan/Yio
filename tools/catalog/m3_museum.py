@@ -35,7 +35,8 @@ def main():
     behavior = json.loads(args.behavior.read_bytes())
     digest = behavior["package_sha256"]
     stages = json.loads(args.stages.read_bytes()) if args.stages else {}
-    if stages and (stages["package_sha256"] != digest or stages["standardGodot"]["errors"]):
+    if stages and (stages["package_sha256"] != digest or stages["standardGodot"]["errors"]
+                   or not {"H01", "H02", "L04"} <= stages["standardGodot"].keys()):
         raise ValueError("Stage replay used a different package or recorded a host error")
     android = json.loads(args.android.read_bytes()) if args.android else {}
     if android and (not android["passed"] or android["package_sha256"] != digest):
@@ -64,7 +65,8 @@ def main():
         steps = cases.get(id_, [])
         if source["m2_steps"] != len(steps):
             raise ValueError(f"{id_}: original step count changed")
-        row = {"issue": issue, "legacy": specimen["legacy"], "m2_steps": len(steps),
+        row = {"issue": issue, "legacy": specimen["legacy"], "action": specimen["action"],
+               "expected": specimen["expected"], "m2_steps": len(steps),
                "m2_observations": sum(len(s["checks"]) for s in steps)}
         if issue == 46:
             data = json.loads((args.visual / f"{id_}.json").read_bytes())
@@ -75,11 +77,14 @@ def main():
             data, commit = observations[id_]
             row.update(commit=commit, godot=data["godot_status"], chromium=data["chromium_status"])
             if id_ in ("H01", "H02", "L04") and stages:
-                row["stage_probe"] = id_ in stages["standardGodot"]
+                row["stage_probe"] = True
             if id_ in ("E04", "I02") and android:
+                pages = {"I02"} if id_ == "I02" else {"home", "E04"}
+                checkpoints = [n for n, state in android["steps"].items() if state["page"] in pages]
+                if not checkpoints or any(android["steps"][n]["package_sha256"] != digest for n in checkpoints):
+                    raise ValueError(f"{id_}: missing or mismatched Android device readings")
                 row["android"] = {"commit": android["commit"], "apk_sha256": android["apk_sha256"],
-                                  "checkpoints": [name for name, state in android["steps"].items()
-                                                  if (state["page"] == "I02") == (id_ == "I02")]}
+                                  "checkpoints": checkpoints}
             if id_ == "I02":
                 row["android_input_fixtures"] = input_fixtures(repo)
         rows[id_] = row

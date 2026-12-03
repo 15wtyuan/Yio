@@ -328,6 +328,9 @@ def main():
                     row["chromium_status"] = ("fail" if any(e.startswith("browser") for e in errors)
                                               else "pass" if browser_steps or "browser_editors" in row or "browser_engineering" in row else "navigation-only")
                     (args.output / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    print(f"{i}  Godot {row['godot_status']}  Chromium {row['chromium_status']}", flush=True)
+                    for error in errors:
+                        print(error, flush=True)
                 browser.close()
         finally:
             yio("preview", "--stop")
