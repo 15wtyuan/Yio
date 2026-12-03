@@ -6,7 +6,7 @@
 
 ## 实测
 
-测试提交 `71edaca` 包含 main 的 `97b19fc`。标准 Godot 4.7.2 与 Chromium 158.0.8127.89 在 960 × 640 视口各重放 202 步。29 项均完成目录往返并通过两端的预期。Godot 另核对了每次离开目录或标本时旧页面的释放。各项 museum.pkg.bin 的 SHA-256 均为 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。
+Windows 测试提交 `7e35ad7` 包含 main 的 `97b19fc`。标准 Godot 4.7.2 与 Chromium 158.0.8127.89 在 960 × 640 视口各重放 202 步、688 项检查。29 项均完成目录往返并通过两端的预期。Godot 另核对了每次离开目录或标本时旧页面的释放。各项 museum.pkg.bin 的 SHA-256 均为 `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045`。
 
 | 组别 | 双端通过的逐项记录 |
 | --- | --- |
@@ -20,7 +20,7 @@
 | P04，加宽、加高并填心 | [320 × 152，中心 597f63](godot/P04-6.png) | [320 × 152，中心 597f63](chromium/P04-6.png) |
 | S05，在珊瑚色规则上覆盖 A 的局部变量 | [A 为 b6a6c9，B 为 ef896b](godot/S05-4.png) | [A 为 b6a6c9，B 为 ef896b](chromium/S05-4.png) |
 | T02，硬换行 | [第一、三行着墨，第二行空白](godot/T02-0.png) | [第一、三行着墨，第二行空白](chromium/T02-0.png) |
-| A04，变灰过渡的 1000 ms 采样 | [底板 aa4f4f，插画 5c8e6e，文字 dfbb6f](godot/A04-1.png) | [底板 a74f4f，插画 5d8e6f，文字 ddbb72](chromium/A04-1.png) |
+| A04，变灰过渡的 1000 ms 采样 | [底板 aa4f4f，插画 5c8e6e，文字 dfbb6f](godot/A04-1.png) | [底板 ab4e4e，插画 5b8e6e，文字 dfbb6d](chromium/A04-1.png) |
 
 P04 的按钮偏移和尺寸取自 M2 六态记录。新回放还在四个固定角外侧取样，核对放大后的四条拉伸边。T01 两端都将「山川」测为 48 px、一行。T03 从三行变为一行后再次点击，仍能分别读回地图和物资链接的 href。A09 暂停并跳到 1.5 秒后，两端均在距轨道起点 90 px 处读到运动块。[M2 九宫格记录](../m2-museum/P04.json) · [T01 度量](T01.json) · [T03 着墨与命中](T03.json) · [A09 播放](A09.json)
 
@@ -50,7 +50,7 @@ Copy-Item -LiteralPath examples/museum/ui -Destination (Join-Path $game 'ui') -R
 $game
 ```
 
-目录处理打开、返回、复位和通用样式切换。每次成功打开页面，游戏保存一个新的 `VisualPages.new(stage, page)` 实例，为该页连接实际节点、样式表、链接和动画回调。共享标本馆可以在同一位置挂接这份脚本。[游戏入口](../../../examples/native-museum/visual.gd) · [逐页 GDScript](../../../examples/native-museum/visual_pages.gd) · [标准 SDK 映射](../m3-gdscript-api/mapping.tsv)
+目录处理打开、返回、复位和通用样式切换。每次成功打开页面，游戏保存一个新的 `VisualPages.new(stage, page)` 实例，为该页连接实际节点、样式表、链接和动画回调。另用 #47 的安装器和共享目录提交 `9259b51` 建立临时游戏，保留两边各自的脚本，在 `res://museum.tscn` 中重放 S05、P04、T03、A09。四项均通过全部动作和目录往返，包散列与上表一致。[游戏入口](../../../examples/native-museum/visual.gd) · [逐页 GDScript](../../../examples/native-museum/visual_pages.gd) · [共享目录绑定](https://github.com/15wtyuan/Yio/blob/9259b51d54abc7b3381d13adca2989abf3d94600/examples/native-museum/museum.gd) · [标准 SDK 映射](../m3-gdscript-api/mapping.tsv)
 
 ## A03 循环次数的最小复现
 
@@ -60,4 +60,16 @@ $game
 
 ## Chromium 动画采样修正
 
-A06 的最小复现是点击 tween-return，720 ms 时读取一次，随后再等 600 ms 读取第二次。初次重放在两次读取之间保存截图并逐个查询节点，动画在采样期间继续播放，第二次宽度为 57.171875 px，低于 M2 的 66–108 px。重放器现在在采样期间暂停 Chromium 动画时间线，进入下一步时恢复。相同用例重跑读到 96.25 px，在合入 #63 的主线基线上重跑为 96.140625 px，原有 66–108 px 界限保持一致。
+A06 的最小复现是点击 tween-return，720 ms 时读取一次，随后再等 600 ms 读取第二次。初次重放把截图和逐个查询节点的耗时也计入了动画，第二次宽度为 57.171875 px，低于 M2 的 66–108 px。重放器现在在采样期间暂停 Chromium 动画时间线，进入下一步时恢复。本次 Windows 重跑第二次读到 94.484375 px。[A06 动作与两端读数](A06.json)
+
+## P08、T02、T04 的 Chromium 最小复现
+
+在 Linux CI 的 Chromium 158.0.8127.88 中，把页面缩到一个负扩张阴影、一行溢出名称和一对原色／渐变字，保留打包字体、字号、色值、采样坐标与字形对照的位置。切换光栅化后端和字体选项分别重跑，得到下列读数。[最小样例](../../../tests/consumer/visual_raster_diagnosis.py) · [Linux 诊断日志](https://github.com/15wtyuan/Yio/actions/runs/47105313470/job/144249452181)
+
+| 标本 | CI 默认采样 | 标本回放采样 |
+| --- | --- | --- |
+| P08，负扩张阴影 (96, 32) | CPU 阴影为 `#111111` | 固定 SwiftShader 光栅化后为 `#141414`，M2 区间为 `#121212` 至 `#171717` |
+| T02，长中文名末尾与独立「…」 | 独立字形有一处三像素宽的点，名称末尾三个点各宽两像素 | 关闭 LCD 子像素着色和字形子像素定位后，原字形匹配通过 |
+| T04，渐变字形 | (70, 13) 读到 (70, 78, 211)，与蓝色 (48, 56, 208) 的最大通道差为 22 | 使用相同字体采样选项后，原有的每通道 20、红蓝分界和字外背景断言全部通过 |
+
+无头 Chromium 的回放固定使用这组绘制选项。可用 `python tests/consumer/visual_raster_diagnosis.py <Chrome可执行文件>` 重现三项最小样例，再用上面的回放命令追加 `--only P08,T02,T04` 核对完整页面。Linux CI 的 `visual-museum-linux` 附件保存逐 ID JSON，失败时同时保留两端每步截图及 Godot 日志。

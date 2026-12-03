@@ -128,10 +128,10 @@ jobs:
           $godot = ./tools/install-godot.ps1 -DotNet
           xvfb-run -a pwsh -NoProfile -File ./tools/test-managed.ps1 -Scenario interaction -Godot $godot -PackageDirectory $kit -Browser $chrome -CaptureDirectory target/interaction
           exit $LASTEXITCODE
-      - name: Save visual museum readings and frames on failure
-        if: failure() && runner.os == 'Linux'
+      - name: Save per-ID visual readings and include frames on failure
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: visual-museum-linux
-          path: target/visual-museum
+          path: ${{ job.status == 'failure' && 'target/visual-museum' || 'target/visual-museum/*.json' }}
           if-no-files-found: ignore
