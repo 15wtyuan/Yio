@@ -152,7 +152,11 @@
         "old_subscribers": 0,
         "root_released": 1,
         "runtime_freed": true
-      }
+      },
+      "viewport_offset": [
+        48.0,
+        72.0
+      ]
     },
     "p04": {
       "sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
@@ -449,7 +453,18 @@
         "old_subscribers": 0,
         "root_released": 1,
         "runtime_freed": true
-      }
+      },
+      "viewport_offset": [
+        48.0,
+        72.0
+      ]
+    },
+    "binding_contracts": {
+      "rejects_null_class": true,
+      "released_ignored": true,
+      "removed_ignored": true,
+      "replace_failure": "InvalidOperationException",
+      "scope_id": true
     },
     "p04": {
       "sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
@@ -672,6 +687,6 @@
   },
   "upgrade": {
     "from_cli_sha256": "5735f71c7e819d4fc4aedbaf383b1b225520f6b4d00cc0750354fadde1bd7a3b",
-    "to_cli_sha256": "b185fd6ee97f99206daa5082af5369c79b98ef0c0568639fc69811ece778b910"
+    "to_cli_sha256": "c2bad1d72314e52371c74625bdabe82e10755c43f3966756bad7e022f8f007f3"
   }
 }

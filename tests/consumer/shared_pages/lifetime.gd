@@ -31,7 +31,12 @@ func edit_and_reopen(game: Node, stage: Control) -> Dictionary:
 	var button = root.find("collect")
 	var parent = button.parent
 	var index: int = parent.get_child_index(button)
+	var original_position := stage.position
+	var original_point: Vector2 = game.Point()
+	stage.position += Vector2(48, 72)
+	await frames()
 	var point: Vector2 = game.Point()
+	var offset := point - original_point
 	var calls := {"activated": 0, "root_released": 0, "button_released": 0}
 	var activated := func(id): calls.activated += int(id == "collect")
 	stage.activated.connect(activated)
@@ -72,8 +77,9 @@ func edit_and_reopen(game: Node, stage: Control) -> Dictionary:
 	edits.disposed_clicks = game.Clicks() - clicks
 	edits.retired_clicks = game.RetiredClicks()
 	game.Close()
+	stage.position = original_position
 	edits.rich_child_disposed = game.OpenEditor()
-	return {"detach": detached, "reopen": reopened, "edits": edits}
+	return {"viewport_offset": [offset.x, offset.y], "detach": detached, "reopen": reopened, "edits": edits}
 
 func run() -> void:
 	var game := get_tree().current_scene
@@ -114,6 +120,9 @@ func run() -> void:
 	var stack = get_viewport().get_meta(&"_yio_stage_stack")
 	var edits := await edit_and_reopen(game, stack.owner)
 	print("YIO_PAGE_EDITS ", JSON.stringify(edits))
+	var driver: Node = stack.owner.get_parent()
+	if driver.has_method("CheckBindingContracts"):
+		print("YIO_BINDING_CONTRACTS ", JSON.stringify(driver.CheckBindingContracts()))
 	var model := EditorModel.new()
 	model.stage = stack.owner
 	add_child(model)

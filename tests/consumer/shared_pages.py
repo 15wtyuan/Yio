@@ -46,6 +46,8 @@ def inventory(cli, engine, game, managed, previous):
     (game / "inventory.tscn").write_text(scene.replace("GameProbe.cs", script), encoding="utf-8")
     for name in (script, "lifetime.gd"):
         shutil.copyfile(FIXTURE / name, game / name)
+    if managed:
+        shutil.copyfile(FIXTURE / "StageBindingProbe.cs", game / "StageBindingProbe.cs")
     shutil.copyfile(FIXTURE.parent / "android_editor_model.gd", game / "editor_model.gd")
     run([previous or cli, "--root", game, "init", *(["--dotnet"] if managed else [])], game.parent)
     owned = [game / script, game / "project.godot", game / "inventory.tscn"]
@@ -85,6 +87,7 @@ def inventory(cli, engine, game, managed, previous):
         assert all(count == 0 for count in row["after"].values()), row
         assert row["runtime_freed"] and row["canvas_freed"] and row["remaining_click_subscribers"] == 0, row
     lifecycle = marker(log, "YIO_PAGE_EDITS ")
+    assert lifecycle["viewport_offset"] == [48, 72], lifecycle
     assert lifecycle["detach"] == [
         {"split": split, "detached": True, "clicks": 0, "activated": 0, "reattached": True,
          "fresh_clicks": 1, "fresh_activated": 1} for split in (False, True)
@@ -99,7 +102,13 @@ def inventory(cli, engine, game, managed, previous):
     }, lifecycle
     editor = marker(log, "YIO_ANDROID_MODEL ")
     assert editor["passed"], [step for step in editor["steps"] if not step["passed"]]
-    return {"inventory": result, "lifecycle": lifecycle, "editor": editor}
+    readings = {"inventory": result, "lifecycle": lifecycle, "editor": editor}
+    if managed:
+        contracts = marker(log, "YIO_BINDING_CONTRACTS ")
+        assert contracts == {"scope_id": True, "rejects_null_class": True, "replace_failure": "InvalidOperationException",
+                             "removed_ignored": True, "released_ignored": True}, contracts
+        readings["binding_contracts"] = contracts
+    return readings
 
 
 def p04(cli, engine, game, output, managed):
@@ -139,12 +148,13 @@ def main():
     args = parser.parse_args()
     cli = args.kit / ("yio.exe" if os.name == "nt" else "yio")
     previous = args.previous.resolve() / cli.name if args.previous else None
+    version_prefix = (REPO / ".godot-version").read_text(encoding="utf-8").strip() + ".stable."
     result = {}
     with tempfile.TemporaryDirectory(prefix="yio-shared-pages-") as tmp:
         for name, engine in (("gdscript", args.standard), ("csharp", args.dotnet)):
             version = run([engine, "--version"], tmp).strip()
             managed = name == "csharp"
-            assert ("mono" in version) == managed and version.startswith("4.7.2.stable."), version
+            assert ("mono" in version) == managed and version.startswith(version_prefix), version
             result[name] = {"engine": version, **inventory(cli, engine, Path(tmp) / name, managed, previous),
                             "p04": p04(cli, engine, Path(tmp) / (name + "-museum"), args.output / name, managed)}
     assert result["gdscript"]["p04"] == result["csharp"]["p04"], result

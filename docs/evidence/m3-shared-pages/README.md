@@ -22,6 +22,8 @@ Windows x64，Godot 4.7.2 标准版与 .NET 版，960 × 640。两个临时游�
 | 输入法提交与取消 | 两个游戏各自打开有单行框和多行框的页面。复用 #48 的 Android Editable 快照回放，逐项比较 29 步的值、选区、组合串和事件。包含先提交再失焦、带拼音失焦以及同一字段重开。两端的完整记录相同。此处在桌面注入快照，设备验收见 [Android 记录](https://github.com/15wtyuan/Yio/actions/runs/46947986237)。 |
 | 升级 .NET 游戏 | `yio upgrade` 保留游戏脚本、场景、工程配置和 csproj 的字节。库存游戏在编译前移除安装的 `yio_ffi_c`，随后从 .NET 引擎正常启动并完成两轮交互。 |
 
+两端把库存舞台向右移 48 像素、向下移 72 像素后，按钮的视口坐标随之平移，摘挂与重开仍各按预期次数触发。在 .NET 游戏中，查询缺失后代的异常带有作用域包装的 Godot 实例 ID。原生节点被移除后，在 `released` 派发前后均不能重新取得包装。在这两步之间执行 `Classes.Replace` 会收到与旧驱动相同的 `InvalidOperationException`。[坐标与点击回放](../../../tests/consumer/shared_pages/lifetime.gd) · [C# 绑定回归](../../../tests/consumer/shared_pages/StageBindingProbe.cs)
+
 ## 从 CSS 到画面，从点击到回调
 
 1. P04 的 `.panel.filled` 声明包含 `border-image-slice:24 16 32 16 fill`。围栏校验切片值，编译器将样式写入包。切类后，共享运行时重新级联，九宫格网格按四边切片和填心状态生成。[P04 源码](../../../examples/museum/ui/museum/P04.html) · [声明校验](../../../crates/fence/src/value_check.rs) · [级联](../../../crates/runtime/src/style/cascade.rs) · [网格](../../../crates/runtime/src/render/mesh.rs)
@@ -45,6 +47,8 @@ python tests/consumer/shared_pages.py $kit $standard $managed target/shared-page
 原有标本馆的目录筛选、目录滚动位置恢复、P04 往返、S04 和 I02 可用 `python tests/consumer/museum.py $kit $managed target/managed-museum --case S04 --browser <Chrome路径>` 复验。标准版的两次冷启动及 Chromium 六态对照见 [P04 回放](../../../examples/native-p04/README.md)。
 
 ## #45 的迁移顺序和删除条件
+
+`GodotPageStage.Instantiate` 成功换页时会在返回前释放旧页的节点。P04 的退出钩子无需访问旧节点。后续迁移会在 `CloseSpecimen()` 里解绑事件或读取旧节点的标本时，先在旧页仍有效时调用 `CloseSpecimen()`，再调用 `Instantiate` 打开新页。旧驱动在显式 `page.Dispose()` 时才销毁该页，因此标本馆现有的清理顺序仅适用于旧驱动或 P04 这样的页面。[标本馆换页](../../../examples/museum/Museum.cs) · [退出钩子](../../../examples/museum/MuseumStages.cs)
 
 | 剩余文件 | 替代入口 | 该批通过条件 |
 | --- | --- | --- |

@@ -3131,6 +3131,8 @@ namespace Yio
         public void Replace(string oldName, string newName)
         {
             _owner.ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(oldName);
+            ArgumentNullException.ThrowIfNull(newName);
             if (_owner.PageElement != null)
             {
                 _owner.PageElement.ReplaceClass(oldName, newName);

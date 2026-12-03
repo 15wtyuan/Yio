@@ -25,15 +25,17 @@ namespace Yio
         }
 
         public Vector2 ToViewport(Vector2 point) =>
-            stage.GetGlobalTransformWithCanvas() * stage.Call("design_to_local", point).AsVector2();
+            stage.Call("design_to_viewport", point).AsVector2();
 
         Node Wrap(GodotObject element)
         {
-            if (element == null) return null;
+            if (!GodotObject.IsInstanceValid(element)) return null;
+            int kindCode = element.Call("node_kind_code").AsInt32();
+            if (kindCode < 0) return null;
             ulong id = element.GetInstanceId();
             if (nodes.TryGetValue(id, out var cached)) return cached;
-            var kind = (NodeKind)element.Call("node_kind_code").AsInt32();
-            var node = NodeFactory.CreateTyped(null, Node.RootSentinel, kind);
+            var kind = (NodeKind)kindCode;
+            var node = NodeFactory.CreateTyped(null, id, kind);
             var binding = new Element(this, element, kind);
             node.AttachPageElement(binding);
             nodes.Add(id, node);
@@ -64,7 +66,10 @@ namespace Yio
                 var matches = (selector == null ? Live.Call("query") : Live.Call("query", selector)).AsGodotArray();
                 var result = new List<Node>(matches.Count);
                 foreach (var match in matches)
-                    result.Add(owner.Wrap(match.AsGodotObject()));
+                {
+                    if (owner?.Wrap(match.AsGodotObject()) is Node node)
+                        result.Add(node);
+                }
                 return result;
             }
 
@@ -97,7 +102,7 @@ namespace Yio
             public void ReplaceClass(string oldName, string newName)
             {
                 if (!Live.Call("replace_class", oldName, newName).AsBool())
-                    throw new ArgumentException("Invalid CSS class replacement.");
+                    throw new InvalidOperationException($"replace_class failed for node {Live.GetInstanceId()}");
             }
 
             public EventRegistration SubscribeClick(Action callback)

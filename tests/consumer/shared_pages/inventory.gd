@@ -71,4 +71,4 @@ func OpenEditor() -> bool:
 	return emphasis.is_disposed and rich.text == "Updated"
 
 func Point() -> Vector2:
-	return stage.design_to_local(button.rect.get_center())
+	return stage.design_to_viewport(button.rect.get_center())
