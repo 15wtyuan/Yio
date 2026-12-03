@@ -179,8 +179,17 @@ def replay(args, apk, evidence):
         if args.pinyin:
             from museum_android_ime import FcitxKeyboard, is_candidate
             assert "fcitx" in evidence["ime"] and (w, h) == (960, 540)
-            with Image.open(args.out / "keyboard.png") as frame:
-                layout = FcitxKeyboard(frame)
+            keyboard_png = args.out / "keyboard.png"
+            def keyboard_layout():
+                # The inset can arrive while Android is still animating a blank IME surface.
+                keyboard_png.write_bytes(subprocess.check_output([*adb, "exec-out", "screencap", "-p"], timeout=15))
+                with Image.open(keyboard_png) as frame:
+                    try:
+                        return FcitxKeyboard(frame)
+                    except AssertionError:
+                        return None
+            layout = until(keyboard_layout, bool, "visible Fcitx keyboard")
+            evidence["steps"]["keyboard"] = {**snapshot(), "screenshot_sha256": sha(keyboard_png)}
 
             def keycap(x, y):
                 shell("input", "tap", *map(str, layout.point(x, y)))
