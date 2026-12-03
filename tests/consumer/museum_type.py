@@ -42,7 +42,10 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
     if "link" in params:
         link = params["link"]
         target = bytes.fromhex(link["color"])
-        crop = color_crop(step, name)
+        # Sample the physical pixels before filtering can blend a thin underline into the background.
+        scale = result.get("rasterScale", 1)
+        with Image.open(frames / f"{specimen}-{step}.png") as frame:
+            crop = frame.convert("RGB").crop(tuple(round(v) for v in result["inkRect"]))
         lengths = []
         for y in range(crop.height):
             painted = (all(abs(channel - expected) <= 30 for channel, expected in zip(crop.getpixel((x, y)), target))
@@ -50,8 +53,8 @@ def verify_ink(frames, specimen, step, probe, result, results, cases):
             lengths.extend(sum(1 for _ in run) for matches, run in groupby(painted) if matches)
         result["linkColorPixels"] = sum(lengths)
         result["linkLongestStroke"] = max(lengths, default=0)
-        assert sum(lengths) >= 20, (specimen, step, name, link["color"], result)
-        assert (max(lengths) >= 25) == link["underline"], (specimen, step, name, link, result)
+        assert result["linkColorPixels"] >= 20 * scale**2, (specimen, step, name, link["color"], result)
+        assert (result["linkLongestStroke"] >= 25 * scale) == link["underline"], (specimen, step, name, link, result)
     if "baselineWith" in params:
         other = params["baselineWith"]
         reference = next(row for check, row in zip(cases[specimen][step]["checks"], results[specimen][step], strict=True) if check["id"] == other)

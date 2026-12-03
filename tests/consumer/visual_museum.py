@@ -10,6 +10,7 @@ import shutil
 import tempfile
 from urllib.request import urlopen
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 from godot_capture import run_godot
 from museum import CASES, EXPECTED, REPO, run
@@ -102,18 +103,22 @@ def replay(args, game, rows):
                 for host, version in [("godot", engine), ("chromium", browser.version)]:
                     directory = args.evidence / host
                     directory.mkdir(parents=True, exist_ok=True)
-                    result = report[host] = {"version": version}
+                    viewport = args.godot_resolution if host == "godot" else report["viewport"]
+                    result = report[host] = {"version": version, "viewport": viewport}
                     if host == "chromium":
                         result["raster_args"] = CHROMIUM_RASTER_ARGS
                     try:
                         if host == "godot":
-                            log = run_godot([args.godot, "--path", game, "res://visual.tscn", "--fixed-fps", "60",
+                            log = run_godot([args.godot, "--path", game, "res://visual.tscn",
+                                             "--resolution", f"{viewport[0]}x{viewport[1]}", "--fixed-fps", "60",
                                              "--audio-driver", "Dummy", "--log-file", directory / f"{id_}.log",
                                              "--quit-after", "1800", "--", directory, id_], game.parent)
                             marker = next((s for s in log.splitlines() if s.startswith("YIO_VISUAL ")), None)
                             if not marker or "ERROR:" in log:
                                 raise RuntimeError(log[-2400:])
                             states = json.loads(marker.removeprefix("YIO_VISUAL "))
+                            with Image.open(directory / f"{id_}-0.png") as first_frame:
+                                assert first_frame.size == tuple(viewport), (id_, first_frame.size, viewport)
                         else:
                             page = browser.new_page(viewport={"width": 960, "height": 640})
                             try:
@@ -148,7 +153,11 @@ def main():
         parser.add_argument(name, type=lambda v: Path(v).resolve())
     parser.add_argument("--browser")
     parser.add_argument("--only", help="Comma-separated specimen IDs")
+    parser.add_argument("--godot-resolution", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"), default=[960, 640],
+                        help="Godot window in physical pixels; the browser reference stays at 960 x 640")
     args = parser.parse_args()
+    if min(args.godot_resolution) <= 0:
+        parser.error("Godot width and height must be positive")
     with (REPO / "tools/catalog/specimens.tsv").open(encoding="utf-8") as source:
         rows = [r for r in csv.DictReader(source, delimiter="\t") if r["id"][0] in "SPTA"]
     if args.only:
