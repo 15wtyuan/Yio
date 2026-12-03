@@ -91,8 +91,11 @@ func action(step: Dictionary) -> void:
 			get_viewport().push_input(touch, true)
 	if step.has("wheel"):
 		var count := int(step.wheel[1])
+		var button := MOUSE_BUTTON_WHEEL_DOWN if count > 0 else MOUSE_BUTTON_WHEEL_UP
+		var pos := point(step.wheel[0])
 		for i in absi(count):
-			pointer(point(step.wheel[0]), MOUSE_BUTTON_WHEEL_DOWN if count > 0 else MOUSE_BUTTON_WHEEL_UP, true)
+			pointer(pos, button, true)
+			pointer(pos, button, false)
 	await settle()
 	for i in ceili(step.get("wait_ms", 0) * 0.06):
 		await get_tree().process_frame

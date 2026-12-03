@@ -39,6 +39,7 @@ func bind(owner_game) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 16
 	add_child(layer)
+	page.find("host-control").style.opacity = 0.0
 	host_button.text = "Native"
 	layer.add_child(host_button)
 	host_button.pressed.connect(func():
