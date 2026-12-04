@@ -215,7 +215,7 @@ def main():
             '</packageSources></configuration>', encoding="utf-8",
         )
         run(["dotnet", "build", "YioGame.csproj", "-p:NuGetAudit=false", "--nologo", "-v:q"], game)
-        run([args.godot, "--path", game, "--headless", "--import", "--frame-delay", "1000"], game)
+        run_godot([args.godot, "--path", game, "--headless", "--import", "--frame-delay", "1000"], game)
         log = run_godot([args.godot, "--path", game, "--resolution", "960x640", "--fixed-fps", "60",
                          "--", "--audit", godot_dir], game, timeout=max(240, 2 * sum(map(len, cases.values()))))
         if "MUSEUM_AUDIT_OK" not in log:

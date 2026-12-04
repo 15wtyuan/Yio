@@ -31,7 +31,7 @@ public partial class ShowcaseMain : Godot.Node
         {
             stage = new GodotStageDriver();
             AddChild(stage);
-            wiring = new ShowcaseWiring((pkg, name) => stage.Instantiate(pkg, name),
+            wiring = new ShowcaseWiring((pkg, name) => stage.Host.InstantiateComponent(pkg, name),
                                         pkg => stage.ReadBytesFile($"ui/{pkg}.pkg.bin"), Show, msg => GD.Print(msg),
                                         stage.SetAdaptMode);
             wiring.Setup(stage.Host.Context);

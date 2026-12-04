@@ -6,7 +6,6 @@ using Page = Yio.Container;
 public partial class Museum : Godot.Node
 {
     GodotStageDriver stage;
-    GodotPageStage pageStage;
     Page page;
     string current;
 
@@ -38,37 +37,18 @@ public partial class Museum : Godot.Node
             catalogQuery = page.Get<TextField>("search").Value;
             catalogScroll = page.ScrollPos;
         }
-        Page next;
-        if (name == "P04")
-        {
-            if (pageStage == null) AddChild(pageStage = new GodotPageStage());
-            next = pageStage.Instantiate("museum", name);
-        }
-        else
-        {
-            if (stage == null)
-            {
-                AddChild(stage = new GodotStageDriver());
-                RegisterGauge();
-            }
-            next = stage.Instantiate("museum", name);
-        }
-        if (next == null) throw new InvalidOperationException(name);
         CloseSpecimen();
         page?.Dispose();
+        page = null;
+        if (stage == null)
+        {
+            AddChild(stage = new GodotStageDriver());
+            RegisterGauge();
+        }
+        Page next = stage.Instantiate("museum", name);
+        if (next == null) throw new InvalidOperationException(name);
         page = next;
         current = name;
-        if (name != "P04")
-        {
-            pageStage?.QueueFree();
-            pageStage = null;
-        }
-        else if (stage != null)
-        {
-            stage.AcceptsInput = false;
-            stage.QueueFree();
-            stage = null;
-        }
         if (name == "home") BindCatalog();
         if (name == "C04") BindGaugeLifecycle();
         if (name == "C05") BindListComponents();

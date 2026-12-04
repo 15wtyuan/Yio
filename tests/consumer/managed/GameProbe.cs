@@ -15,7 +15,6 @@ public partial class GameProbe : Godot.Node
     {
         try
         {
-            VerifyManifests();
             driver = new GodotStageDriver();
             AddChild(driver);
             Require(driver.Host != null, "stage boot");
@@ -59,12 +58,7 @@ public partial class GameProbe : Godot.Node
             void Collect() { inventory++; label.TextContent = "Items " + inventory; }
             void Retired() { retiredClicks++; }
             int oneShot = 0;
-            button.On<ClickEvent>(e =>
-            {
-                oneShot++;
-                if (oneShot == 1)
-                    context._eventBus.Dispatch(button._id, new ClickEvent { _core = new RouteEventCore { Target = button } });
-            }, once: true);
+            button.On<ClickEvent>(_ => oneShot++, once: true);
             using (page.On<ClickEvent>(e => e.StopPropagation(), useCapture: true))
             {
                 await Frames(3);
@@ -72,7 +66,8 @@ public partial class GameProbe : Godot.Node
                 Require(oneShot == 0, "page capture stops delivery to the button");
             }
             await Tap(button);
-            Require(oneShot == 1, "once is removed before a handler synchronously dispatches again");
+            await Tap(button);
+            Require(oneShot == 1, "once listener fires once and is removed");
 
             button.Clicked += Retired;
             button.Clicked -= Retired;
@@ -160,16 +155,6 @@ public partial class GameProbe : Godot.Node
         Reject(() => style.Opacity = float.NaN, "opacity");
         Require(style.Gap.Value == 4 && style.FlexWrap == FlexWrap.Wrap && style.Opacity == 0.5f,
             "rejected writes preserve the last valid inline values");
-    }
-
-    static void VerifyManifests()
-    {
-        var runtime = RuntimeManifest.ParseRuntime("""{"future":{"more":[1,2]},"packages":["a\bb\f"],}""");
-        Require(runtime.packages.Count == 1 && runtime.packages[0] == "a\bb\f" && runtime.fonts.Count == 0,
-                "manifest escapes and missing optional lists");
-        try { AtlasManifest.ParseAtlas("""{"sprites":{"item":{"uv":[0,1]}}}"""); }
-        catch (FormatException) { return; }
-        throw new InvalidOperationException("Invalid sprite rectangle was accepted");
     }
 
     async Task Frames(int count)

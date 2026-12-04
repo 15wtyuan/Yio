@@ -146,7 +146,7 @@ C02	keep	api-type	Node Container
 C03	keep	role	list listitem
 C03	keep	child	list:role=listitem
 C03	keep	api-type	ListView ListItem
-H01	keep	host	Host Backend BundlesRoot DiagnosticReadouts _Ready _Process _Input _Notification _ExitTree Instantiate StageOrder AcceptsInput
+H01	keep	host	Host Backend BundlesRoot DiagnosticReadouts _Ready _ExitTree Instantiate StageOrder AcceptsInput
 H01	keep	api-type	UIContext UIPackage
 H02	keep	host	WorldBindingCount BindNativeScene MountInWorld FollowWorld
 H03	keep	host	ShaderBindingCount BindCanvasShader

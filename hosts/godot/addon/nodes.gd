@@ -168,6 +168,16 @@ class Element:
 	func tween(channel: TweenChannel) -> TweenBuilder:
 		return TweenBuilder.new(self, channel) if is_live() else null
 
+	func start_tween_raw(channel: int, options: Dictionary, start: PackedFloat32Array, end: PackedFloat32Array, user_tag: int, completion: Callable) -> bool:
+		if not is_live() or user_tag < 0 or user_tag > 0xffffffff:
+			return false
+		var ticket: int = _api()._next_tween_ticket()
+		if not _api().runtime.start_tween(_handle, channel, options, start, end, ticket):
+			return false
+		_tween_jobs[channel] = {"ticket": ticket, "tag": user_tag if user_tag != 0 else (ticket if completion.is_valid() else 0),
+			"callback": completion}
+		return true
+
 	func _complete_tween(event: Dictionary) -> void:
 		var tag: int = event.tag
 		var callback := Callable()
@@ -197,6 +207,64 @@ class Element:
 	var id: String:
 		get:
 			return _api().runtime.node_id(_handle) if is_live() else ""
+
+	var is_lookup_scope: bool:
+		get:
+			return is_live() and _api().runtime.node_is_lookup_scope(_handle)
+
+	func cursor_rect() -> Rect2:
+		return _api().runtime.editor_caret(_handle) if is_live() else Rect2()
+
+	func style_set_property(property: String, css: String) -> bool:
+		return is_live() and _api().runtime.style_set_property(_handle, property, css)
+
+	func get_template(name: String) -> UITemplate:
+		var api := _api()
+		if not is_live():
+			return null
+		var source: int = api.runtime.template_source(_handle, name)
+		return UITemplate.new(api, name, source) if source >= 0 else null
+
+	func child_elements() -> Array:
+		if not is_live():
+			return []
+		var api := _api()
+		var result: Array = []
+		for handle: int in api.runtime.child_handles(_handle):
+			var child: Element = api.wrap_node(handle)
+			if child:
+				result.append(child)
+		return result
+
+	func raw_child_count() -> int:
+		return int(_api().runtime.child_count(_handle)) if is_live() else 0
+
+	func raw_child_at(index: int) -> Element:
+		if not is_live():
+			return null
+		var handle: int = _api().runtime.child_at(_handle, index)
+		return _api().wrap_node(handle) if handle >= 0 else null
+
+	func raw_child_index(child: Element) -> int:
+		return int(_api().runtime.child_index(_handle, child._handle)) if _shares_page_with(child) else -1
+
+	func raw_add_child(child: Element) -> bool:
+		return _shares_page_with(child) and _api().runtime.attach_child(_handle, child._handle, -1)
+
+	func raw_insert_child(child: Element, index: int) -> bool:
+		return _shares_page_with(child) and _api().runtime.attach_child(_handle, child._handle, index)
+
+	func raw_remove_child(child: Element) -> bool:
+		return _shares_page_with(child) and _api().runtime.remove_from_parent(child._handle)
+
+	func raw_set_child_index(child: Element, index: int) -> bool:
+		return _shares_page_with(child) and _api().runtime.set_child_index(_handle, child._handle, index)
+
+	func raw_swap_children(first: Element, second: Element) -> bool:
+		return _shares_page_with(first) and _shares_page_with(second) and _api().runtime.swap_children(_handle, first._handle, second._handle)
+
+	func raw_restart_animations() -> bool:
+		return is_live() and _api().runtime.restart_animations(_handle)
 
 	var parent: Element:
 		get:
@@ -334,13 +402,6 @@ class YioContainer extends Element:
 	func restart_animations() -> bool:
 		return is_live() and _api().runtime.restart_animations(_handle)
 
-	func get_template(name: String) -> UITemplate:
-		var api := _api()
-		if not is_live():
-			return null
-		var source: int = api.runtime.template_source(_handle, name)
-		return UITemplate.new(api, name, source) if source >= 0 else null
-
 	func get_child_index(child: Element) -> int:
 		return _api().runtime.child_index(_handle, child._handle) if _shares_page_with(child) else -1
 
@@ -389,6 +450,9 @@ class NodeGeometry extends RefCounted:
 	func _matrix() -> Transform2D:
 		var node: Element = _owner.get_ref()
 		return node._api().runtime.world_transform(node._handle) if node and node.is_live() else Transform2D.IDENTITY
+
+	func world_matrix() -> Transform2D:
+		return _matrix()
 
 	func local_to_global(value: Variant) -> Variant:
 		return _matrix() * value if value is Vector2 or value is Rect2 else null
@@ -442,6 +506,10 @@ class TextMetrics extends RefCounted:
 class UITemplate extends RefCounted:
 	var name: String:
 		get: return _name
+	var is_scene_subtree: bool:
+		get: return _source >= 0
+	var source_handle: int:
+		get: return _source
 	var _owner: WeakRef
 	var _name: String
 	var _source: int
@@ -524,6 +592,10 @@ class CustomElement extends YioContainer:
 		get: return String(_control_get(&"tag", ""))
 
 class YioImage extends Element:
+	var src: String:
+		get: return _api().runtime.image_src(_handle) if is_live() else ""
+		set(value): set_image(value)
+
 	func set_src(value: String) -> bool:
 		return set_image(value)
 
@@ -620,6 +692,8 @@ class Dropdown extends Element:
 		set(v): _control_set(&"selected_index", v)
 	var selected_value: String:
 		get: return String(_control_get(&"selected_value", ""))
+	func selected_value_or_null() -> Variant:
+		return _control_get(&"selected_value", null)
 
 class OptionItem extends YioContainer:
 	var value: String:
@@ -649,9 +723,12 @@ class YioTree extends YioContainer:
 		get:
 			var handle := int(_control_get(&"selected", -1))
 			return _api().wrap_node(handle) as YioTreeItem if handle >= 0 else null
-		set(item):
-			if item == null or _shares_page_with(item):
-				_control_set(&"selected", item._handle if item else -1)
+		set(item): set_selected_item(item)
+
+	func set_selected_item(item: YioTreeItem) -> bool:
+		if not is_live() or (item != null and not _shares_page_with(item)):
+			return false
+		return _control_set(&"selected", item._handle if item else -1)
 
 	func expand_all() -> void:
 		if is_live(): _api().runtime.set_tree_expanded(_handle, true)
@@ -671,11 +748,13 @@ class YioTreeItem extends YioContainer:
 	var level: int:
 		get: return int(_control_get(&"level", 0))
 
-	func select() -> void:
-		if is_live(): _api().runtime.select_tree_item(_handle)
+	func select() -> bool:
+		return is_live() and _api().runtime.select_tree_item(_handle)
 
 class NumberField extends Element:
 	signal value_changed(value: float)
+	var editor_text: String:
+		get: return _api().runtime.editor_value(_handle) if is_live() else ""
 	var min_value: float:
 		get: return float(_control_get(&"min", 0.0))
 		set(v): _control_set(&"min", v)
@@ -772,9 +851,10 @@ class ListView extends Element:
 
 	var item_exit_class: String:
 		get: return _api().runtime.list_exit_class(_handle) if is_live() else ""
-		set(value):
-			if is_live():
-				_api().runtime.list_set_exit_class(_handle, value)
+		set(value): set_item_exit_class(value)
+
+	func set_item_exit_class(value: String) -> bool:
+		return is_live() and _api().runtime.list_set_exit_class(_handle, value)
 
 	var child_count: int:
 		get: return int(_api().runtime.list_child_count(_handle)) if is_live() else 0
@@ -826,6 +906,42 @@ class ListView extends Element:
 	func scroll_to_item(index: int, behavior: Variant = ScrollBehavior.SMOOTH) -> bool:
 		var animated: bool = behavior if behavior is bool else behavior == ScrollBehavior.SMOOTH
 		return is_live() and _api().runtime.list_scroll_to_item(_handle, index, animated)
+
+	func needs_template_choice() -> bool:
+		return is_live() and _api().runtime.list_needs_template_choice(_handle)
+
+	func set_template_source(source_handle: int) -> bool:
+		return is_live() and _api().runtime.list_set_template(_handle, source_handle)
+
+	func set_item_templates(start: int, sources: PackedInt64Array) -> bool:
+		return is_live() and _api().runtime.list_set_templates(_handle, start, sources)
+
+	func raw_set_item_count(count: int) -> bool:
+		if not is_live() or count < 0:
+			return false
+		var api := _api()
+		var ok: bool = api.runtime.configure_list(_handle, count)
+		api.retire_removed()
+		return ok
+
+	func raw_notify_inserted(index: int, count := 1) -> bool:
+		return is_live() and _api().runtime.list_notify_inserted(_handle, index, count)
+
+	func raw_notify_removed(index: int, count := 1) -> bool:
+		return is_live() and _api().runtime.list_notify_removed(_handle, index, count)
+
+	func raw_notify_moved(from_index: int, to_index: int) -> bool:
+		return is_live() and _api().runtime.list_notify_moved(_handle, from_index, to_index)
+
+	func drain_now() -> void:
+		if is_live():
+			var api := _api()
+			api.runtime.list_drain_now(_handle)
+			api.drain_binds()
+
+	func drain_pending_binds() -> void:
+		if is_live():
+			_api().drain_binds()
 
 	func _select_templates(start: int, end: int) -> Variant:
 		if not _template_selector.is_valid():
@@ -1143,6 +1259,14 @@ func bind_row(event: Dictionary) -> void:
 	var list := _nodes.get(event.target) as ListView
 	if list and list.is_live() and runtime.row_index(event.row) == event.index:
 		list.bind_item.emit(wrap_node(event.row), event.index)
+
+func drain_binds() -> void:
+	if not _can_dispatch():
+		return
+	for bind: Dictionary in runtime.take_list_binds():
+		if not _can_dispatch():
+			return
+		bind_row(bind)
 
 func bindings_match(event: Dictionary) -> bool:
 	if event.has("row_bindings"):

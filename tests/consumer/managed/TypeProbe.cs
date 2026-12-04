@@ -24,39 +24,6 @@ public partial class TypeProbe : Godot.Node
         Input.ParseInputEvent(new InputEventMouseButton {Position=pt,ButtonIndex=MouseButton.Left,Pressed=true}); await Frames(2);
         Input.ParseInputEvent(new InputEventMouseButton {Position=pt,ButtonIndex=MouseButton.Left,Pressed=false}); await Frames(3);
     }
-    static unsafe void VerifyAtlasUpload()
-    {
-        const int pageCount = 37;
-        var uploaded = new List<uint>();
-        bool available = false, cleared = false;
-        int warnings = 0;
-        int Dirty(uint* ids, nuint capacity)
-        {
-            int count = Math.Min((int)capacity, pageCount);
-            for (int i = 0; i < count; i++) ids[i] = (uint)i;
-            return count;
-        }
-        int Read(uint page, uint* width, uint* height, byte* pixels, nuint capacity)
-        {
-            if (page == 23 && !available) return 0;
-            if (capacity > 0) { *width = 1; *height = 1; pixels[0] = (byte)page; }
-            return 1;
-        }
-        void Pull() => FontAtlasSync.Pull(Dirty, Read, () => cleared = true,
-            (page, w, h, bytes, size) => {
-                Require(w == 1 && h == 1 && size == 1 && bytes[0] == page, "atlas pixel");
-                uploaded.Add(page);
-            }, _ => warnings++);
-
-        Pull();
-        Require(!cleared && warnings == 1, "unread page remains dirty");
-        available = true;
-        uploaded.Clear();
-        Pull();
-        Require(cleared && uploaded.SequenceEqual(Enumerable.Range(0, pageCount).Select(i => (uint)i)),
-                "every dirty page uploaded before acknowledgement");
-    }
-
     async Task<object> ReviewLayout(Yio.Container page, string captureDirectory)
     {
         GetWindow().Size = new Vector2I(320, 180);
@@ -114,7 +81,6 @@ public partial class TypeProbe : Godot.Node
     {
         try
         {
-            VerifyAtlasUpload();
             stage=new GodotStageDriver();
             AddChild(stage);
             var page=stage.Instantiate("main","type");
@@ -127,8 +93,8 @@ public partial class TypeProbe : Godot.Node
             var args=OS.GetCmdlineUserArgs();
             var records=new List<object>();
             await Frames(6);
-            var atlas = stage.Backend.Sprites.GetSprite(FontAtlasPath.Format(0));
-            Require(atlas.Found, "initial font page");
+            var atlas = stage.Backend.GlyphPageTexture(0);
+            Require(atlas != null, "initial font page");
             var label = page.Get<Yio.Node>("copy").Geometry.WorldRect;
             var sample = new Rect2I((int)label.X, (int)label.Y, (int)label.Width, (int)label.Height);
             async Task<byte[]> StaticLabel()
@@ -141,7 +107,7 @@ public partial class TypeProbe : Godot.Node
             var firstLabel = await StaticLabel();
             para.Get<TextElement>("intro").TextContent="枫溪雪鹭";
             await Frames(6);
-            Require(stage.Backend.Sprites.GetSprite(FontAtlasPath.Format(0)).Tex == atlas.Tex,
+            Require(stage.Backend.GlyphPageTexture(0) == atlas,
                     "adding glyphs replaced the font texture retained by static meshes");
             var secondLabel = await StaticLabel();
             Require(firstLabel.SequenceEqual(secondLabel), "static glyph pixels changed");

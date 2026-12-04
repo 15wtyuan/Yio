@@ -38,10 +38,7 @@ var _textures: Dictionary[Nodes.Element, SlotTexture] = {}
 var _world: Dictionary[Nodes.Element, World.Binding] = {}
 var _next_mount := 0
 var _document: RefCounted
-var _elements: Array[Dictionary] = []
-var _boxes := PackedVector4Array()
 var _dirty := false
-var _pressed_id := ""
 var _component_wrappers: Dictionary[String, GDScript] = {}
 var style_sheet: Nodes.StyleSheet:
 	get: return _api.style_sheet if _api else null
@@ -53,9 +50,24 @@ var cursor_intent: Nodes.CursorIntent:
 	get: return _document.cursor_intent() as Nodes.CursorIntent if _api and _owns_input else Nodes.CursorIntent.ARROW
 var root: Nodes.YioContainer:
 	get: return _api.wrap_node(_document.root_handle()) as Nodes.YioContainer if _api else null
+var layout_size: Vector2:
+	get:
+		_design_transform()
+		return _pointer._root_size
+var layout_transform: Transform2D:
+	get: return _design_transform()
+var safe_viewport_rect: Rect2:
+	get:
+		if _canvas != null:
+			_design_transform()
+			return _pointer._safe
+		return _pointer._safe_area(self)
 var _stack: StageStack
 var _owns_input := false
 var _exiting_tree := false
+var _sync_system_cursor := false
+var _cursor_shape := 0
+var _hid_mouse := false
 
 func _refresh_input_owner() -> void:
 	if _stack:
@@ -66,7 +78,6 @@ func _set_input_owner(active: bool) -> void:
 	focus_mode = Control.FOCUS_ALL if active and _canvas else Control.FOCUS_NONE
 	if not active:
 		_release_input()
-		_pressed_id = ""
 
 func _enter_tree() -> void:
 	_exiting_tree = false
@@ -98,10 +109,100 @@ func instantiate_page(package: String, template: String) -> Nodes.Element:
 	var folder := "res://yio" if package == "main" else "res://yio".path_join(package)
 	return page_root() if _load_page(folder.path_join(template + ".json"), true) else null
 
+func ensure_runtime() -> bool:
+	if _retiring():
+		return false
+	if _document != null and _canvas != null:
+		return true
+	if not ClassDB.class_exists(&"YioRuntime"):
+		GDExtensionManager.load_extension(EXTENSION)
+	if not ClassDB.class_exists(&"YioRuntime"):
+		return _fail(EXTENSION, "missing YioRuntime in %s; close the game and run yio upgrade" % EXTENSION)
+	var runtime: RefCounted = ClassDB.instantiate(&"YioRuntime")
+	var library := Assets.new()
+	if FileAccess.file_exists(Assets.ACTIVE):
+		var err := library.open()
+		if not err.is_empty():
+			return _fail(Assets.ACTIVE, err)
+	var reason := library.configure_runtime(runtime, get_theme_default_font())
+	if reason.is_empty():
+		reason = runtime.open_empty()
+	if not reason.is_empty():
+		return _fail(Assets.ACTIVE, reason)
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		runtime.set_clipboard(DisplayServer)
+	_replace_page(runtime, library)
+	if _document == runtime and _canvas != null and is_inside_tree():
+		_advance(0.0)
+	return _document == runtime
+
+func instantiate_component(package: String, template: String) -> Nodes.Element:
+	for name_part in [package, template]:
+		if name_part in ["", ".", ".."] or name_part.get_file() != name_part or ":" in name_part:
+			return null
+	if not ensure_runtime():
+		return null
+	if not _document.package_is_loaded(package):
+		var location := assets.root.path_join("ui").path_join(package + ".pkg.bin")
+		var file := FileAccess.open(location, FileAccess.READ)
+		if file == null:
+			return null
+		if not _document.register_package(package, file.get_buffer(file.get_length())).is_empty():
+			return null
+	var handle: int = _document.instantiate_template(package, template)
+	if handle < 0:
+		return null
+	var node := _api.wrap_node(handle)
+	if node:
+		assets.prepare_subtree(_document, handle)
+	return node
+
+func step(delta := 0.0) -> void:
+	if _api and _canvas:
+		_advance(delta)
+
+func dump_scene_json() -> String:
+	return _document.dump_scene_json() if _document and _canvas else "[]"
+
+func set_image_size(path: String, extent: Vector2i) -> void:
+	if ensure_runtime():
+		_document.set_image_size(path, extent)
+
+func glyph_page_texture(index: int) -> Texture2D:
+	return _canvas.glyph_page(index) if _canvas else null
+
+func node_by_handle(handle: int) -> Nodes.Element:
+	return _api.wrap_node(handle) if _api and handle >= 0 else null
+
+func register_package_error(name: String, bytes: PackedByteArray) -> String:
+	if not ensure_runtime():
+		return "stage runtime is not available"
+	return _document.register_package(name, bytes)
+
+func cursor_intent_code() -> int:
+	return int(_document.cursor_intent()) if _document and _document.has_method("cursor_intent") else 0
+
+func package_has_template(package: String, path: String) -> bool:
+	return _document != null and _canvas != null and _document.package_has_template(package, path)
+
+func instantiate_package_template(package: String, path: String) -> Nodes.Element:
+	if not ensure_runtime():
+		return null
+	var handle: int = _document.instantiate_template(package, path)
+	if handle < 0:
+		return null
+	return _api.wrap_node(handle)
+
+func create_node_by_tag(tag: String) -> Nodes.Element:
+	if not ensure_runtime():
+		return null
+	var handle: int = _document.create_node(tag)
+	return _api.wrap_node(handle) if handle >= 0 else null
+
 func load_page(path: String) -> bool:
 	return _load_page(path, false)
 
-func _load_page(path: String, require_binary: bool) -> bool:
+func _load_page(path: String, require_same_document: bool) -> bool:
 	# released handlers can reopen a page, but a retiring stage cannot own new bindings.
 	if _retiring():
 		return false
@@ -113,36 +214,29 @@ func _load_page(path: String, require_binary: bool) -> bool:
 	if descriptor is Dictionary and descriptor.has("previous"):
 		var active = assets._read_json(Assets.ACTIVE)
 		descriptor = Assets.published_entry(descriptor, active.get("root") if active is Dictionary else null)
-		content = JSON.stringify(descriptor)
 	var binary: bool = descriptor is Dictionary and (descriptor.get("format") == 2 or descriptor.get("format") == 3 or descriptor.has("resource_generation") or descriptor.has("binary"))
-	if require_binary and not binary:
-		return _fail(path, "typed page nodes require a binary package; run yio build")
-	var type := &"YioRuntime" if binary else &"YioDocument"
-	if not ClassDB.class_exists(type):
+	if not binary:
+		return _fail(path, "binary page descriptor required; run yio build")
+	if not ClassDB.class_exists(&"YioRuntime"):
 		# A fresh game can launch directly, before the editor has scanned extensions.
 		GDExtensionManager.load_extension(EXTENSION)
-	if not ClassDB.class_exists(type):
-		return _fail(path, "missing %s in %s; close the game and run yio upgrade" % [type, EXTENSION])
-	var document: RefCounted = ClassDB.instantiate(type)
+	if not ClassDB.class_exists(&"YioRuntime"):
+		return _fail(path, "missing YioRuntime in %s; close the game and run yio upgrade" % EXTENSION)
+	var document: RefCounted = ClassDB.instantiate(&"YioRuntime")
 	var metadata := "res://addons/yio/package.json"
 	if FileAccess.file_exists(metadata):
 		var installed = JSON.parse_string(FileAccess.get_file_as_string(metadata))
 		if not installed is Dictionary or not document.has_method("runtime_version") or installed.get("version") != document.runtime_version():
 			return _fail(metadata, "Yio runtime version mismatch; close the game and run yio upgrade")
 	var library := Assets.new()
-	if binary:
-		if not _load_binary(document, path, descriptor, library):
-			return false
-	else:
-		var reason: String = document.open_package(content)
-		if not reason.is_empty():
-			return _fail(path, reason)
+	if not _load_binary(document, path, descriptor, library):
+		return false
 	page_path = path
-	_replace_page(document, library, binary)
+	_replace_page(document, library)
 	if _document == document and _canvas != null and is_inside_tree():
 		_advance(0.0)
 	# Release callbacks can supersede this install. A typed caller must only bind its own page.
-	return not require_binary or _document == document
+	return not require_same_document or _document == document
 
 func page_root() -> Nodes.Element:
 	return _api.wrap_node(_document.page_handle()) if _api else null
@@ -300,11 +394,12 @@ func resource_counts() -> Dictionary:
 	return counts
 
 func close_page() -> void:
-	_replace_page(null, Assets.new(), false)
+	_replace_page(null, Assets.new())
 
-func _replace_page(document: RefCounted, library: Assets, binary: bool) -> void:
+func _replace_page(document: RefCounted, library: Assets) -> void:
 	_release_input()
 	_pointer.reset()
+	var active := document != null
 	var previous := _api
 	var previous_canvas := _canvas
 	var previous_textures := _textures
@@ -313,12 +408,9 @@ func _replace_page(document: RefCounted, library: Assets, binary: bool) -> void:
 	_world = {}
 	_document = document
 	assets = library
-	_api = Nodes.new(document, library, self) if binary else null
-	_canvas = RuntimeCanvas.new() if binary else null
-	_elements.clear()
-	_boxes.clear()
-	_pressed_id = ""
-	set_process(binary)
+	_api = Nodes.new(document, library, self) if active else null
+	_canvas = RuntimeCanvas.new() if active else null
+	set_process(active)
 	_invalidate()
 	_refresh_input_owner()
 	focus_mode = Control.FOCUS_ALL if _canvas and _owns_input else Control.FOCUS_NONE
@@ -356,7 +448,7 @@ func _load_binary(runtime: RefCounted, path: String, descriptor: Dictionary, lib
 	if not package is String or not template is String or template.is_empty():
 		return _fail(path, "invalid package or template in page descriptor")
 	var location: String
-	var viewport_root := descriptor.has("elements")
+	var viewport_root := false
 	var page_defaults: bool = descriptor.get("layout") == "viewport"
 	if bundled:
 		if not template in library.manifest.get("pages", {}).get(package, []):
@@ -416,6 +508,7 @@ func _advance(delta: float, after_layout: Array[Callable] = []) -> void:
 		if document != _document or is_queued_for_deletion():
 			return
 	_text_input.sync(self, document, _pointer.layout_transform)
+	_sync_cursor(document)
 	_pointer.transform = _pointer.layout_transform.translated(_text_input.keyboard_offset(self, _pointer.layout_transform))
 	assets.advance_idle(delta)
 	_canvas.apply(self, assets, frame, _pointer.transform)
@@ -442,66 +535,46 @@ func set_class(element_id: String, class_name_to_set: String, enabled: bool) -> 
 
 func element(element_id: String) -> Dictionary:
 	_sync_layout()
-	if _canvas != null:
-		return _document.element(element_id)
-	for i in _elements.size():
-		if _elements[i].id == element_id and not element_id.is_empty():
-			var result := _elements[i].duplicate()
-			result.rect = _rect(i)
-			return result
-	return {}
+	return _document.element(element_id) if _canvas != null else {}
 
 func _invalidate() -> void:
 	_dirty = true
-	queue_redraw()
 
 func _sync_layout() -> void:
-	if not _dirty or _document == null:
-		return
-	if _canvas != null:
+	if _dirty and _document != null and _canvas != null:
 		_advance(0.0)
-		return
-	_elements = _document.elements()
-	var font := get_theme_default_font()
-	var measured := PackedVector2Array()
-	for item in _elements:
-		var extent := Vector2.ZERO
-		if item.tag != "div":
-			extent.x = font.get_string_size(item.text, HORIZONTAL_ALIGNMENT_LEFT, -1, item.font_size).x
-			extent.y = item.font_size
-		measured.append(extent)
-	_boxes = _document.boxes(size, measured)
-	_dirty = false
-
-func _rect(i: int) -> Rect2:
-	var box := _boxes[i]
-	return Rect2(box.x, box.y, box.z, box.w)
-
-func _draw() -> void:
-	if _canvas != null:
-		return
-	_sync_layout()
-	var font := get_theme_default_font()
-	for i in _boxes.size():
-		var rect := _rect(i)
-		var item := _elements[i]
-		if item.background.a > 0.0:
-			draw_rect(rect, item.background)
-		if item.text.is_empty():
-			continue
-		var px: int = item.font_size
-		var baseline := rect.get_center().y + (font.get_ascent(px) - font.get_descent(px)) / 2.0
-		var start := Vector2(rect.position.x + item.padding, baseline)
-		var alignment := HORIZONTAL_ALIGNMENT_CENTER if item.tag == "button" else HORIZONTAL_ALIGNMENT_LEFT
-		draw_string(font, start, item.text, alignment, maxf(0.0, rect.size.x - 2.0 * item.padding), px, item.color)
 
 func set_preedit(text: String, caret := 0) -> void:
 	if _canvas and has_focus():
 		assets.prepare_text(_document, text)
 		_text_input.set_preedit(self, _document, text, caret)
 
+func _sync_cursor(document: RefCounted) -> void:
+	if not _sync_system_cursor:
+		return
+	var intent := int(document.cursor_intent()) if _owns_input and document else 0
+	if intent == _cursor_shape:
+		return
+	_cursor_shape = intent
+	if intent == 2 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		_hid_mouse = true
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	elif intent != 2:
+		if _hid_mouse and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_hid_mouse = false
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if intent == 1 else Control.CURSOR_ARROW
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if intent == 1 else Input.CURSOR_ARROW)
+
 func _release_input() -> void:
 	_text_input.release(self)
+	if _hid_mouse and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_hid_mouse = false
+	if _cursor_shape == 1:
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	_cursor_shape = 0
 	for key in _accepted_keys:
 		_accepted_keys[key] = false
 	if _document and _document.has_method("focused_handle"):
@@ -618,43 +691,25 @@ func _route_key(event: InputEventKey) -> void:
 	_advance(0.0)
 
 func _has_point(point: Vector2) -> bool:
-	if not _owns_input or not Rect2(Vector2.ZERO, size).has_point(point):
+	if not _owns_input or _canvas == null or not Rect2(Vector2.ZERO, size).has_point(point):
 		return false
 	_sync_layout()
-	return _owns_input and (not _canvas or _document.is_ui_at(local_to_design(point)))
+	return _owns_input and _canvas != null and _document.is_ui_at(local_to_design(point))
 
 func _gui_input(event: InputEvent) -> void:
-	if not _owns_input:
+	if not _owns_input or _canvas == null:
 		return
-	if _canvas != null:
-		_sync_layout()
-		if not _canvas or not _owns_input:
-			return
-		if event is InputEventKey:
-			_route_key(event)
-		elif _pointer.suppresses_mouse(event):
-			accept_event()
-		elif _pointer.handle(_document, event):
-			if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
-				if event.pressed:
-					grab_focus()
-				else:
-					_text_input.pointer_released()
-			accept_event()
+	_sync_layout()
+	if _canvas == null or not _owns_input:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_sync_layout()
-		var hit := ""
-		for i in range(_boxes.size() - 1, -1, -1):
-			if _rect(i).has_point(event.position):
-				if _elements[i].tag == "button":
-					hit = _elements[i].id
-				break
-		if event.pressed:
-			_pressed_id = hit
-		else:
-			var clicked := not hit.is_empty() and hit == _pressed_id
-			_pressed_id = ""
-			if clicked:
-				activated.emit(hit)
+	if event is InputEventKey:
+		_route_key(event)
+	elif _pointer.suppresses_mouse(event):
+		accept_event()
+	elif _pointer.handle(_document, event):
+		if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+			if event.pressed:
+				grab_focus()
+			else:
+				_text_input.pointer_released()
 		accept_event()

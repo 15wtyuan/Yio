@@ -50,7 +50,7 @@ public partial class ExportProbe : Godot.Node
             for(int i=0;i<1200 && collected==0;i++)await Frames(1);
             await Frames(4);
             string after=await ColorAt("export-after");
-            using var gd=ClassDB.Instantiate("YioDocument").AsGodotObject();
+            using var gd=ClassDB.Instantiate("YioRuntime").AsGodotObject();
             string native=gd.Call("runtime_version").AsString();
             using var catalog=JsonDocument.Parse(stage.ReadTextFile("yio.runtime.json"));
             var face=catalog.RootElement.GetProperty("fonts").EnumerateArray().Single(f=>f.GetProperty("default").GetBoolean());

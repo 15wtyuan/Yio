@@ -49,7 +49,6 @@ public partial class PaintProbe : Godot.Node
     {
         try
         {
-            if (default(FrameBlob).IsValid || new FrameBlob(Array.Empty<byte>()).IsValid) throw new InvalidOperationException("empty frame accepted");
             var stage = new GodotStageDriver();
             AddChild(stage);
             var args = OS.GetCmdlineUserArgs();

@@ -177,6 +177,9 @@ func _release_shared(item: Dictionary) -> void:
 			_shared.erase(program)
 	item.shared = -1
 
+func glyph_page(index: int) -> Texture2D:
+	return _glyphs.get("yio://font-atlas/p" + str(index))
+
 func resource_counts() -> Dictionary:
 	var materials := _shared.size() + _groups.surfaces.size()
 	for item: Dictionary in _items.values():

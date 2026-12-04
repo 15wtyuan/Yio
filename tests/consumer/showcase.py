@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
         f'<configuration><packageSources><clear/><add key="Godot" value="{escape(str(feed))}"/><add key="nuget.org" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>'
     )
     run(["dotnet", "build", "YioGame.csproj", "--nologo", "-v:q"], game)
-    run(
+    import_log = run_godot(
         [
             args.godot,
             "--headless",
@@ -256,8 +256,9 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
             game / "import.log",
         ],
         game,
-        out / "import.log",
+        timeout=360,
     )
+    (out / "import.log").write_text(import_log, encoding="utf-8")
     log = run_godot(
         [
             args.godot,
@@ -307,7 +308,7 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
         )
         args.export.mkdir(parents=True, exist_ok=True)
         binary = args.export / ("YioShowcase.exe" if windows else "YioShowcase.x86_64")
-        run(
+        export_log = run_godot(
             [
                 args.godot,
                 "--headless",
@@ -320,8 +321,9 @@ with tempfile.TemporaryDirectory(prefix="yio-showcase-") as scratch:
                 binary,
             ],
             game,
-            out / "export.log",
+            timeout=360,
         )
+        (out / "export.log").write_text(export_log, encoding="utf-8")
         assert binary.is_file() and "ERROR:" not in (out / "export.log").read_text(
             encoding="utf-8"
         )

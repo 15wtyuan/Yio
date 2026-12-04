@@ -47,14 +47,13 @@ public partial class ComponentProbe : Godot.Node
             await Frames(3);
             Require(Math.Abs(page.Get<Yio.Container>("fill").Geometry.WorldRect.Width-75)<1,"progress fill width");
             await CheckProjectedLinks(host, page.Get<Yio.Node>("note"));
-            using (var other = new YioHost(32, 32, host.Host.Backend))
-            {
-                other.EnsureSceneRoot();
-                var foreign = other.Context.Create<Yio.Container>();
-                try { page.AddChild(foreign); throw new InvalidOperationException("foreign node attached"); }
-                catch (ArgumentException) { }
-                Require(foreign.Parent == null, "foreign node stayed detached");
-            }
+            var other = new GodotStageDriver();
+            AddChild(other);
+            var foreign = other.Host.Context.Create<Yio.Container>();
+            try { page.AddChild(foreign); throw new InvalidOperationException("foreign node attached"); }
+            catch (ArgumentException) { }
+            Require(foreign.Parent == null, "foreign node stayed detached");
+            other.QueueFree();
             int updates = Card.Updates;
             Require(updates > 0, "component updates");
             page.Dispose();

@@ -135,6 +135,29 @@ impl YioRuntime {
     }
 
     #[func]
+    fn open_empty(&mut self) -> GString {
+        if !self.has_default_font {
+            return "missing default font".into();
+        }
+        self.page = NodeId::INVALID;
+        self.package.clear();
+        self.stage
+            .create_root("div", "")
+            .err()
+            .as_deref()
+            .unwrap_or("")
+            .into()
+    }
+
+    #[func]
+    fn dump_scene_json(&self) -> GString {
+        self.stage.scene.as_ref().map_or_else(
+            || "[]".into(),
+            |s| GString::from(&yio_runtime::dump::dump_scene_json(s)),
+        )
+    }
+
+    #[func]
     fn open_package(
         &mut self,
         package: GString,
@@ -725,9 +748,10 @@ impl YioRuntime {
                 return GString::from(name.as_str()).to_variant();
             }
             ("selected_value", Some(ControlState::Dropdown { .. })) => {
-                return yio_runtime::scene::control::dropdown_selected_value(scene, id)
-                    .unwrap_or_default()
-                    .to_variant();
+                return match yio_runtime::scene::control::dropdown_selected_value(scene, id) {
+                    Some(value) => value.to_variant(),
+                    None => Variant::nil(),
+                };
             }
             ("option_value", _) => {
                 return yio_runtime::scene::control::option_value(scene, id)
@@ -1406,6 +1430,28 @@ impl YioRuntime {
     }
 
     #[func]
+    fn node_is_lookup_scope(&self, handle: i64) -> bool {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| scene.get(NodeId(handle as u64)))
+            .is_some_and(|node| {
+                node.interaction
+                    .flags
+                    .contains(yio_runtime::scene::node::NodeFlags::LOOKUP_SCOPE)
+            })
+    }
+
+    #[func]
+    fn image_src(&self, handle: i64) -> GString {
+        self.stage
+            .scene
+            .as_ref()
+            .and_then(|scene| scene.image_srcs.get(&NodeId(handle as u64)))
+            .map_or_else(GString::new, |src| GString::from(src.as_str()))
+    }
+
+    #[func]
     fn set_image(&mut self, handle: i64, src: GString) -> bool {
         self.stage
             .set_src(NodeId(handle as u64), &src.to_string())
@@ -1483,10 +1529,29 @@ impl YioRuntime {
         if name.is_empty() || self.stage.host.borrow().packages.contains_key(&name) {
             return "empty or already loaded package name".into();
         }
+        match self.stage.load_package(&name, bytes.as_slice()) {
+            Ok(()) => GString::new(),
+            Err(yio_runtime::stage::LoadPkgError::TooOld { pkg, .. }) => GString::from(&format!(
+                "load_package '{name}' failed: pkg format v{pkg} is older than this runtime's v{}. \
+                 In the game workspace, run `yio upgrade` and `yio build` with the same Yio toolkit.",
+                yio_runtime::asset::PKG_FORMAT_VERSION
+            )),
+            Err(yio_runtime::stage::LoadPkgError::TooNew { pkg, .. }) => GString::from(&format!(
+                "load_package '{name}' failed: pkg format v{pkg} is newer than this runtime's v{}. \
+                 In the game workspace, run `yio upgrade` and `yio build` with the same Yio toolkit.",
+                yio_runtime::asset::PKG_FORMAT_VERSION
+            )),
+            Err(err) => GString::from(&err.to_string()),
+        }
+    }
+
+    #[func]
+    fn package_is_loaded(&self, name: GString) -> bool {
         self.stage
-            .load_package(&name, bytes.as_slice())
-            .err()
-            .map_or_else(GString::new, |err| GString::from(&err.to_string()))
+            .host
+            .borrow()
+            .packages
+            .contains_key(&name.to_string())
     }
 
     #[func]
@@ -1526,7 +1591,7 @@ impl YioRuntime {
             .get_children(template)
             .into_iter()
             .flatten()
-            .find(|&node| self.stage.get_node_kind(node) == Some(NodeKind::ListItem))
+            .find(|&node| self.stage.get_node_kind(node) != Some(NodeKind::TextNode))
             .map_or(-1, |node| node.0 as i64)
     }
 
@@ -1768,6 +1833,25 @@ impl YioRuntime {
             .and_then(|s| s.controls.get_mut(NodeId(handle as u64)))
             .and_then(|state| yio_runtime::scene::control::set_number_value(state, value))
             .is_some()
+    }
+
+    #[func]
+    fn list_needs_template_choice(&self, handle: i64) -> bool {
+        let list = NodeId(handle as u64);
+        self.stage.scene.as_ref().is_some_and(|scene| {
+            scene.lists.get(list).is_none()
+                && list::check_multi_template_selection(scene, list).is_err()
+        })
+    }
+
+    #[func]
+    fn list_drain_now(&mut self, handle: i64) {
+        list::drain_now(&mut self.stage, NodeId(handle as u64));
+    }
+
+    #[func]
+    fn take_list_binds(&mut self) -> Array<VarDictionary> {
+        events::take_binds(&mut self.stage)
     }
 
     #[func]

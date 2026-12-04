@@ -20,14 +20,14 @@ ABIS = {
     "arm64-v8a": ("aarch64-linux-android", 183),
     "x86_64": ("x86_64-linux-android", 62),
 }
-NATIVE = ("libyio_godot.so", "libyio_ffi_c.so")
+NATIVE = ("libyio_godot.so",)
 
 
 def run(command, cwd, env):
     subprocess.run([str(x) for x in command], cwd=cwd, env=env, check=True)
 
 
-def build_native(sdk, abis, destination, cache, managed=True):
+def build_native(sdk, abis, destination, cache):
     ndk = sdk / "ndk/29.0.14206865/toolchains/llvm/prebuilt"
     host = {"Windows": "windows-x86_64", "Linux": "linux-x86_64"}[platform.system()]
     for abi in abis:
@@ -37,13 +37,10 @@ def build_native(sdk, abis, destination, cache, managed=True):
             raise FileNotFoundError(clang)
         env = os.environ.copy()
         env[f"CARGO_TARGET_{target.upper().replace('-', '_')}_LINKER"] = str(clang)
-        packages = ["-p", "yio-godot"]
-        if managed:
-            packages.extend(["-p", "yio_ffi_c"])
         run(["cargo", "build", "--locked", "--release", "--target", target,
-             "--target-dir", cache, *packages], ROOT, env)
+             "--target-dir", cache, "-p", "yio-godot"], ROOT, env)
         (destination / abi).mkdir(parents=True, exist_ok=True)
-        for name in NATIVE if managed else NATIVE[:1]:
+        for name in NATIVE:
             shutil.copy2(cache / target / "release" / name, destination / abi / name)
 
 
@@ -143,8 +140,8 @@ def export(args):
     kit = cache / "kit"
     run(["pwsh", "-NoProfile", "-File", ROOT / "tools/package-dev.ps1",
          "-OutputDirectory", kit, "-Profile", "debug"], ROOT, env)
-    desktop_ffi = kit / ("yio_ffi_c.dll" if os.name == "nt" else "libyio_ffi_c.so")
-    expected_format = ctypes.CDLL(str(desktop_ffi)).yio_pkg_format_version()
+    desktop_godot = kit / ("yio_godot.dll" if os.name == "nt" else "libyio_godot.so")
+    expected_format = ctypes.CDLL(str(desktop_godot)).yio_pkg_format_version()
     key = cache / "debug.keystore" if args.release else debug_keystore(cache, java, env)
     mode = "release" if args.release else "debug"
     template = args.templates / "android_source.zip"
@@ -208,7 +205,7 @@ if __name__ == "__main__" and "--native-libraries" in sys.argv[1:]:
     args = parser.parse_args()
     if not args.sdk:
         parser.error("Pass --sdk or set ANDROID_HOME")
-    build_native(args.sdk, ABIS, args.native_libraries, ROOT / "target/android-build", managed=False)
+    build_native(args.sdk, ABIS, args.native_libraries, ROOT / "target/android-build")
 elif __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=absolute)

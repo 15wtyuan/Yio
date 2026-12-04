@@ -95,8 +95,7 @@ public partial class ControlsProbe : Godot.Node
         return new {initial, forced, reflected, changed, removed, missing, replaced=ProbeValue(fresh)};
     }
 
-    unsafe string EditorText(NumberField field) =>
-        TextControlFFI.GetControlText((Yio.Bindings.StageHandle*)stage.Host.StagePtr, field._id);
+    string EditorText(NumberField field) => stage.Host.EditorText(field);
 
     async Task<float[]> DragSlider(Yio.Slider slider)
     {
