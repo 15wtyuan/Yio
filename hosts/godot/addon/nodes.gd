@@ -225,6 +225,47 @@ class Element:
 		var source: int = api.runtime.template_source(_handle, name)
 		return UITemplate.new(api, name, source) if source >= 0 else null
 
+	func child_elements() -> Array:
+		if not is_live():
+			return []
+		var api := _api()
+		var result: Array = []
+		for handle: int in api.runtime.child_handles(_handle):
+			var child: Element = api.wrap_node(handle)
+			if child:
+				result.append(child)
+		return result
+
+	func raw_child_count() -> int:
+		return int(_api().runtime.child_count(_handle)) if is_live() else 0
+
+	func raw_child_at(index: int) -> Element:
+		if not is_live():
+			return null
+		var handle: int = _api().runtime.child_at(_handle, index)
+		return _api().wrap_node(handle) if handle >= 0 else null
+
+	func raw_child_index(child: Element) -> int:
+		return int(_api().runtime.child_index(_handle, child._handle)) if _shares_page_with(child) else -1
+
+	func raw_add_child(child: Element) -> bool:
+		return _shares_page_with(child) and _api().runtime.attach_child(_handle, child._handle, -1)
+
+	func raw_insert_child(child: Element, index: int) -> bool:
+		return _shares_page_with(child) and _api().runtime.attach_child(_handle, child._handle, index)
+
+	func raw_remove_child(child: Element) -> bool:
+		return _shares_page_with(child) and _api().runtime.remove_from_parent(child._handle)
+
+	func raw_set_child_index(child: Element, index: int) -> bool:
+		return _shares_page_with(child) and _api().runtime.set_child_index(_handle, child._handle, index)
+
+	func raw_swap_children(first: Element, second: Element) -> bool:
+		return _shares_page_with(first) and _shares_page_with(second) and _api().runtime.swap_children(_handle, first._handle, second._handle)
+
+	func raw_restart_animations() -> bool:
+		return is_live() and _api().runtime.restart_animations(_handle)
+
 	var parent: Element:
 		get:
 			if not is_live(): return null
@@ -409,6 +450,9 @@ class NodeGeometry extends RefCounted:
 	func _matrix() -> Transform2D:
 		var node: Element = _owner.get_ref()
 		return node._api().runtime.world_transform(node._handle) if node and node.is_live() else Transform2D.IDENTITY
+
+	func world_matrix() -> Transform2D:
+		return _matrix()
 
 	func local_to_global(value: Variant) -> Variant:
 		return _matrix() * value if value is Vector2 or value is Rect2 else null
@@ -704,8 +748,8 @@ class YioTreeItem extends YioContainer:
 	var level: int:
 		get: return int(_control_get(&"level", 0))
 
-	func select() -> void:
-		if is_live(): _api().runtime.select_tree_item(_handle)
+	func select() -> bool:
+		return is_live() and _api().runtime.select_tree_item(_handle)
 
 class NumberField extends Element:
 	signal value_changed(value: float)

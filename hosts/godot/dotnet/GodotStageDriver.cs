@@ -134,9 +134,9 @@ namespace Yio
         {
             if (IsStageDisposed || !IsInsideTree() || IsQueuedForDeletion()) return null;
             EnsureContext();
-            context.ResetLoadedPackages();
             var raw = stage.Call("instantiate_page", pkgName ?? "", compPath ?? "").AsGodotObject();
             if (!GodotObject.IsInstanceValid(raw)) return null;
+            context.ResetLoadedPackages();
             SyncRuntimeOverrides();
             var root = Wrap(raw) as Container;
             if (root != null) MaterializeCustomElements(raw);
@@ -223,17 +223,8 @@ namespace Yio
 
         internal void StepStage(float delta) => LiveStage?.Call("step", delta);
         internal string DumpSceneJson() => LiveStage != null ? LiveStage.Call("dump_scene_json").AsString() : "[]";
-        internal uint CursorIntent
-        {
-            get
-            {
-                if (LiveStage == null) return 0u;
-                var doc = LiveStage.Get("_document").AsGodotObject();
-                return GodotObject.IsInstanceValid(doc) && doc.HasMethod("cursor_intent")
-                    ? (uint)Math.Max(0, doc.Call("cursor_intent").AsInt64())
-                    : 0u;
-            }
-        }
+        internal uint CursorIntent =>
+            LiveStage != null ? (uint)Math.Max(0, LiveStage.Call("cursor_intent_code").AsInt64()) : 0u;
         internal Node FindNodeByHandle(ulong handle) =>
             LiveStage != null ? Wrap(LiveStage.Call("node_by_handle", (long)handle).AsGodotObject()) : null;
         internal Texture2D GlyphPageTexture(int index) =>
@@ -462,14 +453,11 @@ namespace Yio
                     Wrap(current);
                     if (IsStageDisposed) return;
                 }
-                if (current.HasMethod("child_at"))
+                var kids = current.Call("child_elements").AsGodotArray();
+                for (int i = kids.Count - 1; i >= 0; i--)
                 {
-                    var kids = current.Get("children").AsGodotArray();
-                    for (int i = kids.Count - 1; i >= 0; i--)
-                    {
-                        var child = kids[i].AsGodotObject();
-                        if (GodotObject.IsInstanceValid(child)) stack.Push(child);
-                    }
+                    var child = kids[i].AsGodotObject();
+                    if (GodotObject.IsInstanceValid(child)) stack.Push(child);
                 }
             }
         }
@@ -574,20 +562,14 @@ namespace Yio
                     throw new UIPackageException($"unload_package '{name}' failed");
             }
 
-            public bool HasPackageTemplate(string package, string path)
-            {
-                if (IsDisposed) return false;
-                var doc = driver.stage.Get("_document").AsGodotObject();
-                return GodotObject.IsInstanceValid(doc) && doc.Call("package_has_template", package, path).AsBool();
-            }
+            public bool HasPackageTemplate(string package, string path) =>
+                !IsDisposed && driver.stage.Call("package_has_template", package, path).AsBool();
 
             public Container InstantiatePackage(string package, string path)
             {
                 driver.EnsureRuntimeReady();
-                var doc = driver.stage.Get("_document").AsGodotObject();
-                long handle = doc.Call("instantiate_template", package, path).AsInt64();
-                if (handle < 0) return null;
-                var raw = driver.stage.Call("node_by_handle", handle).AsGodotObject();
+                var raw = driver.stage.Call("instantiate_package_template", package, path).AsGodotObject();
+                if (!GodotObject.IsInstanceValid(raw)) return null;
                 var root = driver.Wrap(raw) as Container;
                 if (root != null) driver.MaterializeCustomElements(raw);
                 return root;
@@ -596,11 +578,8 @@ namespace Yio
             public Node CreateNode(string tag, bool absolutePanel)
             {
                 driver.EnsureRuntimeReady();
-                var doc = driver.stage.Get("_document").AsGodotObject();
-                long handle = doc.Call("create_node", tag).AsInt64();
-                if (handle < 0) return null;
-                var raw = driver.stage.Call("node_by_handle", handle).AsGodotObject();
-                return driver.Wrap(raw, absolutePanel);
+                var raw = driver.stage.Call("create_node_by_tag", tag).AsGodotObject();
+                return GodotObject.IsInstanceValid(raw) ? driver.Wrap(raw, absolutePanel) : null;
             }
 
             public Node Pick(YioVector2 globalPoint) =>
@@ -727,7 +706,7 @@ namespace Yio
             public void GetWorldMatrix(out float a, out float b, out float c, out float d, out float tx, out float ty)
             {
                 var geom = Live.Get("geometry").AsGodotObject();
-                var m = geom.Call("_matrix").AsTransform2D();
+                var m = geom.Call("world_matrix").AsTransform2D();
                 a = m.X.X; b = m.X.Y;
                 c = m.Y.X; d = m.Y.Y;
                 tx = m.Origin.X; ty = m.Origin.Y;
@@ -952,79 +931,70 @@ namespace Yio
             }
 
             // Container operations
-            GodotObject RuntimeDoc => owner.stage.Get("_document").AsGodotObject();
-            long NativeHandle => Live.Get("_handle").AsInt64();
             bool HasContainerApi => Live.HasMethod("child_at");
 
             public int ChildCount => HasContainerApi
                 ? Live.Get("child_count").AsInt32()
-                : RuntimeDoc.Call("child_count", NativeHandle).AsInt32();
+                : Live.Call("raw_child_count").AsInt32();
             public IReadOnlyList<Node> Children
             {
                 get
                 {
-                    if (HasContainerApi)
-                    {
-                        var kids = Live.Get("children").AsGodotArray();
-                        var result = new List<Node>(kids.Count);
-                        foreach (var kid in kids)
-                            if (owner.Wrap(kid.AsGodotObject()) is Node node)
-                                result.Add(node);
-                        return result;
-                    }
-                    var handles = RuntimeDoc.Call("child_handles", NativeHandle).AsInt64Array();
-                    var list = new List<Node>(handles.Length);
-                    foreach (long h in handles)
-                        if (owner.FindNodeByHandle((ulong)h) is Node node)
-                            list.Add(node);
-                    return list;
+                    var kids = HasContainerApi
+                        ? Live.Get("children").AsGodotArray()
+                        : Live.Call("child_elements").AsGodotArray();
+                    var result = new List<Node>(kids.Count);
+                    foreach (var kid in kids)
+                        if (owner.Wrap(kid.AsGodotObject()) is Node node)
+                            result.Add(node);
+                    return result;
                 }
             }
             public Node GetChildAt(int index) => HasContainerApi
                 ? owner.Wrap(Live.Call("child_at", index).AsGodotObject())
-                : owner.FindNodeByHandle((ulong)RuntimeDoc.Call("child_at", NativeHandle, index).AsInt64());
+                : owner.Wrap(Live.Call("raw_child_at", index).AsGodotObject());
             public int GetChildIndex(Node child) => HasContainerApi
                 ? Live.Call("get_child_index", RawChild(child)).AsInt32()
-                : RuntimeDoc.Call("child_index", NativeHandle, RawChild(child).Get("_handle").AsInt64()).AsInt32();
+                : Live.Call("raw_child_index", RawChild(child)).AsInt32();
             public void AddChild(Node child)
             {
                 bool ok = HasContainerApi
                     ? Live.Call("add_child", RawChild(child)).AsBool()
-                    : RuntimeDoc.Call("attach_child", NativeHandle, RawChild(child).Get("_handle").AsInt64(), -1).AsBool();
+                    : Live.Call("raw_add_child", RawChild(child)).AsBool();
                 if (!ok) throw new InvalidOperationException($"append_child failed (child has existing parent?)");
             }
             public void InsertChild(Node child, int index)
             {
                 bool ok = HasContainerApi
                     ? Live.Call("insert_child", RawChild(child), index).AsBool()
-                    : RuntimeDoc.Call("attach_child", NativeHandle, RawChild(child).Get("_handle").AsInt64(), index).AsBool();
+                    : Live.Call("raw_insert_child", RawChild(child), index).AsBool();
                 if (!ok) throw new InvalidOperationException($"insert_before failed (child has existing parent?)");
             }
             public void RemoveChild(Node child)
             {
                 bool ok = HasContainerApi
                     ? Live.Call("remove_child", RawChild(child)).AsBool()
-                    : RuntimeDoc.Call("remove_from_parent", RawChild(child).Get("_handle").AsInt64()).AsBool();
+                    : Live.Call("raw_remove_child", RawChild(child)).AsBool();
                 if (!ok) throw new InvalidOperationException("remove_child failed");
             }
             public void SetChildIndex(Node child, int index)
             {
                 bool ok = HasContainerApi
                     ? Live.Call("set_child_index", RawChild(child), index).AsBool()
-                    : RuntimeDoc.Call("set_child_index", NativeHandle, RawChild(child).Get("_handle").AsInt64(), index).AsBool();
+                    : Live.Call("raw_set_child_index", RawChild(child), index).AsBool();
                 if (!ok) throw new InvalidOperationException("set_child_index failed");
             }
             public void SwapChildren(Node first, Node second)
             {
                 bool ok = HasContainerApi
                     ? Live.Call("swap_children", RawChild(first), RawChild(second)).AsBool()
-                    : RuntimeDoc.Call("swap_children", NativeHandle, RawChild(first).Get("_handle").AsInt64(), RawChild(second).Get("_handle").AsInt64()).AsBool();
+                    : Live.Call("raw_swap_children", RawChild(first), RawChild(second)).AsBool();
                 if (!ok) throw new InvalidOperationException("swap_children failed");
             }
             public void RestartAnimations()
             {
                 if (HasContainerApi) Live.Call("restart_animations");
-                else RuntimeDoc.Call("restart_animations", NativeHandle);
+                else Live.Call("raw_restart_animations");
             }
 
             public YioVector2 ScrollPos

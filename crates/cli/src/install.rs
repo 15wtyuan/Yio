@@ -411,12 +411,7 @@ pub fn install(project: &Project, upgrade: bool, enable_managed: bool) -> Result
         let staging = tempdir_in(&state).map_err(|e| e.to_string())?;
         if installed.is_dir() {
             copy_tree(&installed, staging.path())?;
-            for name in RETIRED_HOST_FILES {
-                let retired = staging.path().join(name);
-                if retired.is_file() {
-                    fs::remove_file(&retired).map_err(|e| format!("{}: {e}", retired.display()))?;
-                }
-            }
+            remove_retired_host_files(staging.path())?;
         }
         for (name, bytes) in files {
             write_file(&staging.path().join(name), bytes, true)?;
@@ -489,6 +484,16 @@ fn enable_exporter(path: &Path) -> Result<(), String> {
     write_file(path, (lines.join(newline) + newline).as_bytes(), true)
 }
 
+fn remove_retired_host_files(root: &Path) -> Result<(), String> {
+    for name in RETIRED_HOST_FILES {
+        let retired = root.join(name);
+        if retired.is_file() {
+            fs::remove_file(&retired).map_err(|e| format!("{}: {e}", retired.display()))?;
+        }
+    }
+    Ok(())
+}
+
 fn copy_tree(source: &Path, target: &Path) -> Result<(), String> {
     for entry in source.read_dir().map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -507,4 +512,51 @@ fn copy_tree(source: &Path, target: &Path) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn retired_host_files_cleanup_removes_all_entries_and_preserves_adjacent_game_files() {
+        let unique: HashSet<&str> = RETIRED_HOST_FILES.iter().copied().collect();
+        assert_eq!(unique.len(), RETIRED_HOST_FILES.len());
+
+        let temp = tempfile::tempdir().unwrap();
+        let addon = temp.path();
+        for rel in RETIRED_HOST_FILES {
+            assert!(
+                !rel.starts_with('/') && !rel.contains(".."),
+                "invalid retired path {rel}"
+            );
+            write_file(&addon.join(rel), b"retired", true).unwrap();
+        }
+        let preserved = [
+            ("bin/game_extra.dll", b"game-bin".as_slice()),
+            ("dotnet/shared/core/GameCustom.cs", b"game-core".as_slice()),
+            ("dotnet/godot/GameHelper.cs", b"game-godot".as_slice()),
+            ("game_note.txt", b"keep-me".as_slice()),
+        ];
+        for (rel, content) in preserved {
+            write_file(&addon.join(rel), content, true).unwrap();
+        }
+
+        remove_retired_host_files(addon).unwrap();
+
+        for rel in RETIRED_HOST_FILES {
+            assert!(
+                !addon.join(rel).exists(),
+                "retired host file survived: {rel}"
+            );
+        }
+        for (rel, content) in preserved {
+            assert_eq!(
+                fs::read(addon.join(rel)).unwrap(),
+                content,
+                "adjacent game file altered: {rel}"
+            );
+        }
+    }
 }

@@ -58,8 +58,10 @@ var layout_transform: Transform2D:
 	get: return _design_transform()
 var safe_viewport_rect: Rect2:
 	get:
-		_design_transform()
-		return _pointer._safe
+		if _canvas != null:
+			_design_transform()
+			return _pointer._safe
+		return _pointer._safe_area(self)
 var _stack: StageStack
 var _owns_input := false
 var _exiting_tree := false
@@ -176,6 +178,26 @@ func register_package_error(name: String, bytes: PackedByteArray) -> String:
 	if not ensure_runtime():
 		return "stage runtime is not available"
 	return _document.register_package(name, bytes)
+
+func cursor_intent_code() -> int:
+	return int(_document.cursor_intent()) if _document and _document.has_method("cursor_intent") else 0
+
+func package_has_template(package: String, path: String) -> bool:
+	return _document != null and _canvas != null and _document.package_has_template(package, path)
+
+func instantiate_package_template(package: String, path: String) -> Nodes.Element:
+	if not ensure_runtime():
+		return null
+	var handle: int = _document.instantiate_template(package, path)
+	if handle < 0:
+		return null
+	return _api.wrap_node(handle)
+
+func create_node_by_tag(tag: String) -> Nodes.Element:
+	if not ensure_runtime():
+		return null
+	var handle: int = _document.create_node(tag)
+	return _api.wrap_node(handle) if handle >= 0 else null
 
 func load_page(path: String) -> bool:
 	return _load_page(path, false)
