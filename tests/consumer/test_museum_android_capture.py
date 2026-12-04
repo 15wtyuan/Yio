@@ -1,7 +1,9 @@
 """Unit tests for raw/PNG screencap decoding and catalog sharding helpers."""
 
+import importlib.util
 import io
 import struct
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -69,6 +71,19 @@ class CaptureTests(unittest.TestCase):
         for bad in ("0/4", "5/4", "abc", "1"):
             with self.assertRaises(ValueError):
                 parse_slice(bad)
+
+    def test_verify_handset_resolves_repo_root_and_help(self):
+        repo_root = Path(__file__).resolve().parents[2]
+        script = repo_root / "tools/verify-handset.py"
+        spec = importlib.util.spec_from_file_location("yio_verify_handset", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.ROOT, repo_root)
+        self.assertTrue((module.ROOT / "tests/consumer/museum_android.py").is_file())
+        self.assertTrue((module.ROOT / "examples/native-museum/project.godot").is_file())
+        help_run = subprocess.run([sys.executable, str(script), "--help"], capture_output=True, text=True)
+        self.assertEqual(help_run.returncode, 0, help_run.stderr)
+        self.assertIn("--serial", help_run.stdout)
 
 
 if __name__ == "__main__":

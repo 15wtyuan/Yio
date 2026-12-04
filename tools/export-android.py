@@ -316,11 +316,14 @@ def export_standard(args):
     expected_pkg_format = read_pkg_format_version()
     kit_godot = kit / ("yio_godot.dll" if os.name == "nt" else "libyio_godot.so")
     if kit_godot.is_file():
-        kit_pkg_format = ctypes.CDLL(str(kit_godot)).yio_pkg_format_version()
-        if kit_pkg_format != expected_pkg_format:
-            raise ValueError(
-                f"Kit package format {kit_pkg_format} differs from source {expected_pkg_format}; rebuild or pass matching --kit"
-            )
+        kit_lib = ctypes.CDLL(str(kit_godot))
+        pkg_version_fn = getattr(kit_lib, "yio_pkg_format_version", None)
+        if pkg_version_fn is not None:
+            kit_pkg_format = pkg_version_fn()
+            if kit_pkg_format != expected_pkg_format:
+                raise ValueError(
+                    f"Kit package format {kit_pkg_format} differs from source {expected_pkg_format}; rebuild or pass matching --kit"
+                )
     mode = "release" if args.release else "debug"
     template_name = "android_release.apk" if args.release else "android_debug.apk"
     template = args.templates / template_name

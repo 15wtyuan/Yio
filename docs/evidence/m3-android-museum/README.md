@@ -4,7 +4,7 @@
 
 ## 成品
 
-APK 由 `0357ea841e33d37f867e80f3fe086f6e8d21dee1` 的干净检出构建，取自 [CI 运行 47283469962](https://github.com/15wtyuan/Yio/actions/runs/47283469962) 的工件 `museum-android-apk-0357ea841e33d37f867e80f3fe086f6e8d21dee1`。[冻结源码](https://github.com/15wtyuan/Yio/tree/0357ea841e33d37f867e80f3fe086f6e8d21dee1)
+APK 由压缩分支历史前的提交 `0357ea841e33d37f867e80f3fe086f6e8d21dee1` 的干净检出构建，取自 [CI 运行 47283469962](https://github.com/15wtyuan/Yio/actions/runs/47283469962) 的工件 `museum-android-apk-0357ea841e33d37f867e80f3fe086f6e8d21dee1`（分支整理为 4 个语义提交后，APK 内的两份原生库与 `museum.pkg.bin` 内容未变；后续 CI 也会在整理后的提交上重新导出并冒烟）。[构建清单](release.json)
 
 | 成品检查 | 实测结果 |
 | --- | --- |
