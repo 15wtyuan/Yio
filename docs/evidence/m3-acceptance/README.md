@@ -7,10 +7,10 @@
 | [museum-70.md](museum-70.md) · [catalog-70.json](catalog-70.json) | 70 项在 Windows、Linux 的标准 Godot 与 Chromium 的逐项结果，对应 M2 的 60 组场景、556 步和 1,249 个观测点 | `m3_acceptance.py` 合成两份 `m3_museum.py` 输出 |
 | [fence-parity-b3a0d364.md](fence-parity-b3a0d364.md) | 五入口围栏核对在集成提交上的汇总，1075 个用例各过 5 个入口 | `entry_points.py --browser --capture --godot`，用本 PR 修正后的核对工具 |
 | [load-check/](load-check/summary.md) | 标准 Godot 加载检查：默认首屏、圆角页和 70 件标本 | `load-check.py --capture`，用版本化插件包 |
-| [blockers-35.json](blockers-35.json) | 对照 #35 的八个卡点逐条写现状，附命令行、导出和 PowerShell 5.1 的原始读数 | 见下文「对照首次盲测」 |
+| [blockers-35.json](blockers-35.json) | 对照 #35 的八个卡点逐条写现状，附命令行、导出和 PowerShell 5.1 的原始读数；另有本轮新看到的三个缺口 | 见下文「对照首次盲测」 |
 | [ci-runs.json](ci-runs.json) | 集成提交上两次 CI 运行的作业、步骤结论、工件名称、大小与散列 | `gh run view`、`gh api` |
 | [android-local/](android-local/README.md) | 集成提交的标本馆 APK 在本机 Android 15 模拟器上的全套读数：70 项目录和设备专项 | `museum_android.py` |
-| [first-contact/](first-contact/README.md) | 陌生 AI 从安装到桌面导出：游戏基线、第一条消息、取证方法、正式一轮的记录，以及 2026-12-04 预演的记录 | 受测会话的模型日志转存，观察者的浏览器、游戏和成品取证 |
+| [first-contact/](first-contact/README.md) | 陌生 AI 从安装到桌面导出：游戏基线、第一条消息、设计反馈、它自己找到入口的路径、观察者在预览、游戏和导出成品上的独立核对、它对游戏的改动，以及 2026-12-04 预演的记录 | 受测会话的模型日志转存，观察者的浏览器、游戏和成品取证 |
 
 ## 各平台的来源
 

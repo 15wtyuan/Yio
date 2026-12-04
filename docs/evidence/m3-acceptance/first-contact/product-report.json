@@ -1,0 +1,83 @@
+{
+  "product": "OrbitalGarden.exe",
+  "frames_requested": 560,
+  "fps": 60,
+  "steps": [
+    {
+      "name": "harvest-bed1",
+      "x": 181.0,
+      "y": 265.0,
+      "frame": 150,
+      "clicked_at": 150
+    },
+    {
+      "name": "open-backpack",
+      "x": 878.0,
+      "y": 492.0,
+      "frame": 260,
+      "clicked_at": 260
+    },
+    {
+      "name": "select-card6",
+      "x": 490.0,
+      "y": 343.0,
+      "frame": 370,
+      "clicked_at": 370
+    },
+    {
+      "name": "close",
+      "x": 879.0,
+      "y": 131.0,
+      "frame": 480,
+      "clicked_at": 480
+    }
+  ],
+  "windows_seen": [
+    {
+      "title": "",
+      "client": [
+        960,
+        540
+      ]
+    }
+  ],
+  "client": [
+    960,
+    540
+  ],
+  "scale": [
+    1.0,
+    1.0
+  ],
+  "title": "",
+  "launch_frame": 5,
+  "frames_written": 560,
+  "seconds": 15.9,
+  "error": null,
+  "evidence": [
+    {
+      "name": "00-launch",
+      "frame": 0
+    },
+    {
+      "name": "harvest-bed1",
+      "frame": 190,
+      "clicked_at": 150
+    },
+    {
+      "name": "open-backpack",
+      "frame": 300,
+      "clicked_at": 260
+    },
+    {
+      "name": "select-card6",
+      "frame": 410,
+      "clicked_at": 370
+    },
+    {
+      "name": "close",
+      "frame": 520,
+      "clicked_at": 480
+    }
+  ]
+}

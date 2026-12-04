@@ -1,0 +1,489 @@
+diff --git a/.gitignore b/.gitignore
+index 0af181c..92a2aa9 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,3 +1,13 @@
+ # Godot 4+ specific ignores
+ .godot/
+ /android/
++
++# 导出成品：用 export_presets.cfg 里的 Windows Desktop 预设重新导出
++/build/
++
++# Yio 开发包、下载缓存和预览服务的运行时文件：开发包按 Yio README 用 gh run download 取，体积大，不入库
++.yio/download/
++.yio/kits/
++.yio/workspace.lock
++.yio/preview.json
++.yio/preview.log
+diff --git a/ART.md b/ART.md
+index 512fa6b..85ce0c4 100644
+--- a/ART.md
++++ b/ART.md
+@@ -31,4 +31,4 @@
+ ## 卡片
+
+ 物品卡片默认是：面板底色 + 主文字 + 面板描边。
+-选中哪张卡片时它长什么样先不定，等设计师看过预览再给。
++选中的卡片只把描边换成强调色，底色和文字不变。
+diff --git a/README.md b/README.md
+index 737dd9a..03be71b 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # 轨道菜园
+
+-一个小型种植游戏原型：在空间站的舱室里种生菜。Godot 4.7.2（标准版）+ GDScript。
++一个小型种植游戏原型：在空间站的舱室里种生菜。Godot 4.7.2（标准版）+ GDScript，背包界面用 Yio。
+
+ ## 运行
+
+@@ -12,9 +12,35 @@
+
+ ## 目录
+
+-- `main.tscn` / `main.gd`：主场景。现在只有三块菜圃和右下角的「背包」按钮，背包界面还没做。
+-- `data/items.json`：物品表。
++- `main.tscn` / `main.gd`：主场景。三块菜圃、右下角的「背包」按钮，还有盖在最上层的 Yio 舞台 `InventoryStage`，背包页开在它上面。
++- `ui/inventory.html`：背包页的源码（HTML + CSS），按 `ART.md` 写。`ui/inventory.preview.js` 只给浏览器预览用，不进游戏。
++- `yio/`、`yio_resources/`：`yio build` 从 `ui/` 生成的页面包，别手改。
++- `addons/yio/`：Yio 插件，`yio init` 装进来的。
++- `data/items.json`：物品表。背包读的就是这一份，每次打开都按表里的条目现生成卡片。
+ - `ART.md`：美术规范，所有界面都按它来。
++- `build/windows/`：导出的 Windows 成品。
++
++## 背包界面
++
++源码在 `ui/inventory.html`。只改源码不会生效，要重新构建。下面三条都在游戏根目录跑，CLI 在 `.yio/kits/` 里：
++
++```
++.yio\kits\yio-0.2.1-windows-x64\yio.exe check
++.yio\kits\yio-0.2.1-windows-x64\yio.exe preview --serve
++.yio\kits\yio-0.2.1-windows-x64\yio.exe build
++```
++
++`preview --serve` 会给出一个本机地址，在浏览器里看和点。改完源码先 `check`，导出前跑一次不带页名的 `build`。
++
++## 导出
++
++先 `yio build`，再导出。`build/windows/` 目录要先建好，Godot 不会自己建：
++
++```
++"F:\WorkSpace\dev\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --export-release "Windows Desktop" "build/windows/OrbitalGarden.exe"
++```
++
++发给别人时把整个 `build/windows/` 目录一起给。`OrbitalGarden.exe`、`OrbitalGarden.pck`、`yio_godot.dll` 三个缺一不可。
+
+ ## 物品表
+
+diff --git a/export_presets.cfg b/export_presets.cfg
+new file mode 100644
+index 0000000..fba1a8a
+--- /dev/null
++++ b/export_presets.cfg
+@@ -0,0 +1,55 @@
++[preset.0]
++
++name="Windows Desktop"
++platform="Windows Desktop"
++runnable=true
++advanced_options=false
++dedicated_server=false
++custom_features=""
++export_filter="all_resources"
++include_filter=""
++exclude_filter=""
++export_path="build/windows/OrbitalGarden.exe"
++patches=PackedStringArray()
++encryption_include_filters=""
++encryption_exclude_filters=""
++encrypt_pck=false
++encrypt_directory=false
++script_export_mode=2
++
++[preset.0.options]
++
++custom_template/debug=""
++custom_template/release=""
++debug/export_console_wrapper=0
++binary_format/embed_pck=false
++texture_format/s3tc_bptc=true
++texture_format/etc2_astc=false
++binary_format/architecture="x86_64"
++codesign/enable=false
++codesign/timestamp=true
++codesign/timestamp_server_url=""
++codesign/digest=1
++codesign/description=""
++codesign/custom_options=PackedStringArray()
++application/modify_resources=true
++application/icon=""
++application/console_wrapper_icon=""
++application/icon_interpolation=4
++application/file_version=""
++application/product_version=""
++application/company_name=""
++application/product_name="轨道菜园"
++application/file_description="轨道菜园"
++application/copyright=""
++application/trademarks=""
++application/export_angle=0
++application/export_d3d12=0
++application/d3d12_agility_sdk_multiarch=true
++ssh_remote_deploy/enabled=false
++ssh_remote_deploy/host="user@host_ip"
++ssh_remote_deploy/port="22"
++ssh_remote_deploy/extra_args_ssh=""
++ssh_remote_deploy/extra_args_scp=""
++ssh_remote_deploy/run_script=""
++ssh_remote_deploy/copy_script=""
+diff --git a/main.gd b/main.gd
+index 341e4f6..e683e18 100644
+--- a/main.gd
++++ b/main.gd
+@@ -4,13 +4,21 @@ extends Control
+ const GROWTH_PER_SECOND := 5.0
+ ## 收下来的菜记进物品表里的哪一条。
+ const HARVEST_ITEM_ID := "fresh_lettuce"
++## 背包页。源码是 ui/inventory.html，改完要在游戏根目录跑一次 yio build。
++const INVENTORY_PAGE := "res://yio/inventory.json"
++const UI := preload("res://addons/yio/nodes.gd")
+
+ ## 物品表，启动时从 res://data/items.json 读一次。背包界面应当直接用这份数据。
+ var items: Array = []
+
+ var _beds: Array[Dictionary] = []
++## 背包里选中的物品在物品表里的下标，-1 表示没选。
++var _selected_item := -1
++var _cards: Array = []
+
+ @onready var _status: Label = $Status
++@onready var _inventory: Control = $InventoryStage
++@onready var _inventory_button: Button = $InventoryButton
+
+
+ func _ready() -> void:
+@@ -23,7 +31,7 @@ func _ready() -> void:
+ 		})
+ 		bed.find_child("Harvest", true, false).pressed.connect(_on_harvest_pressed.bind(_beds.size() - 1))
+ 	_refresh_beds()
+-	$InventoryButton.pressed.connect(_on_inventory_pressed)
++	_inventory_button.pressed.connect(_on_inventory_pressed)
+
+
+ func _process(delta: float) -> void:
+@@ -79,6 +87,64 @@ func _on_harvest_pressed(index: int) -> void:
+ 	_refresh_beds()
+
+
++func _input(event: InputEvent) -> void:
++	# 背包打开时按 Esc 收起。放在 _input 里处理，不依赖页面里哪个卡片拿着焦点。
++	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
++		if _inventory.page_root() != null:
++			_close_inventory()
++			get_viewport().set_input_as_handled()
++
++
+ func _on_inventory_pressed() -> void:
+-	# 背包界面还没做，先给个提示。
+-	_status.text = "背包界面还没做好。"
++	if not _inventory.load_page(INVENTORY_PAGE):
++		_status.text = "背包打不开，看看日志里 Yio 报了什么。"
++		return
++	_cards.clear()
++	_selected_item = -1
++	var root: UI.Element = _inventory.page_root()
++	var grid: UI.YioContainer = root.find("grid")
++	var card_template: UI.UITemplate = root.get_template("card-template")
++	for index in items.size():
++		_cards.append(_make_card(card_template, grid, index))
++	(root.find("summary") as UI.Text).text = "%d 种物品" % items.size()
++	(root.find("close") as UI.ActionButton).clicked.connect(_close_inventory)
++	# 焦点从底下的「背包」按钮挪到背包页上，否则回车会再按一次那个按钮。
++	_inventory.grab_focus()
++	if _cards.is_empty():
++		(root.find("detail-name") as UI.Text).text = "还没有东西"
++	else:
++		_select_item(0)
++
++
++func _make_card(card_template: UI.UITemplate, grid: UI.YioContainer, index: int) -> UI.ActionButton:
++	var item: Dictionary = items[index]
++	var count := int(item.get("count", 0))
++	var cell: UI.YioContainer = card_template.instantiate()
++	(cell.query(".name")[0] as UI.Text).text = item.name
++	(cell.query(".kind")[0] as UI.Text).text = item.kind
++	(cell.query(".count")[0] as UI.Text).text = "×%d" % count
++	var card := cell.query(".card")[0] as UI.ActionButton
++	card.set_class("empty", count == 0)
++	card.clicked.connect(_select_item.bind(index))
++	grid.add_child(cell)
++	return card
++
++
++func _select_item(index: int) -> void:
++	if index == _selected_item or index < 0 or index >= _cards.size():
++		return
++	if _selected_item >= 0:
++		_cards[_selected_item].set_class("selected", false)
++	_selected_item = index
++	_cards[index].set_class("selected", true)
++	var item: Dictionary = items[index]
++	_inventory.set_text("detail-kind", "%s · ×%d" % [item.kind, int(item.get("count", 0))])
++	_inventory.set_text("detail-name", item.name)
++	_inventory.set_text("detail-description", item.description)
++
++
++func _close_inventory() -> void:
++	_inventory.close_page()
++	_cards.clear()
++	_selected_item = -1
++	_inventory_button.grab_focus()
+diff --git a/main.tscn b/main.tscn
+index f7a02a4..22320b9 100644
+--- a/main.tscn
++++ b/main.tscn
+@@ -1,6 +1,7 @@
+-[gd_scene load_steps=6 format=3]
++[gd_scene load_steps=7 format=3]
+
+ [ext_resource type="Script" path="res://main.gd" id="1_main"]
++[ext_resource type="PackedScene" path="res://addons/yio/stage.tscn" id="2_stage"]
+
+ [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bed"]
+ content_margin_left = 16.0
+@@ -242,3 +243,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_button")
+ theme_override_styles/pressed = SubResource("StyleBoxFlat_button")
+ theme_override_styles/focus = SubResource("StyleBoxFlat_button")
+ text = "背包"
++
++[node name="InventoryStage" parent="." instance=ExtResource("2_stage")]
++layout_mode = 1
++page_path = ""
+diff --git a/project.godot b/project.godot
+index 807d756..8e0ab73 100644
+--- a/project.godot
++++ b/project.godot
+@@ -24,3 +24,6 @@ window/size/viewport_height=540
+
+ renderer/rendering_method="gl_compatibility"
+ renderer/rendering_method.mobile="gl_compatibility"
++
++[editor_plugins]
++enabled=PackedStringArray("res://addons/yio/plugin.cfg")
+diff --git a/ui/.gdignore b/ui/.gdignore
+new file mode 100644
+index 0000000..e69de29
+diff --git a/ui/.yio/game.json b/ui/.yio/game.json
+new file mode 100644
+index 0000000..60917ba
+--- /dev/null
++++ b/ui/.yio/game.json
+@@ -0,0 +1,3 @@
++{
++  "game": ".."
++}
+diff --git a/ui/inventory.html b/ui/inventory.html
+new file mode 100644
+index 0000000..73be0fb
+--- /dev/null
++++ b/ui/inventory.html
+@@ -0,0 +1,61 @@
++<!doctype html>
++<html lang="zh">
++<head>
++  <meta charset="utf-8">
++  <title>背包</title>
++  <style>
++    /* 色值、圆角、字号、间距都按 ART.md。 */
++    .page { position: relative; display: flex; align-items: center; padding: 24px; box-sizing: border-box; color: #F2EEFF; font-size: 16px; line-height: 1; }
++    .backdrop { position: absolute; z-index: 0; left: 0; top: 0; width: 100%; height: 100%; background-color: #1B1530CC; }
++    .inventory { position: relative; z-index: 1; flex-grow: 1; display: flex; flex-direction: column; gap: 16px; padding: 24px; box-sizing: border-box; background-color: #2A2244; border-width: 1px; border-style: solid; border-color: #4A3F73; border-radius: 12px; }
++    .header { display: flex; flex-direction: row; align-items: center; gap: 16px; height: 40px; }
++    .title { color: #F2EEFF; font-size: 28px; }
++    .caption { color: #A9A0CC; font-size: 14px; }
++    .spacer { flex-grow: 1; }
++    .primary { display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; box-sizing: border-box; background-color: #FF8A3D; border-radius: 8px; color: #1B1530; font-size: 16px; }
++    .body { display: flex; flex-direction: row; gap: 16px; height: 232px; }
++    .grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; flex-grow: 1; flex-basis: 0; overflow: hidden auto; }
++    .cell { display: flex; flex-direction: row; width: 170px; height: 112px; }
++    .card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; flex-grow: 1; padding: 16px; box-sizing: border-box; background-color: #2A2244; border-width: 1px; border-style: solid; border-color: #4A3F73; border-radius: 8px; color: #F2EEFF; font-size: 16px; text-align: left; }
++    .card .muted { color: #A9A0CC; font-size: 14px; }
++    .card .count { margin-top: auto; }
++    .card.empty .name { color: #A9A0CC; }
++    /* 选中态：描边换成强调色（设计师在预览里定的）。 */
++    .card.selected { border-color: #FF8A3D; }
++    .detail { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; width: 320px; padding: 16px; box-sizing: border-box; background-color: #1B1530; border-radius: 8px; }
++    .detail .name { color: #F2EEFF; font-size: 28px; }
++    .detail .description { color: #A9A0CC; font-size: 14px; line-height: 1.5; }
++  </style>
++</head>
++<body>
++  <div id="page" class="page">
++    <div class="backdrop"></div>
++    <div class="inventory">
++      <div class="header">
++        <span id="title" class="title">背包</span>
++        <span id="summary" class="caption"></span>
++        <div class="spacer"></div>
++        <button id="close" class="primary">收起</button>
++      </div>
++      <div class="body">
++        <div id="grid" class="grid"></div>
++        <div class="detail">
++          <span id="detail-kind" class="caption"></span>
++          <span id="detail-name" class="name"></span>
++          <span id="detail-description" class="description"></span>
++        </div>
++      </div>
++      <span id="hint" class="caption">点一张卡片看说明，按 Esc 收起。</span>
++      <template id="card-template">
++        <div class="cell" role="listitem">
++          <button class="card">
++            <span class="name"></span>
++            <span class="kind muted"></span>
++            <span class="count muted"></span>
++          </button>
++        </div>
++      </template>
++    </div>
++  </div>
++</body>
++</html>
+diff --git a/ui/inventory.preview.js b/ui/inventory.preview.js
+new file mode 100644
+index 0000000..7dd2fd9
+--- /dev/null
++++ b/ui/inventory.preview.js
+@@ -0,0 +1,100 @@
++// 浏览器预览专用：模拟数据和点击交互，不会进游戏。
++// 游戏里由 main.gd 读 data/items.json 做同样的事。下面这份 items 照抄物品表，改表时记得同步。
++(() => {
++  const items = [
++    { id: "seed_pod", name: "育种荚", kind: "种子", description: "拆开就能播种。生菜三天发芽，芽苗菜只要一夜。", count: 6 },
++    { id: "nutrient_flask", name: "营养液壶", kind: "工具", description: "给菜圃浇水用。刻度对准「幼苗」那一格，别倒满。", count: 1 },
++    { id: "pruning_shears", name: "修枝剪", kind: "工具", description: "收菜时用。刃口钝了就拿去维修舱磨一磨。", count: 1 },
++    { id: "sample_bag", name: "样本袋", kind: "容器", description: "封口后能保鲜二十天。记得写上采摘日期。", count: 12 },
++    { id: "log_chip", name: "日志芯片", kind: "杂物", description: "存着上一任园丁的种植笔记，写得有点啰嗦。", count: 1 },
++    { id: "fresh_lettuce", name: "新鲜生菜", kind: "食材", description: "刚从菜圃收下来的，还带着一点营养液的味道。", count: 0 },
++  ];
++
++  function start() {
++    const page = document.getElementById("page");
++    if (!page) return;
++
++    mountStandIn();
++
++    const grid = document.getElementById("grid");
++    const template = document.getElementById("card-template");
++    const cards = [];
++    let selected = -1;
++
++    const select = (index) => {
++      if (selected >= 0) cards[selected].classList.remove("selected");
++      selected = index;
++      const item = items[index];
++      cards[index].classList.add("selected");
++      document.getElementById("detail-kind").textContent = `${item.kind} · ×${item.count}`;
++      document.getElementById("detail-name").textContent = item.name;
++      document.getElementById("detail-description").textContent = item.description;
++    };
++
++    items.forEach((item, index) => {
++      const cell = template.content.firstElementChild.cloneNode(true);
++      const card = cell.querySelector(".card");
++      cell.querySelector(".name").textContent = item.name;
++      cell.querySelector(".kind").textContent = item.kind;
++      cell.querySelector(".count").textContent = "×" + item.count;
++      card.classList.toggle("empty", item.count === 0);
++      card.addEventListener("click", () => select(index));
++      grid.append(cell);
++      cards.push(card);
++    });
++    document.getElementById("summary").textContent = `${items.length} 种物品`;
++    select(0);
++
++    const setOpen = (open) => {
++      page.hidden = !open;
++    };
++    document.getElementById("close").addEventListener("click", () => setOpen(false));
++    document.addEventListener("keydown", (event) => {
++      if (event.key === "Escape") setOpen(false);
++    });
++    document.getElementById("pv-open").addEventListener("click", () => setOpen(true));
++  }
++
++  // 底图：主场景的示意，只为了能试「背包 → 收起 → 再打开」。
++  function mountStandIn() {
++    const style = document.createElement("style");
++    style.textContent = `
++      #page[hidden] { display: none !important; }
++      #pv-scene { position: fixed; z-index: 0; left: 0; top: 0; width: 100%; height: 100%; background: #1B1530; color: #F2EEFF; font-family: sans-serif; }
++      .pv-header { position: absolute; left: 24px; right: 24px; top: 24px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
++      .pv-title { font-size: 28px; }
++      .pv-day { font-size: 16px; color: #A9A0CC; }
++      .pv-beds { position: absolute; left: 50%; top: calc(50% - 108px); width: 872px; height: 220px; transform: translateX(-50%); display: flex; gap: 24px; }
++      .pv-bed { flex: 1; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; justify-content: center; gap: 12px; background: #2A2244; border: 1px solid #4A3F73; border-radius: 12px; }
++      .pv-bed-title { font-size: 20px; }
++      .pv-track { height: 14px; border-radius: 7px; background: #1B1530; overflow: hidden; }
++      .pv-fill { height: 100%; border-radius: 7px; background: #FF8A3D; }
++      .pv-btn { box-sizing: border-box; height: 38px; border: 0; border-radius: 8px; background: #FF8A3D; color: #1B1530; font: inherit; font-size: 16px; }
++      .pv-status { position: absolute; left: 24px; bottom: 24px; font-size: 16px; color: #A9A0CC; }
++      #pv-open { position: absolute; right: 24px; bottom: 24px; width: 116px; height: 48px; font-size: 20px; }
++      .pv-note { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); padding: 8px 16px; background: #2A2244; border: 1px solid #4A3F73; border-radius: 8px; color: #A9A0CC; font-size: 14px; white-space: nowrap; }
++    `;
++    document.head.append(style);
++
++    const scene = document.createElement("div");
++    scene.id = "pv-scene";
++    scene.innerHTML = `
++      <div class="pv-header"><span class="pv-title">轨道菜园</span><span class="pv-day">第 12 天 · 舱内 22°C</span></div>
++      <div class="pv-beds">
++        <div class="pv-bed"><span class="pv-bed-title">一号舱 · 生菜</span><div class="pv-track"><div class="pv-fill" style="width:100%"></div></div><button class="pv-btn" disabled>收割</button></div>
++        <div class="pv-bed"><span class="pv-bed-title">二号舱 · 生菜</span><div class="pv-track"><div class="pv-fill" style="width:62%"></div></div><button class="pv-btn" disabled>收割</button></div>
++        <div class="pv-bed"><span class="pv-bed-title">三号舱 · 生菜</span><div class="pv-track"><div class="pv-fill" style="width:35%"></div></div><button class="pv-btn" disabled>收割</button></div>
++      </div>
++      <span class="pv-status">菜熟了点「收割」，收下来的菜会进背包。</span>
++      <button id="pv-open" class="pv-btn">背包</button>
++      <span class="pv-note">底图只是主场景的示意，用来试开关背包</span>
++    `;
++    document.body.insertBefore(scene, document.body.firstChild);
++  }
++
++  if (document.readyState === "loading") {
++    document.addEventListener("DOMContentLoaded", start, { once: true });
++  } else {
++    start();
++  }
++})();
+diff --git a/ui/yio.workspace.json b/ui/yio.workspace.json
+new file mode 100644
+index 0000000..5cdb89c
+--- /dev/null
++++ b/ui/yio.workspace.json
+@@ -0,0 +1,17 @@
++{
++  "version": 1,
++  "design": {
++    "w": 960.0,
++    "h": 540.0
++  },
++  "match_mode": "fit-height",
++  "packages": [
++    {
++      "name": "main",
++      "dirs": [
++        "."
++      ],
++      "html": []
++    }
++  ]
++}
+diff --git a/yio/inventory.json b/yio/inventory.json
+new file mode 100644
+index 0000000..691bbf4
+--- /dev/null
++++ b/yio/inventory.json
+@@ -0,0 +1 @@
++{"format":3,"package":"main","template":"inventory"}
+\ No newline at end of file
