@@ -500,6 +500,20 @@ def run_session(
 
                 observed = {}
                 p04 = {}
+                def wait_for_background():
+                    deadline = time.monotonic() + 12
+                    while True:
+                        activities = adb("shell", "dumpsys", "activity", "activities")
+                        foreground = re.findall(
+                            r"(?:topResumedActivity=|m?ResumedActivity:\s*)ActivityRecord\{[^\n]*?\bu\d+\s+([\w.]+)/",
+                            activities,
+                        )
+                        if foreground and package_name not in foreground:
+                            return
+                        if time.monotonic() >= deadline:
+                            raise AssertionError(f"App did not enter background; resumed packages: {foreground}")
+                        time.sleep(.15)
+
                 if not args.skip_core:
                     tap("open-S02")
                     for state, expected in EXPECTED.items():
@@ -511,18 +525,7 @@ def run_session(
                         if state == "selected":
                             original_pid = adb("shell","pidof",package_name)
                             adb("shell","input","keyevent","KEYCODE_HOME")
-                            deadline = time.monotonic() + 12
-                            while True:
-                                activities = adb("shell", "dumpsys", "activity", "activities")
-                                foreground = re.findall(
-                                    r"(?:topResumedActivity=|m?ResumedActivity:\s*)ActivityRecord\{[^\n]*?\bu\d+\s+([\w.]+)/",
-                                    activities,
-                                )
-                                if foreground and package_name not in foreground:
-                                    break
-                                if time.monotonic() >= deadline:
-                                    raise AssertionError(f"App did not enter background; resumed packages: {foreground}")
-                                time.sleep(.15)
+                            wait_for_background()
                             adb("shell","am","start","-W","-a","android.intent.action.MAIN",
                                 "-c","android.intent.category.LAUNCHER","-p",package_name)
                             assert adb("shell","pidof",package_name) == original_pid, "App restarted on resume"
@@ -953,6 +956,7 @@ def run_session(
                     )
                     assert before["abi"] == expected_abi, (before["abi"], expected_abi)
                     adb("shell", "input", "keyevent", "KEYCODE_HOME")
+                    wait_for_background()
                     reading("MUSEUM_DEVICE ", lambda row: row["backgroundCount"] > before["backgroundCount"])
                     adb(
                         "shell",
