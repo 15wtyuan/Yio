@@ -2,6 +2,8 @@ config_version=5
 
 [application]
 config/name="Yio 标本馆"
+config/version="0.2.1"
+config/icon="res://icon.png"
 run/main_scene="res://museum.tscn"
 
 [display]
@@ -13,3 +15,4 @@ window/size/viewport_height=640
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.941, 0.933, 0.902, 1)

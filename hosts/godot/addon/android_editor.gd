@@ -283,9 +283,13 @@ func _close() -> void:
 	var restore_game_focus: bool = _field.hasFocus() or not _activity.hasWindowFocus()
 	_parent.removeView(_field)
 	# Focus traversal can pick the template's GodotEditText and reopen its IME on resume.
-	# Return to the same surface used by Godot's own keyboard close handler.
+	# Return to the same surface used by Godot's own keyboard close handler, without Android's
+	# API 26+ default focus highlight dimming the whole render view after key input.
 	if restore_game_focus:
-		_activity.getGodot().getRenderView().getView().requestFocus()
+		var render_view = _activity.getGodot().getRenderView().getView()
+		if JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT >= 26:
+			render_view.setDefaultFocusHighlightEnabled(false)
+		render_view.requestFocus()
 	_activity.getSystemService("input_method").hideSoftInputFromWindow(_parent.getWindowToken(), 0)
 	_field.getEditableText().removeSpan(_watcher)
 	_field.removeCallbacks(_read)
