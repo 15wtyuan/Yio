@@ -1,0 +1,25 @@
+--------- beginning of main
+12-04 06:54:23.130  2750  2750 V Godot   : Initializing Godot plugin registry
+12-04 06:54:23.158  2750  2750 V Godot   : InitEngine with params: [--xr_mode_regular, --xr-mode, off, --fullscreen, --background_color, #000000]
+12-04 06:54:23.466  2750  2750 V Godot   : Godot native layer initialization completed: true
+12-04 06:54:23.466  2750  2750 V Godot   : Setting up native layer with params: [--xr-mode, off, --fullscreen]
+12-04 06:54:23.809  2750  2750 V Godot   : Godot native layer setup completed
+12-04 06:54:23.866  2750  2750 V Godot   : OnInitRenderView: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:54:24.073  2750  2750 D Godot   : Render view should be transparent: false
+12-04 06:54:24.098  2750  2750 D Godot   : renderingDevice: opengl3 (ProjectSettings)
+12-04 06:54:24.098  2750  2750 D Godot   : 			renderer: gl_compatibility (ProjectSettings)
+12-04 06:54:24.234  2750  2750 V Godot   : OnStart: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:54:24.325  2750  2750 V Godot   : OnResume: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:54:25.360  2750  2833 I godot   : Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+12-04 06:54:29.132  2750  2833 I godot   : OpenGL API OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947)) - Compatibility - Using Device: Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-04 06:54:29.236  2750  2833 I godot   : 
+12-04 06:54:30.311  2750  2833 V Godot   : OnGodotSetupCompleted
+12-04 06:54:33.101  2750  2833 V Godot   : OnGodotMainLoopStarted
+12-04 06:54:56.915  2750  2750 V Godot   : OnPause: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:54:58.192  2750  2750 V Godot   : OnResume: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:56:40.359  2750  2833 I godot   : MUSEUM_DEVICE {"abi":"x86_64","backgroundCount":1,"engine":"4.7.2-stable (official)","marker":0,"packageFormat":67,"packageSha256":"d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045","platform":"Android","resumeCount":1,"safeRect":[0,0,960,540],"viewport":[960,540]}
+12-04 06:56:43.194  2750  2833 I godot   : MUSEUM_DEVICE {"abi":"x86_64","backgroundCount":1,"engine":"4.7.2-stable (official)","marker":1,"packageFormat":67,"packageSha256":"d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045","platform":"Android","resumeCount":1,"safeRect":[0,0,960,540],"viewport":[960,540]}
+12-04 06:56:43.673  2750  2750 V Godot   : OnPause: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:56:45.083  2750  2833 I godot   : MUSEUM_DEVICE {"abi":"x86_64","backgroundCount":2,"engine":"4.7.2-stable (official)","marker":1,"packageFormat":67,"packageSha256":"d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045","platform":"Android","resumeCount":1,"safeRect":[0,0,960,540],"viewport":[960,540]}
+12-04 06:56:47.200  2750  2750 V Godot   : OnResume: GodotFragment{26422eb} (631e4858-ea9d-4c3b-b29e-8f2ca98a5fda id=0x7f07002c)
+12-04 06:56:48.338  2750  2833 I godot   : MUSEUM_DEVICE {"abi":"x86_64","backgroundCount":2,"engine":"4.7.2-stable (official)","marker":1,"packageFormat":67,"packageSha256":"d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045","platform":"Android","resumeCount":2,"safeRect":[0,0,960,540],"viewport":[960,540]}

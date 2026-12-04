@@ -5,6 +5,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full_museum:
+        description: 'Run the sharded 70-item Android museum suite after smoke passes'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -188,6 +193,9 @@ jobs:
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
           # A new Android user otherwise intercepts the first game tap with its fullscreen tutorial.
           adb shell settings put secure immersive_mode_confirmations confirmed
+          # Under CPU rendering the emulator can starve its own System UI past the responsiveness limit.
+          # Keep recording those ANRs, but without a dialog that swallows every later touch.
+          adb shell settings put global hide_error_dialogs 1
       - name: Launch the two-ABI standard export
         shell: pwsh
         run: |
@@ -279,4 +287,259 @@ jobs:
         with:
           name: android-ime-${{ env.REVISION }}
           path: target/android-ime
+          if-no-files-found: warn
+
+  # The hosted runners have no GPU, so Godot draws about nine times slower there than on a desktop. The
+  # full 70-item replay would take hours and miss readouts that exist for a single slow frame. This job
+  # exports the APK, records the desktop reference frames and replays the core specimens. The full suite
+  # runs on a local emulator against the exported APK; see "发行与导出" in CONTRIBUTING.md.
+  museum-android:
+    needs: kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yio-linux-x64-${{ env.REVISION }}
+          path: target/releases
+      - name: Prepare Android SDK, standard Godot and dual-ABI Museum APK
+        shell: pwsh
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          python -m pip install playwright pillow
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sdkmanager = "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          $sdkOk = $false
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            & $sdkmanager "platform-tools" "build-tools;36.1.0" "platforms;android-36" "emulator" "system-images;android-35;google_apis;x86_64"
+            if ($LASTEXITCODE -eq 0) { $sdkOk = $true; break }
+            Write-Warning "sdkmanager attempt $attempt failed with exit code $LASTEXITCODE; retrying..."
+            Start-Sleep -Seconds 5
+          }
+          if (-not $sdkOk) { exit 1 }
+          $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
+          New-Item -ItemType Directory -Path target/museum-kit -Force | Out-Null
+          tar xf $archive -C target/museum-kit
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $kit = (Get-ChildItem target/museum-kit -Directory).FullName
+          $engine = ./tools/install-godot.ps1
+          $templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
+          New-Item -ItemType Directory -Path target/museum-android/apk -Force | Out-Null
+          $apk = "target/museum-android/apk/Yio-Museum-0.2.1-9-android.apk"
+          python tools/export-android.py examples/native-museum $apk --standard --release --orientation landscape --kit $kit --godot $engine --templates $templates --abi arm64-v8a --abi x86_64 --version-code 9
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$apk.sha256", "$hash  Yio-Museum-0.2.1-9-android.apk`n")
+          xvfb-run -a python tests/consumer/museum_desktop_frames.py $kit $engine target/museum-android/desktop --browser (Get-Command google-chrome).Source
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Upload verified dual-ABI standard Museum APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: museum-android-apk-${{ env.REVISION }}
+          path: target/museum-android/apk
+          if-no-files-found: error
+      - name: Start a clean Android 15 x86_64 emulator
+        run: |
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n museum --device pixel_2 \
+            -p "$ANDROID_AVD_HOME/museum.avd" -k "system-images;android-35;google_apis;x86_64"
+          if ! test -f "$ANDROID_AVD_HOME/museum.ini"; then
+            printf 'path=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/museum.avd" > "$ANDROID_AVD_HOME/museum.ini"
+          fi
+          sed -i '/^hw.keyboard[ =]/d; /^kernel.parameters[ =]/d' "$ANDROID_AVD_HOME/museum.avd/config.ini"
+          printf 'hw.keyboard=no\nkernel.parameters=i8042.nokbd=1\n' >> "$ANDROID_AVD_HOME/museum.avd/config.ini"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          nohup "$ANDROID_HOME/emulator/emulator" -avd museum -no-window -no-audio -no-snapshot -gpu swangle > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 120 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell wm size 540x960
+          adb shell wm density 240
+          adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          # Under CPU rendering the emulator can starve its own System UI past the responsiveness limit.
+          # Keep recording those ANRs, but without a dialog that swallows every later touch.
+          adb shell settings put global hide_error_dialogs 1
+          adb shell wm dismiss-keyguard
+      - name: Replay the core specimens on the Android 15 emulator
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          kit=$(find target/museum-kit -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          python tests/consumer/museum_android.py \
+            target/museum-android/apk/Yio-Museum-0.2.1-9-android.apk \
+            target/museum-android/desktop/godot \
+            target/museum-android/emulator \
+            --serial emulator-5554 \
+            --standard \
+            --project examples/native-museum \
+            --kit "$kit" \
+            --browser "$(command -v google-chrome)" \
+            --shader-frames target/museum-android/desktop/godot \
+            --lifecycle
+      - name: Save Android 15 emulator evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success()
+        with:
+          name: museum-android-evidence-${{ env.REVISION }}
+          path: |
+            target/museum-android/desktop/desktop.json
+            target/museum-android/desktop/godot
+            target/museum-android/desktop/godot.log
+            target/museum-android/emulator
+          if-no-files-found: error
+      - name: Save Android 15 emulator output on failure
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: museum-android-failure-${{ env.REVISION }}
+          path: |
+            target/museum-android/emulator
+            target/museum-android/desktop
+          if-no-files-found: warn
+      - name: Print Android 15 logcat tail on failure
+        if: failure()
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then
+            echo "=== emulator.log tail ==="
+            tail -n 60 "$RUNNER_TEMP/emulator.log" || true
+          fi
+          if adb devices | grep -q '^emulator-5554[[:space:]]\+device'; then
+            echo "=== logcat tail ==="
+            timeout 15 adb -s emulator-5554 logcat -d -t 200 -s godot Godot AndroidRuntime System.err || true
+          else
+            echo "emulator-5554 is not running; skipping logcat."
+          fi
+
+  museum-android-full:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_museum }}
+    needs: [kit, museum-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: catalog-1-core
+            flags: "--shader-frames target/museum-android/desktop/godot --followup --layout --catalog --catalog-slice 1/3"
+            needs_fcitx: false
+          - shard: catalog-2-motion
+            flags: "--skip-core --compositing --animation --keyframes --catalog --catalog-slice 2/3"
+            needs_fcitx: false
+          - shard: catalog-3-inputs
+            flags: "--skip-core --gesture-frames target/museum-android/desktop/godot --dialogs --scroll-frames target/museum-android/desktop/godot --catalog --catalog-slice 3/3"
+            needs_fcitx: false
+          - shard: pinyin-cutout-eng
+            flags: "--skip-core --pinyin --cutout --engineering"
+            needs_fcitx: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: yio-linux-x64-${{ env.REVISION }}
+          path: target/releases
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: museum-android-apk-${{ env.REVISION }}
+          path: target/museum-android/apk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: museum-android-evidence-${{ env.REVISION }}
+          path: target/museum-android
+      - name: Prepare dependencies and Android 15 x86_64 emulator
+        run: |
+          python -m pip install playwright pillow
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          for attempt in 1 2 3; do
+            "$sdkmanager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" && break
+            [ "$attempt" -eq 3 ] && exit 1
+            sleep 5
+          done
+          mkdir -p target/museum-kit
+          tar xf target/releases/*.tar.gz -C target/museum-kit
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n museum --device pixel_2 \
+            -p "$ANDROID_AVD_HOME/museum.avd" -k "system-images;android-35;google_apis;x86_64"
+          if ! test -f "$ANDROID_AVD_HOME/museum.ini"; then
+            printf 'path=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/museum.avd" > "$ANDROID_AVD_HOME/museum.ini"
+          fi
+          sed -i '/^hw.keyboard[ =]/d; /^kernel.parameters[ =]/d' "$ANDROID_AVD_HOME/museum.avd/config.ini"
+          printf 'hw.keyboard=no\nkernel.parameters=i8042.nokbd=1\n' >> "$ANDROID_AVD_HOME/museum.avd/config.ini"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          nohup "$ANDROID_HOME/emulator/emulator" -avd museum -no-window -no-audio -no-snapshot -gpu swangle > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 120 adb wait-for-device || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done' || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell wm size 540x960
+          adb shell wm density 240
+          adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
+          adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell settings put secure immersive_mode_confirmations confirmed
+          adb shell settings put global hide_error_dialogs 1
+          adb shell wm dismiss-keyguard
+      - name: Configure Fcitx Pinyin for pinyin shard
+        if: ${{ matrix.needs_fcitx }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          apk=org.fcitx.fcitx5.android-0.1.3-0-g048f581c-x86_64-release.apk
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$apk" "https://github.com/fcitx5-android/fcitx5-android/releases/download/0.1.3/$apk"
+          echo "aaeb569fc3e9e8ec532b0ea33be39ce77b143c8add824d172f17356ddc3b9ed2  $RUNNER_TEMP/$apk" | sha256sum -c -
+          adb install "$RUNNER_TEMP/$apk"
+          adb root
+          adb wait-for-device
+          fcitx_uid=$(adb shell cmd package list packages -U org.fcitx.fcitx5.android | sed -n 's/^package:org\.fcitx\.fcitx5\.android uid:\([0-9]*\).*/\1/p')
+          [[ "$fcitx_uid" =~ ^[0-9]+$ ]]
+          pkgdir=/data/media/0/Android/data/org.fcitx.fcitx5.android
+          config=$pkgdir/files/config
+          adb shell mkdir -p "$config/conf"
+          cat > "$RUNNER_TEMP/pinyin-profile" <<'PROFILE'
+          [Groups/0]
+          Name=Default
+          Default Layout=us
+          DefaultIM=pinyin
+          [Groups/0/Items/0]
+          Name=pinyin
+          [GroupOrder]
+          0=Default
+          PROFILE
+          adb push "$RUNNER_TEMP/pinyin-profile" "$config/profile"
+          echo 'PreeditMode=Do not show' > "$RUNNER_TEMP/pinyin.conf"
+          adb push "$RUNNER_TEMP/pinyin.conf" "$config/conf/pinyin.conf"
+          adb shell chown -R "$fcitx_uid:ext_data_rw" "$pkgdir"
+          ime=org.fcitx.fcitx5.android/.input.FcitxInputMethodService
+          adb shell ime enable "$ime"
+          adb shell ime set "$ime"
+      - name: Replay museum shard (${{ matrix.shard }})
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          kit=$(find target/museum-kit -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          rm -rf target/museum-android/shard-out
+          python tests/consumer/museum_android.py \
+            target/museum-android/apk/Yio-Museum-0.2.1-9-android.apk \
+            target/museum-android/desktop/godot \
+            target/museum-android/shard-out \
+            --serial emulator-5554 \
+            --standard \
+            --project examples/native-museum \
+            --kit "$kit" \
+            --browser "$(command -v google-chrome)" \
+            ${{ matrix.flags }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: museum-android-shard-${{ matrix.shard }}-${{ env.REVISION }}
+          path: target/museum-android/shard-out
           if-no-files-found: warn
