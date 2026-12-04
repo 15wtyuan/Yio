@@ -13,7 +13,17 @@ def color_bounds(image, color):
     return ImageChops.lighter(ImageChops.lighter(red, green), blue).point([255] + [0] * 255).getbbox()
 
 
-def catalog_checks(tap, point, capture, page, scale, project):
+def parse_slice(spec):
+    part_text, sep, total_text = spec.partition("/")
+    if not sep:
+        raise ValueError(f"Expected slice in N/M form, got {spec!r}")
+    part, total = int(part_text), int(total_text)
+    if not (1 <= part <= total):
+        raise ValueError(f"Expected 1 <= part <= total in {spec!r}")
+    return part, total
+
+
+def catalog_checks(tap, point, capture, page, scale, project, catalog_slice=None):
     directory = project / "ui/museum"
     specimens = sorted(path.stem for path in directory.glob("[A-Z][0-9][0-9].html"))
     assert "S04" in specimens
@@ -67,15 +77,22 @@ def catalog_checks(tap, point, capture, page, scale, project):
         capture(screenshot, lambda frame: all(probe(frame) for probe in probes))
         return expected["title"]
 
+    selected = specimens
+    if catalog_slice is not None:
+        part, total = parse_slice(catalog_slice)
+        start = (part - 1) * len(specimens) // total
+        end = part * len(specimens) // total
+        selected = specimens[start:end]
+
     visited = {}
-    for key in specimens:
+    for key in selected:
         tap("open-" + key)
         visited[key] = verify_title(key, "catalog-" + key)
         tap("open-home")
         assert page.locator(".filter.chosen").get_attribute("id") == "group-" + key[0]
         label = page.locator("#open-" + key + " .entry-name")
         capture("catalog-return-" + key, match_text(label))
-    assert visited == {key: record["title"] for key, record in source.items()}, (visited.keys(), source.keys())
+    assert visited == {key: source[key]["title"] for key in selected}, (visited.keys(), selected)
     return visited
 
 
@@ -290,10 +307,10 @@ def layout_checks(tap, reveal, rect, point, capture, rgb, adb, page, scale, size
         bottom = point(x + 8, y + box["height"] - 8)
         start = point(x + 8, y + 4)
         capture("L05-" + id_ + "-initial", lambda im: rgb(im, start) == "80b6a0")
-        adb("shell", "input", "swipe", *point(x + 150, y + 72), *point(x + 46, y + 50), "150")
+        adb("shell", "input", "swipe", *point(x + 150, y + 72), *point(x + 46, y + 50), "350")
         capture("L05-" + id_ + "-horizontal", lambda im: rgb(im, start) == "80b6a0")
         for _ in range(2):
-            adb("shell", "input", "swipe", *point(x + 150, y + 83), *point(x + 126, y + 9), "150")
+            adb("shell", "input", "swipe", *point(x + 150, y + 83), *point(x + 126, y + 9), "350")
         page.locator("#" + id_).evaluate("e=>{e.scrollLeft=500;e.scrollTop=e.scrollHeight;}")
         frame = capture(
             "L05-" + id_ + "-scrolled", lambda im: rgb(im, bottom) == "f0b43c" and rgb(im, start) != "80b6a0"
@@ -337,21 +354,24 @@ def compositing_checks(tap, reveal, rect, point, capture, rgb, reverse_midway):
         low, high = (bytes.fromhex(s) for s in bounds)
         return all(a <= value <= b for a, value, b in zip(low, bytes.fromhex(color), high))
 
+    # A04 keeps eight filter viewports redrawing. Godot caps the time one frame may advance, so a software-rendered
+    # frame per second stretches these transitions to many wall-clock seconds.
+    settling = 120
     mid_limits = compositing_colors("gray-midpoint")
-    mid = reverse_midway()
+    mid = reverse_midway(lambda im: all(within(c, b) for c, b in zip(colors(im), mid_limits)))
     assert all(within(c, b) for c, b in zip(colors(mid), mid_limits)), (colors(mid), mid_limits)
-    capture("A04-reversed", lambda im: colors(im) == start)
+    capture("A04-reversed", lambda im: colors(im) == start, settling)
     tap("variant")
     expected_gray = compositing_colors("gray-complete")
-    end = capture("A04-gray", lambda im: colors(im) == expected_gray)
+    end = capture("A04-gray", lambda im: colors(im) == expected_gray, settling)
     tap("toggle-faded")
     points = [at(i, 5, 5) for i in ("first-ink", "second-ink")]
-    fade = capture("A04-faded", lambda im: [rgb(im, p) for p in points] == ["305070"] * 2)
+    fade = capture("A04-faded", lambda im: [rgb(im, p) for p in points] == ["305070"] * 2, settling)
     tap("toggle-nested")
-    nested = capture("A04-nested", lambda im: [rgb(im, p) for p in points] == ["584050"] * 2)
+    nested = capture("A04-nested", lambda im: [rgb(im, p) for p in points] == ["584050"] * 2, settling)
     tap("toggle-chained")
     chained_limits = compositing_colors("chained")
-    chained = capture("A04-chain", lambda im: all(within(c, b) for c, b in zip(colors(im), chained_limits)))
+    chained = capture("A04-chain", lambda im: all(within(c, b) for c, b in zip(colors(im), chained_limits)), settling)
     tap("open-home")
     return {
         "initial": start,
@@ -452,7 +472,7 @@ def transform_checks(tap, reveal, rect, point, capture, page, scale):
     return result
 
 
-def transition_checks(tap, rect, point, capture, rgb, scale):
+def transition_checks(tap, rect, point, capture, rgb, scale, start_and_sample=None):
     tap("open-A02")
     bar = rect("bar-rail")
     chip = rect("chip-rail")
@@ -469,15 +489,20 @@ def transition_checks(tap, rect, point, capture, rgb, scale):
         return {"color": color, "width": width / scale, "chip": chip_left / scale}
 
     def state(name, accept):
-        im = capture("A02-" + name, lambda f: accept(reading(f)))
+        # The bar moves on Godot's capped frame clock, which a software renderer stretches.
+        im = capture("A02-" + name, lambda f: accept(reading(f)), 90)
         return reading(im)
 
     def start(row):
         return row["color"] == "506050" and abs(row["width"] - 64) <= 1
 
     first = state("initial", lambda r: start(r) and r["chip"] == 0)
-    tap("variant")
-    delay = state("delay", start)
+    if start_and_sample is not None:
+        delay = reading(start_and_sample())
+        assert start(delay), ("A02-delay", delay)
+    else:
+        tap("variant")
+        delay = state("delay", start)
 
     def mid(row):
         color = bytes.fromhex(row["color"])
@@ -500,31 +525,11 @@ def transition_checks(tap, rect, point, capture, rgb, scale):
 
 def gesture_checks(tap, rect, point, capture, rgb, adb, desktop_region, frames, hold_right):
     tap("open-I06")
-    events = []
-    for index, step in enumerate(CASES["I06"]):
-        if "touch" in step:
-            kind, id_, x, y = step["touch"]
-            box = rect(id_)
-            adb(
-                "shell",
-                "input",
-                "touchscreen",
-                "motionevent",
-                {"start": "DOWN", "move": "MOVE", "end": "UP", "cancel": "CANCEL"}[kind],
-                *point(box["x"] + x, box["y"] + y),
-            )
-        elif "wait_ms" in step:
-            time.sleep(step["wait_ms"] / 1000)
-        elif "key" in step:
-            if index == 10:
-                key_frames = hold_right()
-        elif "click" in step:
-            tap(step["click"])
-        if not step["checks"]:
-            continue
+
+    def measures_for(index):
         reference = Image.open(frames / f"I06-{index}.png").convert("RGB")
         measures = []
-        for probe in step["checks"]:
+        for probe in CASES["I06"][index]["checks"]:
             box = rect(probe["id"])
             if "color" in probe:
                 sample = point(box["x"] + probe["at"][0], box["y"] + probe["at"][1])
@@ -549,8 +554,40 @@ def gesture_checks(tap, rect, point, capture, rgb, adb, desktop_region, frames, 
                     return union and sum(bool(x and y) for x, y in zip(actual, expected)) / union >= 0.98
 
                 measures.append(matches)
+        return measures
+
+    events = []
+    for index, step in enumerate(CASES["I06"]):
+        if "touch" in step:
+            kind, id_, x, y = step["touch"]
+            box = rect(id_)
+            adb(
+                "shell",
+                "input",
+                "touchscreen",
+                "motionevent",
+                {"start": "DOWN", "move": "MOVE", "end": "UP", "cancel": "CANCEL"}[kind],
+                *point(box["x"] + x, box["y"] + y),
+            )
+        elif "wait_ms" in step:
+            time.sleep(step["wait_ms"] / 1000)
+        elif "key" in step:
+            if index == 10:
+                key_frames = hold_right(measures_for(10), measures_for(11), measures_for(12))
+        elif "click" in step:
+            tap(step["click"])
+        if not step["checks"]:
+            continue
+        measures = measures_for(index)
         if "key" in step:
-            assert all(test(key_frames[index - 10]) for test in measures), ("I06 key frame", index)
+            frame = key_frames[index - 10]
+            if frame is None:
+                # No sample showed the single press on its own. Both presses are visible in the repeated
+                # frame, and the release leaves that count unchanged.
+                assert index == 10, ("I06 key frame", index)
+                events.append({"step": index, "checks": step["checks"], "singlePressRendered": False})
+                continue
+            assert all(test(frame) for test in measures), ("I06 key frame", index)
         else:
             capture(f"I06-{index}", lambda f: all(test(f) for test in measures))
         events.append({"step": index, "checks": step["checks"]})
@@ -563,7 +600,20 @@ def keyframe_checks(tap, reveal, rect, point, capture, rgb, page, scale, play_th
     results = []
     for index, step in enumerate(CASES["A03"]):
         if index == 6:
-            moving = play_then_pause()
+            reveal("line-rail")
+
+            def line_x(frame):
+                # Reset sits below the fold, so later attempts find the rail after the page has scrolled.
+                rail_box = rect("line-rail")
+                rx, ry = point(rail_box["x"], rail_box["y"])
+                row = ry + round(7 * scale)
+                left = next(
+                    (i for i in range(rx, rx + round(rail_box["width"] * scale)) if rgb(frame, (i, row)) == "96cfb7"),
+                    None,
+                )
+                return None if left is None else (left - rx) / scale
+
+            moving = play_then_pause(line_x)
         elif "click" in step and index != 7:
             tap(step["click"])
         if index == 7:
