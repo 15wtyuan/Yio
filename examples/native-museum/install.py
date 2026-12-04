@@ -18,6 +18,7 @@ def install(kit, game):
             shutil.copyfile(path, game / path.name)
     for directory in ("ui", "effects"):
         shutil.copytree(EXAMPLE.parent / "museum" / directory, game / directory)
+    shutil.copyfile(EXAMPLE.parent / "museum/icon.png", game / "icon.png")
     source = (game / "ui/museum/E06.html").read_text(encoding="utf-8")
     codes = re.findall(r'id="case-([^"]+)"', source)
     (game / "diagnostic-codes.json").write_text(json.dumps(codes), encoding="utf-8")

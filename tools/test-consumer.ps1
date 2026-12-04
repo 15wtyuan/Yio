@@ -148,7 +148,7 @@ YioConsumerProbe="*res://probe.gd"
     [IO.File]::Delete($package)
     Invoke-Game 'main' '' 'res://yio/main.json'
     [IO.File]::WriteAllText($package, '{"format":1,"elements":[],"rules":[]}')
-    Invoke-Game 'main' '' 'page needs one root div'
+    Invoke-Game 'main' '' 'run yio build'
 
     $inventory = Join-Path $game 'ui/inventory.html'
     $after = [IO.File]::ReadAllText($inventory)

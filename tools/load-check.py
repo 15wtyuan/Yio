@@ -68,7 +68,6 @@ HOST_CAUSES = [
     ("expected a sibling .pkg.bin", "binary_missing", "页面包入口指向的二进制包不存在"),
     ("invalid package or template", "descriptor_invalid", "页面包入口里的包名或模板名无效"),
     ("missing YioRuntime in", "runtime_class_missing", "插件里没有新版运行时，宿主与开发包不配套"),
-    ("missing YioDocument in", "runtime_class_missing", "插件里没有旧版文档类，宿主与开发包不配套"),
 ]
 # Findings of the check itself rather than words from the host.
 CHECK_CAUSES = {
@@ -246,7 +245,7 @@ def describe_godot(source, executable):
 def build_kit(source, destination, profile):
     """Mirror tools/package-dev.ps1, which needs PowerShell 7."""
     destination.mkdir(parents=True)
-    command = ["cargo", "build", "--locked", "-p", "yio", "-p", "yio-godot", "-p", "yio_ffi_c",
+    command = ["cargo", "build", "--locked", "-p", "yio", "-p", "yio-godot",
                "--message-format=json-render-diagnostics"]
     if profile == "release":
         command.append("--release")
@@ -260,8 +259,7 @@ def build_kit(source, destination, profile):
         if record.get("reason") == "compiler-artifact":
             artifacts[record["target"]["name"]] = record
     files = [Path(artifacts["yio"]["executable"])]
-    for crate in ("yio_godot", "yio_ffi_c"):
-        files += [Path(name) for name in artifacts[crate]["filenames"] if Path(name).suffix in (".dll", ".so")]
+    files += [Path(name) for name in artifacts["yio_godot"]["filenames"] if Path(name).suffix in (".dll", ".so")]
     files += [source / name for name in ("crates/cli/templates/使用说明.md", "docs/design/fence.md",
                                          "tools/browser-report.py", "LICENSE")]
     for path in files:

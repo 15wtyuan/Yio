@@ -94,7 +94,7 @@ def pinyin_checks(adb, tap, rect, point, capture, size):
     proof = PROOF
 
     def keyboard(shown):
-        deadline = time.monotonic() + 8
+        deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             if ("mInputShown=true" in adb("shell", "dumpsys", "input_method")) == shown:
                 return
@@ -107,14 +107,29 @@ def pinyin_checks(adb, tap, rect, point, capture, size):
 
     def candidate(prefix):
         keyboard(True)
-        first = Image.open(proof / "pinyin-n.png")
-        capture(prefix + "-keyboard", lambda image: match(image, first, (435, 414, 527, 453)))
-        touch(673, 371)
-        capture(prefix + "-n", lambda image: match(image, first, (146, 154, 196, 193)))
-        touch(720, 235)
-        ref = Image.open(proof / "pinyin-ni.png")
-        capture(prefix + "-compose", lambda image: match(image, ref, (20, 151, 87, 193)))
-        touch(57, 173)
+        layout = None
+        previous = None
+
+        def ready(image):
+            # Fcitx slides into place. Touching a key while it still moves lands on another key.
+            nonlocal layout, previous
+            try:
+                layout = FcitxKeyboard(image)
+            except AssertionError:
+                previous = None
+                return False
+            geometry = (layout.left, layout.top, layout.width, layout.row)
+            if previous != geometry:
+                previous = geometry
+                return False
+            return True
+
+        capture(prefix + "-keyboard", ready)
+        touch(*layout.point(673, 371))
+        capture(prefix + "-n", lambda image: layout.glyph(image, "pinyin-n.png", (146, 154, 196, 193)))
+        touch(*layout.point(720, 235))
+        capture(prefix + "-compose", lambda image: layout.glyph(image, "pinyin-ni.png", (20, 151, 87, 193)))
+        touch(*layout.point(57, 173))
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         keyboard(False)
         time.sleep(0.2)

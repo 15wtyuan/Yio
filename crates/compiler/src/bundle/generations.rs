@@ -34,7 +34,10 @@ fn visit_entries(
 
 // A single can have been published after the last whole build, so the previous
 // bundle catalog alone cannot identify all the generated entries to retire.
-pub(super) fn obsolete_entries(game: &Path, new_pages: &Path) -> io::Result<Vec<(PathBuf, Value)>> {
+pub(super) fn obsolete_entries(
+    game: &Path,
+    current_pages: &HashSet<PathBuf>,
+) -> io::Result<Vec<(PathBuf, Value)>> {
     let pages = game.canonicalize()?.join("yio");
     if !pages.try_exists()? {
         return Ok(Vec::new());
@@ -45,7 +48,7 @@ pub(super) fn obsolete_entries(game: &Path, new_pages: &Path) -> io::Result<Vec<
     let mut obsolete = Vec::new();
     visit_entries(&pages, &mut |path, kind| {
         let rel = path.strip_prefix(&pages).unwrap();
-        if !kind.is_file() || new_pages.join(rel).is_file() {
+        if !kind.is_file() || current_pages.contains(rel) {
             return Ok(());
         }
         let Some(name) = rel.file_stem().and_then(|stem| stem.to_str()) else {
@@ -166,11 +169,9 @@ mod tests {
     fn retire_only_generated_entries_missing_from_the_new_catalog() {
         let game = tempfile::tempdir().unwrap();
         let entries = game.path().join("yio");
-        let new_pages = game.path().join("new/pages");
         fs::create_dir_all(entries.join("shop")).unwrap();
         fs::create_dir_all(entries.join("main")).unwrap();
-        fs::create_dir_all(new_pages.join("shop")).unwrap();
-        fs::write(new_pages.join("shop/kept.json"), b"{}").unwrap();
+        let current_pages = HashSet::from([PathBuf::from("shop").join("kept.json")]);
         for (path, data) in [
             (
                 "shop/kept.json",
@@ -203,7 +204,7 @@ mod tests {
         ] {
             fs::write(entries.join(path), data).unwrap();
         }
-        let mut obsolete: Vec<_> = obsolete_entries(game.path(), &new_pages)
+        let mut obsolete: Vec<_> = obsolete_entries(game.path(), &current_pages)
             .unwrap()
             .into_iter()
             .map(|(rel, _)| crate::source_path(&rel))

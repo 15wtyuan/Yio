@@ -2,9 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../bindings/dotnet/**/*.cs" />
+    <Compile Include="../../../bindings/dotnet/core/**/*.cs" />
   </ItemGroup>
 </Project>

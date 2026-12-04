@@ -52,10 +52,14 @@ public partial class Museum
                 if (wanted == (follows[i] != null)) continue;
                 if (wanted) follows[i] = stage.FollowWorld(meters[i],anchors[i],camera);
                 else {
-                    var position = meters[i].Transform.Position;
+                    var world = meters[i].Geometry.WorldRect;
+                    var layout = meters[i].Geometry.LayoutRect;
+                    var parentBox = meters[i].Parent.Geometry.WorldRect;
                     follows[i].Dispose();
                     follows[i] = null;
-                    meters[i].Transform.Position = position;
+                    meters[i].Transform.Position = new YioVector2(
+                        world.X - parentBox.X - layout.X,
+                        world.Y - parentBox.Y - layout.Y);
                 }
             }
         }

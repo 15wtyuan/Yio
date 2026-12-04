@@ -41,7 +41,7 @@ public partial class InputProbe : Godot.Node
     }
     [DllImport("imm32.dll")] static extern bool ImmGetCandidateWindow(nint context, uint index, out CandidateForm form);
 
-    unsafe bool CheckImeAnchor(Yio.TextField field)
+    bool CheckImeAnchor(Yio.TextField field)
     {
         if (!OperatingSystem.IsWindows()) return false;
         nint window = WindowHandle(), context = ImmGetContext(window);
@@ -49,9 +49,9 @@ public partial class InputProbe : Godot.Node
         try
         {
             if (!ImmGetCandidateWindow(context, 0, out var form)) return false;
-            Yio.Bindings.CursorRectRepr rect;
-            Require(Yio.Bindings.Native.yio_stage_get_cursor_rect((Yio.Bindings.StageHandle*)stage.Host.StagePtr, field._id, &rect) == 0, "caret");
-            var expected = GetViewport().GetScreenTransform() * stage.ToViewport(new Vector2(rect.x, rect.y + rect.h));
+            var rect = stage.Host.CursorRect(field);
+            Require(rect.Size.Y > 0, "caret");
+            var expected = GetViewport().GetScreenTransform() * stage.ToViewport(new Vector2(rect.Position.X, rect.Position.Y + rect.Size.Y));
             Require(expected.DistanceTo(new Vector2(form.X, form.Y)) < 1.0f, $"IME anchor {form.X},{form.Y} expected {expected}");
             return true;
         }

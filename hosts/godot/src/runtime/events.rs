@@ -140,6 +140,7 @@ pub(super) fn collect(stage: &Stage, hit_rows: &HashMap<NodeId, i32>) -> Array<V
                     "contact" => sample.contact, "button" => sample.button, "press" => sample.press_id,
                     "is_click" => is_click };
                 let typed = vdict! { "signal" => signal, "target" => target, "position" => Vector2::from_array(sample.position),
+                "delta" => Vector2::from_array(sample.delta), "clicks" => i64::from(sample.clicks),
                 "contact" => sample.contact, "button" => sample.button, "press" => sample.press_id,
                 "is_click" => is_click };
                 // The stage emits enter/leave separately for each crossed boundary.

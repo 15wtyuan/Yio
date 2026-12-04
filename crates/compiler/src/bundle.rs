@@ -10,7 +10,7 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -352,15 +352,11 @@ impl Bundle {
         }
         self.resources.write(root)?;
         let mut entries = Vec::new();
+        let mut current_pages = HashSet::new();
         for (package, pages) in &self.pages {
             for page in pages {
                 let rel = page_path(package, &page.name);
-                let descriptor = json!({"format":PAGE_DESCRIPTOR_FORMAT,"template":page.name});
-                write_file(
-                    &root.join("pages").join(&rel),
-                    &serde_json::to_vec(&descriptor).map_err(|e| e.to_string())?,
-                    true,
-                )?;
+                current_pages.insert(rel.clone());
                 entries.push((rel, bundle_entry(package, &page.name)));
             }
         }
@@ -380,7 +376,7 @@ impl Bundle {
         // An alias for an absent template stops resolving at exactly the active
         // switch. Until then a retired single uses the same fallback as a live one.
         let mut obsolete = Vec::new();
-        for (rel, alias) in generations::obsolete_entries(&project.game, &root.join("pages"))
+        for (rel, alias) in generations::obsolete_entries(&project.game, &current_pages)
             .map_err(|error| error.to_string())?
         {
             obsolete.push(project.game.join("yio").join(&rel));

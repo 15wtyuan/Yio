@@ -45,7 +45,7 @@ CI 在推送到 `main`、向 `main` 发起 PR 或手动运行时，在 Ubuntu �
 
 标准版 Godot 的 P04 验收会在仓库外安装插件并构建标本馆，重开两次游戏，与 Chromium 比较六组面板尺寸、按钮位置、计数和像素。运行命令和 GDScript 接线见 [P04 独立游戏示例](examples/native-p04/README.md)。
 
-验证 C# 与标准版共用舞台时，运行两端 P04、库存关闭与回调内换页、输入法会话结束、旧包升级和引擎外绑定测试。[共享页面回放](docs/evidence/m3-shared-pages/README.md)
+验证 C# 与标准版共用舞台时，运行两端 P04、库存关闭与回调内换页、输入法会话结束、旧包升级和引擎外绑定测试。[共享页面回放](docs/evidence/m3-shared-pages/README.md) · [统一宿主迁移与验收记录](docs/evidence/m3-unified-host/README.md)
 
 标准版绘制后端另有一组[运行时帧验收](docs/evidence/m3-native-render/README.md)。它在真实视口比较 Chromium 绘制区域与 M2 标本读数，并记录每次修改 shader、切图、显隐和重挂后的第一帧像素与资源计数。
 
@@ -103,7 +103,7 @@ python tools/load-check.py --capture
 需要 Python 3.11。在仓库根目录运行下列命令，把 M2 登记的全部正反例和新增的五个用例家族分别送进整包 `check`、单页 `check`、单页 `build`、整包 `build` 和 `preview`。每个用例都从同一份已知可用的构建开始，被拦住的构建因此可以和它之前的产物比对。
 
 ```sh
-cargo build --locked -p yio -p yio-godot -p yio_ffi_c
+cargo build --locked -p yio -p yio-godot
 python tools/catalog/entry_points.py target/debug/yio.exe target/entry-points
 ```
 
@@ -143,7 +143,21 @@ python tests/consumer/plugin.py android $archive $engine $templates target/noteb
 
 各输出目录中的 `result.json` 记录插件和引擎版本、归档及库的摘要、游戏文件保留结果与启动标记。桌面目录包含成品和旁边的 PCK、动态库，Android 目录包含双 ABI 的 `Notebook.apk`。工作流以 `notebook-<平台>-<提交>` 保存成品和记录。在 Linux 解压示例工件后运行 `chmod +x Notebook.x86_64` 恢复程序的执行权限。
 
-在干净检出运行 `./tools/release.ps1`。脚本为本机平台生成带版本号的归档和 SHA-256。封包前会打开打包器的版本资源，核对 CLI 与共享库版本，在仓库外安装 Godot 接入包，并逐字节比对分发文档及两份已安装原生库。`python tools/verify-kit.py <解压目录>` 可复查完整性。
+标准 Godot 标本馆的 Android 构建在同一工作流的 `museum-android` 作业里。它从同一提交导出带 arm64-v8a 和 x86_64 的 release `Yio-Museum-<版本>-<版本号>-android.apk` 和构建清单，生成桌面参照帧，再在 Android 15 / API 35 的 x86_64 模拟器上冷启动该 APK，回放 S02 的选择与切后台恢复、P04 和 H03 与参照帧的比对，以及 E04 的资源哈希与恢复计数。成品以 `museum-android-apk-<提交>` 保存，参照帧、读数、截图和应用日志以 `museum-android-evidence-<提交>` 保存。
+
+构建机没有显卡，Godot 的出帧速度约为桌面的九分之一。整套 70 项回放在 CI 上需要数小时，还抓不到只存在一帧的读数，因此全套在有显卡的本机模拟器上跑，对象是下载的 APK。[验收记录](docs/evidence/m3-android-museum/README.md)
+
+模拟器须以 `-gpu swangle` 启动。`swiftshader_indirect` 和 Windows 宿主上的 `swangle` 都编不过 Godot 4.7.2 的内置着色器，Windows 本机改用 `-gpu host`。复跑时，`$apk` 是导出的 APK，`$desktop` 是参照帧目录，`$kit` 是解压后的标准开发包。参照帧可以取自同一提交的证据工件，也可以重新生成。第一条设备命令是 CI 的回放，第二条是全套。
+
+```powershell
+python tests/consumer/museum_desktop_frames.py $kit $engine $desktop --browser $chrome
+python tests/consumer/museum_android.py $apk "$desktop/godot" target/museum-android/emulator --serial DEVICE --standard --project examples/native-museum --kit $kit --browser $chrome --shader-frames "$desktop/godot" --lifecycle
+python tests/consumer/museum_android.py $apk "$desktop/godot" target/museum-android/emulator --serial DEVICE --standard --project examples/native-museum --kit $kit --browser $chrome --shader-frames "$desktop/godot" --followup --layout --compositing --animation --keyframes --catalog --engineering
+```
+
+I02 的拼音、I06 的触摸取消与长按键、I07 的组合键和 L05 的滚轮依赖较新的 Android 输入命令和系统刘海，在 Android 15 模拟器上追加 `--pinyin --gesture-frames "$desktop/godot" --dialogs --scroll-frames "$desktop/godot" --cutout`。`--pinyin` 需要设备已安装并启用 Fcitx 5 Android 0.1.3 的拼音键盘，脚本自行切换并在结束后恢复原输入法。脚本每完成一处等待就打印耗时，慢速渲染下单项可达数十秒。
+
+在干净检出运行 `./tools/release.ps1`。脚本为本机平台生成带版本号的归档和 SHA-256。封包前会打开打包器的版本资源，核对 CLI 与共享库版本，在仓库外安装 Godot 接入包，并逐字节比对分发文档及已安装原生库。`python tools/verify-kit.py <解压目录>` 可复查完整性。
 
 使用 `./tools/install-export-templates.ps1 -TemplateDirectory .tools/export-templates` 下载并检查官方 .NET 导出模板。Windows 实机回归用 `python tests/consumer/release.py <本版工具目录> <上一版工具目录> <Godot 控制台程序> .tools/export-templates/4.7.2.stable.mono target/release-evidence`。它在系统临时目录升级带项目规范、UI、图片和业务代码的游戏，使用 Godot Desktop 预设导出，再从另一个目录启动成品并点击。
 

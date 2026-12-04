@@ -31,7 +31,7 @@ fn main() {
     let project = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../..");
     let mut rows = Vec::new();
     for (source, prefix) in [
-        ("bindings/dotnet", "shared"),
+        ("bindings/dotnet/core", "shared/core"),
         ("hosts/godot/dotnet", "godot"),
     ] {
         let root = project.join(source);

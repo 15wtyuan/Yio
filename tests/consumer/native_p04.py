@@ -59,8 +59,7 @@ def main():
         generation = library / json.loads((library / "active.json").read_bytes())["root"]
         package = generation / "ui/museum.pkg.bin"
         package_hash = hashlib.sha256(package.read_bytes()).hexdigest()
-        # This copy exists for older plugins. Both cold launches must work without it.
-        (generation / "pages/museum/P04.json").unlink()
+        assert not (generation / "pages").exists(), list((generation / "pages").rglob("*"))
         observations = []
         for launch in ("godot", "godot-reopen"):
             directory = args.evidence / launch

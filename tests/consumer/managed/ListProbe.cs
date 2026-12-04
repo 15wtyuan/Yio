@@ -27,9 +27,10 @@ public partial class ListProbe : Godot.Node
 
     void VerifySelectorLifetime()
     {
-        using var host = new YioHost(320, 180, stage.Host.Backend);
-        host.Context.LoadPackage("main", stage.ReadBytesFile("ui/main.pkg.bin"));
-        var localList = host.Instantiate("main", "list").Get<ListView>("rows");
+        var other = new GodotStageDriver();
+        AddChild(other);
+        var host = other.Host;
+        var localList = other.Instantiate("main", "list").Get<ListView>("rows");
         var template = localList.GetTemplate("short");
         int calls = 0;
         localList.TemplateSelector = _ => { calls++; localList.TemplateSelector = null; return null; };
@@ -48,11 +49,12 @@ public partial class ListProbe : Godot.Node
         localList.TemplateSelector = _ => { calls++; localList.Dispose(); return null; };
         Require(calls == 1 && localList.IsDisposed && !host.IsDisposed, "disposing the list stops template selection");
 
-        var last = host.Instantiate("main", "list").Get<ListView>("rows");
+        var last = other.Instantiate("main", "list").Get<ListView>("rows");
         calls = 0;
         last.TemplateSelector = _ => { calls++; host.Dispose(); return null; };
         last.ItemCount = 4;
         Require(calls == 1 && host.IsDisposed && last.IsDisposed, "closing the host stops template selection");
+        other.QueueFree();
     }
     static void Require(bool value, string reason)
     {

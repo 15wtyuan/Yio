@@ -196,10 +196,51 @@ func start_profile() -> void:
 		if ticket != serial:
 			busy = false
 			return
-	profile = {"before": before, "after": resources(), "readings": results, "system": OS.get_name(),
+	var after := resources()
+	profile = {"before": before, "after": after, "readings": results, "system": OS.get_name(),
 		"gpu": RenderingServer.get_video_adapter_name(), "viewport": str(get_viewport().get_visible_rect().size)}
+	_record_profile(before, after, results)
 	show_profile()
 	busy = false
+
+func _record_profile(before: Dictionary, after: Dictionary, results: Array) -> void:
+	var workouts := []
+	var summary := []
+	for row: Dictionary in results:
+		workouts.append({
+			"Workload": row.workload, "P50": row.p50, "P95": row.p95, "P99": row.p99, "Max": row.max,
+			"Active": {"Nodes": row.active.nodes, "WorldBindings": row.active.world_bindings},
+			"FramesMs": row.frames_ms,
+		})
+		summary.append({
+			"Workload": row.workload, "P50": row.p50, "P95": row.p95, "P99": row.p99,
+			"nodes": row.active.nodes, "world": row.active.world_bindings, "frames": row.frames_ms.size(),
+		})
+	var file := FileAccess.open("user://m2-profile.json", FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({
+			"System": profile.system, "Model": OS.get_model_name(), "GPU": profile.gpu,
+			"Viewport": profile.viewport, "WarmupMs": 1000,
+			"Before": {"Nodes": before.nodes, "WorldBindings": before.world_bindings},
+			"Workloads": workouts,
+			"After": {"Nodes": after.nodes, "WorldBindings": after.world_bindings},
+		}))
+		file.close()
+	if OS.get_name() == "Android":
+		for row: Dictionary in results:
+			print("MUSEUM_PROFILE_TIMING ", JSON.stringify({
+				"Workload": row.workload, "P50": row.p50, "P95": row.p95, "P99": row.p99, "Max": row.max,
+				"Active": row.active,
+			}))
+			for offset in range(0, row.frames_ms.size(), 30):
+				print("MUSEUM_PROFILE_SAMPLES ", JSON.stringify({
+					"Workload": row.workload, "offset": offset,
+					"samples": row.frames_ms.slice(offset, offset + 30),
+				}))
+	print("MUSEUM_PROFILE ", JSON.stringify({
+		"before": before.nodes, "after": after.nodes, "remaining": after.world_bindings,
+		"workloads": summary,
+	}))
 
 func show_profile() -> void:
 	var root = stage.page_root()

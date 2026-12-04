@@ -3,13 +3,7 @@ use yio_project::{Project, write_file};
 
 include!(concat!(env!("OUT_DIR"), "/managed.rs"));
 
-const PROPS: &[u8] = br#"<Project>
-  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
-  <ItemGroup Condition="'$(GodotTargetPlatform)' != 'android'">
-    <None Update="$(MSBuildThisFileDirectory)../bin/*yio_ffi_c.*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
-  </ItemGroup>
-</Project>
-"#;
+const PROPS: &[u8] = b"<Project>\n</Project>\n";
 
 pub fn sources() -> impl Iterator<Item = (&'static str, &'static [u8])> {
     MANAGED.iter().copied().chain([("dotnet/Yio.props", PROPS)])

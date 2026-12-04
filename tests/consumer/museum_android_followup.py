@@ -53,7 +53,7 @@ def wait_for_ime(adb, shown, require_panel=False):
     raise AssertionError(f"Expected a {'visible numeric' if shown else 'closed'} Android keyboard, saw {state}")
 
 
-def followup_checks(tap, reveal, rect, point, capture, rgb, adb, page):
+def followup_checks(tap, reveal, rect, point, capture, rgb, adb, page, package_name="org.yio.museum"):
     report = {}
 
     def compare(name, samples):
@@ -119,11 +119,11 @@ def followup_checks(tap, reveal, rect, point, capture, rgb, adb, page):
     report["S04-field-matrix"] = probes
     tap("open-home")
 
-    report["I03"] = number_keyboard_checks(tap, rect, point, capture, adb, page)
+    report["I03"] = number_keyboard_checks(tap, rect, point, capture, adb, page, package_name=package_name)
     return report
 
 
-def number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=False):
+def number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=False, package_name="org.yio.museum"):
     tap("open-I03")
 
     def glyphs(frame, node):
@@ -162,7 +162,7 @@ def number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=F
     locked = compare_readout("I03-locked-before", "locked-reading")
     adb("shell", "input", "keyevent", "KEYCODE_DPAD_UP")
     page.keyboard.press("ArrowUp")
-    adb("shell", "input", "text", "4")
+    adb("shell", "input", "keyevent", "KEYCODE_4")
     page.keyboard.insert_text("4")
     assert page.locator("#locked-reading").inner_text() == "2 / 变化 0"
     compare_readout("I03-locked-after", "locked-reading", unchanged, locked)
@@ -175,7 +175,7 @@ def number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=F
             adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
         tap("short-number")
         opened = wait_for_ime(adb, True, require_panel)
-        assert opened["service"] and opened["package"] == "org.yio.museum", opened
+        assert opened["service"] and opened["package"] == package_name, opened
         assert int(opened["inputType"], 16) & 0x2000 and opened["initialSelection"] == [0, 0], opened
         keyboard["open"] = opened
         if require_panel:
@@ -187,11 +187,16 @@ def number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=F
             capture("I03-keyboard-open", panel_drawn)
         else:
             capture("I03-keyboard-open", lambda f: True)
-        adb("shell", "input", "text", "1")
+        # `input text` waits synchronously between DOWN and UP, which can trip Android's 400 ms key repeat under load.
+        adb("shell", "input", "keyevent", "KEYCODE_1")
         page.keyboard.insert_text("1")
         keyboard["afterFirstDigit"] = wait_for_ime(adb, True, require_panel)
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         keyboard["closed"] = wait_for_ime(adb, False)
+        # Ensure returning focus to GodotGLRenderView does not leave Android's default focus scrim over the UI.
+        paper = point(5, 5)
+        capture("I03-keyboard-closed", lambda f: bytes(f.getpixel(paper)).hex() == "f0eee6")
+        time.sleep(0.3)
     except AssertionError:
         capture("I03-keyboard-unexpected", lambda f: True)
         raise
@@ -205,7 +210,7 @@ def number_keyboard_checks(tap, rect, point, capture, adb, page, require_panel=F
     readouts = ["1 / 变化 1"]
     for text, expected, edited in (("a", "1 / 变化 1", False), ("2", "12 / 变化 2", True),
                                    ("3", "12 / 变化 2", False)):
-        adb("shell", "input", "text", text)
+        adb("shell", "input", "keyevent", "KEYCODE_" + text.upper())
         page.keyboard.insert_text(text)
         actual = page.locator("#short-reading").inner_text()
         assert actual == expected, (text, actual, expected)

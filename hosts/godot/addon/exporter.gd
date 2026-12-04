@@ -32,27 +32,6 @@ func _export_begin(features: PackedStringArray, _debug: bool, _path: String, _fl
 		include_directory(root)
 	for source: String in files:
 		add_file(source, FileAccess.get_file_as_bytes(source) if files[source] == null else files[source], false)
-	if DirAccess.dir_exists_absolute("res://addons/yio/dotnet"):
-		if "android" in features:
-			var android_abis := {"arm64": "arm64-v8a", "x86_64": "x86_64"}
-			for arch in ["arm32", "arm64", "x86_32", "x86_64"]:
-				if arch not in features:
-					continue
-				if arch not in android_abis:
-					get_export_platform().add_message(EditorExportPlatform.EXPORT_MESSAGE_ERROR, "Yio", "Unsupported Android architecture: " + arch)
-					return
-				var library := "res://addons/yio/bin/android/%s/libyio_ffi_c.so" % android_abis[arch]
-				if not FileAccess.file_exists(library):
-					get_export_platform().add_message(EditorExportPlatform.EXPORT_MESSAGE_ERROR, "Yio", "Build the Android runtime for " + arch + ": " + library)
-					return
-				add_shared_object(library, PackedStringArray([arch]), "")
-			return
-		var native_file := "yio_ffi_c.dll" if "windows" in features else "libyio_ffi_c.so"
-		var native_path := "res://addons/yio/bin/" + native_file
-		if not FileAccess.file_exists(native_path):
-			get_export_platform().add_message(EditorExportPlatform.EXPORT_MESSAGE_ERROR, "Yio", "Install the matching target runtime with yio upgrade: " + native_path)
-			return
-		add_shared_object(native_path, PackedStringArray(), "")
 
 func _export_file(path: String, _type: String, _features: PackedStringArray) -> void:
 	# _export_begin includes these as raw bytes even for selected-scene exports.

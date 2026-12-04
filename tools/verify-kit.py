@@ -35,9 +35,9 @@ if args.seal:
     from PyInstaller.archive.readers import CArchiveReader
     gui=kit/("yio-packer.exe" if os.name=="nt" else "yio-packer")
     assert CArchiveReader(str(gui)).extract("packer-version.txt").decode().strip()==args.seal==version
-    ffi=ctypes.CDLL(str(kit/("yio_ffi_c.dll" if os.name=="nt" else "libyio_ffi_c.so")))
-    ffi.yio_release_version.restype=ctypes.c_char_p
-    assert ffi.yio_release_version().decode()==version
+    native=ctypes.CDLL(str(kit/("yio_godot.dll" if os.name=="nt" else "libyio_godot.so")))
+    native.yio_release_version.restype=ctypes.c_char_p
+    assert native.yio_release_version().decode()==version
     if (kit/"android").is_dir():
         android = runpy.run_path(str(Path(__file__).with_name("export-android.py")))
         for abi in android["ABIS"]:

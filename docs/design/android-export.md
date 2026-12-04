@@ -1,6 +1,8 @@
 # Godot .NET 的 Android 导出
 
-新标本馆入口为 [examples/museum](../../examples/museum)。Android APK 包含同一工作区生成的 Yio 资源、Godot GDExtension、C# 宿主和 Rust FFI。两份原生库都按 Android ABI 单独编译。默认产物采用 arm64-v8a，加上 x86_64 可在相应的模拟器上运行。
+新标本馆入口为 [examples/museum](../../examples/museum)。Android APK 包含同一工作区生成的 Yio 资源、Godot GDExtension（`libyio_godot.so`）和 C# 宿主适配器。原生库按 Android ABI 单独编译。默认产物采用 arm64-v8a，加上 x86_64 可在相应的模拟器上运行。
+
+标准 Godot 插件走另一条路：入口为 [examples/native-museum](../../examples/native-museum)，导出时加 `--standard` 并使用官方 `android_release.apk` 模板，APK 内只有 Godot 和插件的 GDExtension 原生库，不含 .NET 运行时和 Rust FFI。它的导出命令、模拟器复跑步骤和验收记录见 [发行与导出](../../CONTRIBUTING.md#发行与导出) 与 [标准 Godot 标本馆的 Android 复验](../evidence/m3-android-museum/README.md)。
 
 ## 准备
 

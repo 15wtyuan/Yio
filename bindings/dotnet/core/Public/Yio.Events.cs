@@ -530,4 +530,32 @@ namespace Yio
         public void StopImmediatePropagation() => _core.StopImmediatePropagation();
         public int PageIndex { get { return _pageIndex; } }
     }
+
+    // Handlers receive event structs by value. Copies must see the same propagation flags
+    // and forward stop requests back into the shared stage router.
+    internal sealed class RouteEventCore
+    {
+        internal Node Target, CurrentTarget;
+        internal bool _defaultPrevented, _propagationStopped, _immediateStopped;
+        internal Action _onStopPropagation, _onStopImmediatePropagation;
+
+        internal void StopPropagation()
+        {
+            _propagationStopped = true;
+            _onStopPropagation?.Invoke();
+        }
+
+        internal void StopImmediatePropagation()
+        {
+            _immediateStopped = _propagationStopped = true;
+            _onStopImmediatePropagation?.Invoke();
+        }
+
+        internal void PreventDefault() => _defaultPrevented = true;
+    }
+
+    internal interface IRouteEventCore
+    {
+        RouteEventCore Core { get; }
+    }
 }
