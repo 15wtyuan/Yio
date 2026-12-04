@@ -1,4 +1,4 @@
-被测提交 `b9fa93dd7d01`，页面包 SHA-256 `d43b2e46eb40ab89`。70 项对应 M2 的 60 组场景、556 步操作、1249 个观测点。
+被测提交 `b3a0d364ea8e`，页面包 SHA-256 `f25a953a03d0b79f`。70 项对应 M2 的 60 组场景、556 步操作、1249 个观测点。
 
 | 编号 | M2 步 / 观测 | windows Godot | windows Chromium | linux Godot | linux Chromium |
 | --- | ---: | --- | --- | --- | ---

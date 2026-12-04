@@ -1,6 +1,6 @@
 {
-  "commit": "b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-  "package_sha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+  "commit": "b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+  "package_sha256": "f25a953a03d0b79f2dd09bbb830f0fee2b3e4775a50ad5d01f483d63f8a9d4e9",
   "totals": {
     "catalog": 70,
     "m2_scenarios": 60,

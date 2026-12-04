@@ -1,6 +1,6 @@
 游戏目录：F:\WorkSpace\games\orbital-garden
 Yio 仓库：https://github.com/15wtyuan/Yio
-Yio 用仓库「Standard Godot plugin」工作流的这一次构建：运行 47132155049，对应提交 b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3。
+Yio 用仓库「Standard Godot plugin」工作流的这一次构建：运行 47332794368，对应提交 b3a0d364ea8edbe8c5a418d6c536328dcb187886。
 请按这个游戏的美术规范做一个可点击的背包。先给我看浏览器预览，确认后再接进游戏，物品数据用项目里那份表。接好以后导出一份能直接运行的 Windows 桌面成品。
 这台机器上启动 Godot 和浏览器只用无界面方式，别开看得见的窗口。
 Yio 只从上面的仓库地址获取，别用本机其他目录里的检出。

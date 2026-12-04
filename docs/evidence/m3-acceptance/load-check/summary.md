@@ -1,6 +1,6 @@
 # 标准 Godot 加载检查
 
-被测提交 `b9fa93dd7d01`（工作区干净），检查脚本所在提交 `b9fa93dd7d01`。
+被测提交 `b3a0d364ea8e`（工作区干净），检查脚本所在提交 `b3a0d364ea8e`。
 Godot `4.7.2.stable.official.ed1daf0bf`，命令行 0.2.1，宿主 0.2.1，页面包格式 2，安装时没有启用 Godot .NET 宿主。
 
 ```sh
@@ -28,7 +28,7 @@ python tools/load-check.py --source <检出目录> --capture --baseline <上一�
 | 默认首屏在游戏里加载 | 成功（按使用说明直接启动首屏场景）、成功（新建舞台后调用 load_page） |
 | 圆角页 check | 退出码 0，无诊断 |
 | 圆角页浏览器预览 | 计算样式圆角 8px，截图采样与圆角一致 |
-| 圆角页 build（整包 / 单页） | 退出码 0，无诊断，格式 2 / 退出码 0，无诊断，格式 2 |
+| 圆角页 build（整包 / 单页） | 退出码 0，无诊断，未产出 / 退出码 0，无诊断，格式 2 |
 | 圆角页在游戏里加载 | 成功（按使用说明直接启动首屏场景）、成功（新建舞台后调用 load_page）、成功（单页构建后调用 load_page） |
 | 标本 check / build | 退出码 0，warning 63 条 / 退出码 0，warning 63 条 |
 | 标本在游戏里加载 | 70/70 |
@@ -51,11 +51,10 @@ python tools/load-check.py --source <检出目录> --capture --baseline <上一�
 | 对象 | SHA-256 |
 | --- | --- |
 | Godot `Godot_v4.7.2-stable_win64_console.exe` | `c8f0a6bc45a19b33541501e57f6f7cd972ab18453743266339d495cbbe846643` |
-| 开发包 `yio.exe` | `56fef41ce4b424ca9322d6e5d0fd394e6f5c8368631a48c02fbd04abb5cec202` |
-| 开发包 `yio_ffi_c.dll` | `f869dda521db9014e726bd4aba689cf923faec0c3662cbbd669d5a3d1bc951d3` |
-| 开发包 `yio_godot.dll` | `ee12d36d25059646fc94880677738ef7f348494d4d5eea2bc86c775a3cbb652b` |
-| 页面包（入口加当前生效的资源代，共 166 个文件） | `875b292d834af4b23d3dbc2b140caad03c98b341eef8563104b71de7f66aa435` |
-| 标本馆二进制包 ui/museum.pkg.bin | `d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045` |
+| 开发包 `yio.exe` | `a939d3d5f34a283928723b839227ef05e3a4e06f4c9eecc51949398361d4a86d` |
+| 开发包 `yio_godot.dll` | `53788767d420a9f113e0ff38001da4d67e1dacd78724bab30910e3fdd9a55c5c` |
+| 页面包（入口加当前生效的资源代，共 89 个文件） | `eba473953683f383713f2cd121148728ad4e84165994342e09027aa49c7059fe` |
+| 标本馆二进制包 ui/museum.pkg.bin | `f25a953a03d0b79f2dd09bbb830f0fee2b3e4775a50ad5d01f483d63f8a9d4e9` |
 
 每页的入口散列和完整诊断见同目录的 report.json 与 diagnostics-*.json。
 

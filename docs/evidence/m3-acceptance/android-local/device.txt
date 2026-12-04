@@ -1,0 +1,4 @@
+15
+google/sdk_gphone64_x86_64/emu64xa:15/AE3A.240806.043/12960925:userdebug/dev-keys
+Physical size: 540x960
+Physical density: 240

@@ -1,21 +1,21 @@
 [
   {
-    "id": "47132154845",
+    "id": "47332794446",
     "workflow": "CI",
-    "headSha": "b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
+    "headSha": "b3a0d364ea8edbe8c5a418d6c536328dcb187886",
     "event": "push",
     "status": "completed",
     "conclusion": "success",
-    "createdAt": "2026-12-03T14:54:35Z",
-    "updatedAt": "2026-12-03T15:12:50Z",
-    "url": "https://github.com/15wtyuan/Yio/actions/runs/47132154845",
+    "createdAt": "2026-12-04T12:17:00Z",
+    "updatedAt": "2026-12-04T12:34:49Z",
+    "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794446",
     "jobs": [
       {
-        "name": "Rust and Godot (windows-latest)",
+        "name": "Rust and Godot (ubuntu-latest)",
         "conclusion": "success",
-        "startedAt": "2026-12-03T14:54:54Z",
-        "completedAt": "2026-12-03T15:01:49Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132154845/job/144344666585",
+        "startedAt": "2026-12-04T12:17:02Z",
+        "completedAt": "2026-12-04T12:34:49Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794446/job/145040449964",
         "steps": [
           {
             "name": "Show pinned Rust toolchain",
@@ -55,7 +55,7 @@
           },
           {
             "name": "Check Windows desktop isolation for graphical tests",
-            "conclusion": "success"
+            "conclusion": "skipped"
           },
           {
             "name": "Replay Android editor snapshots and field submissions in headless Godot",
@@ -71,7 +71,7 @@
           },
           {
             "name": "Replay desktop input on a private Windows desktop and compare Chromium",
-            "conclusion": "success"
+            "conclusion": "skipped"
           },
           {
             "name": "Check the CLI, native ABI, desktop binary and installed consumer documentation",
@@ -79,24 +79,24 @@
           },
           {
             "name": "Compare standard Godot museum specimens with Chromium",
-            "conclusion": "skipped"
+            "conclusion": "success"
           },
           {
             "name": "Save per-ID visual readings and include frames on failure",
-            "conclusion": "skipped"
+            "conclusion": "success"
           },
           {
             "name": "Compare Godot .NET input with Chromium",
-            "conclusion": "skipped"
+            "conclusion": "success"
           }
         ]
       },
       {
-        "name": "Rust and Godot (ubuntu-latest)",
+        "name": "Rust and Godot (windows-latest)",
         "conclusion": "success",
-        "startedAt": "2026-12-03T14:54:54Z",
-        "completedAt": "2026-12-03T15:12:50Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132154845/job/144344667548",
+        "startedAt": "2026-12-04T12:17:02Z",
+        "completedAt": "2026-12-04T12:23:55Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794446/job/145040450424",
         "steps": [
           {
             "name": "Show pinned Rust toolchain",
@@ -136,7 +136,7 @@
           },
           {
             "name": "Check Windows desktop isolation for graphical tests",
-            "conclusion": "skipped"
+            "conclusion": "success"
           },
           {
             "name": "Replay Android editor snapshots and field submissions in headless Godot",
@@ -152,7 +152,7 @@
           },
           {
             "name": "Replay desktop input on a private Windows desktop and compare Chromium",
-            "conclusion": "skipped"
+            "conclusion": "success"
           },
           {
             "name": "Check the CLI, native ABI, desktop binary and installed consumer documentation",
@@ -160,15 +160,15 @@
           },
           {
             "name": "Compare standard Godot museum specimens with Chromium",
-            "conclusion": "success"
+            "conclusion": "skipped"
           },
           {
             "name": "Save per-ID visual readings and include frames on failure",
-            "conclusion": "success"
+            "conclusion": "skipped"
           },
           {
             "name": "Compare Godot .NET input with Chromium",
-            "conclusion": "success"
+            "conclusion": "skipped"
           }
         ]
       }
@@ -176,93 +176,30 @@
     "artifacts": [
       {
         "name": "visual-museum-linux",
-        "bytes": 38969,
-        "digest": "sha256:5755ec81a6c185464d51afeb6d016cf1fa2821425e2b2ca7cc3d4a38b6d54072",
+        "bytes": 38960,
+        "digest": "sha256:2c55a6e6f8ffe25990a7e18fcf6de73e33006ef82fbf41896c1d378214760493",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
       }
     ]
   },
   {
-    "id": "47132155049",
+    "id": "47332794368",
     "workflow": "Standard Godot plugin",
-    "headSha": "b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
+    "headSha": "b3a0d364ea8edbe8c5a418d6c536328dcb187886",
     "event": "push",
     "status": "completed",
     "conclusion": "success",
-    "createdAt": "2026-12-03T14:54:35Z",
-    "updatedAt": "2026-12-03T15:09:31Z",
-    "url": "https://github.com/15wtyuan/Yio/actions/runs/47132155049",
+    "createdAt": "2026-12-04T12:17:00Z",
+    "updatedAt": "2026-12-04T12:44:40Z",
+    "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368",
     "jobs": [
-      {
-        "name": "native",
-        "conclusion": "success",
-        "startedAt": "2026-12-03T14:54:55Z",
-        "completedAt": "2026-12-03T14:56:52Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132155049/job/144344682314",
-        "steps": [
-          {
-            "name": "Build matching Android GDExtensions",
-            "conclusion": "success"
-          }
-        ]
-      },
-      {
-        "name": "kit (ubuntu-latest, linux)",
-        "conclusion": "success",
-        "startedAt": "2026-12-03T14:56:55Z",
-        "completedAt": "2026-12-03T15:01:19Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132155049/job/144346089453",
-        "steps": [
-          {
-            "name": "Seal native development kit",
-            "conclusion": "success"
-          },
-          {
-            "name": "Install archive in a standard game and launch desktop export",
-            "conclusion": "skipped"
-          },
-          {
-            "name": "Prepare the previous producer revision for upgrade acceptance",
-            "conclusion": "success"
-          },
-          {
-            "name": "Upgrade an existing standard game and launch Linux export",
-            "conclusion": "success"
-          }
-        ]
-      },
-      {
-        "name": "kit (windows-latest, windows)",
-        "conclusion": "success",
-        "startedAt": "2026-12-03T14:56:55Z",
-        "completedAt": "2026-12-03T15:02:21Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132155049/job/144346089561",
-        "steps": [
-          {
-            "name": "Seal native development kit",
-            "conclusion": "success"
-          },
-          {
-            "name": "Install archive in a standard game and launch desktop export",
-            "conclusion": "success"
-          },
-          {
-            "name": "Prepare the previous producer revision for upgrade acceptance",
-            "conclusion": "skipped"
-          },
-          {
-            "name": "Upgrade an existing standard game and launch Linux export",
-            "conclusion": "skipped"
-          }
-        ]
-      },
       {
         "name": "android",
         "conclusion": "success",
-        "startedAt": "2026-12-03T15:02:24Z",
-        "completedAt": "2026-12-03T15:09:30Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132155049/job/144349973944",
+        "startedAt": "2026-12-04T12:38:37Z",
+        "completedAt": "2026-12-04T12:44:39Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051826267",
         "steps": [
           {
             "name": "Start a clean Android x86_64 emulator",
@@ -295,11 +232,36 @@
         ]
       },
       {
+        "name": "kit (ubuntu-latest, linux)",
+        "conclusion": "success",
+        "startedAt": "2026-12-04T12:18:42Z",
+        "completedAt": "2026-12-04T12:22:37Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051828157",
+        "steps": [
+          {
+            "name": "Seal native development kit",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install archive in a standard game and launch desktop export",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Prepare the previous producer revision for upgrade acceptance",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upgrade an existing standard game and launch Linux export",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
         "name": "behavior-museum",
         "conclusion": "success",
-        "startedAt": "2026-12-03T15:02:23Z",
-        "completedAt": "2026-12-03T15:07:49Z",
-        "url": "https://github.com/15wtyuan/Yio/actions/runs/47132155049/job/144349974047",
+        "startedAt": "2026-12-04T12:24:15Z",
+        "completedAt": "2026-12-04T12:29:26Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051828944",
         "steps": [
           {
             "name": "Replay all 41 behavior and engineering specimens in the released kit",
@@ -314,64 +276,175 @@
             "conclusion": "skipped"
           }
         ]
+      },
+      {
+        "name": "museum-android-full",
+        "conclusion": "skipped",
+        "startedAt": "2026-12-04T12:38:34Z",
+        "completedAt": "2026-12-04T12:31:37Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051829173",
+        "steps": []
+      },
+      {
+        "name": "museum-android",
+        "conclusion": "success",
+        "startedAt": "2026-12-04T12:24:14Z",
+        "completedAt": "2026-12-04T12:31:37Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051829250",
+        "steps": [
+          {
+            "name": "Prepare Android SDK, standard Godot and dual-ABI Museum APK",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload verified dual-ABI standard Museum APK",
+            "conclusion": "success"
+          },
+          {
+            "name": "Start a clean Android 15 x86_64 emulator",
+            "conclusion": "success"
+          },
+          {
+            "name": "Replay the core specimens on the Android 15 emulator",
+            "conclusion": "success"
+          },
+          {
+            "name": "Save Android 15 emulator evidence",
+            "conclusion": "success"
+          },
+          {
+            "name": "Save Android 15 emulator output on failure",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Print Android 15 logcat tail on failure",
+            "conclusion": "skipped"
+          }
+        ]
+      },
+      {
+        "name": "native",
+        "conclusion": "success",
+        "startedAt": "2026-12-04T12:17:02Z",
+        "completedAt": "2026-12-04T12:18:40Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051888257",
+        "steps": [
+          {
+            "name": "Build matching Android GDExtensions",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "name": "kit (windows-latest, windows)",
+        "conclusion": "success",
+        "startedAt": "2026-12-04T12:18:42Z",
+        "completedAt": "2026-12-04T12:24:12Z",
+        "url": "https://github.com/15wtyuan/Yio/actions/runs/47332794368/job/145051908940",
+        "steps": [
+          {
+            "name": "Seal native development kit",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install archive in a standard game and launch desktop export",
+            "conclusion": "success"
+          },
+          {
+            "name": "Prepare the previous producer revision for upgrade acceptance",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Upgrade an existing standard game and launch Linux export",
+            "conclusion": "skipped"
+          }
+        ]
       }
     ],
     "artifacts": [
       {
-        "name": "notebook-linux-x64-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 30367002,
-        "digest": "sha256:8e84ef35d3bed4ba34ea60f53af4ff1ae3d5fd03da0c2a0b807832f15bbaa11d",
+        "name": "android-ime-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 36870580,
+        "digest": "sha256:d6b427063b01e247b485cc79c32c17772ff4d6ca4e8efbdca1b5570035642e05",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:38:33Z"
       },
       {
-        "name": "android-ime-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 37064190,
-        "digest": "sha256:fbf0d823a2a4e60b4f1c991d6a4137f2a65e717f5a499a21b371b744b450fa85",
+        "name": "notebook-android-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 60999051,
+        "digest": "sha256:30d66ee9e70cd8bd13277f3cf6a42d23c2169640ea32feb3b0b432d120bca796",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:38:33Z"
       },
       {
-        "name": "yio-linux-x64-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 19504812,
-        "digest": "sha256:d61c6708df1ec999dde4a7657c0a474acf1b9cf0f7b490e2f06a5b24ead7469c",
+        "name": "yio-linux-x64-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 17442777,
+        "digest": "sha256:cd1b6445ffdadfd31476f99a07e7485b4345a712f92c31eed632db7158734d38",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
       },
       {
-        "name": "behavior-museum-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 36931,
-        "digest": "sha256:8cde9be4f77ad72faab88a9c977fc1764b2289ddd00ae128230ec848c82f2984",
+        "name": "notebook-linux-x64-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 30159123,
+        "digest": "sha256:5dc74d5c5b711aab977bc43745c3ad800dbca80ccd03cf180a98d761435dff7f",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
       },
       {
-        "name": "notebook-android-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 61388533,
-        "digest": "sha256:e2e988c70deaa43f82ce264f538c884167a5ac18890a2094a5fdc28483bd241e",
+        "name": "android-ime-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 36488961,
+        "digest": "sha256:b4d43cc2767883052b6fff1b4f773f13bcfdf94e467178f0378e533fdee32c9d",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
       },
       {
-        "name": "yio-windows-x64-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 20405665,
-        "digest": "sha256:ea15f42c8526a2944c5c4049de6f0e3847cc7068d2748f2f00e3534b4aaac217",
+        "name": "yio-windows-x64-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 18569905,
+        "digest": "sha256:2c78e32c650568bd389eae68a1fd22f9a2ee70d21229360d0bdec508d708dfdf",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
       },
       {
-        "name": "notebook-windows-x64-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 37253951,
-        "digest": "sha256:f6edfb0c2c72c214e94a5d97506c1cf0d50b81234880abd0dbf1efebc9c4ad37",
+        "name": "behavior-museum-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 35873,
+        "digest": "sha256:ee2d880c851ca35ede24f3bdaa90ffd3c274683d1bcb00c17407ed9f34fd7190",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
       },
       {
-        "name": "android-libraries-b9fa93dd7d01c07e2ac3d83064f8e26fe36c05f3",
-        "bytes": 4160822,
-        "digest": "sha256:3f2160fb9e4f55e3ba612544ddf4f13384c43fd8cc422350fbea9750b6c926b4",
+        "name": "notebook-windows-x64-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 37083234,
+        "digest": "sha256:830924b0458b2bde17b8d6e5bdd6ab3ad38be8f1ddaa250a432f362916d5041b",
         "expired": false,
-        "expiresAt": "2027-03-03T14:54:35Z"
+        "expiresAt": "2027-03-04T12:17:00Z"
+      },
+      {
+        "name": "museum-android-evidence-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 4371910,
+        "digest": "sha256:ed89f35fd0eb5cb8efb01d96a22cb44f40a5668380366b8e38eea653c8a31bba",
+        "expired": false,
+        "expiresAt": "2027-03-04T12:17:00Z"
+      },
+      {
+        "name": "notebook-android-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 60999070,
+        "digest": "sha256:3723f3e17f54e8b672b638cfaa4d6cd125f8c3b909f1647e660ec3b2351c88fb",
+        "expired": false,
+        "expiresAt": "2027-03-04T12:17:00Z"
+      },
+      {
+        "name": "museum-android-apk-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 58456857,
+        "digest": "sha256:01d55612e8ecc9b3d75c115e01aa33f33479f11408c97b16441dc234a19766bd",
+        "expired": false,
+        "expiresAt": "2027-03-04T12:17:00Z"
+      },
+      {
+        "name": "android-libraries-b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+        "bytes": 3781271,
+        "digest": "sha256:aeb6443e9ce6fef4e053f12a48ff5ee6f7a1777614cfef56debce80c1e5cf670",
+        "expired": false,
+        "expiresAt": "2027-03-04T12:17:00Z"
       }
     ]
   }
