@@ -546,10 +546,15 @@ def build_path(game, entry):
         if entry == "build":
             active = json.loads((game / "yio_resources/active.json").read_text(encoding="utf-8"))
             generation = game / "yio_resources" / active["root"]
-            page = json.loads((generation / "pages/main.json").read_bytes())
+            # A whole build publishes each package binary and an entry alias. The legacy generation page
+            # (pages/<name>.json carrying "elements") is retired, so meeting one is the legacy path.
+            retired = generation / "pages/main.json"
+            if retired.is_file() and "elements" in json.loads(retired.read_bytes()):
+                return "legacy"
+            page = json.loads((game / "yio/main.json").read_bytes())
             if "elements" in page:
                 return "legacy"
-            return "fence" if page["format"] == 2 and (generation / "ui/main.pkg.bin").is_file() else None
+            return "fence" if page.get("format") in (2, 3) and (generation / "ui/main.pkg.bin").is_file() else None
         html = (game / ".yio-preview/main.html").read_text(encoding="utf-8")
         if LEGACY_STYLE in html:
             return "legacy"
