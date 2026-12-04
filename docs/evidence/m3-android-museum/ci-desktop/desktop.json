@@ -1,0 +1,418 @@
+{
+  "commit": "0357ea841e33d37f867e80f3fe086f6e8d21dee1",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "chromium": "158.0.8127.88",
+  "viewport": [
+    960,
+    640
+  ],
+  "packageSha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+  "P04": {
+    "godot": {
+      "empty": {
+        "button": [
+          94.0,
+          53.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "5",
+        "size": [
+          320.0,
+          152.0
+        ]
+      },
+      "filled": {
+        "button": [
+          94.0,
+          53.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "597f63"
+        ],
+        "count": "4",
+        "size": [
+          320.0,
+          152.0
+        ]
+      },
+      "initial": {
+        "button": [
+          54.0,
+          35.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "1",
+        "size": [
+          240.0,
+          116.0
+        ]
+      },
+      "reset": {
+        "button": [
+          54.0,
+          35.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "1",
+        "size": [
+          240.0,
+          116.0
+        ]
+      },
+      "tall": {
+        "button": [
+          94.0,
+          53.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "3",
+        "size": [
+          320.0,
+          152.0
+        ]
+      },
+      "wide": {
+        "button": [
+          94.0,
+          35.0,
+          100.0,
+          42.0
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "count": "2",
+        "size": [
+          320.0,
+          116.0
+        ]
+      }
+    },
+    "browser": {
+      "initial": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      },
+      "wide": {
+        "size": [
+          320,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          35,
+          100,
+          42
+        ],
+        "count": "2"
+      },
+      "tall": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "3"
+      },
+      "filled": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "597f63"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "4"
+      },
+      "empty": {
+        "size": [
+          320,
+          152
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          94,
+          53,
+          100,
+          42
+        ],
+        "count": "5"
+      },
+      "reset": {
+        "size": [
+          240,
+          116
+        ],
+        "colors": [
+          "f4bd54",
+          "ef896b",
+          "aba7dc",
+          "70aed4",
+          "364b59"
+        ],
+        "button": [
+          54,
+          35,
+          100,
+          42
+        ],
+        "count": "1"
+      }
+    }
+  },
+  "H03": {
+    "godot": {
+      "initial": {
+        "a": [
+          "80b6a0",
+          "b5d5c8",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "bindings": 2,
+        "hits": "A1/B1"
+      },
+      "rebound": {
+        "a": [
+          "e3836e",
+          "efb7ab",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "bindings": 2,
+        "hits": "A1/B1"
+      },
+      "released": {
+        "a": [
+          "828889",
+          "828889",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "bindings": 1,
+        "hits": "A1/B1"
+      },
+      "tinted": {
+        "a": [
+          "e3836e",
+          "efb7ab",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ],
+        "bindings": 2,
+        "hits": "A1/B1"
+      }
+    },
+    "browser": {
+      "initial": {
+        "hits": "A1/B1",
+        "a": [
+          "80b6a0",
+          "b5d5c8",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ]
+      },
+      "tinted": {
+        "hits": "A1/B1",
+        "a": [
+          "e3836e",
+          "efb7ab",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ]
+      },
+      "released": {
+        "hits": "A1/B1",
+        "a": [
+          "828889",
+          "828889",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ]
+      },
+      "rebound": {
+        "hits": "A1/B1",
+        "a": [
+          "e3836e",
+          "efb7ab",
+          "1f322d"
+        ],
+        "b": [
+          "e5af57",
+          "f0d19e",
+          "1f322d"
+        ]
+      }
+    }
+  },
+  "behaviorCases": [
+    "I06",
+    "L05"
+  ],
+  "frames": [
+    "H03-initial.png",
+    "H03-rebound.png",
+    "H03-released.png",
+    "H03-tinted.png",
+    "I06-0.png",
+    "I06-1.png",
+    "I06-10.png",
+    "I06-11.png",
+    "I06-12.png",
+    "I06-13.png",
+    "I06-2.png",
+    "I06-3.png",
+    "I06-4.png",
+    "I06-5.png",
+    "I06-6.png",
+    "I06-7.png",
+    "I06-8.png",
+    "I06-9.png",
+    "L05-0.png",
+    "L05-1.png",
+    "L05-10.png",
+    "L05-11.png",
+    "L05-12.png",
+    "L05-13.png",
+    "L05-14.png",
+    "L05-15.png",
+    "L05-16.png",
+    "L05-17.png",
+    "L05-2.png",
+    "L05-3.png",
+    "L05-4.png",
+    "L05-5.png",
+    "L05-6.png",
+    "L05-7.png",
+    "L05-8.png",
+    "L05-9.png",
+    "P04-empty.png",
+    "P04-filled.png",
+    "P04-initial.png",
+    "P04-reset.png",
+    "P04-tall.png",
+    "P04-wide.png"
+  ]
+}

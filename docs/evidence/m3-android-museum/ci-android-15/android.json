@@ -1,0 +1,271 @@
+{
+  "standard": true,
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "museumPackageSha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+  "apkSha256": "a8c1b58985a2fd1cc6ca4ea83b3b830172584e65b41d74e1e3707926ac113923",
+  "installedApkSha256": "a8c1b58985a2fd1cc6ca4ea83b3b830172584e65b41d74e1e3707926ac113923",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.1",
+    "versionCode": 9,
+    "minSdk": 24,
+    "targetSdk": 36,
+    "debuggable": false
+  },
+  "model": "sdk_gphone64_x86_64",
+  "emulator": true,
+  "androidRelease": "15",
+  "gpu": "Google (Google Inc. (Google)) - Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))",
+  "kernelPageBytes": 4096,
+  "api": "35",
+  "abi": "x86_64",
+  "anrProcesses": [],
+  "screen": [
+    960,
+    540
+  ],
+  "viewportOrigin": [
+    0,
+    0
+  ],
+  "viewport": [
+    960,
+    540
+  ],
+  "S02": {
+    "initial": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "selected": [
+      "f0b43c",
+      "80b6a0",
+      "80b6a0"
+    ],
+    "reset": [
+      "80b6a0",
+      "80b6a0",
+      "80b6a0"
+    ]
+  },
+  "P04": {
+    "initial": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    },
+    "wide": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "2"
+    },
+    "tall": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "3"
+    },
+    "filled": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "597f63"
+      ],
+      "center": [
+        "597f63",
+        "97b987",
+        "597f63",
+        "97b987"
+      ],
+      "counterGlyph": "4"
+    },
+    "empty": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "5"
+    },
+    "reset": {
+      "colors": [
+        "f4bd54",
+        "ef896b",
+        "aba7dc",
+        "70aed4",
+        "364b59"
+      ],
+      "center": [
+        "364b59",
+        "364b59",
+        "364b59",
+        "364b59"
+      ],
+      "counterGlyph": "1"
+    }
+  },
+  "resumedSelection": [
+    "f0b43c",
+    "80b6a0",
+    "80b6a0"
+  ],
+  "E04": {
+    "before": {
+      "abi": "x86_64",
+      "backgroundCount": 1,
+      "engine": "4.7.2-stable (official)",
+      "marker": 1,
+      "packageFormat": 67,
+      "packageSha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "platform": "Android",
+      "resumeCount": 1,
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ],
+      "viewport": [
+        960,
+        540
+      ]
+    },
+    "resumed": {
+      "abi": "x86_64",
+      "backgroundCount": 2,
+      "engine": "4.7.2-stable (official)",
+      "marker": 1,
+      "packageFormat": 67,
+      "packageSha256": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+      "platform": "Android",
+      "resumeCount": 2,
+      "safeRect": [
+        0,
+        0,
+        960,
+        540
+      ],
+      "viewport": [
+        960,
+        540
+      ]
+    }
+  },
+  "H03": {
+    "initial": {
+      "a": [
+        "80b6a0",
+        "b5d5c8",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 0.9963636363636363,
+      "maxChannelDifference": {
+        "a": 4,
+        "b": 4
+      }
+    },
+    "tinted": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 0.9963636363636363,
+      "maxChannelDifference": {
+        "a": 4,
+        "b": 4
+      }
+    },
+    "released": {
+      "a": [
+        "828889",
+        "828889",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 0.9963636363636363,
+      "maxChannelDifference": {
+        "a": 2,
+        "b": 4
+      }
+    },
+    "rebound": {
+      "a": [
+        "e3836e",
+        "efb7ab",
+        "1f322d"
+      ],
+      "b": [
+        "e5af57",
+        "f0d19e",
+        "1f322d"
+      ],
+      "hits": "A1/B1",
+      "hitGlyphAgreement": 0.9963636363636363,
+      "maxChannelDifference": {
+        "a": 4,
+        "b": 4
+      }
+    }
+  }
+}

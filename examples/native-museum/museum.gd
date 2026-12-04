@@ -322,12 +322,30 @@ func _notification(what: int) -> void:
 
 func refresh_device() -> void:
 	var package: String = stage.assets.root.path_join("ui/museum.pkg.bin")
-	stage.set_text("device-package", "SHA-256 " + FileAccess.get_sha256(package))
-	stage.set_text("device-platform", "%s %s · %s" % [OS.get_name(), OS.get_version(), Engine.get_architecture_name()])
-	stage.set_text("device-host", "Godot " + Engine.get_version_info().string)
+	var sha := FileAccess.get_sha256(package)
+	var package_format := 0
+	var file := FileAccess.open(package, FileAccess.READ)
+	if file != null and file.get_length() >= 8 and file.get_buffer(4) == "YPKG".to_utf8_buffer():
+		package_format = file.get_32()
+	var platform := OS.get_name()
+	var arch := Engine.get_architecture_name()
+	var abi := "arm64-v8a" if platform == "Android" and arch == "arm64" else arch
+	var engine: String = Engine.get_version_info().string
 	var size_: Vector2 = get_viewport().get_visible_rect().size
-	stage.set_text("device-window", "%d × %d · %s" % [size_.x, size_.y, DisplayServer.get_display_safe_area()])
+	var safe: Rect2 = stage.safe_viewport_rect
+	stage.set_text("device-package", "SHA-256 " + sha)
+	stage.set_text("device-platform", "%s %s · %s" % [platform, OS.get_version(), abi])
+	stage.set_text("device-host", "Godot " + engine)
+	stage.set_text("device-window", "%d × %d · (%d, %d) %d × %d" % [
+		roundi(size_.x), roundi(size_.y), roundi(safe.position.x), roundi(safe.position.y),
+		roundi(safe.size.x), roundi(safe.size.y)])
 	stage.set_text("device-life", "退后台 %d  /  恢复 %d  /  标记 %d" % [paused, resumed, count])
+	print("MUSEUM_DEVICE ", JSON.stringify({
+		"platform": platform, "abi": abi, "engine": engine, "packageFormat": package_format,
+		"packageSha256": sha, "marker": count, "backgroundCount": paused, "resumeCount": resumed,
+		"viewport": [roundi(size_.x), roundi(size_.y)],
+		"safeRect": [roundi(safe.position.x), roundi(safe.position.y), roundi(safe.size.x), roundi(safe.size.y)],
+	}))
 
 func filter_codes(query: String) -> void:
 	var pattern := query.strip_edges()

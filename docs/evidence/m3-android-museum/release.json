@@ -1,0 +1,61 @@
+{
+  "sourceCommit": "0357ea841e33d37f867e80f3fe086f6e8d21dee1",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "cliVersion": "0.2.1",
+  "pageFormat": 2,
+  "packageFormat": 67,
+  "addon": {
+    "dotnet": false,
+    "godot": "4.7.2",
+    "name": "yio-godot",
+    "page_format": 2,
+    "revision": "0357ea841e33d37f867e80f3fe086f6e8d21dee1",
+    "version": "0.2.1"
+  },
+  "template": "android_release.apk",
+  "templateSha256": "6d1bb2cfa126a1b1c87e064a35b3cbd181bef0ec784dec1efd1d64dffa8be6cb",
+  "artifact": "Yio-Museum-0.2.1-9-android.apk",
+  "sizeBytes": 67572799,
+  "sha256": "a8c1b58985a2fd1cc6ca4ea83b3b830172584e65b41d74e1e3707926ac113923",
+  "package": {
+    "name": "org.yio.museum",
+    "versionName": "0.2.1",
+    "versionCode": 9,
+    "debuggable": false
+  },
+  "buildTools": "37.0.0",
+  "signing": {
+    "purpose": "local acceptance key",
+    "signatureSchemes": [
+      "v2",
+      "v3"
+    ],
+    "subjects": [
+      "CN=Android Debug, O=Android, C=US"
+    ],
+    "certificateSha256": [
+      "ca858f29116581d1fd14db718784dbe5040e5c5e61468e8fb6ecd7460c0d34aa"
+    ]
+  },
+  "zipAlignmentBytes": 16384,
+  "abis": {
+    "arm64-v8a": {
+      "nativeLibraries": 3,
+      "minimumLoadAlignmentBytes": 16384,
+      "yioSha256": {
+        "libyio_godot.so": "bc658ec31df5f9f6b99195f780a1faf17a3b884519ce4cc926d13b9f232fe6f1"
+      }
+    },
+    "x86_64": {
+      "nativeLibraries": 3,
+      "minimumLoadAlignmentBytes": 16384,
+      "yioSha256": {
+        "libyio_godot.so": "773f3fca4aa53896ed3ae3ae9df4aa516750fe41025c08188db8af4795dcae42"
+      }
+    }
+  },
+  "uiPackageSha256": {
+    "museum": "d43b2e46eb40ab892994b054df5773e73c00ff75e659be28c1c8c14377aef045",
+    "swatch": "2956976b642fa467d7abca315bab3ed7bc0b83728bcab8687e4f36f5edc95667"
+  }
+}
