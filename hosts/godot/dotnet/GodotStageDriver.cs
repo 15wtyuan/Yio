@@ -792,9 +792,7 @@ namespace Yio
                 set => Live.Set(TextProperty, value);
             }
 
-            string TextProperty => kind == NodeKind.TextElement || kind == NodeKind.TextNode
-                ? (Live.HasMethod("child_at") ? "text_content" : "text")
-                : (Live.HasMethod("child_at") ? "text_content" : "text");
+            string TextProperty => Live.HasMethod("child_at") ? "text_content" : "text";
 
             public bool HasClass(string name) => Live.Call("has_class", name).AsBool();
 
@@ -946,6 +944,7 @@ namespace Yio
 
             public void Dispose()
             {
+                if (owner == null || owner.IsStageDisposed) return;
                 if (owner.stage.Call("page_root").AsGodotObject() == Live)
                     owner.stage.Call("close_page");
                 else
@@ -1203,7 +1202,7 @@ namespace Yio
                 set
                 {
                     var raw = RawChild(value);
-                    if (!Live.Call("_control_set", new StringName("selected"), raw.Get("_handle")).AsBool())
+                    if (!Live.Call("set_selected_item", raw).AsBool())
                         throw new InvalidOperationException("set_tree_selected failed: item not in this tree");
                 }
             }
@@ -1249,8 +1248,7 @@ namespace Yio
                 get => Live.Get("item_exit_class").AsString();
                 set
                 {
-                    if (!Live.Call("_api").AsGodotObject().Get("runtime").AsGodotObject()
-                        .Call("list_set_exit_class", Live.Get("_handle"), value).AsBool())
+                    if (!Live.Call("set_item_exit_class", value ?? "").AsBool())
                         throw new UIContractException("ItemExitClass must be a single CSS class name.");
                 }
             }

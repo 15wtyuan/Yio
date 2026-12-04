@@ -679,9 +679,12 @@ class YioTree extends YioContainer:
 		get:
 			var handle := int(_control_get(&"selected", -1))
 			return _api().wrap_node(handle) as YioTreeItem if handle >= 0 else null
-		set(item):
-			if item == null or _shares_page_with(item):
-				_control_set(&"selected", item._handle if item else -1)
+		set(item): set_selected_item(item)
+
+	func set_selected_item(item: YioTreeItem) -> bool:
+		if not is_live() or (item != null and not _shares_page_with(item)):
+			return false
+		return _control_set(&"selected", item._handle if item else -1)
 
 	func expand_all() -> void:
 		if is_live(): _api().runtime.set_tree_expanded(_handle, true)
@@ -804,9 +807,10 @@ class ListView extends Element:
 
 	var item_exit_class: String:
 		get: return _api().runtime.list_exit_class(_handle) if is_live() else ""
-		set(value):
-			if is_live():
-				_api().runtime.list_set_exit_class(_handle, value)
+		set(value): set_item_exit_class(value)
+
+	func set_item_exit_class(value: String) -> bool:
+		return is_live() and _api().runtime.list_set_exit_class(_handle, value)
 
 	var child_count: int:
 		get: return int(_api().runtime.list_child_count(_handle)) if is_live() else 0

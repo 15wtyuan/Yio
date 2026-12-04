@@ -68,7 +68,6 @@ HOST_CAUSES = [
     ("expected a sibling .pkg.bin", "binary_missing", "页面包入口指向的二进制包不存在"),
     ("invalid package or template", "descriptor_invalid", "页面包入口里的包名或模板名无效"),
     ("missing YioRuntime in", "runtime_class_missing", "插件里没有新版运行时，宿主与开发包不配套"),
-    ("missing YioDocument in", "runtime_class_missing", "插件里没有旧版文档类，宿主与开发包不配套"),
 ]
 # Findings of the check itself rather than words from the host.
 CHECK_CAUSES = {
