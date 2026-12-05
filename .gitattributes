@@ -5,3 +5,6 @@
 *.ttf binary
 *.ttc binary
 *.woff2 binary
+
+# 证据里的补丁是统一 diff，上下文行以一个空格开头，不做空白检查。
+docs/evidence/**/*.patch -whitespace

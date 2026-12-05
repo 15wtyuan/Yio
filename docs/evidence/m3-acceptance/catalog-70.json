@@ -1,0 +1,999 @@
+{
+  "commit": "b3a0d364ea8edbe8c5a418d6c536328dcb187886",
+  "package_sha256": "f25a953a03d0b79f2dd09bbb830f0fee2b3e4775a50ad5d01f483d63f8a9d4e9",
+  "totals": {
+    "catalog": 70,
+    "m2_scenarios": 60,
+    "m2_steps": 556,
+    "m2_observations": 1249
+  },
+  "platforms": [
+    "windows",
+    "linux"
+  ],
+  "specimens": {
+    "S01": {
+      "issue": 46,
+      "legacy": "home",
+      "m2_steps": 4,
+      "m2_observations": 6,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "S02": {
+      "issue": 46,
+      "legacy": "runtime-css",
+      "m2_steps": 5,
+      "m2_observations": 9,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "S03": {
+      "issue": 46,
+      "legacy": "runtime-css",
+      "m2_steps": 5,
+      "m2_observations": 13,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "S04": {
+      "issue": 46,
+      "legacy": "runtime-css",
+      "m2_steps": 4,
+      "m2_observations": 35,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "S05": {
+      "issue": 46,
+      "legacy": "runtime-css",
+      "m2_steps": 8,
+      "m2_observations": 27,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L01": {
+      "issue": 47,
+      "legacy": "lab#2 lab#3",
+      "m2_steps": 4,
+      "m2_observations": 15,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L02": {
+      "issue": 47,
+      "legacy": "lab#1",
+      "m2_steps": 12,
+      "m2_observations": 26,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L03": {
+      "issue": 47,
+      "legacy": "lab#14 mini-hud",
+      "m2_steps": 8,
+      "m2_observations": 17,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L04": {
+      "issue": 47,
+      "legacy": "adapt",
+      "m2_steps": 2,
+      "m2_observations": 11,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass",
+        "stage_probe": true
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L05": {
+      "issue": 47,
+      "legacy": "lab#9 swipe",
+      "m2_steps": 18,
+      "m2_observations": 37,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L06": {
+      "issue": 47,
+      "legacy": "lab#2 lab#3",
+      "m2_steps": 2,
+      "m2_observations": 10,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L07": {
+      "issue": 47,
+      "legacy": "lab#1",
+      "m2_steps": 2,
+      "m2_observations": 57,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L08": {
+      "issue": 47,
+      "legacy": "lab#14 mini-hud",
+      "m2_steps": 2,
+      "m2_observations": 6,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "L09": {
+      "issue": 47,
+      "legacy": "lab#9 swipe",
+      "m2_steps": 6,
+      "m2_observations": 14,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P01": {
+      "issue": 46,
+      "legacy": "lab#12",
+      "m2_steps": 2,
+      "m2_observations": 14,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P02": {
+      "issue": 46,
+      "legacy": "lab#5 texture-lab",
+      "m2_steps": 3,
+      "m2_observations": 23,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P03": {
+      "issue": 46,
+      "legacy": "lab#4 lab#11",
+      "m2_steps": 2,
+      "m2_observations": 31,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P04": {
+      "issue": 46,
+      "legacy": "—",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P05": {
+      "issue": 46,
+      "legacy": "shape-mask",
+      "m2_steps": 14,
+      "m2_observations": 25,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P06": {
+      "issue": 46,
+      "legacy": "lab#12",
+      "m2_steps": 5,
+      "m2_observations": 28,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P07": {
+      "issue": 46,
+      "legacy": "lab#5 texture-lab",
+      "m2_steps": 3,
+      "m2_observations": 13,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P08": {
+      "issue": 46,
+      "legacy": "lab#4 lab#11",
+      "m2_steps": 5,
+      "m2_observations": 31,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P09": {
+      "issue": 46,
+      "legacy": "—",
+      "m2_steps": 3,
+      "m2_observations": 17,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "P10": {
+      "issue": 46,
+      "legacy": "shape-mask",
+      "m2_steps": 17,
+      "m2_observations": 41,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "T01": {
+      "issue": 46,
+      "legacy": "lab#6",
+      "m2_steps": 8,
+      "m2_observations": 24,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "T02": {
+      "issue": 46,
+      "legacy": "lab#18",
+      "m2_steps": 7,
+      "m2_observations": 17,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "T03": {
+      "issue": 46,
+      "legacy": "lab#19 mail",
+      "m2_steps": 15,
+      "m2_observations": 19,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "T04": {
+      "issue": 46,
+      "legacy": "lab#7",
+      "m2_steps": 6,
+      "m2_observations": 22,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "T05": {
+      "issue": 46,
+      "legacy": "lab#18",
+      "m2_steps": 2,
+      "m2_observations": 10,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I01": {
+      "issue": 47,
+      "legacy": "lab#20 lab#23",
+      "m2_steps": 20,
+      "m2_observations": 18,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I02": {
+      "issue": 47,
+      "legacy": "form settings",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I03": {
+      "issue": 47,
+      "legacy": "character lab#15 components/stat-bar",
+      "m2_steps": 42,
+      "m2_observations": 51,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I04": {
+      "issue": 47,
+      "legacy": "shop form",
+      "m2_steps": 27,
+      "m2_observations": 48,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I05": {
+      "issue": 47,
+      "legacy": "lab#22 tree",
+      "m2_steps": 30,
+      "m2_observations": 24,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I06": {
+      "issue": 47,
+      "legacy": "lab#15 lab#21",
+      "m2_steps": 14,
+      "m2_observations": 19,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I07": {
+      "issue": 47,
+      "legacy": "—",
+      "m2_steps": 21,
+      "m2_observations": 25,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I08": {
+      "issue": 47,
+      "legacy": "lab#20 lab#23",
+      "m2_steps": 7,
+      "m2_observations": 8,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I09": {
+      "issue": 47,
+      "legacy": "form settings",
+      "m2_steps": 21,
+      "m2_observations": 26,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I10": {
+      "issue": 47,
+      "legacy": "character lab#15 components/stat-bar",
+      "m2_steps": 5,
+      "m2_observations": 9,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I11": {
+      "issue": 47,
+      "legacy": "lab#22 tree",
+      "m2_steps": 10,
+      "m2_observations": 16,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "I12": {
+      "issue": 47,
+      "legacy": "lab#15 lab#21",
+      "m2_steps": 19,
+      "m2_observations": 17,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A01": {
+      "issue": 46,
+      "legacy": "lab#8 lab#16",
+      "m2_steps": 7,
+      "m2_observations": 10,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A02": {
+      "issue": 46,
+      "legacy": "layout-anim",
+      "m2_steps": 5,
+      "m2_observations": 9,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A03": {
+      "issue": 46,
+      "legacy": "lab#16 m2-animation",
+      "m2_steps": 10,
+      "m2_observations": 32,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A04": {
+      "issue": 46,
+      "legacy": "lab#8 effects",
+      "m2_steps": 9,
+      "m2_observations": 30,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A05": {
+      "issue": 46,
+      "legacy": "lab#8 lab#16",
+      "m2_steps": 5,
+      "m2_observations": 13,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A06": {
+      "issue": 46,
+      "legacy": "layout-anim",
+      "m2_steps": 11,
+      "m2_observations": 26,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A07": {
+      "issue": 46,
+      "legacy": "layout-anim",
+      "m2_steps": 9,
+      "m2_observations": 14,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A08": {
+      "issue": 46,
+      "legacy": "lab#16 m2-animation",
+      "m2_steps": 2,
+      "m2_observations": 42,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "A09": {
+      "issue": 46,
+      "legacy": "lab#16 m2-animation",
+      "m2_steps": 12,
+      "m2_observations": 26,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C01": {
+      "issue": 47,
+      "legacy": "lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder",
+      "m2_steps": 2,
+      "m2_observations": 11,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C02": {
+      "issue": 47,
+      "legacy": "lab#17 api-infra components/lifecycle-widget",
+      "m2_steps": 14,
+      "m2_observations": 21,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C03": {
+      "issue": 47,
+      "legacy": "inventory",
+      "m2_steps": 11,
+      "m2_observations": 30,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C04": {
+      "issue": 47,
+      "legacy": "lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder",
+      "m2_steps": 16,
+      "m2_observations": 27,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C05": {
+      "issue": 47,
+      "legacy": "lab#10 component-lab components/item-card components/nav-bar components/page-top components/widget-holder",
+      "m2_steps": 6,
+      "m2_observations": 10,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C06": {
+      "issue": 47,
+      "legacy": "lab#17 api-infra components/lifecycle-widget",
+      "m2_steps": 13,
+      "m2_observations": 17,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C07": {
+      "issue": 47,
+      "legacy": "lab#17 api-infra components/lifecycle-widget",
+      "m2_steps": 9,
+      "m2_observations": 26,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "C08": {
+      "issue": 47,
+      "legacy": "inventory",
+      "m2_steps": 3,
+      "m2_observations": 10,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "H01": {
+      "issue": 47,
+      "legacy": "api-infra home",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass",
+        "stage_probe": true
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "H02": {
+      "issue": 47,
+      "legacy": "world mini-hud",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass",
+        "stage_probe": true
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "H03": {
+      "issue": 47,
+      "legacy": "—",
+      "m2_steps": 6,
+      "m2_observations": 10,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "H04": {
+      "issue": 47,
+      "legacy": "world mini-hud",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E01": {
+      "issue": 47,
+      "legacy": "—",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E02": {
+      "issue": 47,
+      "legacy": "texture-lab",
+      "m2_steps": 3,
+      "m2_observations": 5,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E03": {
+      "issue": 47,
+      "legacy": "—",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E04": {
+      "issue": 47,
+      "legacy": "—",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E05": {
+      "issue": 47,
+      "legacy": "stress",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E06": {
+      "issue": 47,
+      "legacy": "—",
+      "m2_steps": 7,
+      "m2_observations": 7,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E07": {
+      "issue": 47,
+      "legacy": "texture-lab",
+      "m2_steps": 6,
+      "m2_observations": 14,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    },
+    "E08": {
+      "issue": 47,
+      "legacy": "stress",
+      "m2_steps": 0,
+      "m2_observations": 0,
+      "windows": {
+        "godot": "pass",
+        "chromium": "pass"
+      },
+      "linux": {
+        "godot": "pass",
+        "chromium": "pass"
+      }
+    }
+  }
+}

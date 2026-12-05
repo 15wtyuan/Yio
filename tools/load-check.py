@@ -485,6 +485,9 @@ class Check:
                 info.update(page_format=json.loads(page.read_text(encoding="utf-8")).get("format"),
                             page_sha256=hashes.get(f"active/{page.relative_to(root).as_posix()}"))
             binary, name = root / "ui" / f"{descriptor['package']}.pkg.bin", f"active/ui/{descriptor['package']}.pkg.bin"
+            # Since #45 whole builds omit pages/<name>.json and ship the format-2 binary package directly.
+            if binary.is_file() and "page_format" not in info:
+                info["page_format"] = 2
         elif descriptor.get("format") == 2:
             binary, name = entry.with_name(f"{descriptor.get('template')}.pkg.bin"), f"yio/{descriptor.get('template')}.pkg.bin"
             info["page_format"] = 2
@@ -840,7 +843,10 @@ def browser_line(page):
 
 
 def page_format(package):
-    value = (package or {}).get("page_format")
+    package = package or {}
+    value = package.get("page_format")
+    if value is None and package.get("entry_format") == 3 and package.get("binary"):
+        value = 2
     return f"格式 {value}" if value else "未产出"
 
 

@@ -12,7 +12,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from museum_android import decode_screencap, split_screencap_stream  # noqa: E402
+from museum_android import capture_screencap, decode_screencap, split_screencap_stream  # noqa: E402
 from museum_android_layout import parse_slice  # noqa: E402
 
 
@@ -64,6 +64,45 @@ class CaptureTests(unittest.TestCase):
         bad = struct.pack("<IIII", 2, 2, 5, 0) + b"\x00" * 16
         with self.assertRaises(ValueError):
             decode_screencap(bad)
+
+    def test_capture_screencap_retries_short_read_and_falls_back_to_png(self):
+        sample = Image.new("RGB", (4, 3), "#39734d")
+        full_raw = raw_screencap_frame(sample)
+        truncated = full_raw[:-8]
+        png_buf = io.BytesIO()
+        sample.save(png_buf, format="PNG")
+        png_bytes = png_buf.getvalue()
+
+        # Single transient short read retries raw screencap and succeeds without falling back.
+        shot_cmd = ["screencap"]
+        calls = []
+        responses = iter([truncated, full_raw])
+
+        def fetch_once(command, timeout):
+            calls.append((command, timeout))
+            return next(responses)
+
+        img = capture_screencap(fetch_once, shot_cmd, delay=0)
+        self.assertEqual(img.tobytes(), sample.tobytes())
+        self.assertEqual(shot_cmd, ["screencap"])
+        self.assertEqual([cmd for cmd, _ in calls], [["exec-out", "screencap"], ["exec-out", "screencap"]])
+
+        # Repeated raw short reads fall back to PNG (`screencap -p`).
+        shot_cmd = ["screencap"]
+        calls = []
+        responses = iter([truncated, truncated, png_bytes])
+
+        def fetch_fallback(command, timeout):
+            calls.append((command, timeout))
+            return next(responses)
+
+        img = capture_screencap(fetch_fallback, shot_cmd, delay=0)
+        self.assertEqual(img.tobytes(), sample.tobytes())
+        self.assertEqual(shot_cmd, ["screencap -p"])
+        self.assertEqual(
+            [cmd for cmd, _ in calls],
+            [["exec-out", "screencap"], ["exec-out", "screencap"], ["exec-out", "screencap", "-p"]],
+        )
 
     def test_parse_slice_validation(self):
         self.assertEqual(parse_slice("1/4"), (1, 4))

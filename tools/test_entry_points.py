@@ -8,6 +8,7 @@ import importlib.util
 import json
 import pathlib
 import sys
+import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -373,6 +374,31 @@ class FenceParityEvidence(unittest.TestCase):
         self.assertTrue(all(checks["collection"].values()) and checks["removed_fallbacks"])
         self.assertTrue(checks["single_page_pck"]["pck_loaded"] and checks["single_page_pck"]["loaded"])
         self.assertEqual(checks["single_page_pck"]["swatch_width"], 91)
+
+
+class BuildPathRecognition(unittest.TestCase):
+    def test_whole_build_recognises_format_3_alias_and_rejects_stale_single_page_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            game = pathlib.Path(tmp)
+            gen = game / "yio_resources/generations/build-1"
+            (gen / "ui").mkdir(parents=True)
+            (game / "yio").mkdir()
+            (game / "yio_resources/active.json").write_text(json.dumps({"root": "generations/build-1"}), encoding="utf-8")
+            (gen / "ui/main.pkg.bin").write_bytes(b"pkg")
+
+            # A whole build writes a format-3 entry alias alongside ui/main.pkg.bin.
+            (game / "yio/main.json").write_text(json.dumps({"format": 3, "package": "main", "template": "main"}), encoding="utf-8")
+            self.assertEqual(entry_points.build_path(game, "build"), "fence")
+
+            # A leftover format-2 single-page descriptor must not pass as a whole-build alias.
+            (game / "yio/main.json").write_text(json.dumps({"format": 2, "resource_generation": "build-single", "template": "main"}), encoding="utf-8")
+            self.assertIsNone(entry_points.build_path(game, "build"))
+
+            # A retired generation page carrying "elements" is still flagged as legacy.
+            (game / "yio/main.json").write_text(json.dumps({"format": 3, "package": "main", "template": "main"}), encoding="utf-8")
+            (gen / "pages").mkdir()
+            (gen / "pages/main.json").write_text(json.dumps({"format": 1, "elements": []}), encoding="utf-8")
+            self.assertEqual(entry_points.build_path(game, "build"), "legacy")
 
 
 if __name__ == "__main__":

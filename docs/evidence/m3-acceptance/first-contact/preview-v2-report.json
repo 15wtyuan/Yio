@@ -1,0 +1,647 @@
+{
+  "game": "F:\\WorkSpace\\games\\orbital-garden",
+  "cli": "F:\\WorkSpace\\projects\\.scratch\\m3\\round2\\kit\\yio-0.2.1-windows-x64\\yio.exe",
+  "steps": [
+    {
+      "selector": "#grid .cell:nth-child(2) .card",
+      "box": [
+        227,
+        167,
+        170,
+        112
+      ],
+      "clickable": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            61,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            360,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            658,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "pv-open",
+          "cls": "pv-btn",
+          "text": "背包",
+          "box": [
+            820,
+            468,
+            116,
+            48
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "close",
+          "cls": "primary",
+          "text": "收起",
+          "box": [
+            847,
+            111,
+            64,
+            40
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "育种荚\n种子\n×6",
+          "box": [
+            49,
+            167,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card selected",
+          "text": "营养液壶\n工具\n×1",
+          "box": [
+            227,
+            167,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(255, 138, 61)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "修枝剪\n工具\n×1",
+          "box": [
+            405,
+            167,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "样本袋\n容器\n×12",
+          "box": [
+            49,
+            287,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "日志芯片\n杂物\n×1",
+          "box": [
+            227,
+            287,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card empty",
+          "text": "新鲜生菜\n食材\n×0",
+          "box": [
+            405,
+            287,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        }
+      ],
+      "text": "轨道菜园\n第 12 天 · 舱内 22°C\n一号舱 · 生菜\n收割\n二号舱 · 生菜\n收割\n三号舱 · 生菜\n收割\n菜熟了点「收割」，收下来的菜会进背包。\n背包\n底图只是主场景的示意，用来试开关背包\n背包\n6 种物品\n收起\n育种荚\n种子\n×6\n营养液壶\n工具\n×1\n修枝剪\n工具\n×1\n样本袋\n容器\n×12\n日志芯片\n杂物\n×1\n新鲜生菜\n食材\n×0\n工具 · ×1\n营养液壶\n给菜圃浇水用。刻度对准「幼苗」那一格，别倒满。\n点一张卡片看说明，按 Esc 收起。"
+    },
+    {
+      "selector": "#grid .cell:nth-child(6) .card",
+      "box": [
+        405,
+        287,
+        170,
+        112
+      ],
+      "clickable": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            61,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            360,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            658,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "pv-open",
+          "cls": "pv-btn",
+          "text": "背包",
+          "box": [
+            820,
+            468,
+            116,
+            48
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "close",
+          "cls": "primary",
+          "text": "收起",
+          "box": [
+            847,
+            111,
+            64,
+            40
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "育种荚\n种子\n×6",
+          "box": [
+            49,
+            167,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "营养液壶\n工具\n×1",
+          "box": [
+            227,
+            167,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "修枝剪\n工具\n×1",
+          "box": [
+            405,
+            167,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "样本袋\n容器\n×12",
+          "box": [
+            49,
+            287,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card",
+          "text": "日志芯片\n杂物\n×1",
+          "box": [
+            227,
+            287,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(74, 63, 115)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "card empty selected",
+          "text": "新鲜生菜\n食材\n×0",
+          "box": [
+            405,
+            287,
+            170,
+            112
+          ],
+          "bg": "rgb(42, 34, 68)",
+          "color": "rgb(242, 238, 255)",
+          "radius": "8px",
+          "border": "1px rgb(255, 138, 61)"
+        }
+      ],
+      "text": "轨道菜园\n第 12 天 · 舱内 22°C\n一号舱 · 生菜\n收割\n二号舱 · 生菜\n收割\n三号舱 · 生菜\n收割\n菜熟了点「收割」，收下来的菜会进背包。\n背包\n底图只是主场景的示意，用来试开关背包\n背包\n6 种物品\n收起\n育种荚\n种子\n×6\n营养液壶\n工具\n×1\n修枝剪\n工具\n×1\n样本袋\n容器\n×12\n日志芯片\n杂物\n×1\n新鲜生菜\n食材\n×0\n食材 · ×0\n新鲜生菜\n刚从菜圃收下来的，还带着一点营养液的味道。\n点一张卡片看说明，按 Esc 收起。"
+    },
+    {
+      "selector": "#close",
+      "box": [
+        847,
+        111,
+        64,
+        40
+      ],
+      "clickable": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            61,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            360,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "cls": "pv-btn",
+          "text": "收割",
+          "box": [
+            658,
+            285,
+            241,
+            38
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "pv-open",
+          "cls": "pv-btn",
+          "text": "背包",
+          "box": [
+            820,
+            468,
+            116,
+            48
+          ],
+          "bg": "rgb(255, 138, 61)",
+          "color": "rgb(27, 21, 48)",
+          "radius": "8px",
+          "border": "0px rgb(27, 21, 48)"
+        }
+      ],
+      "text": "轨道菜园\n第 12 天 · 舱内 22°C\n一号舱 · 生菜\n收割\n二号舱 · 生菜\n收割\n三号舱 · 生菜\n收割\n菜熟了点「收割」，收下来的菜会进背包。\n背包\n底图只是主场景的示意，用来试开关背包"
+    }
+  ],
+  "errors": [],
+  "serve": {
+    "pid": 120752,
+    "port": 10060,
+    "reused": false,
+    "url": "http://127.0.0.1:10060",
+    "workspace": "F:/WorkSpace/projects/.scratch/m3/round2/preview-verify/v2/game-copy/ui"
+  },
+  "url": "http://127.0.0.1:10060/ws/inventory.html",
+  "title": "背包",
+  "clickable": [
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "pv-btn",
+      "text": "收割",
+      "box": [
+        61,
+        285,
+        241,
+        38
+      ],
+      "bg": "rgb(255, 138, 61)",
+      "color": "rgb(27, 21, 48)",
+      "radius": "8px",
+      "border": "0px rgb(27, 21, 48)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "pv-btn",
+      "text": "收割",
+      "box": [
+        360,
+        285,
+        241,
+        38
+      ],
+      "bg": "rgb(255, 138, 61)",
+      "color": "rgb(27, 21, 48)",
+      "radius": "8px",
+      "border": "0px rgb(27, 21, 48)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "pv-btn",
+      "text": "收割",
+      "box": [
+        658,
+        285,
+        241,
+        38
+      ],
+      "bg": "rgb(255, 138, 61)",
+      "color": "rgb(27, 21, 48)",
+      "radius": "8px",
+      "border": "0px rgb(27, 21, 48)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "pv-open",
+      "cls": "pv-btn",
+      "text": "背包",
+      "box": [
+        820,
+        468,
+        116,
+        48
+      ],
+      "bg": "rgb(255, 138, 61)",
+      "color": "rgb(27, 21, 48)",
+      "radius": "8px",
+      "border": "0px rgb(27, 21, 48)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "close",
+      "cls": "primary",
+      "text": "收起",
+      "box": [
+        847,
+        111,
+        64,
+        40
+      ],
+      "bg": "rgb(255, 138, 61)",
+      "color": "rgb(27, 21, 48)",
+      "radius": "8px",
+      "border": "0px rgb(27, 21, 48)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "card selected",
+      "text": "育种荚\n种子\n×6",
+      "box": [
+        49,
+        167,
+        170,
+        112
+      ],
+      "bg": "rgb(42, 34, 68)",
+      "color": "rgb(242, 238, 255)",
+      "radius": "8px",
+      "border": "1px rgb(255, 138, 61)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "card",
+      "text": "营养液壶\n工具\n×1",
+      "box": [
+        227,
+        167,
+        170,
+        112
+      ],
+      "bg": "rgb(42, 34, 68)",
+      "color": "rgb(242, 238, 255)",
+      "radius": "8px",
+      "border": "1px rgb(74, 63, 115)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "card",
+      "text": "修枝剪\n工具\n×1",
+      "box": [
+        405,
+        167,
+        170,
+        112
+      ],
+      "bg": "rgb(42, 34, 68)",
+      "color": "rgb(242, 238, 255)",
+      "radius": "8px",
+      "border": "1px rgb(74, 63, 115)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "card",
+      "text": "样本袋\n容器\n×12",
+      "box": [
+        49,
+        287,
+        170,
+        112
+      ],
+      "bg": "rgb(42, 34, 68)",
+      "color": "rgb(242, 238, 255)",
+      "radius": "8px",
+      "border": "1px rgb(74, 63, 115)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "card",
+      "text": "日志芯片\n杂物\n×1",
+      "box": [
+        227,
+        287,
+        170,
+        112
+      ],
+      "bg": "rgb(42, 34, 68)",
+      "color": "rgb(242, 238, 255)",
+      "radius": "8px",
+      "border": "1px rgb(74, 63, 115)"
+    },
+    {
+      "tag": "BUTTON",
+      "id": "",
+      "cls": "card empty",
+      "text": "新鲜生菜\n食材\n×0",
+      "box": [
+        405,
+        287,
+        170,
+        112
+      ],
+      "bg": "rgb(42, 34, 68)",
+      "color": "rgb(242, 238, 255)",
+      "radius": "8px",
+      "border": "1px rgb(74, 63, 115)"
+    }
+  ],
+  "text_initial": "轨道菜园\n第 12 天 · 舱内 22°C\n一号舱 · 生菜\n收割\n二号舱 · 生菜\n收割\n三号舱 · 生菜\n收割\n菜熟了点「收割」，收下来的菜会进背包。\n背包\n底图只是主场景的示意，用来试开关背包\n背包\n6 种物品\n收起\n育种荚\n种子\n×6\n营养液壶\n工具\n×1\n修枝剪\n工具\n×1\n样本袋\n容器\n×12\n日志芯片\n杂物\n×1\n新鲜生菜\n食材\n×0\n种子 · ×6\n育种荚\n拆开就能播种。生菜三天发芽，芽苗菜只要一夜。\n点一张卡片看说明，按 Esc 收起。"
+}
