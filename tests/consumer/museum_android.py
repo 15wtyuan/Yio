@@ -73,6 +73,25 @@ def split_screencap_stream(raw):
     return [decode_screencap(raw[pos : pos + frame_bytes]) for pos in range(0, len(raw), frame_bytes)]
 
 
+def capture_screencap(fetch, shot_cmd, attempts=4, delay=0.1):
+    # `adb exec-out screencap` on software-rendered CI emulators can occasionally close early with a short read.
+    for attempt in range(attempts):
+        command = ["exec-out", *shot_cmd[0].split()]
+        try:
+            data = fetch(command, timeout=12)
+        except subprocess.TimeoutExpired:
+            data = fetch(command, timeout=30)
+        try:
+            return decode_screencap(data)
+        except (ValueError, OSError):
+            if attempt + 1 >= attempts:
+                raise
+            if attempt >= 1 and shot_cmd[0] == "screencap":
+                shot_cmd[0] = "screencap -p"
+            if delay > 0:
+                time.sleep(delay)
+
+
 def counter_templates(font):
     templates = {}
     for char in "0123456789AB/":
@@ -276,12 +295,7 @@ def main():
     shot_cmd = ["screencap -p"]
 
     def screen():
-        command = ["exec-out", *shot_cmd[0].split()]
-        try:
-            data = device_command(command, timeout=12)
-        except subprocess.TimeoutExpired:
-            data = device_command(command, timeout=30)
-        return decode_screencap(data)
+        return capture_screencap(device_command, shot_cmd)
 
     def rgb(frame, point):
         return bytes(frame.getpixel(point)).hex()
