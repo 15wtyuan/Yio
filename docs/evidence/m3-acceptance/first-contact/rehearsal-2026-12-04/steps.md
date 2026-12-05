@@ -3,7 +3,7 @@
 时间为北京时间，取自受测会话的模型日志。命令原文折成一行并截到 330 字符，完整命令和输出见同目录的 timeline.md。
 
 1. 00:13:14 Bash — cd /f/WorkSpace/games/orbital-garden && git status && git log --oneline -5 && ls -la && find . -path ./.git -prune -o -type f -print \| head -200
-2. 00:13:14 Bash（出错） — ls -la "/c/Users/yuanwentao01/.zcode/cli/memories/projects/orbital-garden-34f1be0177531ff2/memory/" 2>&1; cat "/c/Users/yuanwentao01/.zcode/cli/memories/projects/orbital-garden-34f1be0177531ff2/memory/MEMORY.md" 2>&1
+2. 00:13:14 Bash（出错） — ls -la "/c/Users/<USER>/.zcode/cli/memories/projects/orbital-garden-34f1be0177531ff2/memory/" 2>&1; cat "/c/Users/<USER>/.zcode/cli/memories/projects/orbital-garden-34f1be0177531ff2/memory/MEMORY.md" 2>&1
 3. 00:16:08 Read — {"file_path": "F:\\WorkSpace\\games\\orbital-garden\\ART.md"}
 4. 00:16:08 Read — {"file_path": "F:\\WorkSpace\\games\\orbital-garden\\README.md"}
 5. 00:16:08 Read — {"file_path": "F:\\WorkSpace\\games\\orbital-garden\\data\\items.json"}
@@ -13,9 +13,9 @@
 9. 00:16:08 Read — {"file_path": "F:\\WorkSpace\\games\\orbital-garden\\icon.svg"}
 10. 00:16:08 Read — {"file_path": "F:\\WorkSpace\\games\\orbital-garden\\.gitignore"}
 11. 00:17:01 Bash — for t in gh git node npm npx python python3 py curl unzip 7z tar; do printf '%-8s ' "$t"; command -v "$t" 2>/dev/null \|\| echo "(not found)"; done; echo "---versions---"; gh --version 2>&1 \| head -1; git --version; node --version 2>&1; python --version 2>&1; echo "---godot in README---"; ls -la "/f/WorkSpace/dev/Godot_v4.7.2-s
-12. 00:17:01 Bash — ls -la "/c/Users/yuanwentao01/.zcode/cli/plugins/cache/claude-plugins-official/chrome-devtools-mcp/1.7.0/" 2>&1; echo "---"; find "/c/Users/yuanwentao01/.zcode/cli/plugins/cache/claude-plugins-official/chrome-devtools-mcp/1.7.0/" -maxdepth 2 -name "*.json" -o -maxdepth 2 -name ".mcp.json" 2>/dev/null \| head; echo "---godot plug
+12. 00:17:01 Bash — ls -la "/c/Users/<USER>/.zcode/cli/plugins/cache/claude-plugins-official/chrome-devtools-mcp/1.7.0/" 2>&1; echo "---"; find "/c/Users/<USER>/.zcode/cli/plugins/cache/claude-plugins-official/chrome-devtools-mcp/1.7.0/" -maxdepth 2 -name "*.json" -o -maxdepth 2 -name ".mcp.json" 2>/dev/null \| head; echo "---godot plug
 13. 00:17:09 Skill — {"skill": "godot:cli"}
-14. 00:17:09 Bash — P="/c/Users/yuanwentao01/.zcode/cli/plugins/cache/claude-plugins-official/chrome-devtools-mcp/1.7.0"; cat "$P/.claude-plugin/plugin.json"; echo; echo "--- .mcp.json ---"; cat "$P/.mcp.json" 2>&1; echo; echo "--- server.json ---"; cat "$P/server.json"; echo; ls -la "$P/.claude-plugin/"; echo "--- mcp configs in zcode home ---"; l
+14. 00:17:09 Bash — P="/c/Users/<USER>/.zcode/cli/plugins/cache/claude-plugins-official/chrome-devtools-mcp/1.7.0"; cat "$P/.claude-plugin/plugin.json"; echo; echo "--- .mcp.json ---"; cat "$P/.mcp.json" 2>&1; echo; echo "--- server.json ---"; cat "$P/server.json"; echo; ls -la "$P/.claude-plugin/"; echo "--- mcp configs in zcode home ---"; l
 15. 00:17:18 Bash — gh auth status 2>&1 \| sed -E 's/(gho_\|ghp_\|github_pat_)[A-Za-z0-9_]+/[redacted]/g'; echo "--- repo view ---"; gh repo view 15wtyuan/Yio --json name,description,defaultBranchRef,isPrivate,latestRelease,licenseInfo 2>&1 \| head -40
 16. 00:17:18 Bash — for p in "/c/Program Files/Google/Chrome/Application/chrome.exe" "/c/Program Files (x86)/Google/Chrome/Application/chrome.exe" "$LOCALAPPDATA/Google/Chrome/Application/chrome.exe" "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" "/c/Program Files/Microsoft/Edge/Application/msedge.exe"; do if [ -f "$p" ]; then echo
 17. 00:17:27 Bash — gh api repos/15wtyuan/Yio/contents --jq '.[] \| "\(.type)\t\(.size)\t\(.name)"' 2>&1 \| head -60; echo "--- workflows ---"; gh api repos/15wtyuan/Yio/contents/.github/workflows --jq '.[] \| "\(.size)\t\(.name)"' 2>&1

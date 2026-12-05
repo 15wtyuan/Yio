@@ -8,6 +8,7 @@ import copy
 import importlib.util
 import json
 import pathlib
+import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -89,6 +90,22 @@ class VerdictOfARecordedRun(unittest.TestCase):
         report = copy.deepcopy(self.report)
         report["pages"][3]["status"] = "host_error"
         self.assertFalse(verdict_of(report)["all"])
+
+    def test_whole_build_without_retired_page_json_reports_format_2(self):
+        self.assertEqual(load_check.page_format({"entry_format": 3, "binary": "active/ui/main.pkg.bin"}), "格式 2")
+        self.assertEqual(load_check.page_format({"entry_format": 3}), "未产出")
+        with tempfile.TemporaryDirectory() as tmp:
+            game = pathlib.Path(tmp)
+            root = game / "yio_resources/generations/build-1"
+            (root / "ui").mkdir(parents=True)
+            (game / "yio").mkdir()
+            (game / "yio/main.json").write_text(json.dumps({"format": 3, "package": "main", "template": "main"}), encoding="utf-8")
+            (root / "ui/main.pkg.bin").write_bytes(b"pkg")
+            checker = load_check.Check.__new__(load_check.Check)
+            checker.game = game
+            info = checker.page_package("res://yio/main.json", {"yio/main.json": "abc"}, root)
+            self.assertEqual(info["page_format"], 2)
+            self.assertEqual(load_check.page_format(info), "格式 2")
 
 
 class WhichEngineMayRun(unittest.TestCase):

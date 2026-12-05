@@ -23,7 +23,7 @@ HOSTS = ("godot", "chromium")
 
 def table(commit, package, totals, platforms, specimens):
     names = list(platforms)
-    lines = [f"被测提交 `{commit[:12]}`，页面包 SHA-256 `{package[:16]}`。70 项对应 M2 的 {totals['m2_scenarios']} 组场景、"
+    lines = [f"被测提交 `{commit[:12]}`，页面包 SHA-256 `{package[:16]}`。{totals['catalog']} 项对应 M2 的 {totals['m2_scenarios']} 组场景、"
              f"{totals['m2_steps']} 步操作、{totals['m2_observations']} 个观测点。", "",
              "| 编号 | M2 步 / 观测 | " + " | ".join(f"{platform} Godot | {platform} Chromium" for platform in names) + " |",
              "| --- | ---: | " + " | ".join("--- | ---" for _ in names)]
@@ -81,8 +81,10 @@ def main():
         specimens[id_] = joined
     result = {"commit": commit, "package_sha256": first["package_sha256"], "totals": first["totals"],
               "platforms": list(indexes), "specimens": specimens}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     if args.table:
+        args.table.parent.mkdir(parents=True, exist_ok=True)
         args.table.write_text(table(commit, first["package_sha256"], first["totals"], indexes, specimens), encoding="utf-8", newline="\n")
     return int(any(row[platform][host] != "pass" for row in specimens.values() for platform in indexes for host in HOSTS))
 

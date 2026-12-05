@@ -59,7 +59,8 @@ gh run download 47332794446 -R 15wtyuan/Yio -n visual-museum-linux -D "$out/ci/v
 gh run download 47332794368 -R 15wtyuan/Yio -n "behavior-museum-$commit" -D "$out/ci/behavior-museum"
 python tools/catalog/m3_museum.py "$out/ci/behavior-museum/report.json" "$out/ci/visual-museum-linux" "$out/linux.json"
 
-python tools/catalog/m3_acceptance.py "$out/catalog-70.json" "windows=$out/windows.json" "linux=$out/linux.json" --table "$out/museum-70.md"
+# m3_acceptance.py 随本验收 PR 入库，复跑 b3a0d364 时从主线检出调用
+python <主线检出>/tools/catalog/m3_acceptance.py "$out/catalog-70.json" "windows=$out/windows.json" "linux=$out/linux.json" --table "$out/museum-70.md"
 ```
 
 五入口核对要构建命令行，用到的核对工具带本 PR 的修正，所以本轮它另在带这处修正的检出里跑，下面两条在那个检出里执行：

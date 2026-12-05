@@ -554,7 +554,8 @@ def build_path(game, entry):
             page = json.loads((game / "yio/main.json").read_bytes())
             if "elements" in page:
                 return "legacy"
-            return "fence" if page.get("format") in (2, 3) and (generation / "ui/main.pkg.bin").is_file() else None
+            return ("fence" if page.get("format") == 3 and page.get("package") == "main"
+                    and (generation / "ui/main.pkg.bin").is_file() else None)
         html = (game / ".yio-preview/main.html").read_text(encoding="utf-8")
         if LEGACY_STYLE in html:
             return "legacy"

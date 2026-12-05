@@ -7,7 +7,7 @@
 | [android.json](android.json) | `museum_android.py` 的完整读数：设备环境、70 项的标题、各专项的逐步读数 |
 | [device.txt](device.txt) | `adb shell getprop` 读到的系统版本、构建指纹、屏幕尺寸与密度 |
 | [catalog-A07.png](catalog-A07.png) | 70 项目录里进入「A07 错峰入场与展开」的画面 |
-| [I02-single-compose.png](I02-single-compose.png) | I02 在 Fcitx 5 拼音下输入 ni、选中「你」之后的单行框 |
+| [I02-single-compose.png](I02-single-compose.png) | I02 在 Fcitx 5 拼音下输入 ni、候选条展开时的单行框 |
 | [E04-resumed.png](E04-resumed.png) | E04 退后台再恢复后的读数页 |
 | [H03-tinted.png](H03-tinted.png) | H03 的作者着色器着色后的画面 |
 
@@ -45,12 +45,13 @@ $kit = 'target/kit/yio-0.2.1-windows-x64'
 $engine = 'Godot_v4.7.2-stable_win64_console.exe 的路径'
 $chrome = "$env:ProgramFiles/Google/Chrome/Application/chrome.exe"
 $adb = "$env:ANDROID_HOME/platform-tools/adb.exe"
+$serial = 'emulator-5554'  # 从 adb devices 获取
 $out = 'target/m3-android'
 
 gh run download 47332794368 -R 15wtyuan/Yio -n "museum-android-apk-$commit" -D "$out/ci"
 
 python tests/consumer/museum_desktop_frames.py $kit $engine "$out/desktop" --browser $chrome
-python tests/consumer/museum_android.py "$out/ci/Yio-Museum-0.2.1-9-android.apk" "$out/desktop/godot" "$out/device" --adb $adb --standard --project examples/native-museum --kit $kit --browser $chrome --shader-frames "$out/desktop/godot" --gesture-frames "$out/desktop/godot" --scroll-frames "$out/desktop/godot" --followup --layout --compositing --animation --keyframes --catalog --engineering --dialogs --cutout --pinyin
+python tests/consumer/museum_android.py "$out/ci/Yio-Museum-0.2.1-9-android.apk" "$out/desktop/godot" "$out/device" --adb $adb --serial $serial --standard --project examples/native-museum --kit $kit --browser $chrome --shader-frames "$out/desktop/godot" --gesture-frames "$out/desktop/godot" --scroll-frames "$out/desktop/godot" --followup --layout --compositing --animation --keyframes --catalog --engineering --dialogs --cutout --pinyin
 ```
 
-`--pinyin` 要求模拟器里装有 Fcitx 5 拼音；没有就去掉这一项，I02 只回放系统键盘和剪贴板。设备读数和截图写在 `--out` 指定的目录里，本目录的 `android.json` 是其中的 `android.json` 原件。
+`--pinyin` 要求模拟器里装有 Fcitx 5 拼音；没有就去掉这一项，I02 只回放系统键盘和剪贴板。设备读数和截图写在第三个位置参数（上例的 `"$out/device"`）指定的目录里，本目录的 `android.json` 是其中的 `android.json` 原件。
