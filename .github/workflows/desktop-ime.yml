@@ -77,7 +77,7 @@ jobs:
             xprop -root XIM_SERVERS
             python tests/consumer/desktop_ime_linux.py "$YIO_KIT" "$GODOT_BIN" target/system-ime --preedit "$X11_PREEDIT"
           '
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: desktop-system-ime

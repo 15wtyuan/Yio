@@ -37,7 +37,7 @@ jobs:
           rustup target add aarch64-linux-android x86_64-linux-android
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865"
           python tools/export-android.py --native-libraries target/android-libraries
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-libraries-${{ env.REVISION }}
           path: target/android-libraries
@@ -70,7 +70,7 @@ jobs:
           python -m pip install -r tools/packer/requirements-build.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./tools/release.ps1 -AndroidLibraries target/android-libraries
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: yio-${{ matrix.platform }}-x64-${{ env.REVISION }}
           path: target/releases
@@ -106,7 +106,7 @@ jobs:
           $templates = ./tools/install-export-templates.ps1 -Standard -TemplateDirectory .tools/templates
           $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
           python tests/consumer/plugin.py desktop $archive $engine $templates target/notebook --browser (Get-Command google-chrome).Source --previous $previous
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: notebook-${{ matrix.platform }}-x64-${{ env.REVISION }}
           path: target/notebook
@@ -141,7 +141,7 @@ jobs:
           xvfb-run -a python tests/consumer/behavior_museum.py $kit $engine target/behavior-museum --browser (Get-Command google-chrome).Source
           exit $LASTEXITCODE
       - name: Save behavior museum readings and logs
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:
           name: behavior-museum-${{ env.REVISION }}
@@ -150,7 +150,7 @@ jobs:
             target/behavior-museum/**/*.log
           if-no-files-found: error
       - name: Save behavior museum frames on failure
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
           name: behavior-museum-failure-${{ env.REVISION }}
@@ -204,7 +204,7 @@ jobs:
           $templates = ./tools/install-export-templates.ps1 -Standard -Android -TemplateDirectory .tools/templates
           $archive = (Get-ChildItem target/releases -Filter *.tar.gz).FullName
           python tests/consumer/plugin.py android $archive $engine $templates target/notebook --browser (Get-Command google-chrome).Source
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: notebook-android-${{ env.REVISION }}
           path: target/notebook
@@ -282,7 +282,7 @@ jobs:
           adb shell chown "$FCITX_UID:ext_data_rw" "$config/conf/pinyin.conf"
           adb shell ime set org.fcitx.fcitx5.android/.input.FcitxInputMethodService
           python tests/consumer/android_input.py replay target/android-ime/I02.apk target/android-ime/inline --serial emulator-5554 --mode pinyin --preedit inline
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: android-ime-${{ env.REVISION }}
@@ -340,7 +340,7 @@ jobs:
           xvfb-run -a python tests/consumer/museum_desktop_frames.py $kit $engine target/museum-android/desktop --browser (Get-Command google-chrome).Source
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Upload verified dual-ABI standard Museum APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: museum-android-apk-${{ env.REVISION }}
           path: target/museum-android/apk
@@ -387,7 +387,7 @@ jobs:
             --shader-frames target/museum-android/desktop/godot \
             --lifecycle
       - name: Save Android 15 emulator evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:
           name: museum-android-evidence-${{ env.REVISION }}
@@ -398,7 +398,7 @@ jobs:
             target/museum-android/emulator
           if-no-files-found: error
       - name: Save Android 15 emulator output on failure
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
           name: museum-android-failure-${{ env.REVISION }}
@@ -539,7 +539,7 @@ jobs:
             --kit "$kit" \
             --browser "$(command -v google-chrome)" \
             ${{ matrix.flags }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: museum-android-shard-${{ matrix.shard }}-${{ env.REVISION }}
